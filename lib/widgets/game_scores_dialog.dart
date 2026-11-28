@@ -40,9 +40,8 @@ Future<void> showGameScores(
     barrierDismissible: true,
     barrierLabel: Strings.hideScores,
     barrierColor: Colors.black54,
-    transitionDuration: reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 320),
+    transitionDuration:
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
     transitionBuilder: (_, animation, __, child) => SlideTransition(
       position: Tween<Offset>(
         begin: const Offset(0, -1),
