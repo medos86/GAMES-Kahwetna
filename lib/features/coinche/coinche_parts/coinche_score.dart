@@ -22,6 +22,17 @@ class _Header extends StatelessWidget {
         target: controller.match.target,
         size: 48,
         tint: difficultyTint(difficulty),
+        onTap: () => showGameScores(
+          context,
+          target: controller.match.target,
+          rows: [
+            for (final team in Team.values)
+              GameScoreRow(
+                label: _teamLabel[team]!,
+                value: controller.match.scores[team]!,
+              ),
+          ],
+        ),
       ),
     );
   }

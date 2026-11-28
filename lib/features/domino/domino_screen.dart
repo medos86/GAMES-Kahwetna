@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import '../../core/layout/device_metrics.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
+import '../../widgets/game_scores_dialog.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../widgets/pressable.dart';
@@ -134,6 +135,20 @@ class _DominoScreenState extends State<DominoScreen> {
                     round: game.round,
                     target: game.targetScore,
                     onMenu: () => Navigator.of(context).maybePop(),
+                    onScores: () => showGameScores(
+                      context,
+                      target: game.targetScore,
+                      rows: [
+                        GameScoreRow(
+                          label: t('you'),
+                          value: game.scores[Player.player]!,
+                        ),
+                        GameScoreRow(
+                          label: t('opponent'),
+                          value: game.scores[Player.opponent]!,
+                        ),
+                      ],
+                    ),
                   ),
                   // Paysage : espacement réduit pour tenir dans la hauteur (#344).
                   SizedBox(

@@ -7,6 +7,7 @@ class _Header extends StatelessWidget {
     required this.round,
     required this.target,
     required this.onMenu,
+    this.onScores,
   });
 
   final Difficulty difficulty;
@@ -14,6 +15,9 @@ class _Header extends StatelessWidget {
   final int round;
   final int target;
   final VoidCallback onMenu;
+
+  /// Ouvre le panneau des scores au toucher de la coupe (#1084).
+  final VoidCallback? onScores;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,7 @@ class _Header extends StatelessWidget {
           target: target,
           size: unit * 3,
           tint: difficultyTint(difficulty),
+          onTap: onScores,
         ),
       ),
     );
