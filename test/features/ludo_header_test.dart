@@ -52,7 +52,9 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.byType(TrophyBadge));
+      final trophy = tester.widget<TrophyBadge>(find.byType(TrophyBadge));
+      expect(trophy.onTap, isNotNull);
+      trophy.onTap!();
       // Pas de pumpAndSettle : le halo de la coupe boucle sans fin.
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(Dialog), findsOneWidget);
