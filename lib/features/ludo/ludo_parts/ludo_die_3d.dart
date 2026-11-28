@@ -6,8 +6,8 @@ const Duration kLudoDieRollDuration = Duration(milliseconds: 1090);
 
 /// Tours complets autour de chaque axe pendant le lancer : les six faces défilent
 /// plusieurs fois avant la pose. Entiers, pour que la pose finale soit exacte.
-const int _kSpinTurnsX = 3;
-const int _kSpinTurnsY = 4;
+const int _kSpinTurnsX = 2;
+const int _kSpinTurnsY = 3;
 
 /// Perspective du cube (valeur absolue plus petite = vue plus plate).
 const double _kDiePerspective = 0.0015;
