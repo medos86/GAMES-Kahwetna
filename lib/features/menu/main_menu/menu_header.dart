@@ -56,59 +56,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Dialogue « Confidentialité » : accorder, refuser ou retirer le consentement
-/// (#466), revoir les choix UMP et réinitialiser la réponse d'âge (#570).
-Future<void> _showPrivacyDialog(BuildContext context) {
-  final consent = ConsentService.instance;
-  return showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(Strings.privacyTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(Strings.privacyBody),
-          TextButton(
-            onPressed: () => showUmpPrivacyOptions(),
-            child: Text(Strings.privacyReviewChoices),
-          ),
-          TextButton(
-            onPressed: () async {
-              await AgeGateService.instance.reset();
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            },
-            child: Text(Strings.privacyResetAge),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            await consent.withdraw();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyWithdraw),
-        ),
-        TextButton(
-          onPressed: () async {
-            await consent.deny();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyRefuse),
-        ),
-        FilledButton(
-          onPressed: () async {
-            await consent.grant();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyAccept),
-        ),
-      ],
-    ),
-  );
-}
-
 /// Bouton configuration en style BD : case jaune, contour d'encre épais,
 /// ombre décalée franche, icône en encre.
 class _ComicSettingsButton extends StatelessWidget {
