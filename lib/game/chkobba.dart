@@ -171,6 +171,10 @@ class ChkobbaRoundScore {
   final Map<Player, List<RoundPoint>> points;
 }
 
+/// Points marqués par [player] pendant la manche de [round] (#1085).
+int roundPointsOf(ChkobbaRoundScore round, Player player) =>
+    round.points[player]!.fold(0, (sum, point) => sum + point.value);
+
 const int chkobbaDefaultTarget = 11;
 
 final _defaultRandom = math.Random();

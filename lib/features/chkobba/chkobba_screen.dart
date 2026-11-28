@@ -516,15 +516,18 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                       onTap: () => showGameScores(
                         context,
                         target: game.targetScore,
+                        subtitle: DifficultyChip(difficulty: widget.difficulty),
                         rows: [
-                          GameScoreRow(
-                            label: t('you'),
-                            value: game.scores[Player.player]!,
-                          ),
-                          GameScoreRow(
-                            label: t('opponent'),
-                            value: game.scores[Player.opponent]!,
-                          ),
+                          for (final p in Player.values)
+                            GameScoreRow(
+                              label: t(p == Player.player ? 'you' : 'opponent'),
+                              value: game.scores[p]!,
+                              avatarId: _avatarIds[p.index],
+                              rounds: [
+                                for (final r in _controller.roundHistory)
+                                  roundPointsOf(r, p),
+                              ],
+                            ),
                         ],
                       ),
                     ),
