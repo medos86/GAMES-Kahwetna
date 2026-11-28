@@ -376,6 +376,15 @@ List<RamiCard>? _runOrder(List<RamiCard> cards) => _runSpan(cards)?.order;
   return null;
 }
 
+/// Vrai si le joker d'un paquet trié est bien du côté demandé, ou comble un trou au milieu (#1092).
+bool _jokerSideOk(List<RamiCard> arranged, bool left) {
+  final at = arranged.indexWhere((c) => c.isJoker);
+  if (at < 0) return true;
+  if (at == 0) return left;
+  if (at == arranged.length - 1) return !left;
+  return true;
+}
+
 /// Brelan ou carré : même valeur, couleurs différentes.
 bool _isSet(List<RamiCard> cards) {
   final naturals = _naturalsOf(cards);
@@ -399,10 +408,15 @@ List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
 
 /// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
 /// garde sa place la plus haute, la nouvelle carte se glisse avant lui (#838).
-List<RamiCard> extendMeld(List<RamiCard> cards, RamiCard card) =>
-    cards.isNotEmpty && cards.last.isJoker
-        ? [...cards.sublist(0, cards.length - 1), card, cards.last]
-        : [...cards, card];
+///
+/// [left] : la carte part en tête, ce qui permet de poser un joker à gauche (#1092).
+List<RamiCard> extendMeld(List<RamiCard> cards, RamiCard card,
+        {bool left = false}) =>
+    left
+        ? [card, ...cards]
+        : cards.isNotEmpty && cards.last.isJoker
+            ? [...cards.sublist(0, cards.length - 1), card, cards.last]
+            : [...cards, card];
 
 /// Paquets valides formés par des cartes voisines dans l'ordre de la main.
 List<List<RamiCard>> meldGroups(List<RamiCard> hand) {
@@ -734,7 +748,10 @@ bool isTurnMeld(RamiState state, String meldId) =>
 bool isStagedMeld(RamiState state, String meldId) =>
     _stagedGroupIndex(state, meldId) >= 0;
 
-RamiState layOff(RamiState state, String cardId, String meldId) {
+/// Pose une carte sur un paquet du tapis. Un joker va à gauche si [left], sinon à droite (#1092).
+/// Refusé si le joker ne peut pas tenir du côté demandé (ex. avant l'As bas).
+RamiState layOff(RamiState state, String cardId, String meldId,
+    {bool left = false}) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play || state.firstTour) return state;
   // Un paquet posé pendant le tour reste modifiable, avant comme après ouverture (#660).
@@ -754,8 +771,9 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
   final taken = takeJoker(state, cardId, meldId);
   if (!identical(taken, state)) return taken;
 
-  final cards = arrangeMeld(extendMeld(meld.cards, card));
+  final cards = arrangeMeld(extendMeld(meld.cards, card, left: left));
   if (!isValidMeld(cards)) return state;
+  if (card.isJoker && !_jokerSideOk(cards, left)) return state;
 
   final table = [
     for (final item in state.table)
