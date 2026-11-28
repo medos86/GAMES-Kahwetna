@@ -49,9 +49,13 @@ void main() {
     Meld(id: 'M2', cards: tens, owner: 0),
   ];
 
-  test('mise min : pose sur un paquet adverse (reprise de joker) fige le total (#1094)', () {
+  test('mise min figée après pose sur paquet adverse (#1094)', () {
     final state = scene(
-      hand: [c(RamiSuit.deniers, 13, 'kd'), ...eights, c(RamiSuit.deniers, 2, 'x')],
+      hand: [
+        c(RamiSuit.deniers, 13, 'kd'),
+        ...eights,
+        c(RamiSuit.deniers, 2, 'x'),
+      ],
       table: [
         ...mine,
         // Paquet d'un autre joueur contenant un joker (4 rois avec joker).
@@ -70,7 +74,11 @@ void main() {
 
     // 1. Reprise du joker sur le paquet adverse : le total 30 + 40 est figé.
     final tookJoker = takeJoker(state, 'kd', 'J');
-    expect(identical(tookJoker, state), isFalse, reason: 'la reprise doit réussir');
+    expect(
+      identical(tookJoker, state),
+      isFalse,
+      reason: 'la reprise doit réussir',
+    );
     expect(tookJoker.turnFrozen, 70);
 
     // 2. Pose d'un nouveau paquet (3 huit) : il ne compte plus.
@@ -83,9 +91,13 @@ void main() {
     expect(minOpening(done), 71);
   });
 
-  test('mise min : sans pose sur un paquet adverse, tous mes paquets comptent (#1094)', () {
+  test('mise min : mes paquets comptent sans pose adverse (#1094)', () {
     final state = scene(
-      hand: [...eights, c(RamiSuit.deniers, 2, 'x'), c(RamiSuit.deniers, 3, 'y')],
+      hand: [
+        ...eights,
+        c(RamiSuit.deniers, 2, 'x'),
+        c(RamiSuit.deniers, 3, 'y'),
+      ],
       table: mine,
     );
     final posed = poseMeld(state, ['8s', '8h', '8c']);
