@@ -47,7 +47,7 @@ Future<void> showGameScores(
       position: Tween<Offset>(
         begin: const Offset(0, -1),
         end: Offset.zero,
-      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+      ).animate(animation),
       child: child,
     ),
     pageBuilder: (dialogContext, _, __) => SafeArea(
@@ -67,7 +67,10 @@ Future<void> showGameScores(
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              if (subtitle != null) ...[const SizedBox(height: 6), subtitle],
+              if (subtitle != null) ...[
+                const SizedBox(height: 6),
+                subtitle,
+              ],
               const SizedBox(height: 12),
               for (final row in rows) _ScoreRowTile(row: row),
               IconButton(
@@ -81,6 +84,12 @@ Future<void> showGameScores(
       ),
     ),
   );
+}
+
+/// Libellé d'une manche : « Manche 2 : 5 » (texte traduit, #1085).
+String _roundLabel(int index, int points) {
+  final name = t('round').replaceAll('{n}', '${index + 1}');
+  return '$name : $points';
 }
 
 class _ScoreRowTile extends StatelessWidget {
@@ -139,8 +148,7 @@ class _ScoreRowTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        '${t('round').replaceAll('{n}', '${i + 1}')} : '
-                        '${row.rounds[i]}',
+                        _roundLabel(i, row.rounds[i]),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
