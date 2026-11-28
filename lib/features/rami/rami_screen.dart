@@ -172,7 +172,10 @@ class _RamiScreenState extends State<RamiScreen>
       } else if (name == 'discard') {
         return const RamiDropDiscard();
       } else if (name.startsWith('meld:')) {
-        return RamiDropMeld(name.substring(5));
+        return RamiDropMeld(
+          name.substring(5),
+          right: point.dx > rect.center.dx,
+        );
       } else if (name.startsWith('hand:')) {
         return RamiDropHand(
           name.substring(5),

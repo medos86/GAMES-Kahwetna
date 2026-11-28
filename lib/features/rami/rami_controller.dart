@@ -30,10 +30,12 @@ final class RamiDropHand extends RamiDropTarget {
   final bool after;
 }
 
+/// Sur un paquet du tapis ; [right] = relâchée à droite du milieu du paquet (#1092).
 final class RamiDropMeld extends RamiDropTarget {
-  const RamiDropMeld(this.id);
+  const RamiDropMeld(this.id, {this.right = true});
 
   final String id;
+  final bool right;
 }
 
 final class RamiDropTable extends RamiDropTarget {
@@ -305,7 +307,7 @@ class RamiController extends PersistentGameController {
     );
   }
 
-  void layOffCard(String cardId, String meldId) {
+  void layOffCard(String cardId, String meldId, {bool left = false}) {
     // Un paquet posé pendant le tour reste modifiable avant ouverture (#660).
     final ownMeld = rules.isStagedMeld(_game, meldId);
     if (!opened && !ownMeld) {
@@ -316,7 +318,10 @@ class RamiController extends PersistentGameController {
       onMessage?.call(Strings.ramiFinishOpeningFirst);
       return;
     }
-    _apply(rules.layOff(_game, cardId, meldId), Strings.ramiCannotLayOff);
+    _apply(
+      rules.layOff(_game, cardId, meldId, left: left),
+      Strings.ramiCannotLayOff,
+    );
   }
 
   /// Ajoute la carte sélectionnée sur une combinaison de la table.
@@ -381,7 +386,8 @@ class RamiController extends PersistentGameController {
       return;
     }
     if (t is RamiDropMeld) {
-      layOffCard(id, t.id);
+      // Joker relâché à gauche du paquet : il part en tête (#1092).
+      layOffCard(id, t.id, left: !t.right);
       return;
     }
     // Carte sélectionnée glissée sur le tapis : la sélection valide est posée d'un coup (#940).
