@@ -59,7 +59,10 @@ class _Header extends StatelessWidget {
 /// Bouton configuration en style BD : case jaune, contour d'encre épais,
 /// ombre décalée franche, icône en encre.
 class _ComicSettingsButton extends StatelessWidget {
-  const _ComicSettingsButton({required this.onTap, required this.semanticLabel});
+  const _ComicSettingsButton({
+    required this.onTap,
+    required this.semanticLabel,
+  });
 
   final VoidCallback onTap;
   final String semanticLabel;
