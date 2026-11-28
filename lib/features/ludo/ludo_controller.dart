@@ -27,8 +27,7 @@ const ludoAutoMoveDelay = Duration(milliseconds: 700);
 
 /// Délai d'un tour de l'IA : même tempo pour tous les niveaux, celui du facile.
 /// 1100 ms dépasse la durée du dé 3D, donc l'IA ne joue pas pendant que le dé tourne.
-Duration ludoRollDelay(LudoAiLevel level) =>
-    const Duration(milliseconds: 1100);
+Duration ludoRollDelay(LudoAiLevel level) => const Duration(milliseconds: 1100);
 
 /// État et actions d'une partie de Ludo (logique de LudoGameScreen.tsx).
 /// Les règles restent dans lib/game/ludo.dart ; ce contrôleur ne fait que
