@@ -375,10 +375,44 @@ int? _advance(int progress, int dice) {
   return next <= ludoFinish ? next : null;
 }
 
+/// Couleur du bloc présent sur une case de piste (au moins deux pions de même couleur), sinon null.
+LudoColor? _blockOwner(LudoState state, int index) {
+  for (final color in LudoColor.values) {
+    final count = state.tokens
+        .where(
+          (item) =>
+              item.color == color && trackIndex(color, item.progress) == index,
+        )
+        .length;
+    if (count >= 2) return color;
+  }
+  return null;
+}
+
+/// Vrai si le pion, en allant à [progress], atterrit sur un bloc adverse ou le franchit.
+/// Un bloc de sa propre couleur reste franchissable.
+bool _crossesBlock(LudoState state, Token token, int progress) {
+  for (var step = token.progress + 1; step <= progress; step++) {
+    final index = trackIndex(token.color, step);
+    if (index == null) continue;
+    final owner = _blockOwner(state, index);
+    if (owner != null && owner != token.color) return true;
+  }
+  return false;
+}
+
+/// Progression atteinte par le coup, ou null si le coup est impossible (hors piste ou bloc adverse).
+int? _destination(LudoState state, Token token, int dice) {
+  final progress = _advance(token.progress, dice);
+  if (progress == null || _crossesBlock(state, token, progress)) return null;
+  return progress;
+}
+
 List<Token> _availableTokens(LudoState state, int dice) => state.tokens
     .where(
       (token) =>
-          token.color == state.turn && _advance(token.progress, dice) != null,
+          token.color == state.turn &&
+          _destination(state, token, dice) != null,
     )
     .toList();
 
@@ -462,7 +496,7 @@ LudoState moveToken(LudoState state, String tokenId) {
   if (token.color != state.turn ||
       state.phase != LudoPhase.move ||
       dice == null) return state;
-  final progress = _advance(token.progress, dice);
+  final progress = _destination(state, token, dice);
   if (progress == null) return state;
 
   final landing = trackIndex(token.color, progress);

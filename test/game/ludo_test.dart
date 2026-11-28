@@ -150,6 +150,53 @@ void main() {
     });
   });
 
+  group('blocs (deux pions de même couleur)', () {
+    // Rouge à la progression 10 : case de piste 10. Bleu à 22 : case 9, dé 1 → case 10.
+    test('un pion adverse ne peut pas atterrir sur un bloc', () {
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 1,
+        progress: {'blue-0': 22, 'red-0': 10, 'red-1': 10},
+      );
+      expect(legalTokenIds(state), isNot(contains('blue-0')));
+      final next = moveToken(state, 'blue-0');
+      expect(identical(next, state), isTrue);
+      expect(next.tokens.firstWhere((t) => t.id == 'red-0').progress, 10);
+      expect(next.tokens.firstWhere((t) => t.id == 'red-1').progress, 10);
+    });
+
+    test('un pion adverse ne peut pas franchir un bloc', () {
+      // Bleu à 20 (case 8), dé 4 → progression 24 : le trajet passe par la case 10.
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 4,
+        progress: {'blue-0': 20, 'red-0': 10, 'red-1': 10},
+      );
+      expect(legalTokenIds(state), isNot(contains('blue-0')));
+    });
+
+    test('un pion de la couleur du bloc peut le franchir', () {
+      // Rouge à 8 (case 8), dé 4 → progression 12 : passe par son propre bloc en case 10.
+      final state = makeState(
+        turn: LudoColor.red,
+        dice: 4,
+        progress: {'red-0': 10, 'red-1': 10, 'red-2': 8},
+      );
+      expect(legalTokenIds(state), contains('red-2'));
+    });
+
+    test('un seul pion sur la case n\'est pas un bloc : capture possible', () {
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 1,
+        progress: {'blue-0': 22, 'red-0': 10},
+      );
+      expect(legalTokenIds(state), contains('blue-0'));
+      final next = moveToken(state, 'blue-0');
+      expect((next.note as CapturedNote).victims, [LudoColor.red]);
+    });
+  });
+
   group('fin de partie', () {
     test('trois couleurs arrivées : phase end et classement complet', () {
       final state = makeState(
