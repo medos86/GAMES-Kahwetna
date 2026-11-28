@@ -57,7 +57,7 @@ void main() {
       trophy.onTap!();
       // Pas de pumpAndSettle : le halo de la coupe boucle sans fin.
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byTooltip(Strings.hideScores), findsOneWidget);
     },
   );
 }
