@@ -10,7 +10,7 @@ void main() {
     final slots = layoutChainAroundCenter(
       count: 1,
       openIndex: 0,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     final scale = chainScale(
       slots: slots,
@@ -25,7 +25,7 @@ void main() {
     final few = layoutChainAroundCenter(
       count: 5,
       openIndex: 2,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     expect(
       chainScale(slots: few, unit: 30, width: 360, height: 600),
@@ -34,7 +34,7 @@ void main() {
     final many = layoutChainAroundCenter(
       count: 80,
       openIndex: 40,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     // #1043 : la hauteur déclenche le zoom arrière ; la chaîne ne défile jamais.
     final scale = chainScale(slots: many, unit: 30, width: 360, height: 600);
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('#960 : ajouter en bout ne déplace aucune pierre existante', () {
-    for (final halfWidth in [6, 8]) {
+    for (final halfWidth in [5, 7]) {
       for (var n = 1; n < 30; n++) {
         for (var open = 0; open < n; open++) {
           final before = layoutChainAroundCenter(
@@ -68,7 +68,7 @@ void main() {
   });
 
   test('#960 : ajouter en tête ne déplace aucune pierre existante', () {
-    for (final halfWidth in [6, 8]) {
+    for (final halfWidth in [5, 7]) {
       for (var n = 1; n < 30; n++) {
         for (var open = 0; open < n; open++) {
           final before = layoutChainAroundCenter(
@@ -96,7 +96,7 @@ void main() {
 
   test('#1022 : la taille de départ est grande, sans plafond', () {
     for (final width in [360.0, 390.0, 800.0, 1200.0]) {
-      final halfWidth = width >= 480 ? 8 : 6;
+      final halfWidth = width >= 480 ? 7 : 5;
       final unit = chainStartUnit(width: width, halfWidth: halfWidth);
       // #1022 : une pierre fait le tiers de la largeur au départ.
       expect(unit * 6, closeTo(width, 1e-9));
@@ -114,7 +114,7 @@ void main() {
   });
 
   test('#960 : un virage ne se fait qu\'en bout de rangée', () {
-    for (final halfWidth in [6, 8]) {
+    for (final halfWidth in [5, 7]) {
       final slots = layoutChainAroundCenter(
         count: 60,
         openIndex: 0,
@@ -130,17 +130,17 @@ void main() {
           reason: 'deux virages de suite (index $i, demi $halfWidth)',
         );
         if (s.x == halfWidth - 1) {
-          // Virage à droite : la rangée précédente touche le bord.
+          // Virage à droite (H-V-H) : la rangée précédente finit au bord.
           expect(
             prev.x + prev.width,
-            halfWidth - 1,
+            halfWidth,
             reason: 'virage droit avant la fin de rangée (index $i)',
           );
-        } else if (s.x == 1) {
-          // Virage à gauche : rangée précédente jusqu'au bord intérieur.
+        } else if (s.x == -halfWidth) {
+          // Virage à gauche (H-V-H) : la rangée précédente touche le bord gauche.
           expect(
             prev.x,
-            2,
+            -halfWidth,
             reason: 'virage gauche avant la fin de rangée (index $i)',
           );
         }
