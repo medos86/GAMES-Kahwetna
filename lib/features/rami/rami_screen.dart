@@ -13,6 +13,7 @@ import '../menu/menu_models.dart';
 import 'rami_card_view.dart';
 import 'rami_discard_shown.dart';
 import 'rami_meld_owner_tag.dart';
+import 'rami_pose_slot.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_round_summary.dart';
@@ -1168,6 +1169,13 @@ class _RamiScreenState extends State<RamiScreen>
                 ),
               ),
             ...ordered,
+            // Sélection valide : emplacement « + » à la fin des paquets, tap = pose (#1095).
+            if (c.canPoseSelection)
+              RamiPoseSlot(
+                key: _key('pose-slot'),
+                width: meldWidth,
+                onTap: c.pose,
+              ),
             // Paquet en cours : cartes glissées sur le tapis, pas encore valides (#874).
             if (c.draftCards.isNotEmpty)
               _MeldView(
