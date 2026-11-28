@@ -60,6 +60,9 @@ class ChkobbaController extends PersistentGameController {
   ChkobbaState _game;
   ChkobbaRoundScore? _roundSummary;
 
+  /// Manches terminées de la partie en cours, dans l'ordre (#1085). Vidé par une nouvelle partie.
+  final List<ChkobbaRoundScore> _history = [];
+
   /// Durée d'affichage de la bannière « 7AYA ! » : courte pour ne pas masquer le plateau (#364).
   static const hayaDuration = Duration(milliseconds: 1000);
 
@@ -101,6 +104,7 @@ class ChkobbaController extends PersistentGameController {
   }
 
   ChkobbaRoundScore? get roundSummary => _roundSummary;
+  List<ChkobbaRoundScore> get roundHistory => List.unmodifiable(_history);
   Player? get hayaBy => _hayaBy;
 
   Player? get chkobbaBy => _chkobbaBy;
@@ -191,6 +195,7 @@ class ChkobbaController extends PersistentGameController {
 
   void startNewGame() {
     _roundSummary = null;
+    _history.clear();
     _chkobbaCards.clear();
     _pendingCapture = null;
     _opponentChoice = null;
@@ -290,6 +295,7 @@ class ChkobbaController extends PersistentGameController {
           final result = scoreRound(_game);
           _game = result.state;
           _roundSummary = result;
+          _history.add(result);
           if (result.state.winner != null) {
             Sounds.play(
               result.state.winner == Player.player ? Sfx.win : Sfx.lose,
