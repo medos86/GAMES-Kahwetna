@@ -346,6 +346,8 @@ class _RamiScreenState extends State<RamiScreen>
                 child: TrophyBadge(
                   target: g.targetScore,
                   tint: difficultyTint(widget.difficulty),
+                  // La coupe ouvre le panneau des scores (#1084).
+                  onTap: () => setState(() => _scoresOpen = true),
                 ),
               ),
             ),
@@ -445,18 +447,6 @@ class _RamiScreenState extends State<RamiScreen>
             onTap: _closeScores,
           ),
         ),
-        // Onglet Score dans le coin haut-droit : il ne recouvre plus le badge
-        // du joueur de devant, centré en haut (#590).
-        Positioned(
-          top: 0,
-          right: 0,
-          child: RamiScoresTab(
-            key: _key('scoretab'),
-            open: _scoresOpen,
-            myTurn: _c.myTurn,
-            onTap: () => setState(() => _scoresOpen = true),
-          ),
-        ),
         Positioned(
           top: 0,
           left: 0,
@@ -479,9 +469,9 @@ class _RamiScreenState extends State<RamiScreen>
     if (_scoresOpen) setState(() => _scoresOpen = false);
   }
 
-  /// Case d'un siège pour les vols : son badge sur le bord du tapis, sinon l'onglet des scores (#532).
+  /// Case d'un siège pour les vols : son badge sur le bord du tapis (#532).
   Rect? _seatRect(int seat) {
-    return _rectOf(_key('dest:$seat')) ?? _rectOf(_key('scoretab'));
+    return _rectOf(_key('dest:$seat'));
   }
 
   /// État de l'avatar d'un siège (issue #552) : neutre pendant la manche,

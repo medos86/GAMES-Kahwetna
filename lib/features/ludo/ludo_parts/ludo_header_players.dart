@@ -63,6 +63,20 @@ class _Header extends StatelessWidget {
         target: 4,
         size: 36,
         tint: difficultyTint(difficulty),
+        // Ludo n'a pas de score cumulé : la coupe montre les pions arrivés par couleur (#1084).
+        onTap: () => showGameScores(
+          context,
+          target: 4,
+          rows: [
+            for (final color in LudoColor.values)
+              GameScoreRow(
+                label: _colorName(color, controller.solo),
+                value: controller.game.tokens
+                    .where((t) => t.color == color && t.progress == ludoFinish)
+                    .length,
+              ),
+          ],
+        ),
       ),
     );
   }
