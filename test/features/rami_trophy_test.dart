@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/features/rami/rami_scores_overlay.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/widgets/trophy_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,4 +24,19 @@ void main() {
     expect(tester.widget<TrophyBadge>(find.byType(TrophyBadge)).target, 100);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Rami : plus d\'onglet Score sur le tapis (#1088)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RamiScreen(difficulty: Difficulty.facile, targetScore: 100),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(RamiScoresTab), findsNothing);
+      expect(find.text(Strings.showScores), findsNothing);
+    },
+  );
 }
