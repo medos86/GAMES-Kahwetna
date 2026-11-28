@@ -378,12 +378,12 @@ int? _advance(int progress, int dice) {
 /// Couleur du bloc présent sur une case de piste (au moins deux pions de même couleur), sinon null.
 LudoColor? _blockOwner(LudoState state, int index) {
   for (final color in LudoColor.values) {
-    final count = state.tokens
-        .where(
-          (item) =>
-              item.color == color && trackIndex(color, item.progress) == index,
-        )
-        .length;
+    var count = 0;
+    for (final item in state.tokens) {
+      if (item.color == color && trackIndex(color, item.progress) == index) {
+        count++;
+      }
+    }
     if (count >= 2) return color;
   }
   return null;
