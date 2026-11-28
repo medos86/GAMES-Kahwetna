@@ -102,13 +102,11 @@ class _GlassButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.semanticLabel,
-    this.square = false,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final String semanticLabel;
-  final bool square;
 
   @override
   Widget build(BuildContext context) {
@@ -125,15 +123,13 @@ class _GlassButton extends StatelessWidget {
             outlineColor: ComicPalette.tunisBlue,
             radius: 14,
             shadowOffset: const Offset(3, 3),
-            padding: square
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             // Icônes en papier sur la case sombre (#152) et centrées dans la case.
             child: IconTheme.merge(
               data: const IconThemeData(color: _ceramic, size: 20),
               child: DefaultTextStyle.merge(
                 style: const TextStyle(color: _ceramic),
-                child: square ? Center(child: child) : child,
+                child: child,
               ),
             ),
           ),
@@ -151,9 +147,7 @@ class _GlassButton extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            padding: square
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: const Color(0xA610254C),
