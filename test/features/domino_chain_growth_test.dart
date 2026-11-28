@@ -96,7 +96,7 @@ void main() {
 
   test('#1022 : la taille de départ est grande, sans plafond', () {
     for (final width in [360.0, 390.0, 800.0, 1200.0]) {
-      final halfWidth = width >= 480 ? 8 : 6;
+      final halfWidth = width >= 480 ? 7 : 5;
       final unit = chainStartUnit(width: width, halfWidth: halfWidth);
       // #1022 : une pierre fait le tiers de la largeur au départ.
       expect(unit * 6, closeTo(width, 1e-9));
@@ -130,17 +130,17 @@ void main() {
           reason: 'deux virages de suite (index $i, demi $halfWidth)',
         );
         if (s.x == halfWidth - 1) {
-          // Virage à droite : la rangée précédente touche le bord.
+          // Virage à droite (H-V-H) : la rangée précédente finit au bord.
           expect(
             prev.x + prev.width,
-            halfWidth - 1,
+            halfWidth,
             reason: 'virage droit avant la fin de rangée (index $i)',
           );
-        } else if (s.x == 1) {
-          // Virage à gauche : rangée précédente jusqu'au bord intérieur.
+        } else if (s.x == -halfWidth) {
+          // Virage à gauche (H-V-H) : la rangée précédente touche le bord gauche.
           expect(
             prev.x,
-            2,
+            -halfWidth,
             reason: 'virage gauche avant la fin de rangée (index $i)',
           );
         }

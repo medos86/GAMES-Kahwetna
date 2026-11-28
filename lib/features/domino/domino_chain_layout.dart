@@ -65,7 +65,9 @@ List<ChainSlot> _arm(int count, int halfWidth) {
     if (rightward) {
       out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: false));
       if (cx == halfWidth - 2) {
-        out.add(ChainSlot(x: halfWidth - 1, y: y + 1, vertical: true, reverse: false));
+        out.add(
+          ChainSlot(x: halfWidth - 1, y: y + 1, vertical: true, reverse: false),
+        );
         y += 3;
         rightward = false;
       } else {
@@ -74,7 +76,9 @@ List<ChainSlot> _arm(int count, int halfWidth) {
     } else {
       out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: true));
       if (cx == -halfWidth) {
-        out.add(ChainSlot(x: -halfWidth, y: y + 1, vertical: true, reverse: false));
+        out.add(
+          ChainSlot(x: -halfWidth, y: y + 1, vertical: true, reverse: false),
+        );
         y += 3;
         rightward = true;
       } else {

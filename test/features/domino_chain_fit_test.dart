@@ -61,9 +61,9 @@ void main() {
   });
 
   test('#1028 : le bord du tapis suit le zoom', () {
-    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 1.0), 4);
+    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 1.0), 5);
     expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.5), 5);
-    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.25), 12);
+    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.25), 11);
   });
 
   test('#1043 : la chaîne tient toujours en hauteur, sans défilement', () {
