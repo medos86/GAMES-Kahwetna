@@ -42,6 +42,7 @@ void main() {
         random: () => 0.99,
       );
       c.roll();
+      async.elapse(kLudoDieRollDuration);
       expect(c.legalIds, isNotEmpty);
       c.tapToken(c.legalIds.first);
 
@@ -63,6 +64,7 @@ void main() {
         random: () => 0.99,
       );
       c.roll();
+      async.elapse(kLudoDieRollDuration);
       c.tapToken(c.legalIds.first);
       expect(async.pendingTimers, isNotEmpty);
       c.dispose();
@@ -87,6 +89,28 @@ void main() {
     );
     expect(normal, greaterThan(0));
     expect(capture, greaterThan(normal));
+  });
+
+  test('#1109 : aucun pion jouable ni relance pendant que le dé roule', () {
+    fakeAsync((async) {
+      final c = LudoController(
+        playerCount: 2,
+        difficulty: LudoAiLevel.facile,
+        random: () => 0.99,
+      );
+      c.roll();
+      // Le dé 3D tourne encore : rien n'est mis en valeur.
+      expect(c.game.phase, LudoPhase.move);
+      expect(c.legalIds, isEmpty);
+      expect(c.canRoll, isFalse);
+
+      async.elapse(kLudoDieRollDuration - const Duration(milliseconds: 1));
+      expect(c.legalIds, isEmpty);
+
+      async.elapse(const Duration(milliseconds: 1));
+      expect(c.legalIds, isNotEmpty);
+      c.dispose();
+    });
   });
 
   test('#869 : la sortie de base prend une durée positive et rapide', () {

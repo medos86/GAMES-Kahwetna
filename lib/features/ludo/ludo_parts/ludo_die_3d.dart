@@ -1,9 +1,5 @@
 part of '../ludo_screen.dart';
 
-/// Durée du lancer 3D, calée sur `dice.wav` (environ 1,09 s) : le son et le
-/// mouvement partent et se posent ensemble (#998).
-const Duration kLudoDieRollDuration = Duration(milliseconds: 1090);
-
 /// Tours complets autour de chaque axe pendant le lancer : les six faces défilent
 /// plusieurs fois avant la pose. Entiers, pour que la pose finale soit exacte.
 const int _kSpinTurnsX = 3;
