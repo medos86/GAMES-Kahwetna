@@ -39,4 +39,38 @@ void main() {
       expect(find.byType(SvgPicture), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'la coupe appelle onTap au toucher (#1084)',
+    (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: TrophyBadge(target: 21, onTap: () => taps++),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byType(TrophyBadge));
+      expect(taps, 1);
+    },
+  );
+
+  testWidgets(
+    'la coupe sans onTap reste passive et ne plante pas au toucher (#1084)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(child: TrophyBadge(target: 21)),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byType(TrophyBadge));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

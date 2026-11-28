@@ -345,6 +345,8 @@ class _RamiScreenState extends State<RamiScreen>
                 child: TrophyBadge(
                   target: g.targetScore,
                   tint: difficultyTint(widget.difficulty),
+                  // La coupe ouvre le panneau des scores (#1084).
+                  onTap: () => setState(() => _scoresOpen = true),
                 ),
               ),
             ),
