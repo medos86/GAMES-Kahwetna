@@ -44,88 +44,56 @@ class _Header extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        Row(
-          children: [
-            _GlassButton(
-              square: true,
-              onTap: () {},
-              semanticLabel: Strings.menuToggleSound,
-              child: const Icon(Icons.volume_up, size: 20),
-            ),
-            const SizedBox(width: 8),
-            _GlassButton(
-              square: true,
-              onTap: () => _showPrivacyDialog(context),
-              semanticLabel: Strings.menuPrivacy,
-              child: const Icon(Icons.privacy_tip_outlined, size: 20),
-            ),
-            const SizedBox(width: 8),
-            _GlassButton(
-              square: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              ),
-              semanticLabel: Strings.menuOpenSettings,
-              child: const Icon(Icons.settings, size: 20),
-            ),
-          ],
+        // Seul bouton conservé en haut : configuration, au style bande dessinée.
+        _ComicSettingsButton(
+          semanticLabel: Strings.menuOpenSettings,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Dialogue « Confidentialité » : accorder, refuser ou retirer le consentement
-/// (#466), revoir les choix UMP et réinitialiser la réponse d'âge (#570).
-Future<void> _showPrivacyDialog(BuildContext context) {
-  final consent = ConsentService.instance;
-  return showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(Strings.privacyTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(Strings.privacyBody),
-          TextButton(
-            onPressed: () => showUmpPrivacyOptions(),
-            child: Text(Strings.privacyReviewChoices),
-          ),
-          TextButton(
-            onPressed: () async {
-              await AgeGateService.instance.reset();
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            },
-            child: Text(Strings.privacyResetAge),
-          ),
-        ],
+/// Bouton configuration en style BD : case jaune, contour d'encre épais,
+/// ombre décalée franche, icône en encre.
+class _ComicSettingsButton extends StatelessWidget {
+  const _ComicSettingsButton({
+    required this.onTap,
+    required this.semanticLabel,
+  });
+
+  final VoidCallback onTap;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      sound: Sfx.uiClick,
+      semanticLabel: semanticLabel,
+      onTap: onTap,
+      pressedScale: 0.9,
+      child: Container(
+        width: 52,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: ComicPalette.yellow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: ComicPalette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(
+              color: ComicPalette.ink,
+              offset: Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: const Icon(Icons.settings, size: 28, color: ComicPalette.ink),
       ),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            await consent.withdraw();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyWithdraw),
-        ),
-        TextButton(
-          onPressed: () async {
-            await consent.deny();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyRefuse),
-        ),
-        FilledButton(
-          onPressed: () async {
-            await consent.grant();
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-          },
-          child: Text(Strings.privacyAccept),
-        ),
-      ],
-    ),
-  );
+    );
+  }
 }
 
 /// Bouton « verre dépoli » (fond sombre translucide, bordure blanche).
@@ -134,13 +102,11 @@ class _GlassButton extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.semanticLabel,
-    this.square = false,
   });
 
   final Widget child;
   final VoidCallback onTap;
   final String semanticLabel;
-  final bool square;
 
   @override
   Widget build(BuildContext context) {
@@ -157,15 +123,13 @@ class _GlassButton extends StatelessWidget {
             outlineColor: ComicPalette.tunisBlue,
             radius: 14,
             shadowOffset: const Offset(3, 3),
-            padding: square
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             // Icônes en papier sur la case sombre (#152) et centrées dans la case.
             child: IconTheme.merge(
               data: const IconThemeData(color: _ceramic, size: 20),
               child: DefaultTextStyle.merge(
                 style: const TextStyle(color: _ceramic),
-                child: square ? Center(child: child) : child,
+                child: child,
               ),
             ),
           ),
@@ -183,9 +147,7 @@ class _GlassButton extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            padding: square
-                ? EdgeInsets.zero
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: const Color(0xA610254C),

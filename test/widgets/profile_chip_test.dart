@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/widgets/avatar_view.dart';
 import 'package:kahwetne/widgets/profile_chip.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,6 +78,29 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pseudo de 13 lettres lisible et avatar agrandi (BD)', (
+    tester,
+  ) async {
+    const name = 'Chkobba_Lion1'; // 13 caractères
+    expect(name.length, 13);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              ProfileChip(name: name, avatarId: 'cat', onTap: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('CHKOBBA_LION1').first);
+    expect(text.style?.fontSize, 30);
+    final avatar = tester.getSize(find.byType(AvatarView).first);
+    expect(avatar.width, greaterThanOrEqualTo(56));
     expect(tester.takeException(), isNull);
   });
 }
