@@ -117,6 +117,7 @@ class RamiState {
     this.recycles = 0,
     this.turnMeldIds = const [],
     this.turnOpenMin = 0,
+    this.turnFrozen = 0,
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
@@ -151,6 +152,7 @@ class RamiState {
             ? const []
             : [for (final id in json['turnMeldIds'] as List) id as String],
         turnOpenMin: (json['turnOpenMin'] as int?) ?? 0,
+        turnFrozen: (json['turnFrozen'] as int?) ?? 0,
       );
 
   final int targetScore;
@@ -189,6 +191,10 @@ class RamiState {
   /// Une reprise ne doit pas faire retomber le total sous ce seuil (#661).
   final int turnOpenMin;
 
+  /// Total figé quand le joueur pose sur un paquet qui n'est pas à lui (0 : pas figé) (#1094).
+  /// Les poses suivantes ne comptent plus dans la mise min du tour.
+  final int turnFrozen;
+
   /// Les champs nullables (takenId, roundResult, matchWinner) se remettent à null avec une valeur explicite.
   RamiState copyWith({
     RamiPhase? phase,
@@ -209,6 +215,7 @@ class RamiState {
     int? recycles,
     List<String>? turnMeldIds,
     int? turnOpenMin,
+    int? turnFrozen,
   }) {
     return RamiState(
       targetScore: targetScore,
@@ -236,6 +243,7 @@ class RamiState {
       recycles: recycles ?? this.recycles,
       turnMeldIds: turnMeldIds ?? this.turnMeldIds,
       turnOpenMin: turnOpenMin ?? this.turnOpenMin,
+      turnFrozen: turnFrozen ?? this.turnFrozen,
     );
   }
 
@@ -265,6 +273,7 @@ class RamiState {
         'recycles': recycles,
         'turnMeldIds': turnMeldIds,
         'turnOpenMin': turnOpenMin,
+        'turnFrozen': turnFrozen,
       };
 }
 
@@ -768,7 +777,9 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
     seat,
     hand.where((item) => item.id != cardId).toList(),
   );
-  if (stagedIndex < 0) return next;
+  if (stagedIndex < 0) {
+    return meld.owner == seat ? next : _freezeTurn(state, next);
+  }
 
   // Avant ouverture : le paquet compte pour l'ouverture avec sa nouvelle carte.
   final turnCards = [
@@ -778,6 +789,15 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
   final total = turnCards.fold<int>(0, (sum, item) => sum + pointsOf(item));
   if (total < minOpening(state)) return next.copyWith(staged: turnCards);
   return _open(next, seat, total);
+}
+
+/// Fige le total du tour quand le joueur pose sur un paquet qui n'est pas à lui : les poses
+/// suivantes ne comptent plus dans la mise min (#1094).
+RamiState _freezeTurn(RamiState before, RamiState after) {
+  if (before.turnFrozen > 0 || before.turnOpenMin == 0) {
+    return after.copyWith(turnFrozen: before.turnFrozen);
+  }
+  return after.copyWith(turnFrozen: _turnPoints(before));
 }
 
 /// Total des points des paquets posés pendant le tour (#661).
@@ -918,7 +938,8 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
       if (item.id != cardId) item,
     joker,
   ];
-  return _setHand(state.copyWith(table: table), seat, newHand);
+  final result = _setHand(state.copyWith(table: table), seat, newHand);
+  return meld.owner == seat ? result : _freezeTurn(state, result);
 }
 
 RamiState discardCard(RamiState state, String cardId) {
@@ -941,7 +962,9 @@ RamiState discardCard(RamiState state, String cardId) {
 
   // Fin de tour : si le joueur a ouvert pendant ce tour, la mise min suivante prend le total de
   // tous les paquets posés depuis le début du tour, et non le total au moment de l'ouverture.
-  final closing = state.turnOpenMin > 0 ? _turnPoints(state) : null;
+  final closing = state.turnOpenMin > 0
+      ? (state.turnFrozen > 0 ? state.turnFrozen : _turnPoints(state))
+      : null;
   var next = _setHand(
     state.copyWith(discard: [...state.discard, card], takenId: null),
     seat,
@@ -956,6 +979,7 @@ RamiState discardCard(RamiState state, String cardId) {
     staged: const [],
     turnMeldIds: const [],
     turnOpenMin: 0,
+    turnFrozen: 0,
   );
 }
 
