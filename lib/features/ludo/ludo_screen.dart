@@ -29,6 +29,7 @@ import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/difficulty_chip.dart';
+import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/trophy_badge.dart';
 
 part 'ludo_parts/ludo_header_players.dart';

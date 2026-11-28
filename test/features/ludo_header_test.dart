@@ -42,4 +42,20 @@ void main() {
       expect(trophy.tint, difficultyTint(Difficulty.difficile));
     },
   );
+
+  testWidgets(
+    'Ludo : la coupe ouvre le panneau des pions arrivés (#1084)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: LudoScreen(difficulty: Difficulty.facile, players: 2),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.byType(TrophyBadge));
+      // Pas de pumpAndSettle : le halo de la coupe boucle sans fin.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(Dialog), findsOneWidget);
+    },
+  );
 }
