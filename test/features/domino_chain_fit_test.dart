@@ -62,7 +62,7 @@ void main() {
 
   test('#1028 : le bord du tapis suit le zoom', () {
     expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 1.0), 4);
-    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.5), 6);
+    expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.5), 5);
     expect(chainEdgeAtZoom(width: width, unit: unit, zoom: 0.25), 12);
   });
 

@@ -10,7 +10,7 @@ void main() {
     final slots = layoutChainAroundCenter(
       count: 1,
       openIndex: 0,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     expect(chainHalfHeight(slots: slots, unit: 30), 15.0);
   });

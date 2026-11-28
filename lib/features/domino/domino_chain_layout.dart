@@ -26,7 +26,7 @@ class ChainSlot {
 }
 
 /// Place [count] pierres ; la pierre d'index [openIndex] est au centre.
-/// [halfWidth] est la demi-largeur du tapis en unités (pair, au moins 4).
+/// [halfWidth] est la demi-largeur du tapis en unités (impaire, au moins 5).
 List<ChainSlot> layoutChainAroundCenter({
   required int count,
   required int openIndex,
@@ -35,8 +35,8 @@ List<ChainSlot> layoutChainAroundCenter({
   if (count < 1 || openIndex < 0 || openIndex >= count) {
     throw ArgumentError('index d\'ouverture hors de la chaîne');
   }
-  if (halfWidth < 4 || halfWidth.isOdd) {
-    throw ArgumentError('halfWidth doit être pair et au moins 4');
+  if (halfWidth < 5 || halfWidth.isEven) {
+    throw ArgumentError('halfWidth doit être impair et au moins 5');
   }
   final right = _arm(count - 1 - openIndex, halfWidth);
   final left = _arm(openIndex, halfWidth).map(_mirror).toList();
@@ -52,8 +52,10 @@ List<ChainSlot> layoutChainAroundCenter({
   return [for (final slot in slots) slot!];
 }
 
-/// Un bras : rangées horizontales, virage vertical en bout de rangée, vers le bas.
-/// Chaque rangée va jusqu'au bord du tapis (droit puis gauche, en alternance) avant de tourner.
+/// Un bras : rangées horizontales qui remplissent le tapis d'un bord à l'autre.
+/// Au virage on pose H-V-H : l'horizontale finit au bord (elle comble la place restante),
+/// la verticale descend d'une rangée le long du bord, puis la rangée suivante repart en horizontale.
+/// Le bord est impair (#1100), donc les rangées tombent exactement sur les bords du tapis.
 List<ChainSlot> _arm(int count, int halfWidth) {
   final out = <ChainSlot>[];
   var y = 0;
@@ -61,33 +63,26 @@ List<ChainSlot> _arm(int count, int halfWidth) {
   var cx = 1;
   while (out.length < count) {
     if (rightward) {
-      if (cx <= halfWidth - 3) {
-        out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: false));
-        cx += 2;
-      } else {
-        out.add(
-          ChainSlot(x: halfWidth - 1, y: y, vertical: true, reverse: false),
-        );
-        y += 2;
+      out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: false));
+      if (cx == halfWidth - 2) {
+        out.add(ChainSlot(x: halfWidth - 1, y: y + 1, vertical: true, reverse: false));
+        y += 3;
         rightward = false;
-        cx = halfWidth - 2;
+      } else {
+        cx += 2;
       }
     } else {
-      // La rangée de retour va jusqu'au bord gauche du tapis, comme la première rangée va jusqu'au bord droit.
-      if (cx >= 2 - halfWidth) {
-        out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: true));
-        cx -= 2;
-      } else {
-        out.add(
-          ChainSlot(x: 1 - halfWidth, y: y, vertical: true, reverse: false),
-        );
-        y += 2;
+      out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: true));
+      if (cx == -halfWidth) {
+        out.add(ChainSlot(x: -halfWidth, y: y + 1, vertical: true, reverse: false));
+        y += 3;
         rightward = true;
-        cx = 1 - halfWidth;
+      } else {
+        cx -= 2;
       }
     }
   }
-  return out;
+  return out.sublist(0, count);
 }
 
 /// Symétrie par rapport à l'axe vertical du centre, puis miroir vertical autour de la pierre d'ouverture.
@@ -145,14 +140,15 @@ class FittedChain {
   final double scale;
 }
 
-/// Demi-largeur du tapis en unités de demi-pierre, à un zoom donné : paire, au moins 4.
+/// Demi-largeur du tapis en unités de demi-pierre, à un zoom donné : impaire, au moins 5.
 int chainEdgeAtZoom({
   required double width,
   required double unit,
   required double zoom,
 }) {
   final edge = (width / 2 / (unit * zoom)).floor();
-  return math.max(4, edge - edge % 2);
+  final odd = edge.isEven ? edge - 1 : edge;
+  return math.max(5, odd);
 }
 
 /// Place la chaîne au zoom réel : on part du zoom 1, on recalcule le bord du tapis à ce zoom,

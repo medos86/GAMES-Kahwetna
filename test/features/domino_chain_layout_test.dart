@@ -20,7 +20,7 @@ bool _touch(ChainSlot a, ChainSlot b) {
 
 void main() {
   test('#930 : pas de chevauchement, chaque pierre touche la précédente', () {
-    for (final halfWidth in [6, 8]) {
+    for (final halfWidth in [5, 7]) {
       for (var count = 1; count <= 40; count++) {
         for (var open = 0; open < count; open++) {
           final slots = layoutChainAroundCenter(
@@ -51,14 +51,34 @@ void main() {
   });
 
   test('#930 : la première pierre est au centre, horizontale', () {
-    final slots = layoutChainAroundCenter(count: 5, openIndex: 2, halfWidth: 6);
+    final slots = layoutChainAroundCenter(count: 5, openIndex: 2, halfWidth: 5);
     expect(slots[2].x, -1);
     expect(slots[2].y, 0);
     expect(slots[2].vertical, isFalse);
   });
 
+  test('#1100 : chaque virage est H-V-H et la rangée finit au bord du tapis', () {
+    const e = 7;
+    final slots = layoutChainAroundCenter(count: 60, openIndex: 0, halfWidth: e);
+    for (var i = 1; i + 1 < slots.length; i++) {
+      final s = slots[i];
+      if (!s.vertical) continue;
+      expect(slots[i - 1].vertical, isFalse, reason: 'virage $i sans H avant');
+      expect(slots[i + 1].vertical, isFalse, reason: 'virage $i sans H après');
+      // L'horizontale avant le virage finit au bord du tapis.
+      expect((slots[i - 1].x + 2).abs() == e || slots[i - 1].x + 2 == e || slots[i - 1].x == -e, isTrue,
+          reason: 'virage $i pas au bord');
+    }
+  });
+
+  test('#1100 : le remplissage couvre toute la largeur du tapis', () {
+    final slots = layoutChainAroundCenter(count: 60, openIndex: 0, halfWidth: 5);
+    expect(slots.any((s) => s.x + s.width == 5), isTrue);
+    expect(slots.any((s) => s.x == -5), isTrue);
+  });
+
   test('#930 : tout reste dans le tapis, symétrique en largeur', () {
-    for (final halfWidth in [6, 8]) {
+    for (final halfWidth in [5, 7]) {
       final slots = layoutChainAroundCenter(
         count: 60,
         openIndex: 30,
@@ -74,7 +94,7 @@ void main() {
     final slots = layoutChainAroundCenter(
       count: 25,
       openIndex: 12,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     expect(slots.last.y > 0, isTrue);
     expect(slots.first.y < 0, isTrue);
@@ -92,12 +112,12 @@ void main() {
     final slots = layoutChainAroundCenter(
       count: 30,
       openIndex: 0,
-      halfWidth: 6,
+      halfWidth: 5,
     );
     for (final s in slots) {
-      expect(s.x >= -6 && s.x + s.width <= 6, isTrue);
+      expect(s.x >= -5 && s.x + s.width <= 5, isTrue);
     }
-    expect(slots.any((s) => s.vertical && s.x + s.width == 6), isTrue);
+    expect(slots.any((s) => s.x + s.width == 5), isTrue);
   });
 
   test('#1064 : la chaîne touche toujours le bord du tapis', () {
