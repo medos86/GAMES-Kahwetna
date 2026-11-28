@@ -16,7 +16,7 @@ List<RamiCard> _hand() => [
 
 /// Partie en cours : seat 0 ouvert, un seul paquet m1 sur le tapis.
 RamiState _withMeld(List<RamiCard> meld, List<RamiCard> hand) {
-  final base = fixedDeal();
+  final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
   return base.copyWith(
     phase: RamiPhase.play,
     turn: 0,
