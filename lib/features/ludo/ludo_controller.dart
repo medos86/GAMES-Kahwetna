@@ -25,12 +25,9 @@ const ludoNoMoveHold = Duration(milliseconds: 1500);
 /// Délai avant qu'un pion unique jouable avance seul (#388).
 const ludoAutoMoveDelay = Duration(milliseconds: 700);
 
-/// Délai d'un tour de l'IA selon le niveau (valeurs du source : 1100 / 850 / 600 ms).
-Duration ludoRollDelay(LudoAiLevel level) => switch (level) {
-      LudoAiLevel.facile => const Duration(milliseconds: 1100),
-      LudoAiLevel.moyen => const Duration(milliseconds: 850),
-      LudoAiLevel.difficile => const Duration(milliseconds: 600),
-    };
+/// Délai d'un tour de l'IA : même tempo pour tous les niveaux, celui du facile.
+/// 1100 ms dépasse la durée du dé 3D, donc l'IA ne joue pas pendant que le dé tourne.
+Duration ludoRollDelay(LudoAiLevel level) => const Duration(milliseconds: 1100);
 
 /// État et actions d'une partie de Ludo (logique de LudoGameScreen.tsx).
 /// Les règles restent dans lib/game/ludo.dart ; ce contrôleur ne fait que

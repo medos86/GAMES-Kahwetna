@@ -64,16 +64,10 @@ void main() {
     c.dispose();
   });
 
-  test('ludoRollDelay suit le niveau : 1100 / 850 / 600 ms', () {
-    expect(
-      ludoRollDelay(LudoAiLevel.facile),
-      const Duration(milliseconds: 1100),
-    );
-    expect(ludoRollDelay(LudoAiLevel.moyen), const Duration(milliseconds: 850));
-    expect(
-      ludoRollDelay(LudoAiLevel.difficile),
-      const Duration(milliseconds: 600),
-    );
+  test('ludoRollDelay : même tempo 1100 ms pour tous les niveaux', () {
+    for (final level in LudoAiLevel.values) {
+      expect(ludoRollDelay(level), const Duration(milliseconds: 1100));
+    }
   });
 
   test('un seul pion jouable avance tout seul après 700 ms (#388)', () {
