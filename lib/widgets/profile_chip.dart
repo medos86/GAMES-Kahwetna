@@ -24,7 +24,7 @@ class ProfileChip extends StatelessWidget {
         semanticLabel: name,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+          padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
           decoration: BoxDecoration(
             color: const Color(0x66141630),
             borderRadius: BorderRadius.circular(999),
@@ -33,8 +33,8 @@ class ProfileChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AvatarView(avatarId: avatarId, size: 40, semanticLabel: name),
-              const SizedBox(width: 8),
+              AvatarView(avatarId: avatarId, size: 56, semanticLabel: name),
+              const SizedBox(width: 12),
               // Pseudo en MAJUSCULES, style BD (#721) : Bangers, contour d'encre.
               // FittedBox ne réduit que si la largeur ne suffit vraiment pas.
               Flexible(
@@ -53,7 +53,8 @@ class ProfileChip extends StatelessWidget {
 
   /// Texte BD : remplissage blanc, contour d'encre (même principe que le titre).
   Widget _comicName(String text) {
-    const size = 24.0;
+    // Taille augmentée pour lire un pseudo de 13 à 14 caractères sans réduction.
+    const size = 30.0;
     final base = TextStyle(
       fontFamily: 'Bangers',
       fontSize: size,

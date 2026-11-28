@@ -44,31 +44,12 @@ class _Header extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        Row(
-          children: [
-            _GlassButton(
-              square: true,
-              onTap: () {},
-              semanticLabel: Strings.menuToggleSound,
-              child: const Icon(Icons.volume_up, size: 20),
-            ),
-            const SizedBox(width: 8),
-            _GlassButton(
-              square: true,
-              onTap: () => _showPrivacyDialog(context),
-              semanticLabel: Strings.menuPrivacy,
-              child: const Icon(Icons.privacy_tip_outlined, size: 20),
-            ),
-            const SizedBox(width: 8),
-            _GlassButton(
-              square: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              ),
-              semanticLabel: Strings.menuOpenSettings,
-              child: const Icon(Icons.settings, size: 20),
-            ),
-          ],
+        // Seul bouton conservé en haut : configuration, au style bande dessinée.
+        _ComicSettingsButton(
+          semanticLabel: Strings.menuOpenSettings,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+          ),
         ),
       ],
     );
@@ -126,6 +107,43 @@ Future<void> _showPrivacyDialog(BuildContext context) {
       ],
     ),
   );
+}
+
+/// Bouton configuration en style BD : case jaune, contour d'encre épais,
+/// ombre décalée franche, icône en encre.
+class _ComicSettingsButton extends StatelessWidget {
+  const _ComicSettingsButton({required this.onTap, required this.semanticLabel});
+
+  final VoidCallback onTap;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      sound: Sfx.uiClick,
+      semanticLabel: semanticLabel,
+      onTap: onTap,
+      pressedScale: 0.9,
+      child: Container(
+        width: 52,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: ComicPalette.yellow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: ComicPalette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(
+              color: ComicPalette.ink,
+              offset: Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: const Icon(Icons.settings, size: 28, color: ComicPalette.ink),
+      ),
+    );
+  }
 }
 
 /// Bouton « verre dépoli » (fond sombre translucide, bordure blanche).
