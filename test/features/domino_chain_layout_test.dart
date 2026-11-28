@@ -57,7 +57,7 @@ void main() {
     expect(slots[2].vertical, isFalse);
   });
 
-  test('#1100 : chaque virage est H-V-H et la rangée finit au bord du tapis', () {
+  test('#1100 : virages H-V-H, rangée finit au bord', () {
     const e = 7;
     final slots = layoutChainAroundCenter(
       count: 60,
@@ -73,7 +73,11 @@ void main() {
   });
 
   test('#1100 : le remplissage couvre toute la largeur du tapis', () {
-    final slots = layoutChainAroundCenter(count: 60, openIndex: 0, halfWidth: 5);
+    final slots = layoutChainAroundCenter(
+      count: 60,
+      openIndex: 0,
+      halfWidth: 5,
+    );
     expect(slots.any((s) => s.x + s.width == 5), isTrue);
     expect(slots.any((s) => s.x == -5), isTrue);
   });
