@@ -35,7 +35,8 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.byType(TrophyBadge));
-      await tester.pumpAndSettle();
+      // Pas de pumpAndSettle : le halo de la coupe boucle sans fin.
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Vous'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
