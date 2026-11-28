@@ -17,9 +17,14 @@ Future<void> showGameScores(
   required int target,
   required List<GameScoreRow> rows,
 }) {
-  return showDialog<void>(
+  // showGeneralDialog plutôt que showDialog : pas besoin de MaterialLocalizations
+  // (absentes dans certains contextes de test, cf. Ludo).
+  return showGeneralDialog<void>(
     context: context,
-    builder: (dialogContext) => Dialog(
+    barrierDismissible: true,
+    barrierLabel: Strings.hideScores,
+    barrierColor: Colors.black54,
+    pageBuilder: (dialogContext, _, __) => Dialog(
       backgroundColor: const Color(0xFFFFF8E7),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
