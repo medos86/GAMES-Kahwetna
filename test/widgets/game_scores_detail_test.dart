@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/avatars/avatar_catalog.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/widgets/avatar_view.dart';
 import 'package:kahwetne/widgets/game_scores_dialog.dart';
 import 'package:kahwetne/widgets/trophy_badge.dart';
@@ -72,5 +73,26 @@ void main() {
     // En milieu de transition le panneau n'est pas encore entièrement visible :
     // il ne doit pas être centré verticalement.
     expect(top, lessThan(tester.getSize(find.byType(MaterialApp)).height / 2));
+  });
+
+  testWidgets('le panneau reprend le cadre et les arrondis du tapis (#1086)', (
+    tester,
+  ) async {
+    await openPanel(tester, const [GameScoreRow(label: 'Vous', value: 1)]);
+
+    final frame = tester.widget<Container>(
+      find.byKey(const ValueKey('scores-felt')),
+    );
+    final decoration = frame.decoration! as BoxDecoration;
+    expect(decoration.color, ComicPalette.tableWood);
+    expect(decoration.borderRadius, BorderRadius.circular(22));
+
+    final clip = tester.widget<ClipRRect>(
+      find.descendant(
+        of: find.byKey(const ValueKey('scores-felt')),
+        matching: find.byType(ClipRRect),
+      ),
+    );
+    expect(clip.borderRadius, BorderRadius.circular(16));
   });
 }
