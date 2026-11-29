@@ -52,39 +52,43 @@ List<ChainSlot> layoutChainAroundCenter({
   return [for (final slot in slots) slot!];
 }
 
-/// Un bras : rangées horizontales qui remplissent le tapis d'un bord à l'autre.
-/// Au virage on pose H-V-H : l'horizontale finit au bord (elle comble la place restante),
-/// la verticale descend d'une rangée le long du bord, puis la rangée suivante repart en horizontale.
-/// Le bord est impair (#1100), donc les rangées tombent exactement sur les bords du tapis.
+/// Un bras : rangées horizontales séparées d'une demi-pierre (une case vide entre deux rangées).
+/// Au bout d'une rangée :
+/// - rangée complète jusqu'au bord : une verticale se pose sous son bout, dans la case vide entre
+///   les deux rangées, et la rangée suivante démarre à côté de la verticale ;
+/// - une demi-case libre au bout : la verticale la remplit (elle descend d'une case), et la rangée
+///   suivante démarre juste en dessous, au-dessus de la verticale.
+/// Il y a donc toujours une demi-pierre de distance entre les lignes.
 List<ChainSlot> _arm(int count, int halfWidth) {
   final out = <ChainSlot>[];
   var y = 0;
   var rightward = true;
   var cx = 1;
   while (out.length < count) {
-    if (rightward) {
-      out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: false));
-      if (cx == halfWidth - 2) {
-        out.add(
-          ChainSlot(x: halfWidth - 1, y: y + 1, vertical: true, reverse: false),
-        );
-        y += 3;
-        rightward = false;
-      } else {
-        cx += 2;
-      }
-    } else {
-      out.add(ChainSlot(x: cx, y: y, vertical: false, reverse: true));
-      if (cx == -halfWidth) {
-        out.add(
-          ChainSlot(x: -halfWidth, y: y + 1, vertical: true, reverse: false),
-        );
-        y += 3;
-        rightward = true;
-      } else {
-        cx -= 2;
-      }
+    // Pierres horizontales de la rangée, jusqu'au bord.
+    var x = cx;
+    var last = cx;
+    while (out.length < count) {
+      if (rightward ? x + 2 > halfWidth : x < -halfWidth) break;
+      out.add(ChainSlot(x: x, y: y, vertical: false, reverse: !rightward));
+      last = x;
+      if (rightward ? x + 2 == halfWidth : x == -halfWidth) break;
+      x += rightward ? 2 : -2;
     }
+    if (out.length >= count) break;
+    // Demi-cases libres au bout de la rangée : 0 -> verticale sous la rangée,
+    // 1 -> verticale dans la case libre.
+    final free = rightward ? halfWidth - (last + 2) : last + halfWidth;
+    final col = rightward ? halfWidth - 1 : -halfWidth;
+    if (free == 1) {
+      out.add(ChainSlot(x: col, y: y, vertical: true, reverse: false));
+      cx = rightward ? halfWidth - 2 : -halfWidth;
+    } else {
+      out.add(ChainSlot(x: col, y: y + 1, vertical: true, reverse: false));
+      cx = rightward ? halfWidth - 3 : -halfWidth + 1;
+    }
+    y += 2;
+    rightward = !rightward;
   }
   return out.sublist(0, count);
 }

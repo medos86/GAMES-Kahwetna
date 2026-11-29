@@ -19,6 +19,7 @@ bool _touch(ChainSlot a, ChainSlot b) {
 }
 
 void main() {
+  _rowGapTest();
   test('#930 : pas de chevauchement, chaque pierre touche la précédente', () {
     for (final halfWidth in [5, 7]) {
       for (var count = 1; count <= 40; count++) {
@@ -140,5 +141,35 @@ void main() {
       maxX = maxX > s.x + s.width ? maxX : s.x + s.width;
     }
     expect(maxX * unit * fitted.scale, closeTo(width / 2, 1e-6));
+  });
+}
+
+// Entre deux rangées, il reste toujours une demi-pierre de distance : aucune rangée
+// horizontale n'est collée à une autre rangée située juste au-dessus ou en dessous.
+void _rowGapTest() {
+  test('rangées séparées d\'une demi-pierre : pas de collage vertical', () {
+    for (final halfWidth in [5, 7]) {
+      for (var count = 2; count <= 40; count++) {
+        for (var open = 0; open < count; open++) {
+          final slots = layoutChainAroundCenter(
+            count: count,
+            openIndex: open,
+            halfWidth: halfWidth,
+          );
+          final rows = slots.where((s) => !s.vertical).toList();
+          for (final a in rows) {
+            for (final b in rows) {
+              if (identical(a, b) || (a.y - b.y).abs() != 1) continue;
+              final sideBySide = a.x + a.width <= b.x || b.x + b.width <= a.x;
+              expect(
+                sideBySide,
+                isTrue,
+                reason: 'rangées collées (n=$count, open=$open)',
+              );
+            }
+          }
+        }
+      }
+    }
   });
 }
