@@ -419,6 +419,22 @@ class _RamiScreenState extends State<RamiScreen>
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: _tableSection(handWidth, g)),
+        // Bouclier du seuil d'ouverture : seul, en bas à droite du tapis, lisible en
+        // permanence, y compris après l'ouverture (#880, #886, #900).
+        Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 6, bottom: 6),
+            child: RamiMinOpeningShield(
+              key: _key('shield'),
+              minimum: rules.minOpening(g),
+              label: tf(
+                'ramiMinOpen',
+                {'n': '${rules.minOpening(g)}'},
+              ),
+            ),
+          ),
+        ),
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final seat in const [1, 2, 3])
           Align(
@@ -1054,17 +1070,6 @@ class _RamiScreenState extends State<RamiScreen>
             ),
           ],
         ),
-        // Bouclier du seuil d'ouverture : à droite de la défausse, au même niveau
-        // (le bas), lisible en permanence, y compris après l'ouverture (#880, #886).
-        const SizedBox(width: 12),
-        RamiMinOpeningShield(
-          key: _key('shield'),
-          minimum: rules.minOpening(g),
-          label: tf(
-            'ramiMinOpen',
-            {'n': '${rules.minOpening(g)}'},
-          ),
-        ),
       ],
     );
   }
@@ -1203,6 +1208,7 @@ class _RamiScreenState extends State<RamiScreen>
       icon: Icons.undo,
       onTap: c.returnTaken,
       enabled: c.canReturnTaken,
+      iconOnly: true,
     );
     final cancel = RamiActionButton(
       label: Strings.actCancel,
