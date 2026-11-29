@@ -59,6 +59,9 @@ enum _MenuScreen { menu, difficulty }
 class _MainMenuScreenState extends State<MainMenuScreen> {
   Difficulty _difficulty = Difficulty.facile;
   GameEntry _selected = gameEntries.first;
+
+  /// Mode de la Chkobba choisi dans le menu : « automatique » ou « manuel ».
+  String _chkobbaMode = 'automatique';
   // Jeu affiché dans le carrousel : sa couleur teinte le fond du menu.
   GameEntry _focused = gameEntries.first;
   int _target = gameEntries.first.defaultTarget;
@@ -243,6 +246,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         difficulty: _difficulty,
         target: _target,
         players: _playerCount,
+        mode: _chkobbaMode,
       ),
     );
     // Au retour du jeu (bouton Menu), on revient à la liste des jeux (#365).
@@ -421,9 +425,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _sectionLabel(Strings.menuDifficultyTitle),
+                        _sectionLabel(
+                          _selected.name == 'Chkobba'
+                              ? 'Mode de jeu'
+                              : Strings.menuDifficultyTitle,
+                        ),
                         const SizedBox(height: 8),
-                        _difficultyRow(wide: wide),
+                        _selected.name == 'Chkobba'
+                            ? _chkobbaModeRow()
+                            : _difficultyRow(wide: wide),
                         if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _sectionLabel(Strings.menuScoreSection),
@@ -458,6 +468,50 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Choix du mode de la Chkobba : automatique ou manuel.
+  Widget _chkobbaModeRow() {
+    Widget button(String mode, String label, String hint) {
+      final active = _chkobbaMode == mode;
+      return ElevatedButton(
+        onPressed: () => setState(() => _chkobbaMode = mode),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
+          foregroundColor: active ? Colors.black : Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: button(
+            'automatique',
+            'Automatique',
+            'Un clic, la meilleure prise',
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: button(
+            'manuel',
+            'Manuel',
+            'Tu choisis tes cartes',
+          ),
+        ),
+      ],
     );
   }
 

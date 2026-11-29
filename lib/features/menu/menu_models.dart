@@ -185,6 +185,7 @@ class LaunchRequest {
     required this.difficulty,
     required this.target,
     required this.players,
+    this.mode = 'automatique',
   });
 
   final GameEntry game;
@@ -192,9 +193,16 @@ class LaunchRequest {
   final int target;
   final int players;
 
-  String get location => game.isLudo
-      ? '${game.route}?difficulty=${difficulty.name}&players=$players'
-      : '${game.route}?difficulty=${difficulty.name}&target=$target';
+  /// Mode de la Chkobba (« automatique » ou « manuel »), ignoré pour les autres jeux.
+  final String mode;
+
+  String get location {
+    if (game.isLudo) {
+      return '${game.route}?difficulty=${difficulty.name}&players=$players';
+    }
+    final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
+    return game.name == 'Chkobba' ? '$base&mode=$mode' : base;
+  }
 }
 
 /// Clé de sauvegarde (SavedGameStore) de chaque jeu, par route (#219).
