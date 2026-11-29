@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/i18n/app_language.dart';
 import '../core/strings.dart';
+import '../core/theme/comic_palette.dart';
+import '../core/theme/scoba_palette.dart';
 import 'avatar_view.dart';
 
 /// Une ligne du panneau des scores : un joueur (ou une équipe), son avatar, son total
@@ -25,7 +27,8 @@ class GameScoreRow {
 }
 
 /// Ouvre le panneau des scores au toucher de la coupe (#1084).
-/// Le panneau descend du haut du tapis (#1085) ; [subtitle] affiche la difficulté choisie.
+/// Le panneau descend du haut du tapis (#1085) et reprend le cadre et les arrondis
+/// du tapis de jeu (#1086) ; [subtitle] affiche la difficulté choisie.
 Future<void> showGameScores(
   BuildContext context, {
   required int target,
@@ -53,31 +56,49 @@ Future<void> showGameScores(
       child: Dialog(
         alignment: Alignment.topCenter,
         insetPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-        backgroundColor: const Color(0xFFFFF8E7),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${Strings.showScores} · $target',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          key: const ValueKey('scores-felt'),
+          // Même recette que le tapis de jeu : cadre bois, tapis aux coins arrondis.
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: ComicPalette.tableWood,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.black, width: 3),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: DecoratedBox(
+              decoration: ScobaPalette.tapisPremiumDecoration,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${Strings.showScores} · $target',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: ComicPalette.white,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      subtitle,
+                    ],
+                    const SizedBox(height: 12),
+                    for (final row in rows) _ScoreRowTile(row: row),
+                    IconButton(
+                      tooltip: Strings.hideScores,
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close, color: ComicPalette.white),
+                    ),
+                  ],
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 6),
-                subtitle,
-              ],
-              const SizedBox(height: 12),
-              for (final row in rows) _ScoreRowTile(row: row),
-              IconButton(
-                tooltip: Strings.hideScores,
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                icon: const Icon(Icons.close),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -117,7 +138,10 @@ class _ScoreRowTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   row.label,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: ComicPalette.white,
+                  ),
                 ),
               ),
               Text(
@@ -125,6 +149,7 @@ class _ScoreRowTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
+                  color: ComicPalette.white,
                 ),
               ),
             ],
@@ -143,7 +168,7 @@ class _ScoreRowTile extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFE16B),
+                        color: ComicPalette.gold,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -151,6 +176,7 @@ class _ScoreRowTile extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
+                          color: ComicPalette.ink,
                         ),
                       ),
                     ),
