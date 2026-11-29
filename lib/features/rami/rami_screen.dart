@@ -156,12 +156,14 @@ class _RamiScreenState extends State<RamiScreen>
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  RamiDropTarget? _targetAt(Offset point) {
+  RamiDropTarget? _targetAt(Offset point, {String? dragId}) {
     RamiDropTarget? table;
     var inHandRow = false;
     for (final entry in _keys.entries) {
       // Cases des cartes du tapis : servent seulement aux vols, pas à la pose (#1056).
       if (entry.key.startsWith('slot:')) continue;
+      // La carte glissée reste à sa place : elle ne doit pas se viser elle-même (#1170).
+      if (dragId != null && entry.key == 'hand:$dragId') continue;
       final rect = _rectOf(entry.value);
       if (rect == null || !rect.contains(point)) continue;
       final name = entry.key;
@@ -186,6 +188,11 @@ class _RamiScreenState extends State<RamiScreen>
     // Entre deux cartes, les cartes s'écartent : la cible de la main reste celle d'avant.
     final previous = _drag?.target;
     if (inHandRow && previous is RamiDropHand) return previous;
+    // Relâché dans la main après la dernière carte : la carte prend la fin de la main (#1170).
+    if (inHandRow) {
+      final last = ramiHandFallbackId([for (final c in _c.displayed) c.id], dragId);
+      if (last != null) return RamiDropHand(last, after: true);
+    }
     return table;
   }
 
@@ -216,7 +223,7 @@ class _RamiScreenState extends State<RamiScreen>
       () => _drag = _Drag(
         press.id,
         _toLocal(event.position),
-        _targetAt(event.position),
+        _targetAt(event.position, dragId: press.id),
         card: press.card,
       ),
     );
@@ -233,9 +240,9 @@ class _RamiScreenState extends State<RamiScreen>
       _silentDrop = true;
       try {
         if (from != null) {
-          _c.moveFromMeld(press.id, from, _targetAt(event.position));
+          _c.moveFromMeld(press.id, from, _targetAt(event.position, dragId: press.id));
         } else {
-          _c.dropCard(press.id, _targetAt(event.position));
+          _c.dropCard(press.id, _targetAt(event.position, dragId: press.id));
         }
       } finally {
         _silentDrop = false;

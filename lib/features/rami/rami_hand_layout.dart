@@ -304,3 +304,12 @@ bool ramiShouldFlyLeaving({
   required bool hasLeaving,
 }) =>
     !silentDrop && hasLeaving;
+
+/// Carte visée par un relâchement dans la main, hors de toute carte (#1170) : la dernière
+/// carte affichée, sauf la carte glissée. Null si la main ne contient rien d'autre.
+String? ramiHandFallbackId(List<String> ids, String? draggedId) {
+  for (var i = ids.length - 1; i >= 0; i--) {
+    if (ids[i] != draggedId) return ids[i];
+  }
+  return null;
+}
