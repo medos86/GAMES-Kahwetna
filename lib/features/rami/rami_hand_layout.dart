@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../../game/rami.dart' as rules;
 
 /// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles ; #1076 : encore plus).
-const double ramiHandCardScale = 1.7;
+const double ramiHandCardScale = 2.0;
 
 /// Marges entre la main et le bord extérieur du tapis (#1076) : padding du tapis (8),
 /// bordure noire (6) et espace sous la main (8). Au-delà, on touche la zone de la pub.
