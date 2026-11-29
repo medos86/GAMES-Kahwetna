@@ -83,8 +83,8 @@ AvatarState dominoAvatarState(DominoState game, Player player) {
 /// Mêmes tailles que le Chkobba (`_SidePanel`).
 const double _seatAvatarActiveSize = 40;
 
-/// Coin d'un joueur, affiché comme au Chkobba (`_SidePanel`) : avatar en médaillon,
-/// pastille du pseudo, puis pastille du score.
+/// Coin d'un joueur : avatar en médaillon, puis pastille du score.
+/// Pas de pseudo affiché (issue Domino : retrait de « Vous » / « Adv. »).
 class _ScoreBox extends StatelessWidget {
   const _ScoreBox({
     required this.label,
@@ -164,15 +164,7 @@ class _ScoreBox extends StatelessWidget {
                   child: Center(child: ring),
                 ),
                 const SizedBox(width: 6),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _NamePill(name: label, active: active),
-                    const SizedBox(height: 4),
-                    _ScorePill(score: value, color: color),
-                  ],
-                ),
+                _ScorePill(score: value, color: color),
               ],
             )
           : Column(
@@ -183,48 +175,10 @@ class _ScoreBox extends StatelessWidget {
                   height: _seatAvatarActiveSize + 8,
                   child: Center(child: ring),
                 ),
-                const SizedBox(height: 2),
-                _NamePill(name: label, active: active),
                 const SizedBox(height: 4),
                 _ScorePill(score: value, color: color),
               ],
             ),
-    );
-  }
-}
-
-/// Pastille du pseudo, comme au Chkobba : dorée quand c'est son tour, sombre sinon.
-class _NamePill extends StatelessWidget {
-  const _NamePill({required this.name, required this.active});
-
-  final String name;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 110),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color:
-            active ? ComicPalette.gold : Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? ComicPalette.ink : Colors.black26,
-          width: 2,
-        ),
-      ),
-      child: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 12,
-          color: active ? const Color(0xFF513B00) : ComicPalette.white,
-        ),
-      ),
     );
   }
 }
