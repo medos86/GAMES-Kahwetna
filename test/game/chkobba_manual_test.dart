@@ -47,7 +47,7 @@ void main() {
       expect(r.state.turn, Player.opponent);
     });
 
-    test('jeter alors qu\'une prise existe : la carte part à l\'adversaire', () {
+    test('jeter en ayant une prise : la carte va à l\'adversaire', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
       expect(r.missed, isTrue);
@@ -79,7 +79,7 @@ void main() {
       expect(_ids(r.state.table), ['coupes-9']);
     });
 
-    test('somme fausse : l\'adversaire prend la carte et sa meilleure prise', () {
+    test('somme fausse : l\'adversaire prend carte et meilleure prise', () {
       final s = _state(
         playerHand: [_card(7)],
         table: [deniers3, coupes4, coupes9],
