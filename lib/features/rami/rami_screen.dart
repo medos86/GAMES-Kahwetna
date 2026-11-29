@@ -604,18 +604,6 @@ class _RamiScreenState extends State<RamiScreen>
                     child: _piles(ramiPileWidth(handWidth), g),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 8, bottom: 2),
-                  child: RamiSeatBadge(
-                    key: _key('dest:0'),
-                    name: _nameOf(0),
-                    cards: g.hands[0].length,
-                    avatarId: _avatarIds[0],
-                    avatarState: _avatarStateOf(0, g),
-                    active: _c.myTurn,
-                    onTap: () => _showSeatInfo(0),
-                  ),
-                ),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -633,6 +621,18 @@ class _RamiScreenState extends State<RamiScreen>
             child: Transform.translate(
               offset: const Offset(0, ramiHandOverflow),
               child: _handRow(handWidth),
+            ),
+          ),
+          // Mon avatar sous mes cartes, au milieu (#1166) : libère le coin bas-gauche du tapis.
+          Center(
+            child: RamiSeatBadge(
+              key: _key('dest:0'),
+              name: _nameOf(0),
+              cards: g.hands[0].length,
+              avatarId: _avatarIds[0],
+              avatarState: _avatarStateOf(0, g),
+              active: _c.myTurn,
+              onTap: () => _showSeatInfo(0),
             ),
           ),
         ],
