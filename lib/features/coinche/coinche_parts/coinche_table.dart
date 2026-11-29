@@ -224,10 +224,6 @@ class _SeatInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final call = round.phase == CoinchePhase.bidding ? round.calls[seat] : null;
-    final active = round.turn == seat &&
-        (round.phase == CoinchePhase.bidding ||
-            round.phase == CoinchePhase.playing);
-
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
@@ -242,7 +238,10 @@ class _SeatInfo extends StatelessWidget {
           if (round.dealer == seat)
             const Padding(
               padding: EdgeInsets.only(top: 2),
-              child: Text('Donneur', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+              child: Text(
+                'Donneur',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+              ),
             ),
           if (call != null)
             Padding(
