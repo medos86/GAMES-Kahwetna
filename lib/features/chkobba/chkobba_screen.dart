@@ -18,6 +18,7 @@ import '../../widgets/game_rays_background.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
 import '../../widgets/game_scores_dialog.dart';
+import '../../widgets/difficulty_chip.dart';
 import '../../core/theme/scoba_palette.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/chkobba.dart';
