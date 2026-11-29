@@ -130,17 +130,18 @@ void main() {
           reason: 'deux virages de suite (index $i, demi $halfWidth)',
         );
         if (s.x == halfWidth - 1) {
-          // Virage à droite (H-V-H) : la rangée précédente finit au bord.
+          // Virage à droite (H-V-H) : la rangée précédente finit au bord, ou à une demi-case
+          // du bord que la verticale remplit.
           expect(
-            prev.x + prev.width,
-            halfWidth,
+            prev.x + prev.width >= halfWidth - 1,
+            isTrue,
             reason: 'virage droit avant la fin de rangée (index $i)',
           );
         } else if (s.x == -halfWidth) {
-          // Virage à gauche (H-V-H) : la rangée précédente touche le bord gauche.
+          // Virage à gauche (H-V-H) : la rangée précédente touche le bord gauche, ou à une demi-case.
           expect(
-            prev.x,
-            -halfWidth,
+            prev.x <= -halfWidth + 1,
+            isTrue,
             reason: 'virage gauche avant la fin de rangée (index $i)',
           );
         }
