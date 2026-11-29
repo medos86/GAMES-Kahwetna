@@ -6,6 +6,7 @@ import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/features/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
+import 'package:kahwetne/widgets/chkobba_mascot.dart';
 import 'package:kahwetne/widgets/reaction_sticker.dart';
 import 'package:kahwetne/widgets/turn_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,14 +14,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
-/// Issue #965 : la réaction BD s'affiche sur le tapis, jamais à côté de l'avatar.
+/// Issue #965 : la mascotte s'affiche sur le tapis, jamais à côté de l'avatar (#1120).
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     cardAnimations.value = false;
   });
 
-  testWidgets('prise simple : le sticker est sur le tapis, pas sur l\'avatar', (
+  testWidgets('prise simple : la mascotte est sur le tapis, pas sur l\'avatar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -65,11 +66,12 @@ void main() {
     play.onTap!();
     await tester.pump();
 
-    expect(find.byType(ReactionSticker), findsOneWidget);
+    expect(find.byType(ChkobbaMascot), findsOneWidget);
+    expect(find.byType(ReactionSticker), findsNothing);
     expect(
       find.descendant(
         of: find.byType(TurnAvatar),
-        matching: find.byType(ReactionSticker),
+        matching: find.byType(ChkobbaMascot),
       ),
       findsNothing,
     );
