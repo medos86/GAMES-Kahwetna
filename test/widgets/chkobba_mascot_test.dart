@@ -12,7 +12,7 @@ void main() {
     expect(ChkobbaMascot.assetFor(0), ChkobbaMascot.assets[0]);
     expect(ChkobbaMascot.assetFor(1), ChkobbaMascot.assets[1]);
     expect(ChkobbaMascot.assetFor(2), ChkobbaMascot.assets[0]);
-    expect(ChkobbaMascot.assets.every((p) => p.endsWith('.gif')), isTrue);
+    expect(ChkobbaMascot.assets.every((p) => p.endsWith('.webp')), isTrue);
   });
 
   testWidgets('transparente quand fâché ou très content', (tester) async {
