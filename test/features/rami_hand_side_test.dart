@@ -15,7 +15,7 @@ void main() {
     expect(ramiHandSideInset(7, 100), lessThan(100));
   });
 
-  test('le coin haut-gauche de la carte la plus à gauche reste dans la main', () {
+  test('le coin de la carte la plus à gauche reste dans la main', () {
     const w = 100.0;
     const n = 7;
     final inset = ramiHandSideInset(n, w);

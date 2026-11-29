@@ -5,11 +5,11 @@ import 'package:kahwetne/features/rami/rami_min_opening_shield.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Issue #900 : bouton « remettre » en icône seule ; bouclier seul en bas à droite du tapis.
+/// Issue #900 : bouton « remettre » en icône seule ; bouclier seul en haut, à la place du livre (#1169).
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('bouclier : seul en bas à droite du tapis', (tester) async {
+  testWidgets('bouclier : seul en haut du tapis', (tester) async {
     tester.view.physicalSize = const Size(360, 780) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
@@ -29,7 +29,7 @@ void main() {
     final screen = tester.getRect(find.byType(RamiScreen));
     final rect = tester.getRect(shield);
     expect(rect.right, greaterThan(screen.center.dx));
-    expect(rect.bottom, greaterThan(screen.center.dy));
+    expect(rect.top, lessThan(screen.center.dy));
     expect(tester.takeException(), isNull);
   });
 }

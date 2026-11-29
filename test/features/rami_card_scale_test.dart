@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_hand_layout.dart';
 
 void main() {
-  test('les cartes de la main sont agrandies au-delà de l\'ancien facteur 1.7', () {
-    expect(ramiHandCardScale, greaterThan(1.7));
+  test('cartes de la main agrandies, sans dépasser 1.85', () {
+    expect(ramiHandCardScale, allOf(greaterThan(1.7), lessThan(1.85)));
   });
 }

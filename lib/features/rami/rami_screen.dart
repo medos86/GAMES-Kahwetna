@@ -190,7 +190,10 @@ class _RamiScreenState extends State<RamiScreen>
     if (inHandRow && previous is RamiDropHand) return previous;
     // Relâché dans la main après la dernière carte : la carte prend la fin de la main (#1170).
     if (inHandRow) {
-      final last = ramiHandFallbackId([for (final c in _c.displayed) c.id], dragId);
+      final last = ramiHandFallbackId(
+        [for (final c in _c.displayed) c.id],
+        dragId,
+      );
       if (last != null) return RamiDropHand(last, after: true);
     }
     return table;
@@ -240,7 +243,11 @@ class _RamiScreenState extends State<RamiScreen>
       _silentDrop = true;
       try {
         if (from != null) {
-          _c.moveFromMeld(press.id, from, _targetAt(event.position, dragId: press.id));
+          _c.moveFromMeld(
+            press.id,
+            from,
+            _targetAt(event.position, dragId: press.id),
+          );
         } else {
           _c.dropCard(press.id, _targetAt(event.position, dragId: press.id));
         }
@@ -558,9 +565,7 @@ class _RamiScreenState extends State<RamiScreen>
                             alignment: Alignment.bottomLeft,
                             child: _piles(ramiPileWidth(handWidth), g),
                           )
-                        : const SizedBox.shrink(
-                            key: ValueKey('no-piles'),
-                          ),
+                        : const SizedBox.shrink(key: ValueKey('no-piles')),
                   ),
                 ),
                 // Boutons d'action seulement quand il y en a (#1168) : sinon la place reste au tapis.
