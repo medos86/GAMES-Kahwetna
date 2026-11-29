@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
+import 'package:kahwetne/features/domino/domino_tiles.dart';
 import 'package:kahwetne/features/menu/menu_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,14 +47,16 @@ void main() {
     );
     await tester.pump();
 
-    final viewport = tester.getRect(
-      find.byWidgetPredicate(
-        (w) => w is ListView && w.scrollDirection == Axis.horizontal,
-      ),
+    final handFinder = find.byWidgetPredicate(
+      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
     );
-    // Le premier domino de la main, au repos puis monté de 8 px.
-    final tile = tester.getRect(find.byType(AnimatedContainer).first);
+    final viewport = tester.getRect(handFinder);
+    // Premier domino de la main, au repos : monté de 8 px il reste dans la zone visible.
+    final tile = tester.getRect(
+      find.descendant(of: handFinder, matching: find.byType(DominoFace)).first,
+    );
     expect(tile.top - 8, greaterThanOrEqualTo(viewport.top));
+    expect(tile.bottom, lessThanOrEqualTo(viewport.bottom));
     expect(tester.takeException(), isNull);
   });
 }
