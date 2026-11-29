@@ -313,3 +313,13 @@ String? ramiHandFallbackId(List<String> ids, String? draggedId) {
   }
   return null;
 }
+
+/// Débordement horizontal de la carte la plus inclinée de la main (#1164) : une carte tournée
+/// autour de son bas sort de sa case sur le côté. La main est réduite de ce débordement de
+/// chaque côté pour que la carte la plus à gauche reste dans l'écran.
+double ramiHandSideInset(int n, double cardWidth) {
+  final angle = ramiHandArcAngle(0, n).abs();
+  final height = cardWidth * 1.4;
+  final inset = height * math.sin(angle) - cardWidth / 2 * (1 - math.cos(angle));
+  return inset < 0 ? 0 : inset;
+}

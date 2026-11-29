@@ -1242,13 +1242,16 @@ class _RamiScreenState extends State<RamiScreen>
         // Taille de carte fixe (#896) : seul le chevauchement se resserre.
         final width = cardWidth;
         _handCardWidth = width;
-        final step = ramiHandStep(n, width, maxW);
+        // Les cartes inclinées débordent de la case : la main se resserre de ce débordement (#1164).
+        final inset = ramiHandSideInset(n, width);
+        final avail = math.max(0.0, maxW - 2 * inset);
+        final step = ramiHandStep(n, width, avail);
         final total = n == 0 ? 0.0 : width + step * (n - 1);
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
         final lift = width * ramiSelectLift;
         final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
         // Main toujours centrée dans la largeur disponible (#922).
-        final pad = (maxW - total) / 2;
+        final pad = inset + (avail - total) / 2;
 
         // Glisser au-dessus de la main : la carte quitte sa place, les autres s'écartent
         // à l'endroit où elle va atterrir.
@@ -1271,9 +1274,9 @@ class _RamiScreenState extends State<RamiScreen>
         // Pendant un dépôt, la main se remet en place pour ouvrir un vrai emplacement :
         // l'ouverture est retirée de la largeur, puis le pas se resserre pour la tenir.
         final gap = gapAt >= 0 ? width * ramiGapRatio : 0.0;
-        final spreadStep = ramiHandStep(m, width, maxW - gap);
+        final spreadStep = ramiHandStep(m, width, avail - gap);
         final spreadTotal = m == 0 ? 0.0 : width + spreadStep * (m - 1) + gap;
-        final spreadPad = (maxW - spreadTotal) / 2;
+        final spreadPad = inset + (avail - spreadTotal) / 2;
 
         // Ordre de dessin : de gauche à droite, la carte déplacée en dernier.
         final dragAt = shown.indexWhere((card) => card.id == dragId);
