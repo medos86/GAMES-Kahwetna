@@ -138,7 +138,7 @@ class _Footer extends StatelessWidget {
                       : label,
                   onTap: () => _onDraw(context),
                   child: SizedBox(
-                    width: unit * 2.2,
+                    width: unit * 2.8,
                     child: FittedBox(fit: BoxFit.scaleDown, child: pile),
                   ),
                 ),

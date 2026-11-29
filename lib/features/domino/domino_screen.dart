@@ -37,6 +37,7 @@ import '../../widgets/game_scaffold.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_rays_background.dart';
+import '../../widgets/pulse_glow.dart';
 
 part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';
@@ -212,7 +213,7 @@ class _DominoScreenState extends State<DominoScreen> {
                                 unit: unit,
                                 sm: sm,
                                 controller: _controller,
-                                pile: _Pile(
+                                pile: DominoPile(
                                   unit: unit,
                                   count: game.boneyard.length,
                                   bounce: _controller.mustDraw &&
