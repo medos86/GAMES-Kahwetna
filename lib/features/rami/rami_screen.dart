@@ -604,9 +604,13 @@ class _RamiScreenState extends State<RamiScreen>
             ),
           ),
           // Ma main est posée dans le même tapis : un seul grand tapis (#838).
+          // Débordement sous la bordure du tapis (#1076) : visuel seulement, la mise en page ne bouge pas.
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: _handRow(handWidth),
+            child: Transform.translate(
+              offset: const Offset(0, ramiHandOverflow),
+              child: _handRow(handWidth),
+            ),
           ),
         ],
       ),

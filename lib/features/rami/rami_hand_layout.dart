@@ -1,7 +1,17 @@
 import '../../game/rami.dart' as rules;
 
-/// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles).
-const double ramiHandCardScale = 1.55;
+/// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles ; #1076 : encore plus).
+const double ramiHandCardScale = 1.7;
+
+/// Marges entre la main et le bord extérieur du tapis (#1076) : padding du tapis (8),
+/// bordure noire (6) et espace sous la main (8). Au-delà, on touche la zone de la pub.
+const double ramiFeltPadding = 8;
+const double ramiFrameWidth = 6;
+const double ramiHandRowBottomGap = 8;
+
+/// Débordement vertical de la main sous le tapis (#1076) : les cartes passent sur la bordure
+/// noire sans jamais atteindre le bord extérieur (donc jamais la zone de la publicité).
+const double ramiHandOverflow = 20;
 
 /// Remontée d'une carte sélectionnée, en fraction de sa largeur (#906).
 const double ramiSelectLift = 0.25;
