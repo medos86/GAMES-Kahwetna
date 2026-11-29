@@ -1,37 +1,5 @@
 part of '../coinche_screen.dart';
 
-/// Coin d'équipe : seulement le score de l'équipe (#1032). Les avatars sont sur chaque siège.
-class _TeamCorner extends StatelessWidget {
-  const _TeamCorner({
-    required this.controller,
-    required this.team,
-  });
-
-  final CoincheController controller;
-  final Team team;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _teamTone(team);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Text(
-        '${_teamLabel[team]} ${controller.match.scores[team]}',
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w900,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-}
-
 /// Médaillon d'un coin, agrandi quand c'est le tour de son siège (#1004).
 class _CornerAvatar extends StatelessWidget {
   const _CornerAvatar({
@@ -66,10 +34,6 @@ class _CornerAvatar extends StatelessWidget {
     );
   }
 }
-
-/// Couleur d'une équipe : vert pour le Nous, rouge pour les Eux.
-Color _teamTone(Team team) =>
-    team == Team.ns ? const Color(0xFF047857) : const Color(0xFFB91C1C);
 
 /// Coin de l'annonce : atout et contrat, puis avatar de l'annonceur (#1005).
 class _ContractCorner extends StatelessWidget {
