@@ -13,15 +13,18 @@ void main() {
     expect(ramiHandOverflow, greaterThan(0));
   });
 
-  test('débordement borné : la main reste au-dessus du bord extérieur (#1076)', () {
+  test('débordement borné sous le bord extérieur (#1076)', () {
     const outerEdge = ramiFeltPadding + ramiFrameWidth + ramiHandRowBottomGap;
     // La carte finit au plus à 2 px sous le bord de la bordure, sans toucher la pub.
     expect(ramiHandOverflow, lessThanOrEqualTo(outerEdge));
   });
 
   test('la main dépasse la bordure noire (#1076)', () {
-    // Sans débordement, le bas de la carte reste sous le bord intérieur de la bordure.
+    // Sans débordement, le bas de la carte reste sous le bord intérieur.
     const cardBottomInside = ramiFeltPadding + ramiHandRowBottomGap;
-    expect(ramiHandOverflow, greaterThan(cardBottomInside - ramiFrameWidth));
+    expect(
+      ramiHandOverflow,
+      greaterThan(cardBottomInside - ramiFrameWidth),
+    );
   });
 }
