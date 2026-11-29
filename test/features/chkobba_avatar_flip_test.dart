@@ -45,19 +45,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('demi-tour à 90° puis 180° (#1019)', (tester) async {
+  testWidgets('avatar caché pendant le tour (#1019)', (tester) async {
     await tester.pumpWidget(_app(0));
     await tester.pumpWidget(_app(1));
-    // Quart du parcours (150 ms sur 600 ms) : un quart de tour du demi-tour, 90°.
-    await tester.pump(const Duration(milliseconds: 150));
-    final quarter = tester.widget<Transform>(find.byKey(_flipKey));
-    expect(quarter.transform.storage[0], closeTo(0, 1e-2));
-
-    // Mi-parcours : demi-tour complet, l'avatar montre son dos (cos 180° = -1).
-    await tester.pump(const Duration(milliseconds: 150));
+    // Mi-parcours : demi-tour complet (cos 180° = -1), avatar caché mais à sa place.
+    await tester.pump(const Duration(milliseconds: 700));
     final half = tester.widget<Transform>(find.byKey(_flipKey));
     expect(half.transform.storage[0], closeTo(-1, 1e-2));
+    final hidden = tester.widget<Visibility>(
+      find.descendant(
+        of: find.byKey(_flipKey),
+        matching: find.byType(Visibility),
+      ),
+    );
+    expect(hidden.visible, isFalse);
+
+    // Fin du tour : avatar réaffiché sans transformation.
     await tester.pumpAndSettle();
+    expect(find.byKey(_flipKey), findsNothing);
+    expect(find.byType(SizedBox), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

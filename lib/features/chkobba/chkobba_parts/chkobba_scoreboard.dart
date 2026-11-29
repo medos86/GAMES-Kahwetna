@@ -143,8 +143,8 @@ class _ScorePill extends StatelessWidget {
   }
 }
 
-/// Avatar qui fait un demi-tour (rotation 3D de 180°) puis revient à sa place à chaque hausse de [trigger] (#988, #1019).
-/// Revient à l'état initial à la fin : plus de transformation, donc pas de saut visuel.
+/// Avatar qui tourne sur lui-même (rotation 3D d'un tour complet) à chaque hausse de [trigger] (#988, #1019).
+/// Pendant la rotation l'avatar est caché (emplacement conservé) ; il est réaffiché à la fin, sans transformation.
 class ChkobbaAvatarFlip extends StatefulWidget {
   const ChkobbaAvatarFlip({
     super.key,
@@ -155,7 +155,7 @@ class ChkobbaAvatarFlip extends StatefulWidget {
   final int trigger;
   final Widget child;
 
-  static const Duration duration = Duration(milliseconds: 600);
+  static const Duration duration = Duration(milliseconds: 1400);
 
   @override
   State<ChkobbaAvatarFlip> createState() => _ChkobbaAvatarFlipState();
@@ -202,8 +202,9 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
       child: widget.child,
       builder: (context, child) {
         if (_controller.value == 0) return child!;
-        // Aller-retour : 0 → demi-tour (180°) à mi-parcours, puis retour à 0 (#1019).
-        final angle = math.pi * (1 - (2 * _controller.value - 1).abs());
+        // Tour complet à vitesse douce ; l'avatar est caché pendant toute la rotation.
+        final angle =
+            2 * math.pi * Curves.easeInOut.transform(_controller.value);
         final transform = Matrix4.identity()
           ..setEntry(3, 2, 0.001)
           ..rotateY(angle);
@@ -211,7 +212,13 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
           key: const ValueKey('chkobba-avatar-flip'),
           alignment: Alignment.center,
           transform: transform,
-          child: child,
+          child: Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: child!,
+          ),
         );
       },
     );
