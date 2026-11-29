@@ -22,6 +22,10 @@ const ludoFastAiDelay = Duration(milliseconds: 150);
 /// « non » et le tour ne passe qu'ensuite, pour que le joueur comprenne (#855).
 const ludoNoMoveHold = Duration(milliseconds: 1500);
 
+/// Durée du lancer 3D du dé (ludo_die_3d) : aucun pion n'est jouable ni le dé relançable
+/// avant qu'il soit posé (calée sur `dice.wav`, #998).
+const Duration kLudoDieRollDuration = Duration(milliseconds: 1090);
+
 /// Délai avant qu'un pion unique jouable avance seul (#388).
 const ludoAutoMoveDelay = Duration(milliseconds: 700);
 
@@ -182,6 +186,10 @@ class LudoController extends PersistentGameController {
       _holdColor = next.diceOwner;
       _settleTimer?.cancel();
       _settleTimer = Timer(ludoNoMoveHold, _endSettle);
+    } else if (freshRoll && humans.contains(next.diceOwner)) {
+      // Le dé de l'humain roule encore : pions non jouables et pas de relance avant qu'il soit posé.
+      _settleTimer?.cancel();
+      _settleTimer = Timer(kLudoDieRollDuration, _endSettle);
     }
     _reschedule();
     notifyListeners();
