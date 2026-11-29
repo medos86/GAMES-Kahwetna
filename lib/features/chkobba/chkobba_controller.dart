@@ -9,6 +9,32 @@ import '../../game/chkobba.dart';
 import '../../game/chkobba_mascot.dart';
 import '../../game/common.dart';
 
+/// Nom d'une carte en français : « 7 de bâtons ».
+String chkobbaCardLabel(ChkobbaCard c) {
+  const suits = {
+    ChkobbaSuit.deniers: 'deniers',
+    ChkobbaSuit.coupes: 'coupes',
+    ChkobbaSuit.epees: 'épées',
+    ChkobbaSuit.batons: 'bâtons',
+  };
+  return '${c.rank} de ${suits[c.suit]}';
+}
+
+/// Phrase qui explique un coup normal : pose, ou prise avec la somme des cartes prises.
+String describeMove(
+  ChkobbaCard card,
+  List<ChkobbaCard> captured, {
+  required bool byPlayer,
+}) {
+  final who = byPlayer ? 'Tu' : 'L\'adversaire';
+  final name = chkobbaCardLabel(card);
+  if (captured.isEmpty) {
+    return '$who ${byPlayer ? 'poses' : 'pose'} le $name';
+  }
+  final sum = captured.map((c) => c.rank).join(' + ');
+  return '$who ${byPlayer ? 'prends' : 'prend'} avec le $name : $sum';
+}
+
 /// Mode de jeu du joueur : automatique (un clic = meilleure prise) ou manuel (il choisit les cartes).
 enum ChkobbaMode { automatique, manuel }
 
@@ -216,7 +242,13 @@ class ChkobbaController extends PersistentGameController {
     _manualCardId = null;
     _manualTableIds.clear();
     const missedText = 'Prise ratée : carte capturée par l\'adversaire';
-    _feedback = result.missed ? missedText : null;
+    final card = _game.hands[Player.player]!.where((c) => c.id == cardId);
+    _feedback = null;
+    if (result.missed) {
+      _feedback = missedText;
+    } else if (card.isNotEmpty) {
+      _feedback = describeMove(card.first, result.captured, byPlayer: true);
+    }
     if (result.missed) {
       _missedFlash = true;
       _missedTimer?.cancel();
@@ -254,6 +286,10 @@ class ChkobbaController extends PersistentGameController {
   void _playPlayerCard(String cardId, {List<String>? chosenIds}) {
     final result = playCard(_game, Player.player, cardId, chosenIds: chosenIds);
     _pendingCapture = null;
+    final played = _game.hands[Player.player]!.where((c) => c.id == cardId);
+    if (played.isNotEmpty) {
+      _feedback = describeMove(played.first, result.captured, byPlayer: true);
+    }
     _apply(
       result.state,
       haya: result.haya ? Player.player : null,
@@ -426,6 +462,13 @@ class ChkobbaController extends PersistentGameController {
           Player.opponent,
           revealed,
           discardOnly: !_opponentCaptures,
+        );
+        final opponentCard =
+            _game.hands[Player.opponent]!.firstWhere((c) => c.id == revealed);
+        _feedback = describeMove(
+          opponentCard,
+          result.captured,
+          byPlayer: false,
         );
         _apply(
           result.state,
