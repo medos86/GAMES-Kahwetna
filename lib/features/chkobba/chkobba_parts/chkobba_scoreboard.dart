@@ -104,47 +104,9 @@ class _SidePanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           avatarSlot,
-          const SizedBox(height: 2),
-          _NamePill(name: name, active: active),
           const SizedBox(height: 4),
           _ScorePill(score: score, color: color),
         ],
-      ),
-    );
-  }
-}
-
-/// Pastille du pseudo, comme la Belote : dorée quand c'est son tour, sombre sinon.
-class _NamePill extends StatelessWidget {
-  const _NamePill({required this.name, required this.active});
-
-  final String name;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 110),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color:
-            active ? ComicPalette.gold : Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? ComicPalette.ink : Colors.black26,
-          width: 2,
-        ),
-      ),
-      child: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 12,
-          color: active ? const Color(0xFF513B00) : ComicPalette.white,
-        ),
       ),
     );
   }
@@ -181,8 +143,8 @@ class _ScorePill extends StatelessWidget {
   }
 }
 
-/// Avatar qui fait un demi-tour (rotation 3D de 180°) puis revient à sa place à chaque hausse de [trigger] (#988, #1019).
-/// Revient à l'état initial à la fin : plus de transformation, donc pas de saut visuel.
+/// Avatar qui tourne sur lui-même (rotation 3D d'un tour complet) à chaque hausse de [trigger] (#988, #1019).
+/// Pendant la rotation l'avatar est caché (emplacement conservé) ; il est réaffiché à la fin, sans transformation.
 class ChkobbaAvatarFlip extends StatefulWidget {
   const ChkobbaAvatarFlip({
     super.key,
@@ -193,7 +155,7 @@ class ChkobbaAvatarFlip extends StatefulWidget {
   final int trigger;
   final Widget child;
 
-  static const Duration duration = Duration(milliseconds: 600);
+  static const Duration duration = Duration(milliseconds: 1400);
 
   @override
   State<ChkobbaAvatarFlip> createState() => _ChkobbaAvatarFlipState();
@@ -240,8 +202,8 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
       child: widget.child,
       builder: (context, child) {
         if (_controller.value == 0) return child!;
-        // Aller-retour : 0 → demi-tour (180°) à mi-parcours, puis retour à 0 (#1019).
-        final angle = math.pi * (1 - (2 * _controller.value - 1).abs());
+        // Tour complet à vitesse douce ; l'avatar est caché pendant toute la rotation.
+        final angle = 2 * math.pi * Curves.easeInOut.transform(_controller.value);
         final transform = Matrix4.identity()
           ..setEntry(3, 2, 0.001)
           ..rotateY(angle);
@@ -249,7 +211,13 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
           key: const ValueKey('chkobba-avatar-flip'),
           alignment: Alignment.center,
           transform: transform,
-          child: child,
+          child: Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: child!,
+          ),
         );
       },
     );
