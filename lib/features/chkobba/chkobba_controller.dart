@@ -9,6 +9,9 @@ import '../../game/chkobba.dart';
 import '../../game/chkobba_mascot.dart';
 import '../../game/common.dart';
 
+/// Mode de jeu du joueur : automatique (un clic = meilleure prise) ou manuel (il choisit les cartes).
+enum ChkobbaMode { automatique, manuel }
+
 /// Choix de capture en attente quand une carte peut prendre plusieurs combinaisons.
 class PendingCapture {
   const PendingCapture(this.cardId, this.options);
@@ -44,6 +47,7 @@ class ChkobbaController extends PersistentGameController {
   ChkobbaController({
     required this.targetScore,
     required this.level,
+    this.mode = ChkobbaMode.automatique,
     RandomDouble? random,
     ChkobbaState? initialState,
     super.store,
@@ -54,7 +58,27 @@ class ChkobbaController extends PersistentGameController {
 
   final int targetScore;
   final ChkobbaAiLevel level;
+  final ChkobbaMode mode;
   final RandomDouble? _random;
+
+  String? _manualCardId;
+  final Set<String> _manualTableIds = {};
+  String? _feedback;
+
+  /// Carte de la main choisie en mode manuel, ou null.
+  String? get manualCardId => _manualCardId;
+
+  /// Cartes du tapis sélectionnées en mode manuel.
+  Set<String> get manualTableIds => Set.unmodifiable(_manualTableIds);
+
+  /// Message du dernier coup manuel (ex. prise ratée), ou null.
+  String? get feedback => _feedback;
+
+  /// Somme des cartes du tapis sélectionnées.
+  int get manualSum => [
+        for (final c in _game.table)
+          if (_manualTableIds.contains(c.id)) c.rank,
+      ].fold(0, (a, b) => a + b);
 
   ChkobbaState _game;
   ChkobbaRoundScore? _roundSummary;
@@ -143,6 +167,13 @@ class ChkobbaController extends PersistentGameController {
   /// Le joueur clique sur une de ses cartes.
   void tapPlayerCard(String cardId) {
     if (_game.winner != null || _game.turn != Player.player) return;
+    _feedback = null;
+    if (mode == ChkobbaMode.manuel) {
+      _manualCardId = _manualCardId == cardId ? null : cardId;
+      _manualTableIds.clear();
+      notifyListeners();
+      return;
+    }
     final options = getCaptureOptions(_game, Player.player, cardId);
     if (options.length > 1) {
       _pendingCapture = PendingCapture(cardId, options);
@@ -150,6 +181,44 @@ class ChkobbaController extends PersistentGameController {
       return;
     }
     _playPlayerCard(cardId);
+  }
+
+  /// Mode manuel : ajoute ou retire une carte du tapis de la sélection (si une carte de la main est choisie).
+  void tapTableCard(String tableId) {
+    if (mode != ChkobbaMode.manuel || _manualCardId == null) return;
+    if (_game.winner != null || _game.turn != Player.player) return;
+    if (!_game.table.any((c) => c.id == tableId)) return;
+    if (!_manualTableIds.remove(tableId)) _manualTableIds.add(tableId);
+    _feedback = null;
+    notifyListeners();
+  }
+
+  /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
+  /// (la carte part à l'adversaire). Sans carte du tapis choisie, c'est une pose.
+  void validateManual() {
+    final cardId = _manualCardId;
+    if (cardId == null || _game.winner != null || _game.turn != Player.player) {
+      return;
+    }
+    final result = playManual(
+      _game,
+      Player.player,
+      cardId,
+      _manualTableIds.toList(),
+    );
+    _manualCardId = null;
+    _manualTableIds.clear();
+    _feedback = result.missed
+        ? 'Prise ratée : carte capturée par l\'adversaire'
+        : null;
+    final actor = result.missed ? Player.opponent : Player.player;
+    _apply(
+      result.state,
+      haya: result.haya ? actor : null,
+      chkobba: result.chkobba ? actor : null,
+      capturer: _capturerOf(_game, result.state),
+      sfx: Sfx.place,
+    );
   }
 
   /// Le joueur choisit une prise parmi plusieurs.
@@ -202,6 +271,9 @@ class ChkobbaController extends PersistentGameController {
   }
 
   void startNewGame() {
+    _manualCardId = null;
+    _manualTableIds.clear();
+    _feedback = null;
     _roundSummary = null;
     _history.clear();
     _chkobbaCards.clear();
