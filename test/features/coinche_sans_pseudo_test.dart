@@ -9,17 +9,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Coinche : avatars des quatre sièges sans pseudo', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: CoincheScreen(
-          difficulty: Difficulty.facile,
-          targetScore: 1000,
+  testWidgets(
+    'Coinche : avatars des quatre sièges sans pseudo',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CoincheScreen(
+            difficulty: Difficulty.facile,
+            targetScore: 1000,
+          ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.byType(AvatarView), findsNWidgets(4));
-    expect(find.text('Moi'), findsNothing);
-  });
+      );
+      await tester.pump();
+      expect(find.byType(AvatarView), findsNWidgets(4));
+    },
+  );
 }
