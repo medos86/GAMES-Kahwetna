@@ -20,14 +20,15 @@ void main() {
       await tester.pump();
 
       final handLabel = find.textContaining('PIERRES');
-      final seatName = find.text(t('you'));
+      // Score du joueur (dernière pastille « 0 » dans l'arbre : rangée du bas).
+      final seatName = find.text('0');
       expect(handLabel, findsOneWidget);
       expect(seatName, findsWidgets);
 
       // La rangée de la main (défilement horizontal) est entièrement au-dessus du score.
       final handRowBottom =
           tester.getBottomLeft(find.byType(ListView).first).dy;
-      final seatTop = tester.getTopLeft(seatName.first).dy;
+      final seatTop = tester.getTopLeft(seatName.last).dy;
       expect(seatTop, greaterThan(handRowBottom));
     },
   );

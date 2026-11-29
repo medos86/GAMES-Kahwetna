@@ -6,9 +6,7 @@ import 'package:kahwetne/widgets/turn_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Domino : avatar, pseudo et score affichés comme au Chkobba (#1030).
-/// Chaque joueur a un médaillon d'avatar (TurnAvatar), une pastille de pseudo
-/// et une pastille de score, dans cet ordre.
+/// Domino : avatar puis score pour chaque joueur, sans pseudo (#1131).
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -24,9 +22,9 @@ void main() {
 
     // Un médaillon d'avatar par joueur, comme au Chkobba.
     expect(find.byType(TurnAvatar), findsNWidgets(2));
-    // Pseudo du joueur et de l'adversaire affichés en pastille.
-    expect(find.text(t('you')), findsOneWidget);
-    expect(find.text(t('opponentShort')), findsOneWidget);
+    // Aucun pseudo (« Vous » / « Adv. ») affiché sous les avatars.
+    expect(find.text(t('you')), findsNothing);
+    expect(find.text(t('opponentShort')), findsNothing);
     // Score de départ 0 pour chacun, dans une pastille.
     expect(find.text('0'), findsNWidgets(2));
   });
