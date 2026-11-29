@@ -19,8 +19,8 @@ class ChkobbaMascot extends StatelessWidget {
   final String semanticLabel;
 
   static const assets = [
-    'assets/images/mascot_reactions/mascot_1.gif',
-    'assets/images/mascot_reactions/mascot_2.gif',
+    'assets/images/mascot_reactions/mascot_1.webp',
+    'assets/images/mascot_reactions/mascot_2.webp',
   ];
 
   /// Opacité quand la mascotte est transparente.
