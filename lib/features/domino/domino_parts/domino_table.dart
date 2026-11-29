@@ -67,19 +67,37 @@ class DominoPile extends StatelessWidget {
               ],
             ),
           ),
+          // Libellé BD (#1156) : police Bangers, texte crème et contour d'encre + ombre dure.
           Text(
             t('draw'),
             style: TextStyle(
-              fontSize: unit * 0.65,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-              color: const Color(0xFF17213D),
+              fontFamily: 'Bangers',
+              fontSize: unit * 0.8,
+              letterSpacing: 1.5,
+              color: const Color(0xFFFFF6D5),
+              shadows: _inkShadows(unit * 0.05),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Contour d'encre autour du texte (ombres dans 8 directions) puis ombre dure (#1156).
+List<Shadow> _inkShadows(double w) {
+  const ink = ComicPalette.ink;
+  return [
+    Shadow(offset: Offset(-w, 0), color: ink),
+    Shadow(offset: Offset(w, 0), color: ink),
+    Shadow(offset: Offset(0, -w), color: ink),
+    Shadow(offset: Offset(0, w), color: ink),
+    Shadow(offset: Offset(-w, -w), color: ink),
+    Shadow(offset: Offset(w, -w), color: ink),
+    Shadow(offset: Offset(-w, w), color: ink),
+    Shadow(offset: Offset(w, w), color: ink),
+    Shadow(offset: Offset(w * 2, w * 3), color: ink),
+  ];
 }
 
 class _OpponentHand extends StatelessWidget {
