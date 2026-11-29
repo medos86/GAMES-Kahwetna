@@ -114,16 +114,6 @@ class _Table extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  top: 4,
-                  left: 4,
-                  child: _TeamCorner(controller: controller, team: Team.ns),
-                ),
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: _TeamCorner(controller: controller, team: Team.ew),
-                ),
-                Positioned(
                   bottom: 4,
                   left: 4,
                   child: _ContractCorner(
