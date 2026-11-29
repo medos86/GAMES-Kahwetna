@@ -1,0 +1,89 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
+import 'package:kahwetne/game/chkobba.dart';
+import 'package:kahwetne/game/common.dart';
+
+ChkobbaCard _card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
+    ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
+
+ChkobbaController _manualController() => ChkobbaController(
+      targetScore: 11,
+      level: ChkobbaAiLevel.facile,
+      mode: ChkobbaMode.manuel,
+      initialState: ChkobbaState(
+        targetScore: 11,
+        deck: const [],
+        hands: {
+          Player.player: [_card(7)],
+          Player.opponent: [_card(1, ChkobbaSuit.epees)],
+        },
+        table: [
+          _card(3, ChkobbaSuit.deniers),
+          _card(4, ChkobbaSuit.coupes),
+          _card(9, ChkobbaSuit.coupes),
+        ],
+        won: {Player.player: const [], Player.opponent: const []},
+        chkobbas: {Player.player: 0, Player.opponent: 0},
+        scores: {Player.player: 0, Player.opponent: 0},
+        lastCapturer: null,
+        turn: Player.player,
+        starter: Player.player,
+        round: 1,
+        winner: null,
+      ),
+    );
+
+void main() {
+  group('mode manuel', () {
+    test('choisir une carte puis des cartes du tapis met à jour la somme', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      expect(ctrl.manualCardId, 'batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.tapTableCard('coupes-4');
+      expect(ctrl.manualTableIds, {'deniers-3', 'coupes-4'});
+      expect(ctrl.manualSum, 7);
+    });
+
+    test('recliquer une carte table la désélectionne', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.tapTableCard('deniers-3');
+      expect(ctrl.manualTableIds, isEmpty);
+    });
+
+    test('toucher le tapis sans carte choisie ne fait rien', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapTableCard('deniers-3');
+      expect(ctrl.manualTableIds, isEmpty);
+    });
+
+    test('valider une prise légale ramasse les cartes sans message', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.tapTableCard('coupes-4');
+      ctrl.validateManual();
+      expect(ctrl.game.won[Player.player]!.map((c) => c.id),
+          containsAll(['batons-7', 'deniers-3', 'coupes-4']));
+      expect(ctrl.feedback, isNull);
+      expect(ctrl.manualCardId, isNull);
+    });
+
+    test('somme fausse : carte à l\'adversaire, message affiché', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.validateManual();
+      expect(ctrl.game.won[Player.opponent]!.map((c) => c.id),
+          containsAll(['batons-7', 'deniers-3', 'coupes-4']));
+      expect(ctrl.feedback, contains('Prise ratée'));
+    });
+  });
+}

@@ -58,7 +58,11 @@ class ChkobbaScreen extends StatefulWidget {
     required this.targetScore,
     this.demoChoice = false,
     this.initialState,
+    this.mode = ChkobbaMode.automatique,
   });
+
+  /// Mode de jeu : automatique (un clic = prise) ou manuel (le joueur choisit les cartes).
+  final ChkobbaMode mode;
 
   /// État de départ imposé (tests) : remplace la donne aléatoire.
   final ChkobbaState? initialState;
@@ -98,6 +102,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       store: const SharedPreferencesSavedGameStore(),
       targetScore: widget.targetScore,
       level: _levelFor(widget.difficulty),
+      mode: widget.mode,
       initialState: widget.initialState ??
           (kDebugMode && widget.demoChoice
               ? chkobbaDemoChoiceState(targetScore: widget.targetScore)
@@ -478,18 +483,41 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     for (final card in game.table) {
       final index = assigned[card.id]!;
       final lit = targets.contains(card.id);
+      final manual = widget.mode == ChkobbaMode.manuel;
+      final selected = _controller.manualTableIds.contains(card.id);
       slots[index] = MaskedSlot(
         key: _key('tbl:${card.id}'),
         hidden: landing.contains(card.id),
-        child: ChkobbaCardFace(card: card, highlight: lit),
+        child: manual
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _controller.tapTableCard(card.id),
+                child: ChkobbaCardFace(card: card, highlight: lit || selected),
+              )
+            : ChkobbaCardFace(card: card, highlight: lit),
       );
     }
 
     // Largeur des coins latéraux (#766) : avatar, score et pile tiennent dans cette bande.
     final corner = _cornerWidth(MediaQuery.sizeOf(context).width);
+    final tableWidget =
+        ChkobbaTable(key: _key('table'), cards: slots, columns: columns);
     final Widget centre = game.winner != null && !over
         ? _FinalCard(state: game)
-        : ChkobbaTable(key: _key('table'), cards: slots, columns: columns);
+        : widget.mode == ChkobbaMode.manuel
+            ? Column(
+                children: [
+                  Expanded(child: tableWidget),
+                  _ManualBar(
+                    feedback: _controller.feedback,
+                    cardChosen: _controller.manualCardId != null,
+                    sum: _controller.manualSum,
+                    pickCount: _controller.manualTableIds.length,
+                    onValidate: _controller.validateManual,
+                  ),
+                ],
+              )
+            : tableWidget;
 
     return Stack(
       children: [
@@ -732,4 +760,56 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
   static int _roundUp(int value, int multiple) =>
       ((value + multiple - 1) ~/ multiple) * multiple;
+}
+
+/// Barre du mode manuel : indique la sélection, la somme, et valide la prise ou la pose.
+class _ManualBar extends StatelessWidget {
+  const _ManualBar({
+    required this.feedback,
+    required this.cardChosen,
+    required this.sum,
+    required this.pickCount,
+    required this.onValidate,
+  });
+
+  final String? feedback;
+  final bool cardChosen;
+  final int sum;
+  final int pickCount;
+  final VoidCallback onValidate;
+
+  @override
+  Widget build(BuildContext context) {
+    final String hint;
+    if (feedback != null) {
+      hint = feedback!;
+    } else if (!cardChosen) {
+      hint = 'Choisis une carte de ta main';
+    } else if (pickCount == 0) {
+      hint = 'Touche des cartes du tapis, ou jette la carte';
+    } else {
+      hint = 'Somme $sum';
+    }
+    final label = cardChosen && pickCount > 0 ? 'Prendre' : 'Jeter';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              hint,
+              key: const ValueKey('chkobba-manual-hint'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('chkobba-manual-validate'),
+            onPressed: cardChosen ? onValidate : null,
+            child: Text(label),
+          ),
+        ],
+      ),
+    );
+  }
 }
