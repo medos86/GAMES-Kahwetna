@@ -1,9 +1,9 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/core/reactions/reaction_mood.dart';
 import 'package:kahwetne/core/services/reaction_stickers.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
+import 'package:kahwetne/game/chkobba_mascot.dart';
 import 'package:kahwetne/game/common.dart';
 
 ChkobbaCard card(ChkobbaSuit suit, int rank) =>
@@ -28,13 +28,32 @@ ChkobbaState chkobbaSetup() => ChkobbaState(
       winner: null,
     );
 
+/// Prise simple : le 9 de bâtons ramasse le 9 de coupes, un 2 reste sur le tapis.
+ChkobbaState priseSetup() => ChkobbaState(
+      targetScore: 11,
+      deck: const [],
+      hands: {
+        Player.player: [card(ChkobbaSuit.batons, 9)],
+        Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+      },
+      table: [card(ChkobbaSuit.coupes, 9), card(ChkobbaSuit.deniers, 2)],
+      won: {Player.player: [], Player.opponent: []},
+      chkobbas: {Player.player: 0, Player.opponent: 0},
+      scores: {Player.player: 0, Player.opponent: 0},
+      lastCapturer: null,
+      turn: Player.player,
+      starter: Player.player,
+      round: 1,
+      winner: null,
+    );
+
 void main() {
-  group('ChkobbaController : réactions des avatars (#761)', () {
+  group('ChkobbaController : mascotte GIF (#1120)', () {
     tearDown(() {
       reactionStickers.value = true;
     });
 
-    test('réglage désactivé : aucune réaction après une Chkobba', () {
+    test('réglage désactivé : aucune mascotte après une Chkobba', () {
       fakeAsync((async) {
         reactionStickers.value = false;
         final ctrl = ChkobbaController(
@@ -44,25 +63,24 @@ void main() {
         );
 
         ctrl.tapPlayerCard('batons-9');
-        expect(ctrl.reactionOf(Player.player), isNull);
-        expect(ctrl.reactionOf(Player.opponent), isNull);
+        expect(ctrl.mascotVisible, isFalse);
 
         ctrl.dispose();
       });
     });
 
-    test('aucune réaction au départ', () {
+    test('aucune mascotte au départ', () {
       final ctrl = ChkobbaController(
         targetScore: 11,
         level: ChkobbaAiLevel.facile,
         initialState: chkobbaSetup(),
       );
-      expect(ctrl.reactionOf(Player.player), isNull);
-      expect(ctrl.reactionOf(Player.opponent), isNull);
+      expect(ctrl.mascotVisible, isFalse);
       ctrl.dispose();
     });
 
-    test('Chkobba : éclat BD, aucun sticker sur les avatars', () {
+    test('Chkobba du joueur : mascotte visible, adversaire fâché = transparent',
+        () {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
@@ -71,58 +89,47 @@ void main() {
         );
 
         ctrl.tapPlayerCard('batons-9');
-        // Un seul élément BD : l'éclat « Chkobba ! », sans sticker sur les avatars.
-        expect(ctrl.reactionOf(Player.player), isNull);
-        expect(ctrl.reactionOf(Player.opponent), isNull);
+        expect(ctrl.mascotVisible, isTrue);
+        expect(ctrl.mascotTransparent, isTrue);
 
         async.elapse(ChkobbaController.reactionDuration);
-        expect(ctrl.reactionOf(Player.player), isNull);
-        expect(ctrl.reactionOf(Player.opponent), isNull);
+        expect(ctrl.mascotVisible, isFalse);
 
         ctrl.dispose();
       });
     });
 
-    test('prise simple : seul le capteur rit (#788)', () {
+    test('prise simple : mascotte visible et opaque (adversaire neutre)', () {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
           level: ChkobbaAiLevel.facile,
-          initialState: ChkobbaState(
-            targetScore: 11,
-            deck: const [],
-            hands: {
-              Player.player: [card(ChkobbaSuit.batons, 9)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
-            },
-            table: [
-              card(ChkobbaSuit.coupes, 9),
-              card(ChkobbaSuit.deniers, 2),
-            ],
-            won: {Player.player: [], Player.opponent: []},
-            chkobbas: {Player.player: 0, Player.opponent: 0},
-            scores: {Player.player: 0, Player.opponent: 0},
-            lastCapturer: null,
-            turn: Player.player,
-            starter: Player.player,
-            round: 1,
-            winner: null,
-          ),
+          initialState: priseSetup(),
         );
 
         ctrl.tapPlayerCard('batons-9');
-        expect(ctrl.reactionOf(Player.player), ReactionMood.laugh);
-        expect(ctrl.reactionOf(Player.opponent), isNull);
+        expect(ctrl.mascotVisible, isTrue);
+        expect(ctrl.mascotTransparent, isFalse);
 
         ctrl.dispose();
       });
     });
 
-    test('durée d\'affichage des réactions : 2 s', () {
+    test('durée d\'affichage de la mascotte : 2 s', () {
       expect(
         ChkobbaController.reactionDuration,
         const Duration(milliseconds: 2000),
       );
+    });
+  });
+
+  group('MascotMood', () {
+    test('mascotte transparente seulement pour fâché ou très content', () {
+      expect(mascotIsTransparent(opponentMascotMood(chkobba: Player.player)),
+          isTrue);
+      expect(mascotIsTransparent(opponentMascotMood(chkobba: Player.opponent)),
+          isTrue);
+      expect(mascotIsTransparent(opponentMascotMood()), isFalse);
     });
   });
 }

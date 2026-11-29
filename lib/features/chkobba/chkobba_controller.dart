@@ -4,10 +4,9 @@ import 'dart:async';
 
 import '../../core/audio/sounds.dart';
 import '../../core/feedback/capture_feedback.dart';
-import '../../core/reactions/reaction_mood.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../game/chkobba.dart';
-import '../../game/chkobba_reactions.dart';
+import '../../game/chkobba_mascot.dart';
 import '../../game/common.dart';
 
 /// Choix de capture en attente quand une carte peut prendre plusieurs combinaisons.
@@ -83,13 +82,22 @@ class ChkobbaController extends PersistentGameController {
   Timer? _timer;
   Timer? _hayaTimer;
 
-  /// Stickers de réaction affichés près des avatars (#761).
+  /// Mascotte GIF près du tapis (#1120). Plus de stickers BD (#1119).
   static const reactionDuration = Duration(milliseconds: 2000);
   Timer? _reactionTimer;
-  Map<Player, ReactionMood> _reactions = const {};
+  final MascotSchedule _mascotSchedule = MascotSchedule();
+  int _mascotRound = 0;
+  bool _mascotVisible = false;
+  MascotMood _mascotMood = MascotMood.neutral;
 
-  /// Humeur à afficher près de l'avatar de [player], ou null.
-  ReactionMood? reactionOf(Player player) => _reactions[player];
+  /// Mascotte affichée en ce moment.
+  bool get mascotVisible => _mascotVisible;
+
+  /// Transparente quand l'adversaire est fâché ou très content.
+  bool get mascotTransparent => mascotIsTransparent(_mascotMood);
+
+  /// Variante GIF : alterne entre les deux mascottes.
+  int get mascotVariant => _mascotSchedule.shown;
 
   ChkobbaState get game => _game;
 
@@ -237,9 +245,11 @@ class ChkobbaController extends PersistentGameController {
         notifyListeners();
       });
     }
-    _showReactions(
-      chkobbaReactions(chkobba: chkobba, haya: haya, capturer: capturer),
-    );
+    if (next.round != _mascotRound) {
+      _mascotSchedule.reset();
+      _mascotRound = next.round;
+    }
+    _showMascot(chkobba: chkobba, haya: haya, capturer: capturer);
     if (sfx != null) Sounds.play(sfx);
     if (capturer != null) {
       // Retour tactile : double vibration pour Chkobba / 7AYA (#913).
@@ -248,12 +258,16 @@ class ChkobbaController extends PersistentGameController {
     _update();
   }
 
-  void _showReactions(Map<Player, ReactionMood> moods) {
-    if (moods.isEmpty || !reactionStickers.value) return;
-    _reactions = moods;
+  /// Affiche la mascotte à chaque prise, au plus 5 fois par manche (#1120).
+  void _showMascot({Player? chkobba, Player? haya, Player? capturer}) {
+    if (capturer == null && chkobba == null && haya == null) return;
+    final show = _mascotSchedule.onCapture();
+    if (!show || !reactionStickers.value) return;
+    _mascotMood = opponentMascotMood(chkobba: chkobba, haya: haya);
+    _mascotVisible = true;
     _reactionTimer?.cancel();
     _reactionTimer = Timer(reactionDuration, () {
-      _reactions = const {};
+      _mascotVisible = false;
       notifyListeners();
     });
   }
