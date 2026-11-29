@@ -28,4 +28,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 90));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('disparaît après 2 secondes', (tester) async {
+    await tester.pumpWidget(_alert());
+    expect(find.text('DERNIER TOUR'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1999));
+    expect(find.text('DERNIER TOUR'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.text('DERNIER TOUR'), findsNothing);
+    expect(find.byIcon(Icons.notifications_active), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
