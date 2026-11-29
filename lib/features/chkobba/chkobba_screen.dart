@@ -483,41 +483,41 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     for (final card in game.table) {
       final index = assigned[card.id]!;
       final lit = targets.contains(card.id);
+      final manual = widget.mode == ChkobbaMode.manuel;
       final selected = _controller.manualTableIds.contains(card.id);
       slots[index] = MaskedSlot(
         key: _key('tbl:${card.id}'),
         hidden: landing.contains(card.id),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _controller.tapTableCard(card.id),
-          child: ChkobbaCardFace(card: card, highlight: lit || selected),
-        ),
+        child: manual
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _controller.tapTableCard(card.id),
+                child: ChkobbaCardFace(card: card, highlight: lit || selected),
+              )
+            : ChkobbaCardFace(card: card, highlight: lit),
       );
     }
 
     // Largeur des coins latéraux (#766) : avatar, score et pile tiennent dans cette bande.
     final corner = _cornerWidth(MediaQuery.sizeOf(context).width);
+    final tableWidget =
+        ChkobbaTable(key: _key('table'), cards: slots, columns: columns);
     final Widget centre = game.winner != null && !over
         ? _FinalCard(state: game)
-        : Column(
-            children: [
-              Expanded(
-                child: ChkobbaTable(
-                  key: _key('table'),
-                  cards: slots,
-                  columns: columns,
-                ),
-              ),
-              if (widget.mode == ChkobbaMode.manuel)
-                _ManualBar(
-                  feedback: _controller.feedback,
-                  cardChosen: _controller.manualCardId != null,
-                  sum: _controller.manualSum,
-                  pickCount: _controller.manualTableIds.length,
-                  onValidate: _controller.validateManual,
-                ),
-            ],
-          );
+        : widget.mode == ChkobbaMode.manuel
+            ? Column(
+                children: [
+                  Expanded(child: tableWidget),
+                  _ManualBar(
+                    feedback: _controller.feedback,
+                    cardChosen: _controller.manualCardId != null,
+                    sum: _controller.manualSum,
+                    pickCount: _controller.manualTableIds.length,
+                    onValidate: _controller.validateManual,
+                  ),
+                ],
+              )
+            : tableWidget;
 
     return Stack(
       children: [

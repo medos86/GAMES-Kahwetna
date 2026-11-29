@@ -75,10 +75,13 @@ class ChkobbaController extends PersistentGameController {
   String? get feedback => _feedback;
 
   /// Somme des cartes du tapis sélectionnées.
-  int get manualSum => [
-        for (final c in _game.table)
-          if (_manualTableIds.contains(c.id)) c.rank,
-      ].fold(0, (a, b) => a + b);
+  int get manualSum {
+    var sum = 0;
+    for (final c in _game.table) {
+      if (_manualTableIds.contains(c.id)) sum += c.rank;
+    }
+    return sum;
+  }
 
   ChkobbaState _game;
   ChkobbaRoundScore? _roundSummary;
@@ -197,9 +200,8 @@ class ChkobbaController extends PersistentGameController {
   /// (la carte part à l'adversaire). Sans carte du tapis choisie, c'est une pose.
   void validateManual() {
     final cardId = _manualCardId;
-    if (cardId == null || _game.winner != null || _game.turn != Player.player) {
-      return;
-    }
+    if (cardId == null) return;
+    if (_game.winner != null || _game.turn != Player.player) return;
     final result = playManual(
       _game,
       Player.player,
@@ -208,9 +210,8 @@ class ChkobbaController extends PersistentGameController {
     );
     _manualCardId = null;
     _manualTableIds.clear();
-    _feedback = result.missed
-        ? 'Prise ratée : carte capturée par l\'adversaire'
-        : null;
+    const missedText = 'Prise ratée : carte capturée par l\'adversaire';
+    _feedback = result.missed ? missedText : null;
     final actor = result.missed ? Player.opponent : Player.player;
     _apply(
       result.state,
