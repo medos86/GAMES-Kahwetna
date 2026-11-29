@@ -119,7 +119,8 @@ class _Footer extends StatelessWidget {
           const SizedBox(height: 6),
           // Rangée 2 : avatar et score, puis pioche.
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            // Avatar du joueur au coin bas-gauche, pioche au coin bas-droit (#1155).
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Petit écran : le score rétrécit au lieu de déborder.
@@ -129,7 +130,6 @@ class _Footer extends StatelessWidget {
                 )
               else
                 seat,
-              const SizedBox(width: 16),
               _ShakeOnTrigger(
                 trigger: controller.drawInvalidCount,
                 child: Pressable(
