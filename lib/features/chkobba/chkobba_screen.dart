@@ -35,7 +35,6 @@ import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
-import '../../widgets/difficulty_chip.dart';
 import 'chkobba_parts/chkobba_manual_bar.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
@@ -413,8 +412,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     flyAfterRender(flights);
   }
 
-  static ChkobbaAiLevel _levelFor(Difficulty d) =>
-      aiLevelFor(ChkobbaAiLevel.values, d);
+  /// L'IA joue toujours au niveau moyen : le choix du joueur est le mode (automatique / manuel).
+  static ChkobbaAiLevel _levelFor(Difficulty d) => ChkobbaAiLevel.moyen;
 
   Future<void> _onPlayerCard(String cardId) async {
     _controller.tapPlayerCard(cardId);
@@ -547,7 +546,11 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                       onTap: () => showGameScores(
                         context,
                         target: game.targetScore,
-                        subtitle: DifficultyChip(difficulty: widget.difficulty),
+                        subtitle: Text(
+                          widget.mode == ChkobbaMode.manuel
+                              ? 'Mode manuel'
+                              : 'Mode automatique',
+                        ),
                         rows: [
                           for (final p in Player.values)
                             GameScoreRow(
