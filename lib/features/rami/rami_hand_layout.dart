@@ -323,3 +323,15 @@ double ramiHandSideInset(int n, double cardWidth) {
   final inset = height * math.sin(angle) - cardWidth / 2 * (1 - math.cos(angle));
   return inset < 0 ? 0 : inset;
 }
+
+/// Pioche et défausse visibles seulement au besoin (#1167) : quand on peut piocher, pendant
+/// un glisser de carte, ou pendant l'arrivée d'une carte sur le tas.
+bool ramiPilesVisible({
+  required bool canDraw,
+  required bool dragging,
+  required bool landing,
+}) =>
+    canDraw || dragging || landing;
+
+/// Boutons d'action du tapis affichés seulement quand il y en a au moins un (#1168).
+bool ramiActionsVisible(int count) => count > 0;

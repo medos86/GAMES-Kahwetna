@@ -532,20 +532,46 @@ class _RamiScreenState extends State<RamiScreen>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomLeft,
-                    child: _piles(ramiPileWidth(handWidth), g),
+                // Pioche et défausse n'occupent la place qu'au besoin (#1167) : fondu et zoom.
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.bottomLeft,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: animation,
+                        alignment: Alignment.bottomLeft,
+                        child: child,
+                      ),
+                    ),
+                    child: ramiPilesVisible(
+                      canDraw: _c.canDraw,
+                      dragging: _drag != null,
+                      landing: landing.isNotEmpty,
+                    )
+                        ? FittedBox(
+                            key: const ValueKey('piles'),
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.bottomLeft,
+                            child: _piles(ramiPileWidth(handWidth), g),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('no-piles'),
+                          ),
                   ),
                 ),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomRight,
-                    child: _contextActions(g),
+                // Boutons d'action seulement quand il y en a (#1168) : sinon la place reste au tapis.
+                if (ramiActionsVisible(_actions().length))
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomRight,
+                      child: _contextActions(g),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
