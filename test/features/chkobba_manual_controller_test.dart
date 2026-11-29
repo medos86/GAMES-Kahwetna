@@ -71,7 +71,7 @@ void main() {
       ctrl.validateManual();
       expect(ctrl.game.won[Player.player]!.map((c) => c.id),
           containsAll(['batons-7', 'deniers-3', 'coupes-4']));
-      expect(ctrl.feedback, isNull);
+      expect(ctrl.feedback, 'Tu prends avec le 7 de bâtons : 3 + 4');
       expect(ctrl.manualCardId, isNull);
     });
 
