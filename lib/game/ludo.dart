@@ -411,8 +411,7 @@ int? _destination(LudoState state, Token token, int dice) {
 List<Token> _availableTokens(LudoState state, int dice) => state.tokens
     .where(
       (token) =>
-          token.color == state.turn &&
-          _destination(state, token, dice) != null,
+          token.color == state.turn && _destination(state, token, dice) != null,
     )
     .toList();
 
