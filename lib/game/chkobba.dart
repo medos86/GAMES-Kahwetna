@@ -478,7 +478,8 @@ ChkobbaMoveResult playManual(
     return _missedCapture(state, who, card);
   }
   final matches = legal.any(
-    (o) => o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
+    (o) =>
+        o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
   );
   if (!matches) return _missedCapture(state, who, card);
   return playCard(state, who, cardId, chosenIds: tableIds);
