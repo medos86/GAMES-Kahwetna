@@ -1,10 +1,18 @@
 part of '../domino_screen.dart';
 
-class _Pile extends StatelessWidget {
-  const _Pile({required this.unit, required this.count, required this.bounce});
+/// Défausse (pioche) du Domino : plus grande ; pulsation discrète quand le joueur doit piocher (#1132).
+class DominoPile extends StatelessWidget {
+  const DominoPile({
+    super.key,
+    required this.unit,
+    required this.count,
+    required this.bounce,
+  });
 
   final double unit;
   final int count;
+
+  /// Vrai : le joueur n'a plus de pierre jouable, il doit cliquer sur la défausse.
   final bool bounce;
 
   @override
@@ -16,18 +24,22 @@ class _Pile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: unit * 2,
-            height: unit * 2,
+            width: unit * 2.8,
+            height: unit * 2.8,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                Container(
-                  width: unit,
-                  height: unit * 1.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFC63D55),
-                    border: Border.all(color: Colors.black, width: 2),
+                PulseGlow(
+                  active: bounce,
+                  radius: 6,
+                  child: Container(
+                    width: unit * 1.4,
+                    height: unit * 2.1,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC63D55),
+                      border: Border.all(color: Colors.black, width: 2),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -45,7 +57,7 @@ class _Pile extends StatelessWidget {
                     child: Text(
                       '$count',
                       style: TextStyle(
-                        fontSize: unit * 0.55,
+                        fontSize: unit * 0.7,
                         fontWeight: FontWeight.w900,
                         color: const Color(0xFF20284B),
                       ),
@@ -58,7 +70,7 @@ class _Pile extends StatelessWidget {
           Text(
             t('draw'),
             style: TextStyle(
-              fontSize: unit * 0.55,
+              fontSize: unit * 0.65,
               fontWeight: FontWeight.w900,
               letterSpacing: 1,
               color: const Color(0xFF17213D),
