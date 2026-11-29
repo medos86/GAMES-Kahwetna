@@ -143,8 +143,9 @@ class _ScorePill extends StatelessWidget {
   }
 }
 
-/// Avatar qui tourne sur lui-même (rotation 3D d'un tour complet) à chaque hausse de [trigger] (#988, #1019).
-/// Pendant la rotation l'avatar est caché (emplacement conservé) ; il est réaffiché à la fin, sans transformation.
+/// Avatar qui se retourne à chaque hausse de [trigger] (#988, #1019, #1137).
+/// Séquence : demi-tour 3D qui révèle un trou sous l'avatar, tenue le temps que les cartes rentrent,
+/// puis second demi-tour qui referme le trou et remet l'avatar à sa place.
 class ChkobbaAvatarFlip extends StatefulWidget {
   const ChkobbaAvatarFlip({
     super.key,
@@ -155,10 +156,46 @@ class ChkobbaAvatarFlip extends StatefulWidget {
   final int trigger;
   final Widget child;
 
-  static const Duration duration = Duration(milliseconds: 1400);
+  static const Duration duration = Duration(milliseconds: 1800);
+
+  /// Fin de la première demi-rotation (ouverture) et début de la seconde (fermeture), en fraction de [duration].
+  static const double openEnd = 0.4;
+  static const double holdEnd = 0.6;
+
+  /// Angle (radians) à la fraction [t] : 0 → π (ouverture), tenue à π, puis π → 2π (fermeture).
+  static double angleAt(double t) {
+    if (t < openEnd) {
+      return math.pi * Curves.easeInOut.transform(t / openEnd);
+    }
+    if (t < holdEnd) return math.pi;
+    return math.pi +
+        math.pi * Curves.easeInOut.transform((t - holdEnd) / (1 - holdEnd));
+  }
 
   @override
   State<ChkobbaAvatarFlip> createState() => _ChkobbaAvatarFlipState();
+}
+
+/// Trou affiché sur la face arrière de l'avatar pendant la prise, où les cartes rentrent.
+class _ChkobbaHole extends StatelessWidget {
+  const _ChkobbaHole();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const ValueKey('chkobba-avatar-hole'),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const RadialGradient(
+          colors: [Colors.black, Color(0xFF2B1A0E)],
+        ),
+        border: Border.all(color: Colors.black54, width: 3),
+        boxShadow: const [
+          BoxShadow(color: Colors.black54, blurRadius: 4),
+        ],
+      ),
+    );
+  }
 }
 
 class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
@@ -202,9 +239,9 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
       child: widget.child,
       builder: (context, child) {
         if (_controller.value == 0) return child!;
-        // Tour complet à vitesse douce ; l'avatar est caché pendant toute la rotation.
-        final angle =
-            2 * math.pi * Curves.easeInOut.transform(_controller.value);
+        final angle = ChkobbaAvatarFlip.angleAt(_controller.value);
+        // Face arrière (cos < 0) : le trou remplace l'avatar pendant la tenue.
+        final onBack = math.cos(angle) < 0;
         final transform = Matrix4.identity()
           ..setEntry(3, 2, 0.001)
           ..rotateY(angle);
@@ -212,12 +249,18 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
           key: const ValueKey('chkobba-avatar-flip'),
           alignment: Alignment.center,
           transform: transform,
-          child: Visibility(
-            visible: false,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: child!,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Visibility(
+                visible: !onBack,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: child!,
+              ),
+              if (onBack) const Positioned.fill(child: _ChkobbaHole()),
+            ],
           ),
         );
       },
