@@ -104,47 +104,9 @@ class _SidePanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           avatarSlot,
-          const SizedBox(height: 2),
-          _NamePill(name: name, active: active),
           const SizedBox(height: 4),
           _ScorePill(score: score, color: color),
         ],
-      ),
-    );
-  }
-}
-
-/// Pastille du pseudo, comme la Belote : dorée quand c'est son tour, sombre sinon.
-class _NamePill extends StatelessWidget {
-  const _NamePill({required this.name, required this.active});
-
-  final String name;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 110),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color:
-            active ? ComicPalette.gold : Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? ComicPalette.ink : Colors.black26,
-          width: 2,
-        ),
-      ),
-      child: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontWeight: FontWeight.w900,
-          fontSize: 12,
-          color: active ? const Color(0xFF513B00) : ComicPalette.white,
-        ),
       ),
     );
   }
