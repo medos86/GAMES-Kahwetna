@@ -201,7 +201,8 @@ class LaunchRequest {
       return '${game.route}?difficulty=${difficulty.name}&players=$players';
     }
     final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
-    return game.name == 'Chkobba' ? '$base&mode=$mode' : base;
+    final manual = game.name == 'Chkobba' && mode != 'automatique';
+    return manual ? '$base&mode=$mode' : base;
   }
 }
 
