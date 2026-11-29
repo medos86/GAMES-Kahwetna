@@ -364,15 +364,6 @@ int ludoMoveSettleMs(List<Token> before, List<Token> after) {
   return math.max(moverMs, victimEnd);
 }
 
-/// Table de Ludo (#1117) : un pod (avatar + dé) par coin, débordant un peu sur le rebord du tapis.
-const double ludoCornerWidth = 60;
-const double ludoCornerOverlap = 14;
-const double ludoTableGap = 6;
-
-/// Côté du plateau au centre de la table : la place restante entre les deux colonnes de coins.
-double ludoTableBoardSide(double maxWidth, double maxHeight) {
-  final bySpace =
-      maxWidth - 2 * (ludoCornerWidth - ludoCornerOverlap + ludoTableGap);
-  final byHeight = maxHeight - 2 * ludoTableGap;
-  return math.max(0, math.min(bySpace, byHeight));
-}
+/// Part de la largeur de l'écran prise par la colonne des joueurs en paysage (#1124).
+/// Réduite pour agrandir le plateau.
+const double ludoSideColumnFraction = 0.34;

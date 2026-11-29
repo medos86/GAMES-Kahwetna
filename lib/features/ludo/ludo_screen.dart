@@ -18,7 +18,6 @@ import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
 import '../../widgets/exit_guard.dart';
-import '../../widgets/felt_panel.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
@@ -37,7 +36,6 @@ part 'ludo_parts/ludo_header_players.dart';
 part 'ludo_parts/ludo_die.dart';
 part 'ludo_parts/ludo_die_3d.dart';
 part 'ludo_parts/ludo_board.dart';
-part 'ludo_parts/ludo_table.dart';
 part 'ludo_parts/ludo_footer_end.dart';
 
 /// Clé partagée avec le mode sans pub (même nom que le web).
@@ -214,29 +212,56 @@ class _LudoScreenState extends State<LudoScreen> {
                         ? Row(
                             children: [
                               Expanded(
-                                child: _LudoTable(
-                                  controller: c,
-                                  avatarIds: _avatarByColor,
+                                child: Center(
+                                  child: _Board(controller: c),
                                 ),
                               ),
                               const SizedBox(width: 12),
                               SizedBox(
-                                width: size.width * 0.42,
+                                width: size.width * ludoSideColumnFraction,
                                 // Défilable : sur paysage court, la colonne
                                 // déborderait (#340).
                                 child: SingleChildScrollView(
-                                  child: _Footer(controller: c),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _PlayerRow(
+                                        controller: c,
+                                        top: true,
+                                        avatarIds: _avatarByColor,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _PlayerRow(
+                                        controller: c,
+                                        top: false,
+                                        avatarIds: _avatarByColor,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      _Footer(controller: c),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
                           )
                         : Column(
                             children: [
+                              _PlayerRow(
+                                controller: c,
+                                top: true,
+                                avatarIds: _avatarByColor,
+                              ),
+                              const SizedBox(height: 8),
                               Expanded(
-                                child: _LudoTable(
-                                  controller: c,
-                                  avatarIds: _avatarByColor,
+                                child: Center(
+                                  child: _Board(controller: c),
                                 ),
+                              ),
+                              const SizedBox(height: 8),
+                              _PlayerRow(
+                                controller: c,
+                                top: false,
+                                avatarIds: _avatarByColor,
                               ),
                               const SizedBox(height: 8),
                               _Footer(controller: c),

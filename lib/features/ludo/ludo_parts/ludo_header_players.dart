@@ -85,8 +85,87 @@ class _Header extends StatelessWidget {
 /// Taille du dé affiché sur la carte d'un joueur (#621 : agrandi).
 const _dieSize = 52.0;
 
-/// Dé du pod de coin de la table (#1117).
-const _cornerDieSize = 38.0;
+/// Une rangée de deux cartes joueurs. La rangée du haut (rouge, vert) est retournée à 180°.
+class _PlayerRow extends StatelessWidget {
+  const _PlayerRow({
+    required this.controller,
+    required this.top,
+    required this.avatarIds,
+  });
+
+  final LudoController controller;
+  final bool top;
+
+  /// Avatar par couleur (issue #553).
+  final Map<LudoColor, String> avatarIds;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = top
+        ? const [LudoColor.red, LudoColor.green]
+        : const [LudoColor.blue, LudoColor.yellow];
+    return Row(
+      children: [
+        for (final color in colors)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: _PlayerSlot(
+                controller: controller,
+                color: color,
+                top: top,
+                avatarId: avatarIds[color] ?? defaultAvatar.id,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Carte joueur avec sa flèche orange. La flèche est posée hors de la rotation,
+/// côté plateau, et pointe vers la carte active.
+class _PlayerSlot extends StatelessWidget {
+  const _PlayerSlot({
+    required this.controller,
+    required this.color,
+    required this.top,
+    required this.avatarId,
+  });
+
+  final LudoController controller;
+  final LudoColor color;
+  final bool top;
+  final String avatarId;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = controller.shownTurn == color && !controller.roundOver;
+    final card = _PlayerCard(
+      controller: controller,
+      color: color,
+      active: active,
+      avatarId: avatarId,
+    );
+    final arrow = Center(
+      child: Opacity(
+        opacity: active ? 1 : 0,
+        child: Icon(
+          top ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+          size: 30,
+          color: const Color(0xFFFF8A00),
+        ),
+      ),
+    );
+    // Cartes du haut : pas de rotation (#124), le texte reste lisible pour tous les joueurs.
+    final turned = card;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: top ? [turned, arrow] : [arrow, turned],
+    );
+  }
+}
 
 class _PlayerCard extends StatelessWidget {
   const _PlayerCard({
@@ -94,7 +173,6 @@ class _PlayerCard extends StatelessWidget {
     required this.color,
     required this.active,
     required this.avatarId,
-    this.compact = false,
   });
 
   final LudoController controller;
@@ -103,9 +181,6 @@ class _PlayerCard extends StatelessWidget {
 
   /// Avatar propre à ce joueur (#621) : un seul, entouré de sa couleur.
   final String avatarId;
-
-  /// Pod vertical (avatar au-dessus du dé) pour les coins de la table (#1117).
-  final bool compact;
 
   static const _grayscale = ColorFilter.matrix(<double>[
     0.2126,
@@ -145,7 +220,6 @@ class _PlayerCard extends StatelessWidget {
     final finished = controller.roundOver;
     final winners = _ludoWinners(controller);
     final place = _placeText(game.rankings.indexOf(color) + 1);
-    final dieSize = compact ? _cornerDieSize : _dieSize;
 
     final die = KeyedSubtree(
       key: rolledHere
@@ -154,7 +228,7 @@ class _PlayerCard extends StatelessWidget {
       child: LudoDie(
         value: controller.lastFaceOf(color),
         tone: tone,
-        size: dieSize,
+        size: _dieSize,
         // Lancer bloquant (#1080) : après le passage de tour la phase est revenue à roll,
         // mais le dé de ce joueur doit quand même rouler avant de dire « non ».
         animate: ludoDieShouldTumble(rolledHere, game.phase) ||
@@ -176,64 +250,37 @@ class _PlayerCard extends StatelessWidget {
             child: Opacity(opacity: 0.5, child: die),
           );
 
-    // Un seul avatar, entouré de la couleur du joueur (#621).
-    // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
-    final avatar = TurnAvatar(
-      tone: tone,
-      active: active,
-      baseSize: ludoAvatarSize,
-      activeSize: ludoActiveAvatarSize,
-      avatarId: avatarId,
-      state: gameAvatarState(
-        seat: color.index,
-        finished: finished,
-        winners: winners,
-      ),
-      semanticLabel: _colorName(color, controller.solo),
-    );
-    final decoration = BoxDecoration(
-      color: _cream,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: active ? const Color(0xFFFFD653) : _brown,
-        width: active ? 3 : 2,
-      ),
-      boxShadow: active
-          ? const [BoxShadow(color: Color(0x66FFD653), spreadRadius: 2)]
-          : null,
-    );
-
-    if (compact) {
-      return Container(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
-        decoration: decoration,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            avatar,
-            if (place.isNotEmpty)
-              Text(
-                place,
-                style: const TextStyle(
-                  color: Color(0x99202848),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            const SizedBox(height: 4),
-            dieWidget,
-          ],
-        ),
-      );
-    }
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
-      decoration: decoration,
+      decoration: BoxDecoration(
+        color: _cream,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: active ? const Color(0xFFFFD653) : _brown,
+          width: active ? 3 : 2,
+        ),
+        boxShadow: active
+            ? const [BoxShadow(color: Color(0x66FFD653), spreadRadius: 2)]
+            : null,
+      ),
       child: Row(
         children: [
-          avatar,
+          // Un seul avatar, entouré de la couleur du joueur (#621).
+          // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
+          TurnAvatar(
+            tone: tone,
+            active: active,
+            baseSize: ludoAvatarSize,
+            activeSize: ludoActiveAvatarSize,
+            avatarId: avatarId,
+            state: gameAvatarState(
+              seat: color.index,
+              finished: finished,
+              winners: winners,
+            ),
+            semanticLabel: _colorName(color, controller.solo),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: Column(
