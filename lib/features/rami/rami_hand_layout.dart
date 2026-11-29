@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import '../../game/rami.dart' as rules;
 
 /// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles ; #1076 : encore plus).
-const double ramiHandCardScale = 1.7;
+const double ramiHandCardScale = 1.8;
 
 /// Marges entre la main et le bord extérieur du tapis (#1076) : padding du tapis (8),
 /// bordure noire (6) et espace sous la main (8). Au-delà, on touche la zone de la pub.
@@ -304,3 +304,35 @@ bool ramiShouldFlyLeaving({
   required bool hasLeaving,
 }) =>
     !silentDrop && hasLeaving;
+
+/// Carte visée par un relâchement dans la main, hors de toute carte (#1170) : la dernière
+/// carte affichée, sauf la carte glissée. Null si la main ne contient rien d'autre.
+String? ramiHandFallbackId(List<String> ids, String? draggedId) {
+  for (var i = ids.length - 1; i >= 0; i--) {
+    if (ids[i] != draggedId) return ids[i];
+  }
+  return null;
+}
+
+/// Débordement horizontal de la carte la plus inclinée de la main (#1164) : une carte tournée
+/// autour de son bas sort de sa case sur le côté. La main est réduite de ce débordement de
+/// chaque côté pour que la carte la plus à gauche reste dans l'écran.
+double ramiHandSideInset(int n, double cardWidth) {
+  final angle = ramiHandArcAngle(0, n).abs();
+  final height = cardWidth * 1.4;
+  final inset =
+      height * math.sin(angle) - cardWidth / 2 * (1 - math.cos(angle));
+  return inset < 0 ? 0 : inset;
+}
+
+/// Pioche et défausse visibles seulement au besoin (#1167) : quand on peut piocher, pendant
+/// un glisser de carte, ou pendant l'arrivée d'une carte sur le tas.
+bool ramiPilesVisible({
+  required bool canDraw,
+  required bool dragging,
+  required bool landing,
+}) =>
+    canDraw || dragging || landing;
+
+/// Boutons d'action du tapis affichés seulement quand il y en a au moins un (#1168).
+bool ramiActionsVisible(int count) => count > 0;
