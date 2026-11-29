@@ -203,7 +203,8 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
       builder: (context, child) {
         if (_controller.value == 0) return child!;
         // Tour complet à vitesse douce ; l'avatar est caché pendant toute la rotation.
-        final angle = 2 * math.pi * Curves.easeInOut.transform(_controller.value);
+        final angle =
+            2 * math.pi * Curves.easeInOut.transform(_controller.value);
         final transform = Matrix4.identity()
           ..setEntry(3, 2, 0.001)
           ..rotateY(angle);

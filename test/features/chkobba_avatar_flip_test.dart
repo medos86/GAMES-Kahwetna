@@ -45,7 +45,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('avatar caché pendant le tour lent, puis réaffiché (#1019)', (tester) async {
+  testWidgets('avatar caché pendant le tour (#1019)', (tester) async {
     await tester.pumpWidget(_app(0));
     await tester.pumpWidget(_app(1));
     // Mi-parcours : demi-tour complet (cos 180° = -1), avatar caché mais à sa place.
@@ -53,7 +53,10 @@ void main() {
     final half = tester.widget<Transform>(find.byKey(_flipKey));
     expect(half.transform.storage[0], closeTo(-1, 1e-2));
     final hidden = tester.widget<Visibility>(
-      find.descendant(of: find.byKey(_flipKey), matching: find.byType(Visibility)),
+      find.descendant(
+        of: find.byKey(_flipKey),
+        matching: find.byType(Visibility),
+      ),
     );
     expect(hidden.visible, isFalse);
 
