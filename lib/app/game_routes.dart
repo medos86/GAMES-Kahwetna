@@ -8,6 +8,7 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../features/chkobba/chkobba_controller.dart';
 import '../features/chkobba/chkobba_screen.dart';
 import '../features/coinche/coinche_screen.dart';
 import '../features/domino/domino_screen.dart';
@@ -28,6 +29,10 @@ GameEntry? gameForRoute(String path) {
 }
 
 /// Niveau de l'IA ; valeur inconnue ou absente : facile.
+/// Mode de la Chkobba (« manuel » ou « automatique »). Automatique si absent ou inconnu.
+ChkobbaMode parseChkobbaMode(String? raw) =>
+    raw == 'manuel' ? ChkobbaMode.manuel : ChkobbaMode.automatique;
+
 Difficulty parseDifficulty(String? raw) =>
     Difficulty.values.asNameMap()[raw] ?? Difficulty.facile;
 
@@ -61,6 +66,7 @@ Route<void>? buildGameRoute(String? name) {
         difficulty: difficulty,
         targetScore: target,
         demoChoice: query['demo'] == 'choice',
+        mode: parseChkobbaMode(query['mode']),
       ),
     'Domino' => DominoScreen(difficulty: difficulty, targetScore: target),
     'Belote' => CoincheScreen(difficulty: difficulty, targetScore: target),
