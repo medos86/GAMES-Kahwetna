@@ -11,7 +11,7 @@ import '../../core/services/card_animations.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
 import '../../widgets/comic/comic_panel.dart';
-import '../../widgets/reaction_sticker.dart';
+import '../../widgets/chkobba_mascot.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../core/i18n/app_language.dart';
@@ -688,29 +688,22 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     );
   }
 
-  /// Réactions BD (#965) : sur le tapis, dans un coin, jamais à côté de l'avatar.
+  /// Mascotte GIF (#1120) : coin haut du tapis, hors des cartes posées au centre.
   List<Widget> _tableReactions() {
-    final opponentMood = _controller.reactionOf(Player.opponent);
-    final playerMood = _controller.reactionOf(Player.player);
+    if (!_controller.mascotVisible) return const [];
     return [
-      if (opponentMood != null)
-        Align(
-          alignment: Alignment.topLeft,
-          child: ReactionSticker(
-            mood: opponentMood,
-            size: 58,
+      Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: ChkobbaMascot(
+            variant: _controller.mascotVariant,
+            transparent: _controller.mascotTransparent,
+            size: 72,
             semanticLabel: _opponentName,
           ),
         ),
-      if (playerMood != null)
-        Align(
-          alignment: Alignment.bottomRight,
-          child: ReactionSticker(
-            mood: playerMood,
-            size: 58,
-            semanticLabel: _playerName,
-          ),
-        ),
+      ),
     ];
   }
 
