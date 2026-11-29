@@ -342,10 +342,11 @@ class _RamiScreenState extends State<RamiScreen>
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: Strings.seeRules,
-            onPressed: _showRules,
-            icon: const Icon(Icons.menu_book, color: Colors.white),
+          // Bouclier du seuil d'ouverture à la place du livre de règles (#1169).
+          RamiMinOpeningShield(
+            key: _key('shield'),
+            minimum: rules.minOpening(g),
+            label: tf('ramiMinOpen', {'n': '${rules.minOpening(g)}'}),
           ),
           Semantics(
             label: tf('target', {'n': '${g.targetScore}'}),
@@ -367,56 +368,6 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  Future<void> _showRules() {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _creamColor,
-        title: Text(
-          Strings.rulesTitleRami,
-          style: TextStyle(color: _inkColor, fontWeight: FontWeight.w900),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final rule in _ramiRules)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rule.title,
-                        style: const TextStyle(
-                          color: _inkColor,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        rule.text,
-                        style: TextStyle(
-                          color: _inkColor.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(Strings.close),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Scores cachés par défaut : un onglet en haut du tapis ouvre le panneau superposé (#528).
   /// Le tapis garde toute sa taille quand le panneau est ouvert.
   bool _scoresOpen = false;
@@ -426,22 +377,6 @@ class _RamiScreenState extends State<RamiScreen>
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: _tableSection(handWidth, g)),
-        // Bouclier du seuil d'ouverture : seul, en bas à droite du tapis, lisible en
-        // permanence, y compris après l'ouverture (#880, #886, #900).
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 6, bottom: 6),
-            child: RamiMinOpeningShield(
-              key: _key('shield'),
-              minimum: rules.minOpening(g),
-              label: tf(
-                'ramiMinOpen',
-                {'n': '${rules.minOpening(g)}'},
-              ),
-            ),
-          ),
-        ),
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final seat in const [1, 2, 3])
           Align(
