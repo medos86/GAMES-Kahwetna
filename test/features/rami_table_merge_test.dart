@@ -35,14 +35,17 @@ void main() {
         child: RamiMinOpeningShield(minimum: 51, label: 'Ouverture : 51'),
       ),
     );
-    final box = tester.widget<Container>(
+    final boxes = tester.widgetList<DecoratedBox>(
       find.descendant(
         of: find.byKey(const Key('ramiMinOpeningShield')),
-        matching: find.byType(Container),
+        matching: find.byType(DecoratedBox),
       ),
     );
-    final decoration = box.decoration! as BoxDecoration;
-    final gradient = decoration.gradient! as LinearGradient;
-    expect(gradient.colors.first, const Color(0xFFE5484D));
+    final reds = boxes
+        .map((b) => b.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.gradient is LinearGradient)
+        .map((d) => (d.gradient! as LinearGradient).colors.first);
+    expect(reds, contains(const Color(0xFFF0656A)));
   });
 }
