@@ -77,7 +77,8 @@ class _Footer extends StatelessWidget {
           // Rangée 1 : les pierres de la main, pleine largeur.
           SizedBox(
             width: double.infinity,
-            height: sm ? 96 : 76,
+            // Place en haut pour la pierre sélectionnée, qui monte de 8 (#1157) : rien n'est rogné.
+            height: sm ? 100 : 80,
             child: hand.isEmpty
                 ? Center(
                     child: Text(
@@ -190,7 +191,8 @@ class _HandScrollerState extends State<_HandScroller> {
     return ListView(
       controller: _controller,
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      // Marge haute : la pierre sélectionnée monte de 8 et son halo de 3 (#1157).
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
       children: widget.children,
     );
   }
