@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../game/rami.dart' as rules;
 
 /// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles ; #1076 : encore plus).
@@ -12,6 +14,27 @@ const double ramiHandRowBottomGap = 8;
 /// Débordement vertical de la main sous le tapis (#1076) : les cartes passent sur la bordure
 /// noire sans jamais atteindre le bord extérieur (donc jamais la zone de la publicité).
 const double ramiHandOverflow = 20;
+
+/// Angle total de l'éventail de la main, en degrés : les cartes forment un arc, comme une main tenue.
+const double ramiHandArcDegrees = 40;
+
+/// Rayon de l'arc, en fraction de la largeur d'une carte : plus il est grand, plus l'arc est plat.
+const double ramiHandArcRadiusRatio = 3;
+
+/// Angle (en radians) de la carte [index] d'une main de [n] cartes, centrée sur 0.
+double ramiHandArcAngle(int index, int n) {
+  if (n <= 1) return 0;
+  final stepRad = ramiHandArcDegrees * math.pi / 180 / (n - 1);
+  return (index - (n - 1) / 2) * stepRad;
+}
+
+/// Descente verticale d'une carte inclinée de [angle] : les cartes des bords sont plus basses.
+double ramiHandArcDrop(double angle, double cardWidth) =>
+    cardWidth * ramiHandArcRadiusRatio * (1 - math.cos(angle));
+
+/// Descente maximale (cartes des bords) : réserve la place sous la main.
+double ramiHandArcMaxDrop(int n, double cardWidth) =>
+    ramiHandArcDrop(ramiHandArcAngle(0, n), cardWidth);
 
 /// Remontée d'une carte sélectionnée, en fraction de sa largeur (#906).
 const double ramiSelectLift = 0.25;
