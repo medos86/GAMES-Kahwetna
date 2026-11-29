@@ -25,4 +25,3 @@ const _seatColors = [
 /// Nom du joueur qui a posé un paquet, ou null si le siège est inconnu (#537).
 String? ramiOwnerName(int owner) =>
     owner >= 0 && owner < _seatNames.length ? _seatNames[owner] : null;
-
