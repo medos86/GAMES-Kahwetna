@@ -363,3 +363,7 @@ int ludoMoveSettleMs(List<Token> before, List<Token> after) {
   }
   return math.max(moverMs, victimEnd);
 }
+
+/// Part de la largeur de l'écran prise par la colonne des joueurs en paysage (#1124).
+/// Réduite pour agrandir le plateau.
+const double ludoSideColumnFraction = 0.34;

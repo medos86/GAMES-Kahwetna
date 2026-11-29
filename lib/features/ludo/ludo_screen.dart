@@ -218,7 +218,7 @@ class _LudoScreenState extends State<LudoScreen> {
                               ),
                               const SizedBox(width: 12),
                               SizedBox(
-                                width: size.width * 0.42,
+                                width: size.width * ludoSideColumnFraction,
                                 // Défilable : sur paysage court, la colonne
                                 // déborderait (#340).
                                 child: SingleChildScrollView(
