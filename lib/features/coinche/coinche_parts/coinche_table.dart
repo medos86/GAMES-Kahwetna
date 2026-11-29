@@ -224,10 +224,6 @@ class _SeatInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final call = round.phase == CoinchePhase.bidding ? round.calls[seat] : null;
-    final active = round.turn == seat &&
-        (round.phase == CoinchePhase.bidding ||
-            round.phase == CoinchePhase.playing);
-
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
@@ -239,13 +235,14 @@ class _SeatInfo extends StatelessWidget {
             avatarId: avatarId,
             name: name,
           ),
-          const SizedBox(height: 4),
-          _SeatNamePill(
-            seat: seat,
-            name: name,
-            active: active,
-            isDealer: round.dealer == seat,
-          ),
+          if (round.dealer == seat)
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Text(
+                'Donneur',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+              ),
+            ),
           if (call != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -338,67 +335,4 @@ class _TrickArea extends StatelessWidget {
         Seat.west => Alignment.centerLeft,
         Seat.east => Alignment.centerRight,
       };
-}
-
-/// Pastille du nom d'un siège. Les sièges latéraux (ouest, est) sont écrits verticalement,
-/// comme au Rami, pour libérer de la place pour les cartes (issue #770).
-class _SeatNamePill extends StatelessWidget {
-  const _SeatNamePill({
-    required this.seat,
-    required this.name,
-    required this.active,
-    required this.isDealer,
-  });
-
-  final Seat seat;
-  final String name;
-  final bool active;
-  final bool isDealer;
-
-  @override
-  Widget build(BuildContext context) {
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: active ? _goldColor : Colors.black.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? _frameColor : Colors.black26,
-          width: 2,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            name,
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 12,
-              color: active ? const Color(0xFF513B00) : Colors.white,
-            ),
-          ),
-          if (isDealer) ...[
-            const SizedBox(width: 4),
-            const CircleAvatar(
-              radius: 8,
-              backgroundColor: Colors.white,
-              child: Text(
-                'D',
-                style: TextStyle(
-                  fontSize: 9,
-                  color: _inkColor,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-    return RotatedBox(
-      quarterTurns: coincheSeatQuarterTurns(seat),
-      child: pill,
-    );
-  }
 }
