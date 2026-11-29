@@ -36,6 +36,7 @@ import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
 import '../../widgets/difficulty_chip.dart';
+import 'chkobba_parts/chkobba_manual_bar.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
@@ -508,11 +509,12 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             ? Column(
                 children: [
                   Expanded(child: tableWidget),
-                  _ManualBar(
+                  ChkobbaManualBar(
                     feedback: _controller.feedback,
                     cardChosen: _controller.manualCardId != null,
                     sum: _controller.manualSum,
                     pickCount: _controller.manualTableIds.length,
+                    flash: _controller.missedFlash,
                     onValidate: _controller.validateManual,
                   ),
                 ],
@@ -760,56 +762,4 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
   static int _roundUp(int value, int multiple) =>
       ((value + multiple - 1) ~/ multiple) * multiple;
-}
-
-/// Barre du mode manuel : indique la sélection, la somme, et valide la prise ou la pose.
-class _ManualBar extends StatelessWidget {
-  const _ManualBar({
-    required this.feedback,
-    required this.cardChosen,
-    required this.sum,
-    required this.pickCount,
-    required this.onValidate,
-  });
-
-  final String? feedback;
-  final bool cardChosen;
-  final int sum;
-  final int pickCount;
-  final VoidCallback onValidate;
-
-  @override
-  Widget build(BuildContext context) {
-    final String hint;
-    if (feedback != null) {
-      hint = feedback!;
-    } else if (!cardChosen) {
-      hint = 'Choisis une carte de ta main';
-    } else if (pickCount == 0) {
-      hint = 'Touche des cartes du tapis, ou jette la carte';
-    } else {
-      hint = 'Somme $sum';
-    }
-    final label = cardChosen && pickCount > 0 ? 'Prendre' : 'Jeter';
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              hint,
-              key: const ValueKey('chkobba-manual-hint'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-            ),
-          ),
-          TextButton(
-            key: const ValueKey('chkobba-manual-validate'),
-            onPressed: cardChosen ? onValidate : null,
-            child: Text(label),
-          ),
-        ],
-      ),
-    );
-  }
 }

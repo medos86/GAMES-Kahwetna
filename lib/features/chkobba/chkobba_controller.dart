@@ -64,6 +64,11 @@ class ChkobbaController extends PersistentGameController {
   String? _manualCardId;
   final Set<String> _manualTableIds = {};
   String? _feedback;
+  bool _missedFlash = false;
+  Timer? _missedTimer;
+
+  /// Vrai pendant ~900 ms après une prise ratée : la barre clignote en rouge.
+  bool get missedFlash => _missedFlash;
 
   /// Carte de la main choisie en mode manuel, ou null.
   String? get manualCardId => _manualCardId;
@@ -212,6 +217,14 @@ class ChkobbaController extends PersistentGameController {
     _manualTableIds.clear();
     const missedText = 'Prise ratée : carte capturée par l\'adversaire';
     _feedback = result.missed ? missedText : null;
+    if (result.missed) {
+      _missedFlash = true;
+      _missedTimer?.cancel();
+      _missedTimer = Timer(const Duration(milliseconds: 900), () {
+        _missedFlash = false;
+        notifyListeners();
+      });
+    }
     final actor = result.missed ? Player.opponent : Player.player;
     _apply(
       result.state,
@@ -441,6 +454,7 @@ class ChkobbaController extends PersistentGameController {
 
   @override
   void dispose() {
+    _missedTimer?.cancel();
     _timer?.cancel();
     _hayaTimer?.cancel();
     _chkobbaTimer?.cancel();
