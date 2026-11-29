@@ -149,12 +149,16 @@ class ChkobbaMoveResult {
     required this.captured,
     required this.chkobba,
     required this.haya,
+    this.missed = false,
   });
 
   final ChkobbaState state;
   final List<ChkobbaCard> captured;
   final bool chkobba;
   final bool haya;
+
+  /// Prise ratée en mode manuel : la carte jouée part à l'adversaire, avec sa meilleure prise.
+  final bool missed;
 }
 
 class RoundPoint {
@@ -447,6 +451,79 @@ ChkobbaMoveResult playCard(
     captured: captured,
     chkobba: chkobba,
     haya: card.isHaya || captured.any((c) => c.isHaya),
+  );
+}
+
+/// Coup en mode manuel. [tableIds] vide = pose de la carte ; sinon la prise demandée.
+/// Une prise ratée (carte jetée alors qu'une prise existe, ou sélection qui ne correspond à aucune
+/// prise légale) donne la carte à l'adversaire, avec sa meilleure prise légale sur le tapis.
+ChkobbaMoveResult playManual(
+  ChkobbaState state,
+  Player who,
+  String cardId,
+  List<String> tableIds,
+) {
+  final card = _findCard(state.hands[who]!, cardId);
+  if (card == null) {
+    return ChkobbaMoveResult(
+      state: state,
+      captured: const [],
+      chkobba: false,
+      haya: false,
+    );
+  }
+  final legal = _captureOptions(state.table, card.rank);
+  if (tableIds.isEmpty) {
+    if (legal.isEmpty) return playCard(state, who, cardId);
+    return _missedCapture(state, who, card);
+  }
+  final matches = legal.any(
+    (o) =>
+        o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
+  );
+  if (!matches) return _missedCapture(state, who, card);
+  return playCard(state, who, cardId, chosenIds: tableIds);
+}
+
+/// La carte ratée et la meilleure prise de l'adversaire sur le tapis vont à l'adversaire.
+/// C'est alors au joueur de jouer.
+ChkobbaMoveResult _missedCapture(
+  ChkobbaState state,
+  Player who,
+  ChkobbaCard card,
+) {
+  final taker = other(who);
+  final hands = {
+    ...state.hands,
+    who: state.hands[who]!.where((c) => c.id != card.id).toList(),
+  };
+  final bestTable = _bestCapture(state.table, card.rank);
+  final takenIds = bestTable.map((c) => c.id).toSet();
+  final table = state.table.where((c) => !takenIds.contains(c.id)).toList();
+  final taken = [card, ...bestTable];
+  final isLastPlay = state.deck.isEmpty &&
+      hands[Player.player]!.isEmpty &&
+      hands[Player.opponent]!.isEmpty;
+  final chkobba = table.isEmpty && !isLastPlay;
+
+  return ChkobbaMoveResult(
+    state: state.copyWith(
+      hands: hands,
+      table: table,
+      won: {
+        ...state.won,
+        taker: [...state.won[taker]!, ...taken],
+      },
+      chkobbas: chkobba
+          ? {...state.chkobbas, taker: state.chkobbas[taker]! + 1}
+          : state.chkobbas,
+      lastCapturer: taker,
+      turn: who,
+    ),
+    captured: taken,
+    chkobba: chkobba,
+    haya: taken.any((c) => c.isHaya),
+    missed: true,
   );
 }
 
