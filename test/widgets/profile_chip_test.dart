@@ -100,7 +100,24 @@ void main() {
     final text = tester.widget<Text>(find.text('CHKOBBA_LION1').first);
     expect(text.style?.fontSize, 30);
     final avatar = tester.getSize(find.byType(AvatarView).first);
-    expect(avatar.width, greaterThanOrEqualTo(56));
+    expect(avatar.width, 40);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('avatar de la pastille reste discret (#1152)', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              ProfileChip(name: 'Sfaxi', avatarId: 'cat', onTap: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    final avatar = tester.getSize(find.byType(AvatarView).first);
+    expect(avatar.width, lessThanOrEqualTo(44));
+    expect(avatar.height, lessThanOrEqualTo(44));
   });
 }

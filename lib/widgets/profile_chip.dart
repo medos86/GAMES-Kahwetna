@@ -33,7 +33,7 @@ class ProfileChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AvatarView(avatarId: avatarId, size: 56, semanticLabel: name),
+              AvatarView(avatarId: avatarId, size: 40, semanticLabel: name),
               const SizedBox(width: 12),
               // Pseudo en MAJUSCULES, style BD (#721) : Bangers, contour d'encre.
               // FittedBox ne réduit que si la largeur ne suffit vraiment pas.
