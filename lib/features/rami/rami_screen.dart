@@ -1239,7 +1239,7 @@ class _RamiScreenState extends State<RamiScreen>
         final total = n == 0 ? 0.0 : width + step * (n - 1);
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
         final lift = width * ramiSelectLift;
-        final height = width * 1.4 + 8 + lift;
+        final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
         // Main toujours centrée dans la largeur disponible (#922).
         final pad = (maxW - total) / 2;
 
@@ -1272,6 +1272,9 @@ class _RamiScreenState extends State<RamiScreen>
         final dragAt = shown.indexWhere((card) => card.id == dragId);
         final order = ramiDrawOrder(m, dragAt >= 0 ? dragAt : null);
 
+        // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
+        double arcAngle(int j) => ramiHandArcAngle(j, m);
+
         // Jamais de défilement : la main tient toujours sur la largeur (#922).
         return SizedBox(
           key: _key('handrow'),
@@ -1288,11 +1291,15 @@ class _RamiScreenState extends State<RamiScreen>
                   left: (gapAt >= 0 ? spreadPad : pad) +
                       j * (gapAt >= 0 ? spreadStep : step) +
                       ramiGapOffset(j, gapAt, width),
-                  top: lift,
-                  child: _handCard(
-                    shown[j],
-                    width,
-                    selected: selected.contains(shown[j].id),
+                  top: lift + ramiHandArcDrop(arcAngle(j), width),
+                  child: Transform.rotate(
+                    angle: arcAngle(j),
+                    alignment: Alignment.bottomCenter,
+                    child: _handCard(
+                      shown[j],
+                      width,
+                      selected: selected.contains(shown[j].id),
+                    ),
                   ),
                 ),
             ],
