@@ -144,23 +144,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pseudo du joueur en pastille, pas « vous »', (tester) async {
+  testWidgets('pas de pseudo sous l\'avatar du joueur (#1129)', (tester) async {
     SharedPreferences.setMockInitialValues({
       profileNamePrefsKey: 'Karima',
       profileAvatarPrefsKey: 'cat',
     });
     await _pump(tester, _state());
-    expect(find.text('Karima'), findsOneWidget);
+    expect(find.text('Karima'), findsNothing);
     expect(find.text('VOUS'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('adversaire avec un prénom tiré au hasard', (tester) async {
+  testWidgets('pas de prénom d\'adversaire affiché (#1129)', (tester) async {
     await _pump(tester, _state());
     final names = chkobbaOpponentNames;
     expect(
       find.byWidgetPredicate((w) => w is Text && names.contains(w.data)),
-      findsOneWidget,
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
