@@ -65,7 +65,6 @@ class _Table extends StatelessWidget {
                       child: _SeatInfo(
                         seat: Seat.north,
                         round: round,
-                        cardWidth: cardWidth * 0.6,
                         name: coincheSeatName(seatNames, Seat.north),
                         avatarId: avatarIds[Seat.north.index],
                       ),
@@ -81,7 +80,6 @@ class _Table extends StatelessWidget {
                       child: _SeatInfo(
                         seat: Seat.west,
                         round: round,
-                        cardWidth: cardWidth * 0.6,
                         name: coincheSeatName(seatNames, Seat.west),
                         avatarId: avatarIds[Seat.west.index],
                       ),
@@ -97,7 +95,6 @@ class _Table extends StatelessWidget {
                       child: _SeatInfo(
                         seat: Seat.east,
                         round: round,
-                        cardWidth: cardWidth * 0.6,
                         name: coincheSeatName(seatNames, Seat.east),
                         avatarId: avatarIds[Seat.east.index],
                       ),
@@ -211,14 +208,12 @@ class _SeatInfo extends StatelessWidget {
   const _SeatInfo({
     required this.seat,
     required this.round,
-    required this.cardWidth,
     required this.name,
     required this.avatarId,
   });
 
   final Seat seat;
   final RoundState round;
-  final double cardWidth;
 
   // Nom affiché sous l'avatar (issue #770).
   final String name;
@@ -229,7 +224,6 @@ class _SeatInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final call = round.phase == CoinchePhase.bidding ? round.calls[seat] : null;
-    final count = round.hands[seat]!.length;
     final active = round.turn == seat &&
         (round.phase == CoinchePhase.bidding ||
             round.phase == CoinchePhase.playing);
@@ -270,24 +264,6 @@ class _SeatInfo extends StatelessWidget {
                     fontSize: 12,
                   ),
                 ),
-              ),
-            ),
-          if (count > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CoincheCardView(width: cardWidth),
-                  const SizedBox(width: 4),
-                  Text(
-                    '×$count',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
               ),
             ),
         ],
