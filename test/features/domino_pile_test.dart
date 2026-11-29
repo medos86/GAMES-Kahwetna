@@ -40,19 +40,23 @@ void main() {
     expect(tester.widget<PulseGlow>(find.byType(PulseGlow)).active, isFalse);
   });
 
-  testWidgets('défausse : plus grande qu’avant (2.8 × unité)', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DominoPile(unit: unit, count: 5, bounce: false),
+  testWidgets(
+    'défausse : carte plus grande (1.4 × 2.1 unités)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DominoPile(unit: unit, count: 5, bounce: false),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    final size = tester.getSize(find.byType(DominoPile));
-    expect(size.width, closeTo(unit * 2.8, 0.5));
-    expect(size.height, greaterThanOrEqualTo(unit * 2.8));
-    expect(tester.takeException(), isNull);
-  });
+      // La carte de la défausse (avant : 1 × 1.5 unité).
+      final card = tester.getSize(find.byType(PulseGlow));
+      expect(card.width, closeTo(unit * 1.4, 0.5));
+      expect(card.height, closeTo(unit * 2.1, 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
