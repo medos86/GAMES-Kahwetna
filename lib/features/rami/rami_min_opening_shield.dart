@@ -16,6 +16,9 @@ class RamiMinOpeningShield extends StatelessWidget {
   static const double width = 30;
   static const double height = 36;
 
+  /// Espace entre le bouclier et la coupe dans l'en-tête (#1184).
+  static const double trailingGap = 6;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(

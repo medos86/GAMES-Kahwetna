@@ -16,4 +16,8 @@ void main() {
     expect(find.byKey(const Key('ramiMinOpeningShield')), findsOneWidget);
     expect(find.byIcon(Icons.menu_book), findsNothing);
   });
+
+  test('un espace positif sépare le bouclier de la coupe (#1184)', () {
+    expect(RamiMinOpeningShield.trailingGap, greaterThan(0));
+  });
 }

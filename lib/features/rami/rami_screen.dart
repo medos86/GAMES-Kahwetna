@@ -355,6 +355,8 @@ class _RamiScreenState extends State<RamiScreen>
             minimum: rules.minOpening(g),
             label: tf('ramiMinOpen', {'n': '${rules.minOpening(g)}'}),
           ),
+          // Petit espace entre le bouclier et la coupe (#1184).
+          const SizedBox(width: RamiMinOpeningShield.trailingGap),
           Semantics(
             label: tf('target', {'n': '${g.targetScore}'}),
             child: SizedBox(
