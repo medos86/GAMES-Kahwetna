@@ -61,8 +61,11 @@ final difficultyOptions = <DifficultyOption>[
   ),
 ];
 
-/// Fond commun du menu et des jeux sans photo dédiée.
+/// Fond commun du menu et des jeux sans photo dédiée (avec les iguanes).
 const kMenuBackgroundAsset = 'assets/images/background.webp';
+
+/// Fond de l'écran d'ouverture : désert vide, sans iguanes (réservés au menu).
+const kSplashBackgroundAsset = 'assets/images/splash_background.webp';
 
 class GameEntry {
   const GameEntry({

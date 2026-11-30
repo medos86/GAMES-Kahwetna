@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app/app_identity.dart';
 import '../../core/strings.dart';
+import '../menu/menu_models.dart';
 import '../../widgets/game_safe_area.dart';
 
-/// Écran d'ouverture : fond du village, titre et message, puis passage au widget `next`.
+/// Écran d'ouverture : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
 /// Un appui sur l'écran passe directement à la suite.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -65,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen> {
             fit: StackFit.expand,
             children: [
               Image.asset(
-                'assets/images/background.webp',
+                kSplashBackgroundAsset,
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
                 errorBuilder: (_, error, __) => ColoredBox(
