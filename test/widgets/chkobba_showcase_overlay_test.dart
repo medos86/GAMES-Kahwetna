@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba_showcase.dart';
 import 'package:kahwetne/widgets/chkobba_showcase_overlay.dart';
 
@@ -12,6 +13,18 @@ Widget host(ChkobbaShowcase showcase) => MaterialApp(
       ),
     );
 
+/// Opacité de la célébration (premier [Opacity] de l'overlay : le cycle d'animation).
+double opacityOf(WidgetTester tester) => tester
+    .widget<Opacity>(
+      find
+          .descendant(
+            of: find.byType(ChkobbaShowcaseOverlay),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    )
+    .opacity;
+
 void main() {
   test('chaque célébration pointe vers son WebP transparent', () {
     expect(
@@ -21,6 +34,18 @@ void main() {
     expect(
       ChkobbaShowcaseOverlay.assetFor(ChkobbaShowcase.seven),
       'assets/images/chkobba_reactions/lizard_seven.webp',
+    );
+  });
+
+  test('durée de vie : overlay et contrôleur alignés (#1204)', () {
+    expect(
+      ChkobbaShowcaseOverlay.defaultLifetime,
+      ChkobbaController.showcaseDuration,
+    );
+    expect(
+      ChkobbaShowcaseOverlay.enterDuration +
+          ChkobbaShowcaseOverlay.exitDuration,
+      lessThan(ChkobbaShowcaseOverlay.defaultLifetime),
     );
   });
 
@@ -40,6 +65,26 @@ void main() {
         ),
         findsWidgets,
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('${showcase.name} : entrée puis sortie (#1204)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(showcase));
+
+      // Pendant le maintien : pleinement visible.
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(opacityOf(tester), 1.0);
+
+      // Sortie en cours : déjà en fondu, sans disparition brutale.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(opacityOf(tester), lessThan(1.0));
+      expect(opacityOf(tester), greaterThan(0.0));
+
+      // Fin de la durée de vie : entièrement sortie.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(opacityOf(tester), 0.0);
       expect(tester.takeException(), isNull);
     });
   }
