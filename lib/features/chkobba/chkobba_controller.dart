@@ -4,7 +4,9 @@ import 'dart:async';
 
 import '../../core/audio/sounds.dart';
 import '../../core/feedback/capture_feedback.dart';
+import '../../core/services/reaction_stickers.dart';
 import '../../game/chkobba.dart';
+import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
 
 /// Nom d'une carte en français : « 7 de bâtons ».
@@ -137,6 +139,14 @@ class ChkobbaController extends PersistentGameController {
 
   Timer? _timer;
   Timer? _hayaTimer;
+
+  /// Célébration plein tapis (#1189) : durée d'affichage.
+  static const showcaseDuration = Duration(milliseconds: 1500);
+  Timer? _showcaseTimer;
+  ChkobbaShowcase? _showcase;
+
+  /// Célébration affichée en ce moment, ou null.
+  ChkobbaShowcase? get showcase => _showcase;
 
   ChkobbaState get game => _game;
 
@@ -348,12 +358,25 @@ class ChkobbaController extends PersistentGameController {
         notifyListeners();
       });
     }
+    _showShowcase(chkobba: chkobba != null, haya: haya != null);
     if (sfx != null) Sounds.play(sfx);
     if (capturer != null) {
       // Retour tactile : double vibration pour Chkobba / 7AYA (#913).
       CaptureFeedback.onCapture(special: chkobba != null || haya != null);
     }
     _update();
+  }
+
+  /// Affiche la célébration après une Chkobba ou la prise du 7 de carreau (#1189).
+  void _showShowcase({required bool chkobba, required bool haya}) {
+    final kind = showcaseFor(chkobba: chkobba, haya: haya);
+    if (kind == null || !reactionStickers.value) return;
+    _showcase = kind;
+    _showcaseTimer?.cancel();
+    _showcaseTimer = Timer(showcaseDuration, () {
+      _showcase = null;
+      notifyListeners();
+    });
   }
 
   /// Notifie l'interface puis programme la prochaine étape automatique (équivalent des useEffect du source).
@@ -463,6 +486,7 @@ class ChkobbaController extends PersistentGameController {
     _timer?.cancel();
     _hayaTimer?.cancel();
     _chkobbaTimer?.cancel();
+    _showcaseTimer?.cancel();
     super.dispose();
   }
 }
