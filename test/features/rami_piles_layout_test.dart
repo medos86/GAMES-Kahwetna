@@ -28,7 +28,7 @@ void main() {
   );
 
   testWidgets(
-    'Rami : pioche et défausse placées à gauche du tapis',
+    'Rami : pioche et défausse fixes à droite, en bas de la zone (#1200)',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -39,7 +39,7 @@ void main() {
 
       final pioche = tester.getRect(find.byType(RamiBackView).first);
       final width = tester.getSize(find.byType(MaterialApp)).width;
-      expect(pioche.center.dx, lessThan(width / 2));
+      expect(pioche.center.dx, greaterThan(width / 2));
     },
   );
 }

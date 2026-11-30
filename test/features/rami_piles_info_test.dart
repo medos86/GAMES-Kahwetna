@@ -30,7 +30,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Rami : bouclier lisible, à droite de la défausse (#880, #886)', (
+  testWidgets('Rami : bouclier lisible, dans l'en-tête (#880, #886, #1200)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 780) * 3;
@@ -51,8 +51,9 @@ void main() {
     expect(stock, findsOneWidget);
     // Taille réelle (pas de réduction) : à droite de la pioche et de la défausse (#886).
     expect(tester.getSize(shield).width, greaterThanOrEqualTo(30));
-    expect(tester.getTopLeft(shield).dx,
-        greaterThan(tester.getTopRight(stock).dx));
+    // Les paquets sont à droite (#1200) ; le bouclier reste dans l'en-tête, au-dessus.
+    expect(tester.getTopLeft(shield).dy,
+        lessThan(tester.getTopLeft(stock).dy));
     expect(tester.getTopLeft(stock).dy, greaterThan(0));
   });
 }
