@@ -4,9 +4,7 @@ import 'dart:async';
 
 import '../../core/audio/sounds.dart';
 import '../../core/feedback/capture_feedback.dart';
-import '../../core/services/reaction_stickers.dart';
 import '../../game/chkobba.dart';
-import '../../game/chkobba_mascot.dart';
 import '../../game/common.dart';
 
 /// Nom d'une carte en français : « 7 de bâtons ».
@@ -139,23 +137,6 @@ class ChkobbaController extends PersistentGameController {
 
   Timer? _timer;
   Timer? _hayaTimer;
-
-  /// Mascotte GIF près du tapis (#1120). Plus de stickers BD (#1119).
-  static const reactionDuration = Duration(milliseconds: 2000);
-  Timer? _reactionTimer;
-  final MascotSchedule _mascotSchedule = MascotSchedule();
-  int _mascotRound = 0;
-  bool _mascotVisible = false;
-  MascotMood _mascotMood = MascotMood.neutral;
-
-  /// Mascotte affichée en ce moment.
-  bool get mascotVisible => _mascotVisible;
-
-  /// Transparente quand l'adversaire est fâché ou très content.
-  bool get mascotTransparent => mascotIsTransparent(_mascotMood);
-
-  /// Variante GIF : alterne entre les deux mascottes.
-  int get mascotVariant => _mascotSchedule.shown;
 
   ChkobbaState get game => _game;
 
@@ -367,31 +348,12 @@ class ChkobbaController extends PersistentGameController {
         notifyListeners();
       });
     }
-    if (next.round != _mascotRound) {
-      _mascotSchedule.reset();
-      _mascotRound = next.round;
-    }
-    _showMascot(chkobba: chkobba, haya: haya, capturer: capturer);
     if (sfx != null) Sounds.play(sfx);
     if (capturer != null) {
       // Retour tactile : double vibration pour Chkobba / 7AYA (#913).
       CaptureFeedback.onCapture(special: chkobba != null || haya != null);
     }
     _update();
-  }
-
-  /// Affiche la mascotte à chaque prise, au plus 5 fois par manche (#1120).
-  void _showMascot({Player? chkobba, Player? haya, Player? capturer}) {
-    if (capturer == null && chkobba == null && haya == null) return;
-    final show = _mascotSchedule.onCapture();
-    if (!show || !reactionStickers.value) return;
-    _mascotMood = opponentMascotMood(chkobba: chkobba, haya: haya);
-    _mascotVisible = true;
-    _reactionTimer?.cancel();
-    _reactionTimer = Timer(reactionDuration, () {
-      _mascotVisible = false;
-      notifyListeners();
-    });
   }
 
   /// Notifie l'interface puis programme la prochaine étape automatique (équivalent des useEffect du source).
@@ -501,7 +463,6 @@ class ChkobbaController extends PersistentGameController {
     _timer?.cancel();
     _hayaTimer?.cancel();
     _chkobbaTimer?.cancel();
-    _reactionTimer?.cancel();
     super.dispose();
   }
 }
