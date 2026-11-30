@@ -35,9 +35,10 @@ String coincheAnnounceDetail(
 }
 
 /// Couleur de l'anneau 3D de l'annonceur (#1186) : vert pour un coéquipier, rouge pour un adversaire.
-Color coincheBidderRingColor(Seat bidder) => teamOf(bidder) == teamOf(Seat.south)
-    ? const Color(0xFF16A34A)
-    : const Color(0xFFDC2626);
+Color coincheBidderRingColor(Seat bidder) {
+  final sameTeam = teamOf(bidder) == teamOf(Seat.south);
+  return sameTeam ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+}
 
 /// Taux de l'annonce en cours (#1186) : le pseudo est remplacé par l'avatar de l'annonceur.
 String coincheContractValueLabel(Contract? contract) => contract == null
