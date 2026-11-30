@@ -30,7 +30,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Rami : bouclier lisible, dans l'en-tête (#880, #886, #1200)', (
+  testWidgets('Rami : bouclier lisible, dans l\'en-tête (#880, #886, #1200)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 780) * 3;
