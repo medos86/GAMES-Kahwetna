@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('les workflows appliquent le nom et l\'icône Korti Fans', () {
+  test('les workflows appliquent le nom et l\'icône Igua Fans', () {
     final apk = File('.github/workflows/apk.yml').readAsStringSync();
     final ios = File('.github/workflows/ios-build.yml').readAsStringSync();
     expect(apk, contains('tool/apply_app_identity.sh android'));

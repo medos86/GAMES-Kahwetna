@@ -23,8 +23,8 @@ XML
 
 (cd "$work" && bash "$script" android >/dev/null)
 
-grep -q 'android:label="Korti Fans"' "$work/android/app/src/main/AndroidManifest.xml" \
-  || { echo "FAIL: nom Korti Fans non appliqué"; exit 1; }
+grep -q 'android:label="Igua Fans"' "$work/android/app/src/main/AndroidManifest.xml" \
+  || { echo "FAIL: nom Igua Fans non appliqué"; exit 1; }
 
 declare -A sizes=( [mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192 )
 for density in "${!sizes[@]}"; do
