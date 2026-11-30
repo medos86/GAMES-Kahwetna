@@ -2,10 +2,8 @@
 name: Captures Chkobba manuel
 
 on:
-  # Déclenchement sur push de la branche de #1209 seulement. Le commit de captures poussé par le bot
-  # ne relance pas le job (garde ci-dessous), donc pas de boucle.
-  push:
-    branches: ["feat/chkobba-manuel-marqueurs-1208-1209"]
+  # Lancement manuel seulement : les PNG ne sont pas déterministes et chaque
+  # régénération repousserait la branche (boucle).
   workflow_dispatch:
 
 permissions:
@@ -13,7 +11,6 @@ permissions:
 
 jobs:
   captures:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
