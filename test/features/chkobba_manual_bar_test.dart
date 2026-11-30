@@ -8,7 +8,6 @@ Widget _bar({
   int sum = 0,
   int pickCount = 0,
   bool flash = false,
-  VoidCallback? onValidate,
 }) =>
     MaterialApp(
       home: Scaffold(
@@ -18,42 +17,26 @@ Widget _bar({
           sum: sum,
           pickCount: pickCount,
           flash: flash,
-          onValidate: onValidate ?? () {},
         ),
       ),
     );
 
 void main() {
-  testWidgets('sans carte choisie : invite à choisir, bouton désactivé', (
-    tester,
-  ) async {
+  testWidgets('sans carte choisie : invite à choisir', (tester) async {
     await tester.pumpWidget(_bar(cardChosen: false));
     expect(find.text('Choisis une carte de ta main'), findsOneWidget);
-    final button = tester.widget<TextButton>(
-      find.byKey(const ValueKey('chkobba-manual-validate')),
-    );
-    expect(button.onPressed, isNull);
   });
 
-  testWidgets('carte choisie sans prise : Jeter', (tester) async {
-    await tester.pumpWidget(_bar());
-    expect(find.text('Jeter'), findsOneWidget);
-    expect(
-      find.text('Touche des cartes du tapis, ou jette la carte'),
-      findsOneWidget,
-    );
+  testWidgets('aucun bouton Prendre ou Jeter (#1180)', (tester) async {
+    await tester.pumpWidget(_bar(sum: 7, pickCount: 2));
+    expect(find.byType(TextButton), findsNothing);
+    expect(find.text('Prendre'), findsNothing);
+    expect(find.text('Jeter'), findsNothing);
   });
 
-  testWidgets('prise sélectionnée : somme affichée, Prendre déclenche', (
-    tester,
-  ) async {
-    var validated = 0;
-    await tester.pumpWidget(
-      _bar(sum: 7, pickCount: 2, onValidate: () => validated++),
-    );
-    expect(find.text('Somme 7'), findsOneWidget);
-    await tester.tap(find.text('Prendre'));
-    expect(validated, 1);
+  testWidgets('prise en cours : somme affichée', (tester) async {
+    await tester.pumpWidget(_bar(sum: 3, pickCount: 1));
+    expect(find.text('Somme 3'), findsOneWidget);
   });
 
   testWidgets('prise ratée : le message s\'affiche', (tester) async {

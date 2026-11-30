@@ -92,9 +92,22 @@ class ChkobbaController extends PersistentGameController {
   String? _feedback;
   bool _missedFlash = false;
   Timer? _missedTimer;
+  // Mode manuel : prise ratée (#1181) — cartes en rouge pendant 1 s avant le transfert.
+  bool _resolvingMiss = false;
+  String? _missedCardId;
+  Set<String> _missedTableIds = {};
+  // Double-tap pour jeter (#1179).
+  String? _lastTapId;
+  DateTime? _lastTapAt;
 
-  /// Vrai pendant ~900 ms après une prise ratée : la barre clignote en rouge.
+  /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
   bool get missedFlash => _missedFlash;
+
+  /// Carte jetée lors d'une prise ratée (rouge pendant la séquence), ou null.
+  String? get missedCardId => _missedCardId;
+
+  /// Cartes du tapis à récupérer lors d'une prise ratée (rouge pendant la séquence).
+  Set<String> get missedTableIds => Set.unmodifiable(_missedTableIds);
 
   /// Carte de la main choisie en mode manuel, ou null.
   String? get manualCardId => _manualCardId;
@@ -194,6 +207,17 @@ class ChkobbaController extends PersistentGameController {
     if (_game.winner != null || _game.turn != Player.player) return;
     _feedback = null;
     if (mode == ChkobbaMode.manuel) {
+      if (_resolvingMiss) return;
+      final now = DateTime.now();
+      final isDouble = _lastTapId == cardId &&
+          _lastTapAt != null &&
+          now.difference(_lastTapAt!) < const Duration(milliseconds: 300);
+      _lastTapId = cardId;
+      _lastTapAt = now;
+      if (isDouble && _manualCardId == cardId && _manualTableIds.isEmpty) {
+        validateManual();
+        return;
+      }
       _manualCardId = _manualCardId == cardId ? null : cardId;
       _manualTableIds.clear();
       notifyListeners();
@@ -213,9 +237,30 @@ class ChkobbaController extends PersistentGameController {
     if (mode != ChkobbaMode.manuel || _manualCardId == null) return;
     if (_game.winner != null || _game.turn != Player.player) return;
     if (!_game.table.any((c) => c.id == tableId)) return;
+    if (_resolvingMiss) return;
     if (!_manualTableIds.remove(tableId)) _manualTableIds.add(tableId);
     _feedback = null;
+    // Prise légale (SCOBA) : elle part dès que la sélection est complète, sans bouton (#1178).
+    final card = _game.hands[Player.player]!.where(
+      (c) => c.id == _manualCardId,
+    );
+    if (card.isNotEmpty &&
+        isLegalManualCapture(
+          _game.table,
+          card.first.rank,
+          _manualTableIds.toList(),
+        )) {
+      validateManual();
+      return;
+    }
     notifyListeners();
+  }
+
+  /// Mode manuel (#1179) : jette la carte choisie (zone « Jeter » du tapis).
+  void discardManual() {
+    if (_manualCardId == null) return;
+    _manualTableIds.clear();
+    validateManual();
   }
 
   /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
@@ -240,22 +285,39 @@ class ChkobbaController extends PersistentGameController {
     } else if (card.isNotEmpty) {
       _feedback = describeMove(card.first, result.captured, byPlayer: true);
     }
-    if (result.missed) {
-      _missedFlash = true;
-      _missedTimer?.cancel();
-      _missedTimer = Timer(const Duration(milliseconds: 900), () {
-        _missedFlash = false;
-        notifyListeners();
-      });
-    }
     final actor = result.missed ? Player.opponent : Player.player;
-    _apply(
-      result.state,
-      haya: result.haya ? actor : null,
-      chkobba: result.chkobba ? actor : null,
-      capturer: _capturerOf(_game, result.state),
-      sfx: Sfx.place,
-    );
+    void commit() {
+      _apply(
+        result.state,
+        haya: result.haya ? actor : null,
+        chkobba: result.chkobba ? actor : null,
+        capturer: _capturerOf(_game, result.state),
+        sfx: Sfx.place,
+      );
+    }
+
+    if (result.missed) {
+      // Séquence (#1181) : la carte jetée et la prise adverse clignotent en rouge 1 s,
+      // puis elles partent vers l'adversaire.
+      _resolvingMiss = true;
+      _missedFlash = true;
+      _missedCardId = cardId;
+      _missedTableIds = bestCaptureIds(
+        _game.table,
+        card.isNotEmpty ? card.first.rank : 0,
+      );
+      notifyListeners();
+      _missedTimer?.cancel();
+      _missedTimer = Timer(const Duration(seconds: 1), () {
+        _resolvingMiss = false;
+        _missedFlash = false;
+        _missedCardId = null;
+        _missedTableIds = {};
+        commit();
+      });
+      return;
+    }
+    commit();
   }
 
   /// Le joueur choisit une prise parmi plusieurs.

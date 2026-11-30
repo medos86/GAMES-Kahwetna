@@ -41,9 +41,19 @@ void main() {
       ctrl.tapPlayerCard('batons-7');
       expect(ctrl.manualCardId, 'batons-7');
       ctrl.tapTableCard('deniers-3');
+      expect(ctrl.manualTableIds, {'deniers-3'});
+      expect(ctrl.manualSum, 3);
+    });
+
+    test('somme exacte : la prise part automatiquement (#1178)', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
       ctrl.tapTableCard('coupes-4');
-      expect(ctrl.manualTableIds, {'deniers-3', 'coupes-4'});
-      expect(ctrl.manualSum, 7);
+      expect(ctrl.manualCardId, isNull);
+      expect(ctrl.game.won[Player.player]!.map((c) => c.id),
+          containsAll(['batons-7', 'deniers-3', 'coupes-4']));
     });
 
     test('recliquer une carte table la désélectionne', () {
@@ -75,15 +85,22 @@ void main() {
       expect(ctrl.manualCardId, isNull);
     });
 
-    test('somme fausse : carte à l\'adversaire, message affiché', () {
-      final ctrl = _manualController();
-      addTearDown(ctrl.dispose);
-      ctrl.tapPlayerCard('batons-7');
-      ctrl.tapTableCard('deniers-3');
-      ctrl.validateManual();
-      expect(ctrl.game.won[Player.opponent]!.map((c) => c.id),
-          containsAll(['batons-7', 'deniers-3', 'coupes-4']));
-      expect(ctrl.feedback, contains('Prise ratée'));
-    });
+    test(
+      'somme fausse : carte à l\'adversaire après 1 s, message affiché',
+      () async {
+        final ctrl = _manualController();
+        addTearDown(ctrl.dispose);
+        ctrl.tapPlayerCard('batons-7');
+        ctrl.tapTableCard('deniers-3');
+        ctrl.validateManual();
+        expect(ctrl.missedFlash, isTrue);
+        await Future<void>.delayed(const Duration(milliseconds: 1100));
+        expect(
+          ctrl.game.won[Player.opponent]!.map((c) => c.id),
+          containsAll(['batons-7', 'deniers-3', 'coupes-4']),
+        );
+        expect(ctrl.feedback, contains('Prise ratée'));
+      },
+    );
   });
 }
