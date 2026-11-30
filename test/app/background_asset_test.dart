@@ -16,7 +16,7 @@ void main() {
   final file = File(kMenuBackgroundAsset);
 
   test('le background du menu est référencé et existe', () {
-    expect(kMenuBackgroundAsset, 'assets/images/background.webp');
+    expect(kMenuBackgroundAsset, 'assets/images/splash_background.webp');
     expect(file.existsSync(), isTrue);
   });
 

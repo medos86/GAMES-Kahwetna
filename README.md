@@ -135,9 +135,9 @@ Décision (issue #34) : l'écran d'ouverture est **conservé**, bien qu'il n'exi
 Motif : il donne au lancement une identité visuelle propre au portage (fond du village, titre) et laisse le joueur démarrer d'un appui.
 Pour le retirer, supprimer `splash_screen.dart` et pointer l'accueil vers le menu dans `lib/main.dart`.
 
-- `lib/features/splash/splash_screen.dart` : écran d'ouverture (fond du village, titre, « Touchez pour commencer »),
+- `lib/features/splash/splash_screen.dart` : écran d'ouverture (fond aux iguanes, titre, « Touchez pour commencer »),
   puis passage au menu après environ 2,4 s, ou dès l'appui.
-- Le même fond (`assets/images/background.webp`) sert à l'ouverture, au menu principal et au choix du niveau.
+- Le fond `assets/images/background.webp` (iguanes) sert à l'ouverture ; le fond `assets/images/splash_background.webp` (désert vide) sert au menu principal et au choix du niveau.
 - Les voiles colorés par niveau (facile, moyen, difficile) restent appliqués sur le menu.
 
 ## Sons
