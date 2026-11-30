@@ -33,6 +33,7 @@ flutter:
     - assets/images/game_bg/
     - assets/images/reactions/
     - assets/images/mascots/
+    - assets/images/chkobba_reactions/
     - assets/images/avatars/neutral/
     - assets/images/avatars/happy/
     - assets/images/avatars/angry/
