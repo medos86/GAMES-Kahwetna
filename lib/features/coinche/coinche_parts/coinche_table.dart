@@ -113,12 +113,7 @@ class _Table extends StatelessWidget {
                 Positioned(
                   bottom: 4,
                   left: 4,
-                  child: _ContractCorner(
-                    controller: controller,
-                    avatarIds: avatarIds,
-                    seatNames: seatNames,
-                    me: me,
-                  ),
+                  child: _ContractCorner(controller: controller),
                 ),
                 Positioned(
                   bottom: 4,
@@ -173,6 +168,7 @@ class _Table extends StatelessWidget {
                         child: SingleChildScrollView(
                           child: _BidPanel(
                             controller: controller,
+                            avatarIds: avatarIds,
                             seatNames: seatNames,
                           ),
                         ),

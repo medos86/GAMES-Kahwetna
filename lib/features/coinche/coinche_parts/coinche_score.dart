@@ -18,22 +18,43 @@ class _Header extends StatelessWidget {
           ),
         ),
       ),
-      trailing: TrophyBadge(
-        target: controller.match.target,
-        size: 48,
-        tint: difficultyTint(difficulty),
-        onTap: () => showGameScores(
-          context,
-          target: controller.match.target,
-          rows: [
-            for (final team in Team.values)
-              GameScoreRow(
-                label: _teamLabel[team]!,
-                value: controller.match.scores[team]!,
-              ),
-          ],
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Bouclier du taux de l'annonce en cours, à côté de la coupe (#1186).
+          _contractShield(controller),
+          const SizedBox(width: RamiMinOpeningShield.trailingGap),
+          TrophyBadge(
+            target: controller.match.target,
+            size: 48,
+            tint: difficultyTint(difficulty),
+            onTap: () => showGameScores(
+              context,
+              target: controller.match.target,
+              rows: [
+                for (final team in Team.values)
+                  GameScoreRow(
+                    label: _teamLabel[team]!,
+                    value: controller.match.scores[team]!,
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Bouclier du taux de l'annonce : vide (place réservée) tant qu'aucune annonce n'est posée (#1186).
+Widget _contractShield(CoincheController controller) {
+  final contract = controller.round.contract;
+  if (contract == null) {
+    return const SizedBox(width: RamiMinOpeningShield.width);
+  }
+  return RamiMinOpeningShield(
+    key: const Key('coincheContractShield'),
+    minimum: contract.value,
+    label: 'Taux de l\'annonce : ${contract.value}',
+  );
 }

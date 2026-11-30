@@ -1,9 +1,14 @@
 part of '../coinche_screen.dart';
 
 class _BidPanel extends StatelessWidget {
-  const _BidPanel({required this.controller, this.seatNames = const {}});
+  const _BidPanel({
+    required this.controller,
+    required this.avatarIds,
+    this.seatNames = const {},
+  });
 
   final CoincheController controller;
+  final List<String> avatarIds;
   final Map<Seat, String> seatNames;
 
   @override
@@ -39,13 +44,23 @@ class _BidPanel extends StatelessWidget {
                 ),
               ),
               Text(
-                coincheBidderContractLabel(contract, seatNames),
+                coincheContractValueLabel(contract),
                 style: const TextStyle(
                   color: _inkColor,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              // Avatar de l'annonceur à la place de son pseudo (#1186).
+              if (contract != null) ...[
+                const SizedBox(width: 6),
+                CoincheBidderBadge(
+                  key: const Key('coincheBidPanelBidder'),
+                  seat: contract.seat,
+                  avatarId: avatarIds[contract.seat.index],
+                  name: coincheSeatName(seatNames, contract.seat),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
