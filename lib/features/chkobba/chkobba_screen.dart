@@ -11,6 +11,7 @@ import '../../core/services/ad_free_service.dart';
 import '../../core/services/card_animations.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
+import '../../widgets/chkobba_showcase_overlay.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_rays_background.dart';
@@ -624,6 +625,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                                 ),
                                 child: Center(child: centre),
                               ),
+                              ..._tableShowcase(),
                               // Point d'envol de la donne : toujours présent (#993), l'alerte ne s'affiche qu'à la fin de pioche.
                               Align(
                                 alignment: Alignment.bottomCenter,
@@ -721,6 +723,24 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             : const ChkobbaCardBack(),
       ),
     );
+  }
+
+  /// Célébration plein tapis (#1189) : Chkobba ou 7 de carreau, au centre du tapis.
+  List<Widget> _tableShowcase() {
+    final showcase = _controller.showcase;
+    return [
+      Align(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: showcase == null
+              ? const SizedBox.shrink(key: ValueKey('showcase-none'))
+              : ChkobbaShowcaseOverlay(
+                  key: ValueKey(showcase),
+                  showcase: showcase,
+                ),
+        ),
+      ),
+    ];
   }
 
   /// Coin d'avatar (#800) : identité seule, à l'extérieur de la rangée.
