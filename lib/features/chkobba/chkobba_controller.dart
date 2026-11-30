@@ -96,9 +96,13 @@ class ChkobbaController extends PersistentGameController {
   bool _resolvingMiss = false;
   String? _missedCardId;
   Set<String> _missedTableIds = {};
-  // Double-tap pour jeter (#1179).
-  String? _lastTapId;
-  DateTime? _lastTapAt;
+  // Combinaison valide : check vert pendant un bref instant avant la prise (#1209).
+  bool _validCombo = false;
+  Timer? _validTimer;
+  static const validDuration = Duration(milliseconds: 600);
+
+  /// Vrai pendant le bref instant où la combinaison est valide, avant la prise.
+  bool get validCombo => _validCombo;
 
   /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
   bool get missedFlash => _missedFlash;
@@ -207,18 +211,19 @@ class ChkobbaController extends PersistentGameController {
     if (_game.winner != null || _game.turn != Player.player) return;
     _feedback = null;
     if (mode == ChkobbaMode.manuel) {
-      if (_resolvingMiss) return;
-      final now = DateTime.now();
-      final isDouble = _lastTapId == cardId &&
-          _lastTapAt != null &&
-          now.difference(_lastTapAt!) < const Duration(milliseconds: 300);
-      _lastTapId = cardId;
-      _lastTapAt = now;
-      if (isDouble && _manualCardId == cardId && _manualTableIds.isEmpty) {
-        validateManual();
+      if (_resolvingMiss || _validCombo) return;
+      if (_manualCardId == cardId) {
+        // Deuxième tap sur la carte choisie : elle est jetée (#1209).
+        if (_manualTableIds.isEmpty) {
+          validateManual();
+          return;
+        }
+        // Des cartes du tapis sont sélectionnées : ce tap les désélectionne seulement.
+        _manualTableIds.clear();
+        notifyListeners();
         return;
       }
-      _manualCardId = _manualCardId == cardId ? null : cardId;
+      _manualCardId = cardId;
       _manualTableIds.clear();
       notifyListeners();
       return;
@@ -237,7 +242,7 @@ class ChkobbaController extends PersistentGameController {
     if (mode != ChkobbaMode.manuel || _manualCardId == null) return;
     if (_game.winner != null || _game.turn != Player.player) return;
     if (!_game.table.any((c) => c.id == tableId)) return;
-    if (_resolvingMiss) return;
+    if (_resolvingMiss || _validCombo) return;
     if (!_manualTableIds.remove(tableId)) _manualTableIds.add(tableId);
     _feedback = null;
     // Prise légale (SCOBA) : elle part dès que la sélection est complète, sans bouton (#1178).
@@ -250,17 +255,21 @@ class ChkobbaController extends PersistentGameController {
           card.first.rank,
           _manualTableIds.toList(),
         )) {
-      validateManual();
+      _startValidation();
       return;
     }
     notifyListeners();
   }
 
-  /// Mode manuel (#1179) : jette la carte choisie (zone « Jeter » du tapis).
-  void discardManual() {
-    if (_manualCardId == null) return;
-    _manualTableIds.clear();
-    validateManual();
+  /// Combinaison valide : le check vert s'affiche un bref instant, puis la prise part (#1209).
+  void _startValidation() {
+    _validCombo = true;
+    _validTimer?.cancel();
+    notifyListeners();
+    _validTimer = Timer(validDuration, () {
+      _validCombo = false;
+      validateManual();
+    });
   }
 
   /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
@@ -549,6 +558,7 @@ class ChkobbaController extends PersistentGameController {
     _hayaTimer?.cancel();
     _chkobbaTimer?.cancel();
     _showcaseTimer?.cancel();
+    _validTimer?.cancel();
     super.dispose();
   }
 }

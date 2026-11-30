@@ -31,29 +31,45 @@ ChkobbaController _ctrl() => ChkobbaController(
     );
 
 void main() {
-  test('double-tap sur la carte choisie la jette', () {
+  test('deuxième tap sur la carte choisie la jette (#1209)', () {
     final ctrl = _ctrl();
     addTearDown(ctrl.dispose);
     ctrl.tapPlayerCard('batons-7');
+    expect(ctrl.manualCardId, 'batons-7');
     ctrl.tapPlayerCard('batons-7');
-    expect(ctrl.game.hands[Player.player]!.map((c) => c.id),
-        isNot(contains('batons-7')));
-    expect(ctrl.game.table.map((c) => c.id), contains('batons-7'));
-  });
-
-  test('zone Jeter : jette la carte choisie', () {
-    final ctrl = _ctrl();
-    addTearDown(ctrl.dispose);
-    ctrl.tapPlayerCard('batons-7');
-    ctrl.discardManual();
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    final table = ctrl.game.table.map((c) => c.id).toList();
+    expect(hand, isNot(contains('batons-7')));
+    expect(table, contains('batons-7'));
     expect(ctrl.manualCardId, isNull);
-    expect(ctrl.game.table.map((c) => c.id), contains('batons-7'));
   });
 
-  test('sans carte choisie, la zone Jeter ne fait rien', () {
+  test('un seul tap sur la carte ne la jette pas', () {
     final ctrl = _ctrl();
     addTearDown(ctrl.dispose);
-    ctrl.discardManual();
-    expect(ctrl.game.table.length, 1);
+    ctrl.tapPlayerCard('batons-7');
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    expect(hand, contains('batons-7'));
+  });
+
+  test('retoucher la carte désélectionne le tapis', () {
+    final ctrl = _ctrl();
+    addTearDown(ctrl.dispose);
+    ctrl.tapPlayerCard('batons-7');
+    ctrl.tapTableCard('coupes-9');
+    expect(ctrl.manualTableIds, {'coupes-9'});
+    ctrl.tapPlayerCard('batons-7');
+    expect(ctrl.manualTableIds, isEmpty);
+    expect(ctrl.manualCardId, 'batons-7');
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    expect(hand, contains('batons-7'));
+  });
+
+  test('plus de zone Jeter : seul le second tap jette', () {
+    final ctrl = _ctrl();
+    addTearDown(ctrl.dispose);
+    ctrl.tapPlayerCard('batons-7');
+    ctrl.tapPlayerCard('batons-7');
+    expect(ctrl.game.table.length, 2);
   });
 }

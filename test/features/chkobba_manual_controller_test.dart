@@ -45,12 +45,17 @@ void main() {
       expect(ctrl.manualSum, 3);
     });
 
-    test('somme exacte : la prise part automatiquement (#1178)', () {
+    test('somme exacte : la prise part automatiquement (#1178)', () async {
       final ctrl = _manualController();
       addTearDown(ctrl.dispose);
       ctrl.tapPlayerCard('batons-7');
       ctrl.tapTableCard('deniers-3');
       ctrl.tapTableCard('coupes-4');
+      // Check vert un bref instant (#1209), puis la prise part.
+      expect(ctrl.validCombo, isTrue);
+      expect(ctrl.manualCardId, 'batons-7');
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(ctrl.validCombo, isFalse);
       expect(ctrl.manualCardId, isNull);
       expect(ctrl.game.won[Player.player]!.map((c) => c.id),
           containsAll(['batons-7', 'deniers-3', 'coupes-4']));

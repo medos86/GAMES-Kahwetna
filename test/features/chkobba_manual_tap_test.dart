@@ -66,18 +66,28 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 3));
 
-    // Choisir la carte de la main.
+    // Choisir la carte de la main : flèche rouge dans le coin (#1209).
     await tester.tap(_face('batons-7').first);
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('chkobba-marker-choice')),
+      findsOneWidget,
+    );
 
-    // Toucher une carte du tapis la sélectionne : la somme s'affiche.
+    // Toucher une carte du tapis la sélectionne : croix orange, somme affichée.
     await tester.tap(_face('deniers-3').first);
     await tester.pump();
     expect(find.text('Somme 3'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('chkobba-marker-pending')),
+      findsOneWidget,
+    );
 
-    // 3 + 4 = 7 : la prise part toute seule, sans bouton (#1178).
+    // 3 + 4 = 7 : check vert, puis la prise part toute seule, sans bouton (#1178).
     await tester.tap(_face('coupes-4').first);
     await tester.pump();
+    expect(find.byKey(const ValueKey('chkobba-marker-valid')), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Prendre'), findsNothing);
     expect(find.text('Somme 7'), findsNothing);
   });

@@ -10,6 +10,7 @@ abstract final class ComicPalette {
   static const Color ink = Color(0xFF15111A);
   static const Color paper = Color(0xFFFFF8E7);
   static const Color red = Color(0xFFE63946);
+  static const Color orange = Color(0xFFF97316);
   static const Color yellow = Color(0xFFFFD60A);
   static const Color tunisBlue = Color(0xFF1676D2);
   static const Color gold = Color(0xFFFFE16B);
