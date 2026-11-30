@@ -15,7 +15,7 @@ void main() {
   final file = File(kSplashBackgroundAsset);
 
   test('le fond du splash est référencé et existe', () {
-    expect(kSplashBackgroundAsset, 'assets/images/splash_background.webp');
+    expect(kSplashBackgroundAsset, 'assets/images/background.webp');
     expect(file.existsSync(), isTrue);
   });
 
@@ -33,15 +33,15 @@ void main() {
   });
 
   test('le splash et le menu utilisent des fonds différents', () {
-    // Les iguanes restent sur le menu ; le splash garde le désert vide.
+    // Les iguanes sont sur le splash ; le menu principal garde le désert vide.
     expect(kSplashBackgroundAsset, isNot(kMenuBackgroundAsset));
-    expect(kMenuBackgroundAsset, 'assets/images/background.webp');
+    expect(kMenuBackgroundAsset, 'assets/images/splash_background.webp');
   });
 
-  test('le splash utilise le fond désert', () {
+  test('le splash utilise le fond aux iguanes', () {
     final source =
         File('lib/features/splash/splash_screen.dart').readAsStringSync();
     expect(source.contains('kSplashBackgroundAsset'), isTrue);
-    expect(source.contains("'assets/images/background.webp'"), isFalse);
+    expect(source.contains("'assets/images/splash_background.webp'"), isFalse);
   });
 }
