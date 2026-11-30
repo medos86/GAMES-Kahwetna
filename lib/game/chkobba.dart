@@ -375,6 +375,24 @@ Set<String> chkobbaCaptureTargetIds(
   };
 }
 
+/// Mode manuel (#1176) : vrai si les cartes [tableIds] forment exactement une prise légale pour [rank].
+/// Une carte de même valeur sur le tapis prime : une combinaison de somme est alors refusée.
+bool isLegalManualCapture(
+  List<ChkobbaCard> table,
+  int rank,
+  List<String> tableIds,
+) {
+  if (tableIds.isEmpty) return false;
+  return _captureOptions(table, rank).any(
+    (o) =>
+        o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
+  );
+}
+
+/// Mode manuel (#1181) : ids de la meilleure prise légale du tapis pour [rank] (vide si aucune).
+Set<String> bestCaptureIds(List<ChkobbaCard> table, int rank) =>
+    _bestCapture(table, rank).map((c) => c.id).toSet();
+
 /// Joue une carte. `chosenIds` choisit une des prises légales ; sinon la meilleure est prise.
 ChkobbaMoveResult playCard(
   ChkobbaState state,

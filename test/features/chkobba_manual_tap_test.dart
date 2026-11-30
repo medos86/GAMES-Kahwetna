@@ -75,9 +75,10 @@ void main() {
     await tester.pump();
     expect(find.text('Somme 3'), findsOneWidget);
 
+    // 3 + 4 = 7 : la prise part toute seule, sans bouton (#1178).
     await tester.tap(_face('coupes-4').first);
     await tester.pump();
-    expect(find.text('Somme 7'), findsOneWidget);
-    expect(find.text('Prendre'), findsOneWidget);
+    expect(find.text('Prendre'), findsNothing);
+    expect(find.text('Somme 7'), findsNothing);
   });
 }

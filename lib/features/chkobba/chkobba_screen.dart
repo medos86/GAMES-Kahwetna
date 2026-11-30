@@ -495,9 +495,17 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             ? GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _controller.tapTableCard(card.id),
-                child: ChkobbaCardFace(card: card, highlight: lit || selected),
+                child: ChkobbaCardFace(
+                  card: card,
+                  highlight: lit || selected,
+                  ringColor: _missedRing(card.id),
+                ),
               )
-            : ChkobbaCardFace(card: card, highlight: lit),
+            : ChkobbaCardFace(
+                card: card,
+                highlight: lit,
+                ringColor: _missedRing(card.id),
+              ),
       );
     }
 
@@ -510,14 +518,24 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         : widget.mode == ChkobbaMode.manuel
             ? Column(
                 children: [
-                  Expanded(child: tableWidget),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        tableWidget,
+                        Positioned(
+                          right: 4,
+                          bottom: 4,
+                          child: _discardZone(),
+                        ),
+                      ],
+                    ),
+                  ),
                   ChkobbaManualBar(
                     feedback: _controller.feedback,
                     cardChosen: _controller.manualCardId != null,
                     sum: _controller.manualSum,
                     pickCount: _controller.manualTableIds.length,
                     flash: _controller.missedFlash,
-                    onValidate: _controller.validateManual,
                   ),
                 ],
               )
@@ -703,12 +721,27 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         onPointerDown: (_) => _setPreview(canPlay ? card.id : null),
         onPointerUp: (_) => _setPreview(null),
         onPointerCancel: (_) => _setPreview(null),
-        child: ChkobbaCardFace(
-          key: _key('hand:${card.id}'),
-          card: card,
-          onTap: canPlay ? () => _onPlayerCard(card.id) : null,
+        child: _liftIfChosen(
+          card.id,
+          ChkobbaCardFace(
+            key: _key('hand:${card.id}'),
+            card: card,
+            onTap: canPlay ? () => _onPlayerCard(card.id) : null,
+            highlight: _isChosen(card.id),
+            ringColor: _missedRing(card.id),
+          ),
         ),
       ),
+    );
+  }
+
+  /// Mode manuel (#1176) : la carte choisie monte un peu au-dessus de la main.
+  Widget _liftIfChosen(String id, Widget child) {
+    final lifted = _isChosen(id);
+    return AnimatedSlide(
+      offset: lifted ? const Offset(0, -0.08) : Offset.zero,
+      duration: const Duration(milliseconds: 180),
+      child: child,
     );
   }
 
@@ -741,6 +774,42 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         ),
       ),
     ];
+  }
+
+  /// Carte choisie en mode manuel (#1176).
+  bool _isChosen(String id) {
+    final manual = widget.mode == ChkobbaMode.manuel;
+    return manual && _controller.manualCardId == id;
+  }
+
+  /// Anneau rouge pendant la séquence d'une prise ratée (#1181).
+  Color? _missedRing(String id) {
+    if (_controller.missedCardId == id) return _missedRed;
+    return _controller.missedTableIds.contains(id) ? _missedRed : null;
+  }
+
+  static const Color _missedRed = Color(0xFFDC2626);
+
+  /// Zone fluo « Jeter » dans le tapis (#1179) : un tap jette la carte choisie.
+  Widget _discardZone() {
+    final ready = _controller.manualCardId != null;
+    return GestureDetector(
+      key: const ValueKey('chkobba-discard-zone'),
+      behavior: HitTestBehavior.opaque,
+      onTap: ready ? _controller.discardManual : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: ready ? const Color(0xFFB8FF00) : const Color(0x66B8FF00),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.black, width: 2),
+        ),
+        child: const Text(
+          'Jeter',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900),
+        ),
+      ),
+    );
   }
 
   /// Coin d'avatar (#800) : identité seule, à l'extérieur de la rangée.

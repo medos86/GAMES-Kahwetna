@@ -75,6 +75,7 @@ class ChkobbaCardFace extends StatelessWidget {
     required this.card,
     this.onTap,
     this.highlight = false,
+    this.ringColor,
   });
 
   final ChkobbaCard card;
@@ -83,17 +84,21 @@ class ChkobbaCardFace extends StatelessWidget {
   /// Anneau jaune (carte choisie).
   final bool highlight;
 
+  /// Couleur de l'anneau (ex. rouge pour une prise ratée) ; prime sur [highlight].
+  final Color? ringColor;
+
   @override
   Widget build(BuildContext context) {
+    final ring = ringColor ?? (highlight ? const Color(0xFFFACC15) : null);
     final face = AspectRatio(
       aspectRatio: 480 / 707,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(chkobbaCardRadius),
-          // Contour BD (#745) : trait noir épais et ombre dure.
+          // Contour BD (#745) : trait noir épais et ombre dure ; anneau coloré si sélection.
           border: Border.all(
-            color: highlight ? const Color(0xFFFACC15) : Colors.black,
-            width: highlight ? 3.5 : 2.5,
+            color: ring ?? Colors.black,
+            width: ring != null ? 3.5 : 2.5,
           ),
           boxShadow: const [
             BoxShadow(color: Colors.black, offset: Offset(0, 4)),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Barre du mode manuel : indique la sélection et la somme, valide la prise ou la pose.
+/// Barre du mode manuel : indique la sélection et la somme (#1180 : plus de bouton).
 /// Clignote en rouge après une prise ratée.
 class ChkobbaManualBar extends StatelessWidget {
   const ChkobbaManualBar({
@@ -10,7 +10,6 @@ class ChkobbaManualBar extends StatelessWidget {
     required this.sum,
     required this.pickCount,
     required this.flash,
-    required this.onValidate,
   });
 
   final String? feedback;
@@ -18,7 +17,6 @@ class ChkobbaManualBar extends StatelessWidget {
   final int sum;
   final int pickCount;
   final bool flash;
-  final VoidCallback onValidate;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +26,11 @@ class ChkobbaManualBar extends StatelessWidget {
     } else if (!cardChosen) {
       hint = 'Choisis une carte de ta main';
     } else if (pickCount == 0) {
-      hint = 'Touche des cartes du tapis, ou jette la carte';
+      hint =
+          'Touche des cartes du tapis, ou double-tape ta carte pour la jeter';
     } else {
       hint = 'Somme $sum';
     }
-    final label = cardChosen && pickCount > 0 ? 'Prendre' : 'Jeter';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -49,11 +47,6 @@ class ChkobbaManualBar extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
-          ),
-          TextButton(
-            key: const ValueKey('chkobba-manual-validate'),
-            onPressed: cardChosen ? onValidate : null,
-            child: Text(label),
           ),
         ],
       ),
