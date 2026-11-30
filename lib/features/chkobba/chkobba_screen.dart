@@ -36,6 +36,7 @@ import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
+import 'chkobba_parts/chkobba_corner_marker.dart';
 import 'chkobba_parts/chkobba_manual_bar.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
@@ -487,7 +488,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       final index = assigned[card.id]!;
       final lit = targets.contains(card.id);
       final manual = widget.mode == ChkobbaMode.manuel;
-      final selected = _controller.manualTableIds.contains(card.id);
       slots[index] = MaskedSlot(
         key: _key('tbl:${card.id}'),
         hidden: landing.contains(card.id),
@@ -497,8 +497,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                 onTap: () => _controller.tapTableCard(card.id),
                 child: ChkobbaCardFace(
                   card: card,
-                  highlight: lit || selected,
+                  highlight: lit,
                   ringColor: _missedRing(card.id),
+                  marker: _tableMarker(card.id),
                 ),
               )
             : ChkobbaCardFace(
@@ -518,18 +519,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         : widget.mode == ChkobbaMode.manuel
             ? Column(
                 children: [
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        tableWidget,
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: _discardZone(),
-                        ),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: tableWidget),
                   ChkobbaManualBar(
                     feedback: _controller.feedback,
                     cardChosen: _controller.manualCardId != null,
@@ -727,12 +717,28 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             key: _key('hand:${card.id}'),
             card: card,
             onTap: canPlay ? () => _onPlayerCard(card.id) : null,
-            highlight: _isChosen(card.id),
             ringColor: _missedRing(card.id),
+            marker: _handMarker(card.id),
           ),
         ),
       ),
     );
+  }
+
+  /// Marqueur du coin d'une carte de la main : flèche rouge, check vert si la prise est valide (#1209).
+  ChkobbaMarkerKind? _handMarker(String id) {
+    if (!_isChosen(id)) return null;
+    return _controller.validCombo
+        ? ChkobbaMarkerKind.valid
+        : ChkobbaMarkerKind.choice;
+  }
+
+  /// Marqueur du coin d'une carte du tapis sélectionnée : croix orange, check vert si la prise est valide (#1209).
+  ChkobbaMarkerKind? _tableMarker(String id) {
+    if (!_controller.manualTableIds.contains(id)) return null;
+    return _controller.validCombo
+        ? ChkobbaMarkerKind.valid
+        : ChkobbaMarkerKind.pending;
   }
 
   /// Mode manuel (#1176) : la carte choisie monte un peu au-dessus de la main.
@@ -789,28 +795,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   }
 
   static const Color _missedRed = Color(0xFFDC2626);
-
-  /// Zone fluo « Jeter » dans le tapis (#1179) : un tap jette la carte choisie.
-  Widget _discardZone() {
-    final ready = _controller.manualCardId != null;
-    return GestureDetector(
-      key: const ValueKey('chkobba-discard-zone'),
-      behavior: HitTestBehavior.opaque,
-      onTap: ready ? _controller.discardManual : null,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: ready ? const Color(0xFFB8FF00) : const Color(0x66B8FF00),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.black, width: 2),
-        ),
-        child: const Text(
-          'Jeter',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w900),
-        ),
-      ),
-    );
-  }
 
   /// Coin d'avatar (#800) : identité seule, à l'extérieur de la rangée.
   Widget _avatarLane({
