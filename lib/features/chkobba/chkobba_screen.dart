@@ -12,7 +12,6 @@ import '../../core/services/card_animations.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
 import '../../widgets/comic/comic_panel.dart';
-import '../../widgets/chkobba_mascot.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../core/i18n/app_language.dart';
@@ -625,7 +624,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                                 ),
                                 child: Center(child: centre),
                               ),
-                              ..._tableReactions(),
                               // Point d'envol de la donne : toujours présent (#993), l'alerte ne s'affiche qu'à la fin de pioche.
                               Align(
                                 alignment: Alignment.bottomCenter,
@@ -723,25 +721,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             : const ChkobbaCardBack(),
       ),
     );
-  }
-
-  /// Mascotte GIF (#1120) : coin haut du tapis, hors des cartes posées au centre.
-  List<Widget> _tableReactions() {
-    if (!_controller.mascotVisible) return const [];
-    return [
-      Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: ChkobbaMascot(
-            variant: _controller.mascotVariant,
-            transparent: _controller.mascotTransparent,
-            size: 72,
-            semanticLabel: _opponentName,
-          ),
-        ),
-      ),
-    ];
   }
 
   /// Coin d'avatar (#800) : identité seule, à l'extérieur de la rangée.
