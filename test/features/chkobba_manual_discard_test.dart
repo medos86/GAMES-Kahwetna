@@ -37,9 +37,10 @@ void main() {
     ctrl.tapPlayerCard('batons-7');
     expect(ctrl.manualCardId, 'batons-7');
     ctrl.tapPlayerCard('batons-7');
-    expect(ctrl.game.hands[Player.player]!.map((c) => c.id),
-        isNot(contains('batons-7')));
-    expect(ctrl.game.table.map((c) => c.id), contains('batons-7'));
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    final table = ctrl.game.table.map((c) => c.id).toList();
+    expect(hand, isNot(contains('batons-7')));
+    expect(table, contains('batons-7'));
     expect(ctrl.manualCardId, isNull);
   });
 
@@ -47,8 +48,8 @@ void main() {
     final ctrl = _ctrl();
     addTearDown(ctrl.dispose);
     ctrl.tapPlayerCard('batons-7');
-    expect(ctrl.game.hands[Player.player]!.map((c) => c.id),
-        contains('batons-7'));
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    expect(hand, contains('batons-7'));
   });
 
   test('retoucher la carte désélectionne le tapis', () {
@@ -60,8 +61,8 @@ void main() {
     ctrl.tapPlayerCard('batons-7');
     expect(ctrl.manualTableIds, isEmpty);
     expect(ctrl.manualCardId, 'batons-7');
-    expect(ctrl.game.hands[Player.player]!.map((c) => c.id),
-        contains('batons-7'));
+    final hand = ctrl.game.hands[Player.player]!.map((c) => c.id).toList();
+    expect(hand, contains('batons-7'));
   });
 
   test('plus de zone Jeter : seul le second tap jette', () {
