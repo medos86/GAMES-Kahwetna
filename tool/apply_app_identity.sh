@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Applique le nom « Korti Fans » et l'icône à la plateforme générée par `flutter create` (CI).
+# Applique le nom « Igua Fans » et l'icône à la plateforme générée par `flutter create` (CI).
 # Usage : bash tool/apply_app_identity.sh android|ios
 # Source de l'icône : assets/images/app_icon.png
 set -euo pipefail
 
 platform="${1:?usage: apply_app_identity.sh android|ios}"
-name="Korti Fans"
+name="Igua Fans"
 icon=assets/images/app_icon.png
 
 case "$platform" in

@@ -30,7 +30,7 @@ jobs:
         # apply_app_identity.sh utilise `identify` et `convert` (absents de macos-latest).
         run: brew install imagemagick
 
-      - name: Nom et icône « Korti Fans »
+      - name: Nom et icône « Igua Fans »
         run: bash tool/apply_app_identity.sh ios
 
       - name: IDs AdMob (iOS)
