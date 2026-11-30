@@ -52,8 +52,7 @@ void main() {
     // Taille réelle (pas de réduction) : à droite de la pioche et de la défausse (#886).
     expect(tester.getSize(shield).width, greaterThanOrEqualTo(30));
     // Les paquets sont à droite (#1200) ; le bouclier reste dans l'en-tête, au-dessus.
-    expect(tester.getTopLeft(shield).dy,
-        lessThan(tester.getTopLeft(stock).dy));
+    expect(tester.getTopLeft(shield).dy, lessThan(tester.getTopLeft(stock).dy));
     expect(tester.getTopLeft(stock).dy, greaterThan(0));
   });
 }
