@@ -25,7 +25,7 @@ void main() {
   test('pli intermédiaire : ramassage à 1400 ms', () {
     final round = _round({
       for (final s in Seat.values)
-        s: [_card(CoincheSuit.coeur, CoincheRank.roi)],
+        s: [_card(CoincheSuit.coupes, CoincheRank.roi)],
     });
     expect(collectDelayFor(round), const Duration(milliseconds: 1400));
   });
