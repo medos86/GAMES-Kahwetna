@@ -444,11 +444,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               : Strings.menuDifficultyTitle,
                         ),
                         const SizedBox(height: 8),
-                        isChkobba
-                            ? _chkobbaModeRow()
-                            : isDomino
-                                ? _dominoModeRow()
-                                : _difficultyRow(wide: wide),
+                        _modeRow(wide: wide),
                         if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _sectionLabel(Strings.menuScoreSection),
@@ -538,6 +534,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         ),
       ],
     );
+  }
+
+  /// Choix du menu : modes de la Chkobba ou du Domino, sinon niveau.
+  Widget _modeRow({required bool wide}) {
+    if (_selected.name == 'Chkobba') return _chkobbaModeRow();
+    if (_selected.name == 'Domino') return _dominoModeRow();
+    return _difficultyRow(wide: wide);
   }
 
   /// Modes du Domino : aidé (indice, pioche bloquée) ou défi (sans aide).
