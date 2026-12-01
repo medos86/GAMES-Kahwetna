@@ -74,7 +74,7 @@ class DominoPile extends StatelessWidget {
               fontFamily: 'Bangers',
               fontSize: unit * 0.8,
               letterSpacing: 1.5,
-              color: const Color(0xFFFFF6D5),
+              color: ComicPalette.paper,
               shadows: _inkShadows(unit * 0.05),
             ),
           ),
@@ -361,14 +361,14 @@ class DominoPassButton extends StatelessWidget {
                     gradient: const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFFE27A), Color(0xFFF2A516)],
+                      colors: [ComicPalette.gold, ComicPalette.orange],
                     ),
                     border: Border.all(color: ComicPalette.ink, width: 2.5),
                     boxShadow: [
                       // Épaisseur 3D : bord sombre décalé vers le bas.
                       BoxShadow(
                         offset: Offset(0, unit * 0.22),
-                        color: const Color(0xFF9A5B00),
+                        color: ComicPalette.orange,
                       ),
                       BoxShadow(
                         offset: Offset(0, unit * 0.26),
@@ -388,14 +388,14 @@ class DominoPassButton extends StatelessWidget {
                           height: face * 0.26,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            color: const Color(0x88FFFFFF),
+                            color: ComicPalette.white.withValues(alpha: 0.5),
                           ),
                         ),
                       ),
                       Icon(
                         Icons.skip_next_rounded,
                         size: face * 0.6,
-                        color: const Color(0xFFFFF6D5),
+                        color: ComicPalette.paper,
                         shadows: _inkShadows(unit * 0.03),
                       ),
                     ],
@@ -410,7 +410,7 @@ class DominoPassButton extends StatelessWidget {
               fontFamily: 'Bangers',
               fontSize: unit * 0.8,
               letterSpacing: 1.5,
-              color: const Color(0xFFFFF6D5),
+              color: ComicPalette.paper,
               shadows: _inkShadows(unit * 0.05),
             ),
           ),
