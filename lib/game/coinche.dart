@@ -658,6 +658,15 @@ RoundState playCard(RoundState round, Seat seat, String cardId) {
   );
 }
 
+/// Délai avant de ramasser un pli complet. Le dernier pli d'une manche (mains vides)
+/// est ramassé plus vite pour ne pas faire attendre le joueur.
+Duration collectDelayFor(RoundState round) {
+  final lastTrick = round.hands.values.every((hand) => hand.isEmpty);
+  return lastTrick
+      ? const Duration(milliseconds: 400)
+      : const Duration(milliseconds: 1400);
+}
+
 RoundState collectTrick(RoundState round) {
   final contract = round.contract;
   if (round.phase != CoinchePhase.playing ||

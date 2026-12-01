@@ -155,7 +155,7 @@ class CoincheController extends PersistentGameController {
         break;
       case CoinchePhase.playing:
         if (round.trick.length == 4) {
-          _timer = Timer(const Duration(milliseconds: 1400), () {
+          _timer = Timer(collectDelayFor(round), () {
             _setRound(collectTrick(_round));
           });
           return;
