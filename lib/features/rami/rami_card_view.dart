@@ -14,9 +14,9 @@ const String ramiCardBackAsset = '$ramiCardsFolder/card_back_red.webp';
 /// Dos bleu : le premier jeu de 52 cartes (#372).
 const String ramiCardBackBlueAsset = '$ramiCardsFolder/card_back_blue.webp';
 
-/// Dos de la pioche : celui de la carte du dessus.
-String ramiStockBackAsset(List<rules.RamiCard> stock) =>
-    ramiBackAssetOf(stock.isEmpty ? null : stock.last);
+/// Dos de la pioche : toujours le même dos (#1219). Avant, il suivait la carte du dessus :
+/// le dos changeait à chaque pioche (bleu puis rouge), ce qui donnait l'impression d'un mélange.
+String ramiStockBackAsset(List<rules.RamiCard> stock) => ramiCardBackAsset;
 
 /// Dos de la carte selon son jeu : jeu 0 bleu, jeu 1 rouge (défaut rouge).
 /// Les jokers et une carte absente gardent le dos rouge.
