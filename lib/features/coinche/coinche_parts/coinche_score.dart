@@ -50,11 +50,12 @@ class _Header extends StatelessWidget {
 Widget _contractShield(CoincheController controller) {
   final contract = controller.round.contract;
   if (contract == null) {
-    return const SizedBox(width: RamiMinOpeningShield.width);
+    return const SizedBox(width: CoincheContractSuitShield.width);
   }
-  return RamiMinOpeningShield(
+  return CoincheContractSuitShield(
     key: const Key('coincheContractShield'),
-    minimum: contract.value,
+    value: contract.value,
+    mode: contract.mode,
     label: 'Taux de l\'annonce : ${contract.value}',
   );
 }
