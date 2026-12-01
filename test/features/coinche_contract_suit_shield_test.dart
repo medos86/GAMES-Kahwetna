@@ -13,14 +13,17 @@ void main() {
         ),
       );
 
-  testWidgets('affiche la valeur au-dessus du symbole de la couleur', (tester) async {
-    await tester.pumpWidget(host(CoincheSuit.coupes, 80));
-    expect(find.text('80'), findsOneWidget);
-    expect(find.text('♥'), findsWidgets);
-    final valueY = tester.getCenter(find.text('80')).dy;
-    final symbolY = tester.getCenter(find.text('♥').first).dy;
-    expect(valueY, lessThan(symbolY));
-  });
+  testWidgets(
+    'affiche la valeur au-dessus du symbole de la couleur',
+    (tester) async {
+      await tester.pumpWidget(host(CoincheSuit.coupes, 80));
+      expect(find.text('80'), findsOneWidget);
+      expect(find.text('♥'), findsWidgets);
+      final valueY = tester.getCenter(find.text('80')).dy;
+      final symbolY = tester.getCenter(find.text('♥').first).dy;
+      expect(valueY, lessThan(symbolY));
+    },
+  );
 
   testWidgets('chaque couleur a son symbole', (tester) async {
     const expected = {
