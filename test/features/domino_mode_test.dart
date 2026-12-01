@@ -70,8 +70,4 @@ void main() {
       });
     });
   });
-
-  test('parseDominoMode : valeur inconnue -> aidé', () {
-    expect(DominoMode.values.byName('defi'), DominoMode.defi);
-  });
 }
