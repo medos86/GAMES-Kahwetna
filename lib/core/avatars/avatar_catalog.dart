@@ -12,7 +12,11 @@ class Avatar {
       'assets/images/avatars/${state.name}/$id.webp';
 }
 
-/// Les 16 personnages, dans l'ordre de la grille de choix.
+/// Les 16 personnages, dans l'ordre de la grille de choix (#1211).
+/// Les identifiants sont des clés de sauvegarde stables : ils ne changent pas.
+/// Image associée : tropical, hijab, professeur, punk, surfeur, gangster,
+/// cowboy, astronaute, magicien, chef, rockeur, roi, basketball, hipster,
+/// ninja, vacances.
 const List<Avatar> avatarCatalog = [
   Avatar('boy_tn'),
   Avatar('girl_scarf'),
