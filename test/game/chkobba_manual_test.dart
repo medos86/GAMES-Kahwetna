@@ -57,7 +57,8 @@ void main() {
       );
       expect(r.state.won[Player.player], isEmpty);
       expect(r.state.table, isEmpty);
-      expect(r.state.turn, Player.player);
+      // Plus de carte en main : le tour passe à l'adversaire, sinon le jeu serait bloqué (#1225).
+      expect(r.state.turn, Player.opponent);
     });
 
     test('prise valide : les cartes vont au joueur, sans prise ratée', () {
@@ -92,14 +93,6 @@ void main() {
       );
       expect(_ids(r.state.table), ['coupes-9']);
       expect(r.state.chkobbas[Player.opponent], 0);
-    });
-
-    test('prise ratée, dernière carte : tour à l\'adversaire (#1225)', () {
-      final s = _state(playerHand: [_card(5)], table: [coupes5]);
-      final r = playManual(s, Player.player, 'batons-5', const []);
-      expect(r.missed, isTrue);
-      expect(r.state.hands[Player.player], isEmpty);
-      expect(r.state.turn, Player.opponent);
     });
 
     test('prise ratée qui vide le tapis : chkobba pour l\'adversaire', () {
