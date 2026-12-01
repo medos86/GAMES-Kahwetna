@@ -37,7 +37,6 @@ import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
 import 'chkobba_parts/chkobba_corner_marker.dart';
-import 'chkobba_parts/chkobba_manual_bar.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
@@ -514,22 +513,10 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     final corner = _cornerWidth(MediaQuery.sizeOf(context).width);
     final tableWidget =
         ChkobbaTable(key: _key('table'), cards: slots, columns: columns);
+    // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
     final Widget centre = game.winner != null && !over
         ? _FinalCard(state: game)
-        : widget.mode == ChkobbaMode.manuel
-            ? Column(
-                children: [
-                  Expanded(child: tableWidget),
-                  ChkobbaManualBar(
-                    feedback: _controller.feedback,
-                    cardChosen: _controller.manualCardId != null,
-                    sum: _controller.manualSum,
-                    pickCount: _controller.manualTableIds.length,
-                    flash: _controller.missedFlash,
-                  ),
-                ],
-              )
-            : tableWidget;
+        : tableWidget;
 
     return Stack(
       children: [

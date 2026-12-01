@@ -26,8 +26,9 @@ class ChkobbaTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tableEmpty = cards.whereType<Widget>().isEmpty;
-    const cardHeight = kChkobbaTableCardWidth * 7 / 5;
+    final cardCount = cards.whereType<Widget>().length;
+    final tableEmpty = cardCount == 0;
+    final zoom = chkobbaTableZoom(cardCount);
 
     return ClipRRect(
       child: Stack(
@@ -42,19 +43,32 @@ class ChkobbaTable extends StatelessWidget {
                 constraints.maxWidth / 2,
                 constraints.maxHeight / 2,
               );
-              return Stack(
-                fit: StackFit.expand,
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = 0; i < cards.length; i++)
-                    if (cards[i] != null)
-                      _placed(
-                        centre: centre,
-                        offset: chkobbaCellOffset(i, columns),
-                        height: cardHeight,
-                        child: cards[i]!,
-                      ),
-                ],
+              final targetWidth = chkobbaTableCardWidth(
+                baseWidth: kChkobbaTableCardWidth,
+                zoom: zoom,
+                columns: columns,
+                maxWidth: constraints.maxWidth,
+              );
+              // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
+              return TweenAnimationBuilder<double>(
+                tween: Tween(begin: targetWidth, end: targetWidth),
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeInOut,
+                builder: (context, width, _) => Stack(
+                  fit: StackFit.expand,
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (var i = 0; i < cards.length; i++)
+                      if (cards[i] != null)
+                        _placed(
+                          centre: centre,
+                          offset: chkobbaCellOffset(i, columns),
+                          width: width,
+                          height: width * 7 / 5,
+                          child: cards[i]!,
+                        ),
+                  ],
+                ),
               );
             },
           ),
@@ -74,16 +88,17 @@ class ChkobbaTable extends StatelessWidget {
   static Widget _placed({
     required Offset centre,
     required Offset offset,
+    required double width,
     required double height,
     required Widget child,
   }) {
-    const w = kChkobbaTableCardWidth;
+    final w = width;
     return Positioned(
       left: centre.dx + offset.dx * (w + kChkobbaTableGap) - w / 2,
       top: centre.dy + offset.dy * (height + kChkobbaTableGap) - height / 2,
       width: w,
       height: height,
-      child: _CardInCell(child: child),
+      child: _CardInCell(width: w, child: child),
     );
   }
 }
@@ -93,14 +108,15 @@ const double kChkobbaTableCardWidth = 68;
 
 /// Carte posée sur le tapis : proportions 5/7 conservées, largeur plafonnée.
 class _CardInCell extends StatelessWidget {
-  const _CardInCell({required this.child});
+  const _CardInCell({required this.width, required this.child});
 
+  final double width;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: kChkobbaTableCardWidth,
+      width: width,
       child: AspectRatio(aspectRatio: 5 / 7, child: child),
     );
   }
