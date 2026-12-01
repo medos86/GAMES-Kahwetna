@@ -60,8 +60,7 @@ class DominoController extends PersistentGameController {
       _game.turn == Player.player &&
       _game.roundWinner == null &&
       _game.matchWinner == null &&
-      (mode == DominoMode.defi ||
-          playable.isEmpty) &&
+      (mode == DominoMode.defi || playable.isEmpty) &&
       (playable.isEmpty || _game.boneyard.isNotEmpty);
 
   DominoTile? get selectedTile {

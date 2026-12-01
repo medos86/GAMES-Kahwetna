@@ -23,9 +23,9 @@ void main() {
       c.dispose();
     });
 
-    test('l\'indice apparaît après 5 secondes sans coup, sur une pierre jouable', () {
+    test('indice après 5 s sans coup, sur une pierre jouable', () {
       fakeAsync((async) {
-        final c = _controller(DominoMode.aide);
+        final c = _controller(DominoMode.aide)..startFresh();
         expect(c.hintTileId, isNull);
         async.elapse(const Duration(seconds: 4));
         expect(c.hintTileId, isNull);
@@ -38,7 +38,7 @@ void main() {
 
     test('l\'indice disparaît dès que le joueur joue', () {
       fakeAsync((async) {
-        final c = _controller(DominoMode.aide);
+        final c = _controller(DominoMode.aide)..startFresh();
         async.elapse(DominoController.hintDelay);
         expect(c.hintTileId, isNotNull);
         c.tapTile(c.playable.first);
