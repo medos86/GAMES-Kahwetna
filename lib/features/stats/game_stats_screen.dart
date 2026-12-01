@@ -31,8 +31,7 @@ class GameStatsScreen extends StatefulWidget {
 }
 
 class _GameStatsScreenState extends State<GameStatsScreen> {
-  late final Future<List<GameRecord>> _future =
-      widget.store.load(widget.game);
+  late final Future<List<GameRecord>> _future = widget.store.load(widget.game);
   StatsPeriod _period = StatsPeriod.all;
   String? _difficulty;
 
@@ -235,8 +234,10 @@ class _SummaryTab extends StatelessWidget {
         ScoreLineChart(values: [for (final r in shown) r.score]),
         if (byDifficulty.isNotEmpty) ...[
           const SizedBox(height: 20),
-          Text('Victoires par niveau',
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'Victoires par niveau',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           WinBarChart(
             data: [
@@ -251,8 +252,10 @@ class _SummaryTab extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        Text('Activité (12 semaines)',
-            style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Activité (12 semaines)',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         ActivityHeatmap(countsByDay: counts, today: now),
       ],
