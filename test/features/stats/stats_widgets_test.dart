@@ -6,7 +6,9 @@ import 'package:kahwetne/features/stats/widgets/stat_kpi_card.dart';
 import 'package:kahwetne/features/stats/widgets/win_bar_chart.dart';
 
 Widget _host(Widget child) => MaterialApp(
-      home: Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: child)),
+      home: Scaffold(
+        body: Padding(padding: const EdgeInsets.all(16), child: child),
+      ),
     );
 
 void main() {
@@ -18,7 +20,7 @@ void main() {
     expect(activityLevel(50, 10), 4);
   });
 
-  testWidgets('StatKpiCard expose libellé, valeur et variation', (tester) async {
+  testWidgets('StatKpiCard expose la variation', (tester) async {
     await tester.pumpWidget(_host(
       const StatKpiCard(label: 'Victoires', value: '62 %', trend: 4),
     ));
@@ -31,8 +33,7 @@ void main() {
     );
   });
 
-  testWidgets('StatKpiCard sans variation n affiche pas de ligne de tendance',
-      (tester) async {
+  testWidgets('StatKpiCard sans variation', (tester) async {
     await tester.pumpWidget(_host(
       const StatKpiCard(label: 'Parties', value: '12'),
     ));

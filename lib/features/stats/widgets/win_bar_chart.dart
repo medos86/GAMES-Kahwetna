@@ -58,7 +58,10 @@ class WinBarChart extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(d.valueText, style: Theme.of(context).textTheme.labelLarge),
+                Text(
+                  d.valueText,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ],
             ),
           ),
