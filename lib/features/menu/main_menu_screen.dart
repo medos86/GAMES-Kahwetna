@@ -409,7 +409,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   Widget _buildDifficulty({required double vw, required bool sm}) {
     final wide = vw >= 540;
     final scoreOptions = _selected.targets;
-    final label = _selected.name == 'Domino'
+    final isChkobba = _selected.name == 'Chkobba';
+    final isDomino = _selected.name == 'Domino';
+    final label = isDomino
         ? (_dominoMode == 'defi' ? 'Défi' : 'Aidé')
         : difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
 
@@ -434,15 +436,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _sectionLabel(
-                          _selected.name == 'Chkobba' ||
-                                  _selected.name == 'Domino'
+                          isChkobba || isDomino
                               ? 'Mode de jeu'
                               : Strings.menuDifficultyTitle,
                         ),
                         const SizedBox(height: 8),
-                        _selected.name == 'Chkobba'
+                        isChkobba
                             ? _chkobbaModeRow()
-                            : _selected.name == 'Domino'
+                            : isDomino
                                 ? _dominoModeRow()
                                 : _difficultyRow(wide: wide),
                         if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
