@@ -139,8 +139,8 @@ class _SplashScreenState extends State<SplashScreen> {
                   children: [
                     _comicTitle(64),
                     const Spacer(),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 24),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
                       child: Text(
                         Strings.splashTap,
                         style: TextStyle(
