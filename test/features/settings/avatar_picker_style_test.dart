@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/settings/avatar_picker.dart';
+import 'package:kahwetne/widgets/avatar_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Issue #1212 : fond calme lisible, sélection visible, aperçu présent.
@@ -24,7 +25,7 @@ void main() {
     );
   });
 
-  testWidgets('une seule coche : la sélection suit le tap', (tester) async {
+  testWidgets('une seule coche : la sélection suit le tap (#1212)', (tester) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -47,7 +48,7 @@ void main() {
     expect(find.text('Actuel'), findsOneWidget);
 
     await tester.tap(
-      find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'lion'),
+      find.byWidgetPredicate((w) => w is AvatarView && w.avatarId == 'lion'),
     );
     await tester.pump();
     expect(find.byIcon(Icons.check), findsOneWidget);

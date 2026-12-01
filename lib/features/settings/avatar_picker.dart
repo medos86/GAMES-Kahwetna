@@ -16,6 +16,8 @@ Future<String?> showAvatarPicker(
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
+    // Sans ça, la feuille est plafonnée à 9/16 de l'écran et la grille déborde (#1212).
+    isScrollControlled: true,
     builder: (_) => _AvatarPickerSheet(
       currentId: currentId,
       takenIds: takenIds,
