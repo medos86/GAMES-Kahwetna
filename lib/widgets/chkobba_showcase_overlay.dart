@@ -26,17 +26,20 @@ class ChkobbaShowcaseOverlay extends StatefulWidget {
 
   static const defaultLifetime = Duration(milliseconds: 1500);
   static const enterDuration = Duration(milliseconds: 450);
-  static const exitDuration = Duration(milliseconds: 300);
+  static const exitDuration = showcaseExitDuration;
   static const tilt = -0.05;
   static const shadowOffset = Offset(0, 10);
   static const shadowBlur = 10.0;
 
   static const _logo = 'assets/images/chkobba_reactions/chkobba_logo.webp';
   static const _lizard = 'assets/images/chkobba_reactions/lizard_seven.webp';
+  static const _lizardMissed =
+      'assets/images/chkobba_reactions/lizard_missed.webp';
 
   static String assetFor(ChkobbaShowcase showcase) => switch (showcase) {
         ChkobbaShowcase.chkobba => _logo,
         ChkobbaShowcase.seven => _lizard,
+        ChkobbaShowcase.missed => _lizardMissed,
       };
 
   @override

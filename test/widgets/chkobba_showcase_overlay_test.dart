@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
@@ -35,6 +37,12 @@ void main() {
       ChkobbaShowcaseOverlay.assetFor(ChkobbaShowcase.seven),
       'assets/images/chkobba_reactions/lizard_seven.webp',
     );
+    expect(
+      ChkobbaShowcaseOverlay.assetFor(ChkobbaShowcase.missed),
+      'assets/images/chkobba_reactions/lizard_missed.webp',
+    );
+    final missedFile = ChkobbaShowcaseOverlay.assetFor(ChkobbaShowcase.missed);
+    expect(File(missedFile).existsSync(), isTrue);
   });
 
   test('durée de vie : overlay et contrôleur alignés (#1204)', () {

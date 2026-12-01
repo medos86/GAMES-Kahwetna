@@ -158,7 +158,7 @@ class ChkobbaController extends PersistentGameController {
   Timer? _hayaTimer;
 
   /// Célébration plein tapis (#1189) : durée d'affichage.
-  static const showcaseDuration = Duration(milliseconds: 1500);
+  static const showcaseDuration = shortShowcaseLifetime;
   Timer? _showcaseTimer;
   ChkobbaShowcase? _showcase;
 
@@ -302,6 +302,7 @@ class ChkobbaController extends PersistentGameController {
         chkobba: result.chkobba ? actor : null,
         capturer: _capturerOf(_game, result.state),
         sfx: Sfx.place,
+        missed: result.missed,
       );
     }
 
@@ -409,6 +410,7 @@ class ChkobbaController extends PersistentGameController {
     Player? chkobba,
     Player? capturer,
     Sfx? sfx,
+    bool missed = false,
   }) {
     _game = next;
     _opponentChoice = null;
@@ -429,7 +431,11 @@ class ChkobbaController extends PersistentGameController {
         notifyListeners();
       });
     }
-    _showShowcase(chkobba: chkobba != null, haya: haya != null);
+    _showShowcase(
+      chkobba: chkobba != null,
+      haya: haya != null,
+      missed: missed,
+    );
     if (sfx != null) Sounds.play(sfx);
     if (capturer != null) {
       // Retour tactile : double vibration pour Chkobba / 7AYA (#913).
@@ -439,12 +445,16 @@ class ChkobbaController extends PersistentGameController {
   }
 
   /// Affiche la célébration après une Chkobba ou la prise du 7 de carreau (#1189).
-  void _showShowcase({required bool chkobba, required bool haya}) {
-    final kind = showcaseFor(chkobba: chkobba, haya: haya);
+  void _showShowcase({
+    required bool chkobba,
+    required bool haya,
+    bool missed = false,
+  }) {
+    final kind = showcaseFor(chkobba: chkobba, haya: haya, missed: missed);
     if (kind == null || !reactionStickers.value) return;
     _showcase = kind;
     _showcaseTimer?.cancel();
-    _showcaseTimer = Timer(showcaseDuration, () {
+    _showcaseTimer = Timer(kind.lifetime, () {
       _showcase = null;
       notifyListeners();
     });
