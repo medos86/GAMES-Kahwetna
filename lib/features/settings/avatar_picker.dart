@@ -16,7 +16,7 @@ Future<String?> showAvatarPicker(
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
-    // Sans ça, la feuille est plafonnée à 9/16 de l'écran et la grille déborde (#1212).
+    // Sans cela, la feuille est plafonnée à 9/16 de l'écran (#1212).
     isScrollControlled: true,
     builder: (_) => _AvatarPickerSheet(
       currentId: currentId,
@@ -73,7 +73,9 @@ class _AvatarPickerSheetState extends State<_AvatarPickerSheet> {
               const SizedBox(height: 14),
               _PreviewCard(
                 avatarId: _selected,
-                label: isCurrent ? Strings.pickerCurrent : Strings.pickerPreview,
+                label: isCurrent
+                    ? Strings.pickerCurrent
+                    : Strings.pickerPreview,
               ),
               const SizedBox(height: 16),
               GridView.count(

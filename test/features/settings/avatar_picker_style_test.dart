@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Issue #1212 : fond calme lisible, sélection visible, aperçu présent.
 void main() {
-  test('le texte encre reste lisible (WCAG AA, 4.5:1) sur le fond calme', () {
+  test('texte encre lisible (WCAG AA, 4.5:1) sur le fond calme', () {
     expect(
       contrastRatio(ComicPalette.ink, ComicPalette.calmSkyTop),
       greaterThanOrEqualTo(4.5),
@@ -25,7 +25,7 @@ void main() {
     );
   });
 
-  testWidgets('une seule coche : la sélection suit le tap (#1212)', (tester) async {
+  testWidgets('une seule coche : la sélection suit le tap', (tester) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
