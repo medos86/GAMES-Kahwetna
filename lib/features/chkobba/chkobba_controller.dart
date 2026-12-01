@@ -96,6 +96,10 @@ class ChkobbaController extends PersistentGameController {
   bool _resolvingMiss = false;
   String? _missedCardId;
   Set<String> _missedTableIds = {};
+  // Clignotement façon ambulance : rouge allumé puis éteint, sans fin.
+  static const missedBlinkInterval = Duration(milliseconds: 150);
+  static const missedBlinkToggles = 8;
+  bool _missedLit = false;
   // Combinaison valide : check vert pendant un bref instant avant la prise (#1209).
   bool _validCombo = false;
   Timer? _validTimer;
@@ -106,6 +110,9 @@ class ChkobbaController extends PersistentGameController {
 
   /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
   bool get missedFlash => _missedFlash;
+
+  /// Vrai quand l'anneau rouge est allumé pendant le clignotement d'une prise ratée.
+  bool get missedRingOn => _missedLit;
 
   /// Carte jetée lors d'une prise ratée (rouge pendant la séquence), ou null.
   String? get missedCardId => _missedCardId;
@@ -316,11 +323,21 @@ class ChkobbaController extends PersistentGameController {
         _game.table,
         card.isNotEmpty ? card.first.rank : 0,
       );
+      _missedLit = true;
       notifyListeners();
+      var toggles = 0;
       _missedTimer?.cancel();
-      _missedTimer = Timer(const Duration(seconds: 1), () {
+      _missedTimer = Timer.periodic(missedBlinkInterval, (timer) {
+        toggles++;
+        _missedLit = !_missedLit;
+        if (toggles < missedBlinkToggles) {
+          notifyListeners();
+          return;
+        }
+        timer.cancel();
         _resolvingMiss = false;
         _missedFlash = false;
+        _missedLit = false;
         _missedCardId = null;
         _missedTableIds = {};
         commit();
@@ -457,6 +474,8 @@ class ChkobbaController extends PersistentGameController {
     _showcaseTimer = Timer(kind.lifetime, () {
       _showcase = null;
       notifyListeners();
+      // L'animation est finie : l'adversaire peut enfin jouer.
+      _schedule();
     });
   }
 
@@ -481,6 +500,8 @@ class ChkobbaController extends PersistentGameController {
     _timer = null;
     final state = _game;
     if (_roundSummary != null || state.winner != null) return;
+    // Une animation en cours (célébration, prise ratée) bloque l'adversaire jusqu'à sa fin.
+    if (_showcase != null) return;
 
     // Manche épuisée : on redistribue tant que le paquet n'est pas vide, sinon on compte les points.
     if (state.hands[Player.player]!.isEmpty &&

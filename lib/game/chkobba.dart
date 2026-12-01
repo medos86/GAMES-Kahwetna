@@ -536,8 +536,8 @@ ChkobbaMoveResult _missedCapture(
           ? {...state.chkobbas, taker: state.chkobbas[taker]! + 1}
           : state.chkobbas,
       lastCapturer: taker,
-      // Le joueur garde la main, sauf s'il n'a plus de carte : sinon le jeu serait bloqué (#1225).
-      turn: hands[who]!.isEmpty ? taker : who,
+      // Le tour passe à l'adversaire, comme après toute pose ou prise.
+      turn: taker,
     ),
     captured: taken,
     chkobba: chkobba,
