@@ -94,6 +94,14 @@ void main() {
       expect(r.state.chkobbas[Player.opponent], 0);
     });
 
+    test('prise ratée avec la dernière carte : la main passe à l\'adversaire (#1225)', () {
+      final s = _state(playerHand: [_card(5)], table: [coupes5]);
+      final r = playManual(s, Player.player, 'batons-5', const []);
+      expect(r.missed, isTrue);
+      expect(r.state.hands[Player.player], isEmpty);
+      expect(r.state.turn, Player.opponent);
+    });
+
     test('prise ratée qui vide le tapis : chkobba pour l\'adversaire', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
