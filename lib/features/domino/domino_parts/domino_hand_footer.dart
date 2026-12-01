@@ -140,7 +140,16 @@ class _Footer extends StatelessWidget {
                   onTap: () => _onDraw(context),
                   child: SizedBox(
                     width: unit * 2.8,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: pile),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // Pioche vide (#1256) : la défausse devient le bouton Passer 3D.
+                      child: game.boneyard.isEmpty
+                          ? DominoPassButton(
+                              unit: unit,
+                              bounce: canAct && controller.playable.isEmpty,
+                            )
+                          : pile,
+                    ),
                   ),
                 ),
               ),

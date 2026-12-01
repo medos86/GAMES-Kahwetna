@@ -74,7 +74,7 @@ class DominoPile extends StatelessWidget {
               fontFamily: 'Bangers',
               fontSize: unit * 0.8,
               letterSpacing: 1.5,
-              color: const Color(0xFFFFF6D5),
+              color: ComicPalette.paper,
               shadows: _inkShadows(unit * 0.05),
             ),
           ),
@@ -321,5 +321,101 @@ class _Table extends StatelessWidget {
     return game.boneyard.isNotEmpty
         ? 'Aucun coup possible : pioche'
         : 'Aucun coup possible : passe';
+  }
+}
+
+/// Bouton « Passer » 3D (#1256) : remplace la défausse quand la pioche est vide.
+class DominoPassButton extends StatelessWidget {
+  const DominoPassButton({
+    super.key,
+    required this.unit,
+    required this.bounce,
+  });
+
+  final double unit;
+
+  /// Vrai : le joueur ne peut rien poser et doit passer, le bouton pulse.
+  final bool bounce;
+
+  @override
+  Widget build(BuildContext context) {
+    final face = unit * 1.6;
+    return Semantics(
+      label: t('pass'),
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: unit * 2.8,
+            height: unit * 2.8,
+            child: Center(
+              child: PulseGlow(
+                active: bounce,
+                radius: 8,
+                child: Container(
+                  width: face,
+                  height: face,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [ComicPalette.gold, ComicPalette.orange],
+                    ),
+                    border: Border.all(color: ComicPalette.ink, width: 2.5),
+                    boxShadow: [
+                      // Épaisseur 3D : bord sombre décalé vers le bas.
+                      BoxShadow(
+                        offset: Offset(0, unit * 0.22),
+                        color: ComicPalette.orange,
+                      ),
+                      BoxShadow(
+                        offset: Offset(0, unit * 0.26),
+                        color: ComicPalette.ink,
+                      ),
+                    ],
+                  ),
+                  // Reflet brillant en haut pour l'effet bouton bombé.
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        top: face * 0.1,
+                        left: face * 0.18,
+                        right: face * 0.18,
+                        child: Container(
+                          height: face * 0.26,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            color: ComicPalette.white.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.skip_next_rounded,
+                        size: face * 0.6,
+                        color: ComicPalette.paper,
+                        shadows: _inkShadows(unit * 0.03),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            t('pass').toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: unit * 0.8,
+              letterSpacing: 1.5,
+              color: ComicPalette.paper,
+              shadows: _inkShadows(unit * 0.05),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
