@@ -51,7 +51,8 @@ class GameKpis {
     int? bestScore;
     int? fastest;
     for (final r in filtered) {
-      bestScore = bestScore == null || r.score > bestScore ? r.score : bestScore;
+      bestScore =
+          bestScore == null || r.score > bestScore ? r.score : bestScore;
       if (r.won) {
         wins++;
         run = run > 0 ? run + 1 : 1;
