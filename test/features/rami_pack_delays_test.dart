@@ -16,19 +16,24 @@ void main() {
     ]);
   });
 
-  test('le paquet suivant part à 60 % du vol précédent (#1057)', () {
+  test('le paquet suivant part quand le précédent est posé (#1218)', () {
     final delays = ramiPackDelays([3, 2], flight: flight);
-    // Dernière carte du 1er paquet à 240 ms ; le 2e part 480 ms plus tard (60 % de 800 ms).
-    expect(delays[3], const Duration(milliseconds: 720));
-    expect(delays[4], const Duration(milliseconds: 840));
+    // Dernière carte du 1er paquet à 240 ms ; le 2e part après son vol complet (800 ms).
+    expect(delays[3], const Duration(milliseconds: 1040));
+    expect(delays[4], const Duration(milliseconds: 1160));
     expect(delays[3] > delays[2], isTrue);
   });
 
-  test('le chevauchement est plus court que la pause de 400 ms (#1057)', () {
-    final delays = ramiPackDelays([1, 1], flight: flight);
-    // Avant : 400 ms d'attente entre les deux paquets. Maintenant : 480 ms de départ décalé.
-    expect(delays[1] - delays[0], const Duration(milliseconds: 480));
-  });
+  test(
+    'aucun vol de paquet ne commence avant la fin du précédent (#1218, #1221)',
+    () {
+      // Paquets de 2 cartes : indices 0-1, 2-3, 4-5. Le premier vol de chaque paquet
+      // doit partir après l'arrivée de la dernière carte du paquet précédent.
+      final delays = ramiPackDelays([2, 2, 2], flight: flight);
+      expect(delays[2] >= delays[1] + flight, isTrue);
+      expect(delays[4] >= delays[3] + flight, isTrue);
+    },
+  );
 
   test('les paquets vides et la liste vide ne produisent aucun délai', () {
     expect(ramiPackDelays(const []), isEmpty);

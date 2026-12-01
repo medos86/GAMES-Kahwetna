@@ -58,9 +58,10 @@ double ramiMeldSlotLeft(double left, double cardWidth, int index) =>
 /// Délai de la carte n°[index] posée : les cartes d'un paquet volent une à une (#592).
 Duration ramiPoseDelay(int index) => ramiPoseStagger * index;
 
-/// Part du trajet d'un vol à partir de laquelle le paquet suivant peut partir (#1057).
-/// Le vol précédent est alors à ~60 % : le mouvement ne s'arrête plus entre deux paquets.
-const double ramiPackOverlap = 0.6;
+/// Part du trajet d'un vol à partir de laquelle le paquet suivant peut partir (#1218).
+/// 1.0 : le paquet suivant part quand le précédent est posé, donc jamais deux paquets en vol
+/// en même temps (le chevauchement de #1057 faisait bloquer l'affichage avec 3 paquets ou plus).
+const double ramiPackOverlap = 1.0;
 
 /// Délai de chaque carte de paquets posés (#943) : un paquet part après le précédent,
 /// et ses cartes volent une à une à [ramiPoseStagger] d'écart. Les paquets vides sont ignorés.
