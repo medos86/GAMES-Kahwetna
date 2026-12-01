@@ -15,6 +15,7 @@ import '../../core/i18n/app_language.dart';
 import '../../core/theme/game_style.dart';
 import '../menu/menu_models.dart';
 import 'coinche_card_view.dart';
+import 'coinche_contract_suit_shield.dart';
 import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
 import '../../core/services/ad_free_service.dart';
