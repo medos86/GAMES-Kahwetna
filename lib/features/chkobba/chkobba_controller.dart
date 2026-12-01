@@ -488,6 +488,18 @@ class ChkobbaController extends PersistentGameController {
   /// Vrai depuis une redonne en cours de manche (son joué) jusqu'à sa lecture par l'écran.
   bool _dealt = false;
 
+  /// Animations de cartes en cours (vols, arrivées sur le tas). Tant qu'il y en a, l'adversaire attend (#animations).
+  int _motionCount = 0;
+
+  /// Début d'une animation de cartes : l'adversaire ne joue pas avant [endMotion].
+  void beginMotion() => _motionCount++;
+
+  /// Fin d'une animation de cartes : si plus rien ne bouge, la suite de la partie reprend.
+  void endMotion() {
+    if (_motionCount > 0) _motionCount--;
+    if (_motionCount == 0) _schedule();
+  }
+
   /// Lit et réinitialise le drapeau de redonne : l'écran anime alors la distribution (#redonne).
   bool takeDeal() {
     final dealt = _dealt;
@@ -502,12 +514,14 @@ class ChkobbaController extends PersistentGameController {
     if (_roundSummary != null || state.winner != null) return;
     // Une animation en cours (célébration, prise ratée) bloque l'adversaire jusqu'à sa fin.
     if (_showcase != null) return;
+    if (_motionCount > 0) return;
 
     // Manche épuisée : on redistribue tant que le paquet n'est pas vide, sinon on compte les points.
     if (state.hands[Player.player]!.isEmpty &&
         state.hands[Player.opponent]!.isEmpty) {
       if (state.deck.isNotEmpty) {
         _timer = Timer(const Duration(milliseconds: 1000), () {
+          if (_motionCount > 0) return;
           _game = dealHands(_game);
           Sounds.playDeal(6);
           _dealt = true;
@@ -515,6 +529,7 @@ class ChkobbaController extends PersistentGameController {
         });
       } else {
         _timer = Timer(const Duration(milliseconds: 1500), () {
+          if (_motionCount > 0) return;
           final result = scoreRound(_game);
           _game = result.state;
           _roundSummary = result;
@@ -535,6 +550,7 @@ class ChkobbaController extends PersistentGameController {
     if (revealed == null) {
       // Phase 1 : l'adversaire choisit et montre sa carte.
       _timer = Timer(const Duration(milliseconds: 1000), () {
+        if (_motionCount > 0) return;
         final move = chooseOpponentMove(_game, level, random: _random);
         _opponentChoice = move.cardId;
         _opponentCaptures = move.capture;
@@ -544,6 +560,7 @@ class ChkobbaController extends PersistentGameController {
     } else {
       // Phase 2 : il joue la carte montrée.
       _timer = Timer(const Duration(milliseconds: 1200), () {
+        if (_motionCount > 0) return;
         final result = playCard(
           _game,
           Player.opponent,
