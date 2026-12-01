@@ -18,14 +18,14 @@ void main() {
       expect(ramiHandStep(3, 100, 500), closeTo(60, 1e-9));
     });
 
-    test('main qui s\'allonge : pas resserré pour tenir sur la largeur', () {
-      // (300 - 100) / 4 = 50 < 60
-      expect(ramiHandStep(5, 100, 300), closeTo(50, 1e-9));
+    test('main qui s\'allonge : pas naturel tant que le débordement reste sous une carte (#1249)', () {
+      // (300 + 100 - 100) / 4 = 75 >= 60 : pas naturel.
+      expect(ramiHandStep(5, 100, 300), closeTo(60, 1e-9));
     });
 
-    test('main très longue : pas resserré pour tenir (#922)', () {
-      // (500 - 100) / 19 : la main tient exactement sur la largeur.
-      expect(ramiHandStep(20, 100, 500), closeTo(400 / 19, 1e-9));
+    test('main très longue : pas resserré pour ne pas déborder de plus d\'une carte (#1249)', () {
+      // (500 + 100 - 100) / 19 : la main dépasse la largeur d'une carte au plus.
+      expect(ramiHandStep(20, 100, 500), closeTo(500 / 19, 1e-9));
     });
 
     test('le pas est proportionnel à la largeur de carte demandée', () {

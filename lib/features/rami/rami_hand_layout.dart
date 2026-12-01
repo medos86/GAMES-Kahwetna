@@ -98,13 +98,17 @@ const double ramiGapRatio = 0.6;
 double ramiGapOffset(int index, int gapAt, double cardWidth) =>
     gapAt >= 0 && index >= gapAt ? cardWidth * ramiGapRatio : 0;
 
-/// Pas entre deux cartes de la main (#896, #922) : 60 % de la largeur de carte, resserré
-/// pour tenir exactement sur [maxW]. La largeur de carte ne change jamais : seul le
-/// chevauchement varie. Pas de plancher : la main ne dépasse jamais la largeur et ne défile pas.
+/// Débordement toléré de la main, en largeur de carte, au-delà de [maxW] (#1248-1250) :
+/// les cartes gardent leur espacement naturel, et la main peut dépasser un peu à droite.
+const double ramiHandMaxOverflowCards = 1;
+
+/// Pas entre deux cartes de la main (#896, #922, #1249) : 60 % de la largeur de carte,
+/// sans resserrement tant que la main déborde de moins de [ramiHandMaxOverflowCards] carte.
+/// La largeur de carte ne change jamais : seul le chevauchement varie. Pas de défilement.
 double ramiHandStep(int n, double cardWidth, double maxW) {
   if (n <= 1) return 0;
-  final room = (maxW - cardWidth) / (n - 1);
   final natural = 0.6 * cardWidth;
+  final room = (maxW + ramiHandMaxOverflowCards * cardWidth - cardWidth) / (n - 1);
   final step = room < natural ? room : natural;
   return step < 0 ? 0 : step;
 }

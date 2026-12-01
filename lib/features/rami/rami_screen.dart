@@ -158,6 +158,8 @@ class _RamiScreenState extends State<RamiScreen>
 
   RamiDropTarget? _targetAt(Offset point, {String? dragId}) {
     RamiDropTarget? table;
+    RamiDropHand? handHit;
+    var handIndex = -1;
     var inHandRow = false;
     for (final entry in _keys.entries) {
       // Cases des cartes du tapis : servent seulement aux vols, pas à la pose (#1056).
@@ -179,24 +181,57 @@ class _RamiScreenState extends State<RamiScreen>
           right: point.dx > rect.center.dx,
         );
       } else if (name.startsWith('hand:')) {
-        return RamiDropHand(
-          name.substring(5),
-          after: point.dx > rect.center.dx,
-        );
+        // Cartes qui se chevauchent : la carte affichée au-dessus (dessinée en dernier) gagne (#1248).
+        final id = name.substring(5);
+        final index = _c.displayed.indexWhere((card) => card.id == id);
+        if (index > handIndex) {
+          handIndex = index;
+          handHit = RamiDropHand(id, after: point.dx > rect.center.dx);
+        }
       }
     }
-    // Entre deux cartes, les cartes s'écartent : la cible de la main reste celle d'avant.
-    final previous = _drag?.target;
-    if (inHandRow && previous is RamiDropHand) return previous;
-    // Relâché dans la main après la dernière carte : la carte prend la fin de la main (#1170).
+    if (handHit != null) return handHit;
     if (inHandRow) {
-      final last = ramiHandFallbackId(
-        [for (final c in _c.displayed) c.id],
-        dragId,
-      );
-      if (last != null) return RamiDropHand(last, after: true);
+      final hand = _handTargetRects(dragId);
+      if (hand.isNotEmpty) {
+        // Au bord gauche : avant la première carte ; au bord droit : après la dernière (#1250).
+        if (point.dx < hand.first.rect.left) {
+          return RamiDropHand(hand.first.id, after: false);
+        }
+        if (point.dx > hand.last.rect.right) {
+          return RamiDropHand(hand.last.id, after: true);
+        }
+        // Entre deux cartes : la cible reste celle d'avant si elle existe encore (#1170).
+        final previous = _drag?.target;
+        if (previous is RamiDropHand &&
+            hand.any((entry) => entry.id == previous.id)) {
+          return previous;
+        }
+        // Sinon, la carte dont le centre est le plus proche du point.
+        var best = hand.first;
+        for (final entry in hand) {
+          if ((point.dx - entry.rect.center.dx).abs() <
+              (point.dx - best.rect.center.dx).abs()) {
+            best = entry;
+          }
+        }
+        return RamiDropHand(best.id, after: point.dx > best.rect.center.dx);
+      }
     }
     return table;
+  }
+
+  /// Cartes de la main (sauf la carte glissée) avec leur rectangle à l'écran, dans l'ordre de la main.
+  List<({String id, Rect rect})> _handTargetRects(String? dragId) {
+    final result = <({String id, Rect rect})>[];
+    for (final card in _c.displayed) {
+      if (card.id == dragId) continue;
+      final key = _keys['hand:${card.id}'];
+      if (key == null) continue;
+      final rect = _rectOf(key);
+      if (rect != null) result.add((id: card.id, rect: rect));
+    }
+    return result;
   }
 
   Offset _toLocal(Offset global) {
@@ -1191,7 +1226,7 @@ class _RamiScreenState extends State<RamiScreen>
         final lift = width * ramiSelectLift;
         final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
         // Main toujours centrée dans la largeur disponible (#922).
-        final pad = inset + (avail - total) / 2;
+        final pad = inset + math.max(0.0, (avail - total) / 2);
 
         // Glisser au-dessus de la main : la carte quitte sa place, les autres s'écartent
         // à l'endroit où elle va atterrir.
@@ -1216,7 +1251,7 @@ class _RamiScreenState extends State<RamiScreen>
         final gap = gapAt >= 0 ? width * ramiGapRatio : 0.0;
         final spreadStep = ramiHandStep(m, width, avail - gap);
         final spreadTotal = m == 0 ? 0.0 : width + spreadStep * (m - 1) + gap;
-        final spreadPad = inset + (avail - spreadTotal) / 2;
+        final spreadPad = inset + math.max(0.0, (avail - spreadTotal) / 2);
 
         // Ordre de dessin : de gauche à droite, la carte déplacée en dernier.
         final dragAt = shown.indexWhere((card) => card.id == dragId);
@@ -1266,16 +1301,21 @@ class _RamiScreenState extends State<RamiScreen>
   }) {
     final dragged = _drag?.id == card.id;
     final arriving = landing.contains(card.id);
-    return Listener(
-      key: _key('hand:${card.id}'),
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => _onPointerDown(event, card.id),
-      onPointerMove: _onPointerMove,
-      onPointerUp: _onPointerUp,
-      onPointerCancel: (_) => _onPointerCancel(),
-      child: Opacity(
-        opacity: dragged ? 0.3 : (arriving ? 0 : 1),
-        child: RamiCardView(card: card, width: width, selected: selected),
+    // La remontée est appliquée hors du Listener : la zone de tap et la zone de dépôt suivent
+    // la carte affichée, sans bande vide sous une carte sélectionnée (#1248).
+    return Transform.translate(
+      offset: Offset(0, selected ? -width * ramiSelectLift : 0),
+      child: Listener(
+        key: _key('hand:${card.id}'),
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (event) => _onPointerDown(event, card.id),
+        onPointerMove: _onPointerMove,
+        onPointerUp: _onPointerUp,
+        onPointerCancel: (_) => _onPointerCancel(),
+        child: Opacity(
+          opacity: dragged ? 0.3 : (arriving ? 0 : 1),
+          child: RamiCardView(card: card, width: width, selected: selected),
+        ),
       ),
     );
   }
