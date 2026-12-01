@@ -175,18 +175,86 @@ int? ramiMeldRows(List<int> sizes, double cardWidth, double areaWidth) {
   return rowOf.reduce((a, b) => a > b ? a : b) + 1;
 }
 
+/// Emprise de la pioche et de la défausse posées sur le tapis, en bas à droite (#1236).
+class RamiPileFootprint {
+  const RamiPileFootprint({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  static const none = RamiPileFootprint(width: 0, height: 0);
+}
+
+/// Hauteur de la pioche et de la défausse empilées pour une pile de [pileWidth] :
+/// deux cartes de 1,4 × leur largeur, séparées de 12 px (voir `_piles`).
+double ramiPileStackHeight(double pileWidth) => pileWidth * 1.4 * 2 + 12;
+
+/// Largeur utile de la rangée [row] (#1236) : une rangée qui touche la pile, en bas du tapis,
+/// s'arrête à gauche de la pile ; les rangées au-dessus gardent toute la largeur.
+double _rowWidth(
+  int row,
+  double cardWidth,
+  double areaWidth,
+  double areaHeight,
+  RamiPileFootprint pile,
+) {
+  if (pile.width <= 0) return areaWidth;
+  final rowHeight = cardWidth * 1.4 + _meldPadding;
+  final rowBottom = row * (rowHeight + _meldGap) + rowHeight;
+  final pileTop = areaHeight - pile.height;
+  return rowBottom > pileTop ? areaWidth - pile.width - _meldGap : areaWidth;
+}
+
+/// Comme [ramiPackMelds], mais en tenant compte de la pile posée sur le tapis (#1236) :
+/// les paquets remplissent d'abord les rangées du haut, puis la place à gauche de la pile.
+/// Renvoie null si un paquet seul ne tient dans la rangée la plus large.
+List<int>? ramiPackMeldsAround(
+  List<int> sizes,
+  double cardWidth,
+  double areaWidth,
+  double areaHeight,
+  RamiPileFootprint pile,
+) {
+  double avail(int row) =>
+      _rowWidth(row, cardWidth, areaWidth, areaHeight, pile);
+  final rowUsed = <double>[];
+  final rowOf = <int>[];
+  for (final count in sizes) {
+    final width = _meldWidth(count, cardWidth);
+    var placed = -1;
+    for (var r = 0; r < rowUsed.length; r++) {
+      if (rowUsed[r] + _meldGap + width <= avail(r)) {
+        placed = r;
+        break;
+      }
+    }
+    if (placed == -1) {
+      final r = rowUsed.length;
+      if (width > avail(r)) return null;
+      rowUsed.add(width);
+      placed = r;
+    } else {
+      rowUsed[placed] += _meldGap + width;
+    }
+    rowOf.add(placed);
+  }
+  return rowOf;
+}
+
 /// Largeur de carte du tapis : la plus grande (entre le minimum et [maxWidth]) pour que
-/// tous les paquets tiennent dans la zone [areaWidth] × [areaHeight].
+/// tous les paquets tiennent dans la zone [areaWidth] × [areaHeight], pile comprise (#1236).
 double ramiTableCardWidth(
   List<int> sizes,
   double areaWidth,
   double areaHeight,
-  double maxWidth,
-) {
+  double maxWidth, {
+  RamiPileFootprint pile = RamiPileFootprint.none,
+}) {
   if (sizes.isEmpty) return maxWidth;
   bool fits(double w) {
-    final rows = ramiMeldRows(sizes, w, areaWidth);
-    if (rows == null) return false;
+    final rowOf = ramiPackMeldsAround(sizes, w, areaWidth, areaHeight, pile);
+    if (rowOf == null) return false;
+    final rows = rowOf.reduce((a, b) => a > b ? a : b) + 1;
     final height = rows * (w * 1.4 + _meldPadding) + (rows - 1) * _meldGap;
     return height <= areaHeight;
   }
