@@ -108,7 +108,8 @@ const double ramiHandMaxOverflowCards = 1;
 double ramiHandStep(int n, double cardWidth, double maxW) {
   if (n <= 1) return 0;
   final natural = 0.6 * cardWidth;
-  final room = (maxW + ramiHandMaxOverflowCards * cardWidth - cardWidth) / (n - 1);
+  final room =
+      (maxW + ramiHandMaxOverflowCards * cardWidth - cardWidth) / (n - 1);
   final step = room < natural ? room : natural;
   return step < 0 ? 0 : step;
 }
