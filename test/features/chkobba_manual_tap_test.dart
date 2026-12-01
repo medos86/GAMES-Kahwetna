@@ -74,10 +74,9 @@ void main() {
       findsOneWidget,
     );
 
-    // Toucher une carte du tapis la sélectionne : croix orange, somme affichée.
+    // Toucher une carte du tapis la sélectionne : croix orange (sans message).
     await tester.tap(_face('deniers-3').first);
     await tester.pump();
-    expect(find.text('Somme 3'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('chkobba-marker-pending')),
       findsOneWidget,
@@ -89,6 +88,5 @@ void main() {
     expect(find.byKey(const ValueKey('chkobba-marker-valid')), findsWidgets);
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Prendre'), findsNothing);
-    expect(find.text('Somme 7'), findsNothing);
   });
 }

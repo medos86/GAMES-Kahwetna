@@ -82,7 +82,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cartes du tapis plafonnées à la taille compacte', (
+  testWidgets('cartes du tapis zoomées sans dépasser le zoom maximal', (
     tester,
   ) async {
     await _pump(tester);
@@ -90,11 +90,10 @@ void main() {
       of: find.byType(ChkobbaTable),
       matching: find.byType(ChkobbaCardFace),
     );
-    // Tapis allégé : les cartes posées ne dépassent pas la largeur compacte.
-    expect(
-      tester.getSize(faces.first).width,
-      closeTo(kChkobbaTableCardWidth, 0.5),
-    );
+    // Peu de cartes : zoom avant, sans dépasser le zoom maximal du tapis.
+    final width = tester.getSize(faces.first).width;
+    expect(width, greaterThanOrEqualTo(kChkobbaTableCardWidth - 0.5));
+    expect(width, lessThanOrEqualTo(kChkobbaTableCardWidth * 1.3 + 0.5));
     expect(tester.takeException(), isNull);
   });
 }

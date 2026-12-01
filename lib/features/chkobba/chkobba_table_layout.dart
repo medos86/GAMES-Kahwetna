@@ -1,7 +1,32 @@
+import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 /// Espace entre deux cartes posées sur le tapis.
 const double kChkobbaTableGap = 6;
+
+/// Zoom du tapis selon le nombre de cartes posées : peu de cartes = zoom avant,
+/// beaucoup de cartes = zoom arrière. Varie linéairement entre les deux bornes.
+double chkobbaTableZoom(int cardCount) {
+  const nearCards = 4;
+  const farCards = 16;
+  const zoomIn = 1.3;
+  const zoomOut = 0.8;
+  if (cardCount <= nearCards) return zoomIn;
+  if (cardCount >= farCards) return zoomOut;
+  final t = (cardCount - nearCards) / (farCards - nearCards);
+  return zoomIn + (zoomOut - zoomIn) * t;
+}
+
+/// Largeur d'une carte du tapis : zoomée, mais jamais plus large que la place disponible.
+double chkobbaTableCardWidth({
+  required double baseWidth,
+  required double zoom,
+  required int columns,
+  required double maxWidth,
+}) {
+  final fit = maxWidth / columns - kChkobbaTableGap;
+  return math.min(baseWidth * zoom, fit).clamp(24.0, double.infinity);
+}
 
 /// Hauteur de la main du joueur : plus grande qu'avant pour une meilleure lisibilité.
 double chkobbaHandCardHeight(double screenHeight) =>
