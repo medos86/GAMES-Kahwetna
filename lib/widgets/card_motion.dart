@@ -53,13 +53,18 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
 
   /// Lance [flights] après le rendu, quand les destinations existent.
   /// Les cases [CardFlight.landingId] sont masquées dès cet appel.
-  void flyAfterRender(List<CardFlight> flights) {
+  /// [onSettled] est appelé quand tous les vols sont finis (ou tout de suite si le widget a disparu).
+  void flyAfterRender(List<CardFlight> flights, {VoidCallback? onSettled}) {
     final ids = flights.map((f) => f.landingId).whereType<String>().toList();
     if (ids.isNotEmpty) {
       if (mounted) setState(() => landing.addAll(ids));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted) {
+        onSettled?.call();
+        return;
+      }
+      final flown = <Future<void>>[];
       for (final flight in flights) {
         final id = flight.landingId;
         final done = flyCard(
@@ -72,6 +77,7 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
           hold: flight.hold,
           curve: flight.curve,
         );
+        flown.add(done);
         if (id == null) continue;
         unawaited(
           done.whenComplete(() {
@@ -79,6 +85,9 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
             setState(() => landing.remove(id));
           }),
         );
+      }
+      if (onSettled != null) {
+        unawaited(Future.wait(flown).whenComplete(onSettled));
       }
     });
   }

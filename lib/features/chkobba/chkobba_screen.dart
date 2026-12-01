@@ -342,6 +342,11 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     }
 
     if (taker != null && arrivals.isNotEmpty) _spinAvatar(taker, arrivals);
+    // L'adversaire attend l'arrivée de toutes les cartes sur le tas.
+    if (arrivals.isNotEmpty) {
+      _controller.beginMotion();
+      unawaited(Future.wait(arrivals).whenComplete(_controller.endMotion));
+    }
 
     // Cartes posées sans capture : vers leur case du tapis (après le rendu).
     if (plain.isNotEmpty) {
@@ -359,7 +364,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           ),
         );
       }
-      flyAfterRender(flights);
+      _controller.beginMotion();
+      flyAfterRender(flights, onSettled: _controller.endMotion);
     }
 
     // Nouvelle donne (bouton ou redonne automatique en cours de manche) : la distribution est animée.
@@ -414,7 +420,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         ),
       );
     }
-    flyAfterRender(flights);
+    _controller.beginMotion();
+    flyAfterRender(flights, onSettled: _controller.endMotion);
   }
 
   static ChkobbaAiLevel _levelFor(Difficulty d) => chkobbaLevelFor(d);
