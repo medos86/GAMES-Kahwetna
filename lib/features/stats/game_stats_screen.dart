@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/stats/game_kpis.dart';
 import '../../core/stats/game_record.dart';
 import '../../core/stats/game_stats_store.dart';
+import 'stats_palette.dart';
 import 'widgets/activity_heatmap.dart';
 import 'widgets/score_line_chart.dart';
 import 'widgets/stat_kpi_card.dart';
@@ -34,6 +35,7 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
   late final Future<List<GameRecord>> _future = widget.store.load(widget.game);
   StatsPeriod _period = StatsPeriod.all;
   String? _difficulty;
+  bool _colorblind = false;
 
   DateTime? _since(DateTime now) => switch (_period) {
         StatsPeriod.sevenDays => now.subtract(const Duration(days: 7)),
@@ -84,6 +86,8 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
                   difficulties: _difficulties(all),
                   onPeriod: (p) => setState(() => _period = p),
                   onDifficulty: (d) => setState(() => _difficulty = d),
+                  colorblind: _colorblind,
+                  onColorblind: (v) => setState(() => _colorblind = v),
                 ),
                 Expanded(
                   child: TabBarView(
@@ -93,6 +97,7 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
                         shown: shown,
                         kpis: kpis,
                         now: now,
+                        colorblind: _colorblind,
                       ),
                       _PartiesTab(records: shown),
                       _RecordsTab(kpis: kpis),
@@ -123,6 +128,8 @@ class _Filters extends StatelessWidget {
     required this.difficulties,
     required this.onPeriod,
     required this.onDifficulty,
+    required this.colorblind,
+    required this.onColorblind,
   });
 
   final StatsPeriod period;
@@ -130,6 +137,8 @@ class _Filters extends StatelessWidget {
   final List<String> difficulties;
   final ValueChanged<StatsPeriod> onPeriod;
   final ValueChanged<String?> onDifficulty;
+  final bool colorblind;
+  final ValueChanged<bool> onColorblind;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +155,12 @@ class _Filters extends StatelessWidget {
             ],
             selected: {period},
             onSelectionChanged: (s) => onPeriod(s.first),
+          ),
+          const SizedBox(height: 8),
+          FilterChip(
+            label: const Text('Daltonien'),
+            selected: colorblind,
+            onSelected: onColorblind,
           ),
           if (difficulties.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -178,12 +193,14 @@ class _SummaryTab extends StatelessWidget {
     required this.shown,
     required this.kpis,
     required this.now,
+    required this.colorblind,
   });
 
   final List<GameRecord> records;
   final List<GameRecord> shown;
   final GameKpis kpis;
   final DateTime now;
+  final bool colorblind;
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +248,10 @@ class _SummaryTab extends StatelessWidget {
         const SizedBox(height: 20),
         Text('Scores', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        ScoreLineChart(values: [for (final r in shown) r.score]),
+        ScoreLineChart(
+          values: [for (final r in shown) r.score],
+          color: seriesColor(0, colorblind: colorblind),
+        ),
         if (byDifficulty.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text(
@@ -240,6 +260,7 @@ class _SummaryTab extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           WinBarChart(
+            colorblind: colorblind,
             data: [
               for (final e in byDifficulty.entries)
                 WinBarDatum(
