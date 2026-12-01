@@ -21,6 +21,16 @@ void main() {
     expect(tester.getTopLeft(find.byKey(key)).dy, 0);
   });
 
+  testWidgets('GameSafeArea réserve l\'encoche sur iOS (#1238)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const key = Key('contenu');
+    await tester.pumpWidget(
+      withTopInset(const GameSafeArea(child: SizedBox(key: key))),
+    );
+    expect(tester.getTopLeft(find.byKey(key)).dy, 40);
+  });
+
   testWidgets('Règles Chkobba utilisent GameSafeArea', (tester) async {
     await tester.pumpWidget(withTopInset(const ChkobbaRulesScreen()));
     await tester.pump();

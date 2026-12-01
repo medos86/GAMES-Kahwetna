@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Zone sûre des écrans de jeu (#204).
@@ -17,9 +18,17 @@ class GameSafeArea extends StatelessWidget {
   final Widget child;
   final bool bottom;
 
+  /// iOS : l'encoche masque le haut du plateau (pseudo, boutons) : on réserve l'inset réel (#1238).
+  /// Android : plafonné à [maxTopInset] (#204).
+  double _topInset(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    if (defaultTargetPlatform == TargetPlatform.iOS) return top;
+    return math.min(top, maxTopInset);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final top = math.min(MediaQuery.paddingOf(context).top, maxTopInset);
+    final top = _topInset(context);
     return SafeArea(
       top: false,
       bottom: bottom,
