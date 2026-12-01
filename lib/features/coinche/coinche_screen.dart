@@ -41,6 +41,7 @@ import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
 import '../../widgets/card_motion.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'coinche_parts/coinche_score.dart';
 part 'coinche_parts/coinche_table.dart';
@@ -91,7 +92,14 @@ class _CoincheScreenState extends State<CoincheScreen>
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.match.winner != null,
-    onEnded: () => _endSeq.start(InterstitialService.instance.onGameFinished),
+    onEnded: () {
+      recordGameEnd(coincheRecord(
+        winner: _controller.match.winner,
+        scores: _controller.match.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   // Mouvements animés (#266) : donne, jeu, pli ramassé, pour toutes les places.

@@ -42,6 +42,7 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
 import '../../widgets/card_motion.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'chkobba_parts/chkobba_scoreboard.dart';
 part 'chkobba_parts/chkobba_table_parts.dart';
@@ -255,6 +256,11 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       _endNotified = false;
     } else if (!_endNotified) {
       _endNotified = true;
+      recordGameEnd(chkobbaRecord(
+        winner: game.winner,
+        scores: game.scores,
+        at: DateTime.now(),
+      ));
       _endSeq.start(InterstitialService.instance.onGameFinished);
     }
     final beforeTable = _lastTable;
