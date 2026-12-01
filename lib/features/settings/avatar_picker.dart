@@ -73,9 +73,8 @@ class _AvatarPickerSheetState extends State<_AvatarPickerSheet> {
               const SizedBox(height: 14),
               _PreviewCard(
                 avatarId: _selected,
-                label: isCurrent
-                    ? Strings.pickerCurrent
-                    : Strings.pickerPreview,
+                label:
+                    isCurrent ? Strings.pickerCurrent : Strings.pickerPreview,
               ),
               const SizedBox(height: 16),
               GridView.count(
