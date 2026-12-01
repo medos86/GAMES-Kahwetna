@@ -55,7 +55,7 @@ void main() {
     );
   });
 
-  testWidgets('WinBarChart affiche libellés et valeurs écrits', (tester) async {
+  testWidgets('WinBarChart affiche libellés et valeurs', (tester) async {
     await tester.pumpWidget(_host(const WinBarChart(data: [
       WinBarDatum(label: 'Facile', ratio: 0.8, valueText: '8/10'),
       WinBarDatum(label: 'Difficile', ratio: 0.2, valueText: '2/10'),
