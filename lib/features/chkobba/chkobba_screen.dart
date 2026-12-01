@@ -22,6 +22,7 @@ import '../../widgets/difficulty_chip.dart';
 import '../../core/theme/scoba_palette.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/chkobba.dart';
+import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
 import '../menu/menu_models.dart';
 import 'chkobba_card_face.dart';
@@ -769,6 +770,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               : ChkobbaShowcaseOverlay(
                   key: ValueKey(showcase),
                   showcase: showcase,
+                  lifetime: showcase.lifetime,
                 ),
         ),
       ),

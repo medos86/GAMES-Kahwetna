@@ -1,6 +1,8 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
+import 'package:kahwetne/game/chkobba_showcase.dart';
 import 'package:kahwetne/game/common.dart';
 
 ChkobbaCard _card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
@@ -107,5 +109,22 @@ void main() {
         expect(ctrl.feedback, contains('Prise ratée'));
       },
     );
+
+    test('prise ratée : iguane joué jusqu\'au bout, puis fondu', () {
+      fakeAsync((async) {
+        final ctrl = _manualController();
+        ctrl.tapPlayerCard('batons-7');
+        ctrl.tapTableCard('deniers-3');
+        ctrl.validateManual();
+        // 1 s de séquence rouge, puis l'iguane part avec son animation entière.
+        async.elapse(const Duration(seconds: 1));
+        expect(ctrl.showcase, ChkobbaShowcase.missed);
+        async.elapse(missedAnimationDuration - const Duration(milliseconds: 1));
+        expect(ctrl.showcase, ChkobbaShowcase.missed);
+        async.elapse(showcaseExitDuration + const Duration(milliseconds: 1));
+        expect(ctrl.showcase, isNull);
+        ctrl.dispose();
+      });
+    });
   });
 }
