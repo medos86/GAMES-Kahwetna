@@ -1057,12 +1057,6 @@ class _RamiScreenState extends State<RamiScreen>
     final c = _c;
     final target = _drag?.target;
     final hover = c.canPlay && target is RamiDropTable;
-    // Tapis armé dès la sélection (tap), pas seulement pendant un glisser.
-    final dropping = ramiTableArmed(
-      canPlay: c.canPlay,
-      dragging: _drag != null,
-      selectedCount: c.selected.length,
-    );
     // Paquets posés puis en cours de pose ; rangés pour remplir les trous du haut.
     final melds = [
       for (final meld in g.table)
@@ -1093,21 +1087,18 @@ class _RamiScreenState extends State<RamiScreen>
     final rowOf = ramiPackMelds(sizes, meldWidth, areaWidth) ??
         List<int>.generate(sizes.length, (i) => i);
     final ordered = [for (final i in ramiPackedOrder(rowOf)) melds[i]];
+    // Un seul tapis : pas de cadre ni de fond de séparation autour des paquets (#1227).
+    // Seule la surbrillance de dépôt reste visible.
     final table = Container(
       key: _key('table'),
       width: double.infinity,
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: hover
-            ? _goldColor.withValues(alpha: 0.2)
-            : Colors.black.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color:
-              hover ? _goldColor : (dropping ? Colors.white70 : Colors.white24),
-          width: 2,
-        ),
-      ),
+      decoration: hover
+          ? BoxDecoration(
+              color: _goldColor.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+            )
+          : null,
       child: SingleChildScrollView(
         child: Wrap(
           spacing: 3,
