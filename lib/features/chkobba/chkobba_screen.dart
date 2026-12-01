@@ -511,12 +511,18 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
     // Largeur des coins latéraux (#766) : avatar, score et pile tiennent dans cette bande.
     final corner = _cornerWidth(MediaQuery.sizeOf(context).width);
-    final tableWidget =
-        ChkobbaTable(key: _key('table'), cards: slots, columns: columns);
+    final tableWidget = ChkobbaTable(
+      key: _key('table'),
+      cards: slots,
+      columns: columns,
+    );
     // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
-    final Widget centre = game.winner != null && !over
-        ? _FinalCard(state: game)
-        : tableWidget;
+    final Widget centre;
+    if (game.winner != null && !over) {
+      centre = _FinalCard(state: game);
+    } else {
+      centre = tableWidget;
+    }
 
     return Stack(
       children: [

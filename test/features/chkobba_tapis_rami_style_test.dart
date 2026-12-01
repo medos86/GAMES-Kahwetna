@@ -61,14 +61,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('largeur de carte plafonnée pour un tapis plus léger', (
+  testWidgets('zoom avant sur une seule carte, sans dépasser le maximum', (
     tester,
   ) async {
     await _pumpTable(tester, [
       ChkobbaCardFace(card: _card(ChkobbaSuit.batons, 3)),
     ]);
     final size = tester.getSize(find.byType(ChkobbaCardFace));
-    expect(size.width, closeTo(kChkobbaTableCardWidth, 0.5));
+    expect(size.width, greaterThanOrEqualTo(kChkobbaTableCardWidth - 0.5));
+    expect(size.width, lessThanOrEqualTo(kChkobbaTableCardWidth * 1.3 + 0.5));
     expect(size.width / size.height, closeTo(5 / 7, 0.02));
     expect(tester.takeException(), isNull);
   });
