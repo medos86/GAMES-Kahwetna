@@ -39,6 +39,7 @@ import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/pulse_glow.dart';
 import '../../core/stats/game_result_mapping.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';
@@ -160,6 +161,11 @@ class _DominoScreenState extends State<DominoScreen> {
                           value: game.scores[Player.opponent]!,
                         ),
                       ],
+                      onStats: () => openGameStats(
+                        context,
+                        game: 'domino',
+                        title: 'Domino',
+                      ),
                     ),
                   ),
                   // Paysage : espacement réduit pour tenir dans la hauteur (#344).

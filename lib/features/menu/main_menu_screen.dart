@@ -32,6 +32,7 @@ import '../../widgets/resume_game.dart';
 import '../../core/services/toast.dart';
 import '../../widgets/game_safe_area.dart';
 import 'main_menu/game_carousel.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'main_menu/menu_background.dart';
 part 'main_menu/menu_header.dart';
@@ -458,6 +459,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         ],
                         const SizedBox(height: 16),
                         _LaunchButton(label: label, sm: sm, onTap: _launch),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: () => openGameStats(
+                            context,
+                            game: statsGameIdFor(_selected.route) ?? 'rami',
+                            title: _selected.name,
+                          ),
+                          icon: const Icon(Icons.bar_chart),
+                          label: const Text('Statistiques'),
+                        ),
                       ],
                     ),
                   ),

@@ -34,6 +34,7 @@ Future<void> showGameScores(
   required int target,
   required List<GameScoreRow> rows,
   Widget? subtitle,
+  VoidCallback? onStats,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   // showGeneralDialog plutôt que showDialog : pas besoin de MaterialLocalizations
@@ -90,6 +91,21 @@ Future<void> showGameScores(
                     ],
                     const SizedBox(height: 12),
                     for (final row in rows) _ScoreRowTile(row: row),
+                    if (onStats != null)
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          onStats();
+                        },
+                        icon: const Icon(
+                          Icons.bar_chart,
+                          color: ComicPalette.white,
+                        ),
+                        label: const Text(
+                          'Statistiques',
+                          style: TextStyle(color: ComicPalette.white),
+                        ),
+                      ),
                     IconButton(
                       tooltip: Strings.hideScores,
                       onPressed: () => Navigator.of(dialogContext).pop(),

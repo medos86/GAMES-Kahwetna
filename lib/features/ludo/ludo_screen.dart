@@ -32,6 +32,7 @@ import '../../widgets/difficulty_chip.dart';
 import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../core/stats/game_result_mapping.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'ludo_parts/ludo_header_players.dart';
 part 'ludo_parts/ludo_die.dart';

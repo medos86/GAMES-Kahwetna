@@ -38,6 +38,11 @@ class _Header extends StatelessWidget {
                     value: controller.match.scores[team]!,
                   ),
               ],
+              onStats: () => openGameStats(
+                context,
+                game: 'coinche',
+                title: 'Coinche',
+              ),
             ),
           ),
         ],

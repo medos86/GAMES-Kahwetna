@@ -76,6 +76,7 @@ class _Header extends StatelessWidget {
                     .length,
               ),
           ],
+          onStats: () => openGameStats(context, game: 'ludo', title: 'Ludo'),
         ),
       ),
     );
