@@ -89,7 +89,12 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
                 Expanded(
                   child: TabBarView(
                     children: [
-                      _SummaryTab(records: all, shown: shown, kpis: kpis, now: now),
+                      _SummaryTab(
+                        records: all,
+                        shown: shown,
+                        kpis: kpis,
+                        now: now,
+                      ),
                       _PartiesTab(records: shown),
                       _RecordsTab(kpis: kpis),
                     ],
