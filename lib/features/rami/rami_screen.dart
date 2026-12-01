@@ -45,6 +45,7 @@ import 'rami_action_button.dart';
 import 'rami_scores_overlay.dart';
 import 'rami_seat_badge.dart';
 import 'rami_seat_info.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'rami_parts/rami_constants.dart';
 part 'rami_parts/rami_gestures.dart';
@@ -90,7 +91,14 @@ class _RamiScreenState extends State<RamiScreen>
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _c.game.matchWinner != null,
-    onEnded: () => _endSeq.start(InterstitialService.instance.onGameFinished),
+    onEnded: () {
+      recordGameEnd(ramiRecord(
+        matchWinner: _c.game.matchWinner,
+        scores: _c.game.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   @override

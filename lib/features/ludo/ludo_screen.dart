@@ -31,6 +31,7 @@ import '../../widgets/turn_avatar.dart';
 import '../../widgets/difficulty_chip.dart';
 import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/trophy_badge.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'ludo_parts/ludo_header_players.dart';
 part 'ludo_parts/ludo_die.dart';
@@ -136,7 +137,14 @@ class _LudoScreenState extends State<LudoScreen> {
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.roundOver,
-    onEnded: () => _endSeq.start(InterstitialService.instance.onGameFinished),
+    onEnded: () {
+      recordGameEnd(ludoRecord(
+        rankings: _controller.game.rankings,
+        humans: _controller.humans,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   static LudoAiLevel _aiLevel(Difficulty d) =>

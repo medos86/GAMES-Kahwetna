@@ -38,6 +38,7 @@ import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/pulse_glow.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';
@@ -75,7 +76,14 @@ class _DominoScreenState extends State<DominoScreen> {
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.game.matchWinner != null,
-    onEnded: () => _endSeq.start(InterstitialService.instance.onGameFinished),
+    onEnded: () {
+      recordGameEnd(dominoRecord(
+        matchWinner: _controller.game.matchWinner,
+        scores: _controller.game.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   @override
