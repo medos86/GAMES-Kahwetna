@@ -33,9 +33,7 @@ class _Footer extends StatelessWidget {
   }
 
   void _onDraw(BuildContext context) {
-    final game = controller.game;
-    final canAct = game.turn == Player.player && game.roundWinner == null;
-    if (!canAct || controller.playable.isNotEmpty) {
+    if (!controller.canDrawOrPass) {
       // Pas de notification : le bouton tremble pour dire que l'action n'est pas possible.
       controller.flagDrawInvalid();
       return;
@@ -105,6 +103,7 @@ class _Footer extends StatelessWidget {
                               sm: sm,
                               selected: controller.selectedTileId == tile.id,
                               enabled: canAct && playable.contains(tile.id),
+                              hinted: controller.hintTileId == tile.id,
                               onTap: () => _onTile(
                                 context,
                                 tile,

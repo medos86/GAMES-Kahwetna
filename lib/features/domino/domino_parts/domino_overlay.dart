@@ -29,6 +29,7 @@ class _HandTile extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onTap,
+    this.hinted = false,
   });
 
   final DominoTile tile;
@@ -36,6 +37,8 @@ class _HandTile extends StatelessWidget {
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
+  // Indice du mode aidé : pierre à poser signalée.
+  final bool hinted;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +57,7 @@ class _HandTile extends StatelessWidget {
             second: tile.b,
             width: sm ? 44 : 36,
             height: sm ? 88 : 68,
-            highlight: selected,
+            highlight: selected || hinted,
           ),
         ),
       ),

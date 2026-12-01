@@ -8,12 +8,19 @@ import '../../game/domino.dart';
 import '../../game/domino_ai.dart';
 import '../menu/menu_models.dart';
 
+/// Mode de jeu du Domino.
+/// - [aide] (« Aidé ») : la pioche est bloquée tant qu'une pierre est jouable ; après
+///   [DominoController.hintDelay] sans jouer, la pierre à poser est signalée.
+/// - [defi] (« Défi ») : pioche toujours possible, aucune aide.
+enum DominoMode { aide, defi }
+
 /// État et actions d'une partie de Domino (logique de DominoGameScreen.tsx).
 /// Les règles restent dans lib/game/ ; ce contrôleur gère le tour de l'IA et la sélection.
 class DominoController extends PersistentGameController {
   DominoController({
     required this.targetScore,
     required this.difficulty,
+    this.mode = DominoMode.aide,
     RandomDouble? random,
     super.store,
   })  : _random = random,
@@ -22,13 +29,19 @@ class DominoController extends PersistentGameController {
 
   final int targetScore;
   final Difficulty difficulty;
+  final DominoMode mode;
   final RandomDouble? _random;
+
+  /// Délai avant d'afficher l'indice en mode [DominoMode.aide].
+  static const hintDelay = Duration(seconds: 5);
 
   DominoState _game;
   String? _selectedTileId;
   // Première pierre posée : la chaîne se déploie autour d'elle (#930).
   String? _openingId;
   Timer? _aiTimer;
+  Timer? _hintTimer;
+  String? _hintTileId;
 
   DominoState get game => _game;
 
@@ -37,6 +50,18 @@ class DominoController extends PersistentGameController {
   String? get openingId => _openingId;
 
   List<DominoTile> get playable => playableTiles(_game, Player.player);
+
+  /// Pierre à poser signalée (mode aidé, après [hintDelay] d'inactivité) ; null sinon.
+  String? get hintTileId => _hintTileId;
+
+  /// La pioche (ou le passage) est-elle autorisée maintenant ?
+  /// En mode aidé, pas de pioche tant qu'une pierre est jouable.
+  bool get canDrawOrPass =>
+      _game.turn == Player.player &&
+      _game.roundWinner == null &&
+      _game.matchWinner == null &&
+      (mode == DominoMode.defi || playable.isEmpty) &&
+      (playable.isEmpty || _game.boneyard.isNotEmpty);
 
   DominoTile? get selectedTile {
     for (final tile in _game.hands[Player.player]!) {
@@ -113,7 +138,7 @@ class DominoController extends PersistentGameController {
 
   /// Pioche si aucun coup n'est possible, sinon ne fait rien ; sans pioche disponible, passe.
   void drawOrPass() {
-    if (playable.isNotEmpty) return;
+    if (!canDrawOrPass) return;
     _update(
       _game.boneyard.isNotEmpty
           ? drawDomino(_game, Player.player)
@@ -168,6 +193,24 @@ class DominoController extends PersistentGameController {
     if (next.roundWinner != null) _selectedTileId = null;
     notifyListeners();
     _scheduleAi();
+    _scheduleHint();
+  }
+
+  /// Mode aidé : après [hintDelay] sans coup du joueur, signale une pierre jouable.
+  void _scheduleHint() {
+    _hintTimer?.cancel();
+    _hintTileId = null;
+    if (mode != DominoMode.aide ||
+        _game.turn != Player.player ||
+        _game.roundWinner != null ||
+        _game.matchWinner != null ||
+        playable.isEmpty) {
+      return;
+    }
+    _hintTimer = Timer(hintDelay, () {
+      _hintTileId = playable.first.id;
+      notifyListeners();
+    });
   }
 
   /// Choisit le son selon ce qui a changé entre deux états.
@@ -222,7 +265,10 @@ class DominoController extends PersistentGameController {
   }
 
   @override
-  void startFresh() => _scheduleAi();
+  void startFresh() {
+    _scheduleAi();
+    _scheduleHint();
+  }
 
   @override
   void newGame() => restart();
@@ -230,6 +276,7 @@ class DominoController extends PersistentGameController {
   @override
   void dispose() {
     _aiTimer?.cancel();
+    _hintTimer?.cancel();
     super.dispose();
   }
 }

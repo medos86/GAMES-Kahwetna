@@ -50,10 +50,12 @@ class DominoScreen extends StatefulWidget {
     super.key,
     required this.difficulty,
     required this.targetScore,
+    this.mode = DominoMode.aide,
   });
 
   final Difficulty difficulty;
   final int targetScore;
+  final DominoMode mode;
 
   @override
   State<DominoScreen> createState() => _DominoScreenState();
@@ -67,6 +69,7 @@ class _DominoScreenState extends State<DominoScreen> {
     store: const SharedPreferencesSavedGameStore(),
     targetScore: widget.targetScore,
     difficulty: widget.difficulty,
+    mode: widget.mode,
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
   final GameEndSequence _endSeq = GameEndSequence();
