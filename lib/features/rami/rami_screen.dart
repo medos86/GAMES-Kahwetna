@@ -552,11 +552,11 @@ class _RamiScreenState extends State<RamiScreen>
                   )
                 else
                   const Spacer(),
-                // Pioche et défausse fixes à droite, en bas de la zone des paquets (#1200).
+                // Pioche et défausse fixes à droite, au milieu de la table (#1200, #1220).
                 FittedBox(
                   key: const ValueKey('piles'),
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.bottomRight,
+                  alignment: Alignment.centerRight,
                   child: _piles(ramiPileWidth(handWidth), g),
                 ),
               ],
@@ -933,7 +933,8 @@ class _RamiScreenState extends State<RamiScreen>
     } else {
       onDiscardTap = c.canPlay ? _onDiscardTap : null;
     }
-    return Row(
+    // #1220 : pioche au-dessus de la défausse, à droite de la table.
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -966,7 +967,7 @@ class _RamiScreenState extends State<RamiScreen>
             ),
           ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(height: 12),
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
