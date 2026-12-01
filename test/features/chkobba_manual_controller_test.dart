@@ -93,7 +93,7 @@ void main() {
     });
 
     test(
-      'somme fausse : carte à l\'adversaire après 1 s, message affiché',
+      'somme fausse : clignotement rouge puis carte à l\'adversaire, message affiché',
       () async {
         final ctrl = _manualController();
         addTearDown(ctrl.dispose);
@@ -101,7 +101,7 @@ void main() {
         ctrl.tapTableCard('deniers-3');
         ctrl.validateManual();
         expect(ctrl.missedFlash, isTrue);
-        await Future<void>.delayed(const Duration(milliseconds: 1100));
+        await Future<void>.delayed(const Duration(milliseconds: 1300));
         expect(
           ctrl.game.won[Player.opponent]!.map((c) => c.id),
           containsAll(['batons-7', 'deniers-3', 'coupes-4']),
@@ -116,8 +116,8 @@ void main() {
         ctrl.tapPlayerCard('batons-7');
         ctrl.tapTableCard('deniers-3');
         ctrl.validateManual();
-        // 1 s de séquence rouge, puis l'iguane part avec son animation entière.
-        async.elapse(const Duration(seconds: 1));
+        // 1,2 s de clignotement rouge, puis l'iguane part avec son animation entière.
+        async.elapse(const Duration(milliseconds: 1200));
         expect(ctrl.showcase, ChkobbaShowcase.missed);
         async.elapse(missedAnimationDuration - const Duration(milliseconds: 1));
         expect(ctrl.showcase, ChkobbaShowcase.missed);
