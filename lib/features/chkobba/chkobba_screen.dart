@@ -484,8 +484,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     final slots = List<Widget?>.filled(slotCount, null);
     // Cartes du tapis que la carte tenue peut prendre : elles s'allument (#923).
     // La mise en valeur reste affichée tant que la carte est choisie (pas seulement pendant l'appui).
-    final focusId =
-        _controller.manualCardId ?? _controller.pendingCapture?.cardId ?? _previewId;
+    final focusId = _controller.manualCardId ??
+        _controller.pendingCapture?.cardId ??
+        _previewId;
     final targets = chkobbaCaptureTargetIds(game, Player.player, focusId);
     for (final card in game.table) {
       final index = assigned[card.id]!;
