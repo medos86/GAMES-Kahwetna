@@ -24,13 +24,16 @@ void main() {
     expect(delays[3] > delays[2], isTrue);
   });
 
-  test('aucun vol de paquet ne commence avant la fin du précédent (#1218, #1221)', () {
-    // Paquets de 2 cartes : indices 0-1, 2-3, 4-5. Le premier vol de chaque paquet
-    // doit partir après l'arrivée de la dernière carte du paquet précédent.
-    final delays = ramiPackDelays([2, 2, 2], flight: flight);
-    expect(delays[2] >= delays[1] + flight, isTrue);
-    expect(delays[4] >= delays[3] + flight, isTrue);
-  });
+  test(
+    'aucun vol de paquet ne commence avant la fin du précédent (#1218, #1221)',
+    () {
+      // Paquets de 2 cartes : indices 0-1, 2-3, 4-5. Le premier vol de chaque paquet
+      // doit partir après l'arrivée de la dernière carte du paquet précédent.
+      final delays = ramiPackDelays([2, 2, 2], flight: flight);
+      expect(delays[2] >= delays[1] + flight, isTrue);
+      expect(delays[4] >= delays[3] + flight, isTrue);
+    },
+  );
 
   test('les paquets vides et la liste vide ne produisent aucun délai', () {
     expect(ramiPackDelays(const []), isEmpty);
