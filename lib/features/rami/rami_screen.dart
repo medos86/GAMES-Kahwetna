@@ -523,19 +523,45 @@ class _RamiScreenState extends State<RamiScreen>
                 final sizes = [
                   for (final meld in g.table) meld.cards.length,
                 ];
+                final pileWidth = ramiPileWidth(handWidth);
+                // Pioche et défausse posées sur le tapis, en bas à droite (#1236).
+                final pile = RamiPileFootprint(
+                  width: pileWidth,
+                  height: ramiPileStackHeight(pileWidth),
+                );
+                final areaWidth = constraints.maxWidth - 16;
+                final areaHeight = constraints.maxHeight - 12;
                 // Zoom adaptatif : les cartes du tapis rétrécissent pour que tous les paquets tiennent.
                 final meldWidth = ramiTableCardWidth(
                   sizes,
-                  constraints.maxWidth - 16,
-                  constraints.maxHeight - 12,
+                  areaWidth,
+                  areaHeight,
                   handWidth * 0.8,
+                  pile: pile,
                 );
-                return _tableCards(meldWidth, constraints.maxWidth - 16, g);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: _tableCards(
+                        meldWidth,
+                        areaWidth,
+                        areaHeight,
+                        pile,
+                        g,
+                      ),
+                    ),
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: _piles(pileWidth, g),
+                    ),
+                  ],
+                );
               },
             ),
           ),
-          // Pioche et défausse à gauche, mon avatar à droite de la défausse (#861),
-          // puis les boutons d'action sur la même ligne.
+          // Boutons d'action à gauche ; pioche et défausse sont posées sur le tapis (#1236).
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(
@@ -552,13 +578,6 @@ class _RamiScreenState extends State<RamiScreen>
                   )
                 else
                   const Spacer(),
-                // Pioche et défausse fixes à droite, au milieu de la table (#1200, #1220).
-                FittedBox(
-                  key: const ValueKey('piles'),
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: _piles(ramiPileWidth(handWidth), g),
-                ),
               ],
             ),
           ),
@@ -1053,7 +1072,13 @@ class _RamiScreenState extends State<RamiScreen>
   bool _isHotMeld(Object? target, String id) =>
       _c.canPlay && target is RamiDropMeld && target.id == id;
 
-  Widget _tableCards(double meldWidth, double areaWidth, rules.RamiState g) {
+  Widget _tableCards(
+    double meldWidth,
+    double areaWidth,
+    double areaHeight,
+    RamiPileFootprint pile,
+    rules.RamiState g,
+  ) {
     final c = _c;
     final target = _drag?.target;
     final hover = c.canPlay && target is RamiDropTable;
@@ -1084,9 +1109,30 @@ class _RamiScreenState extends State<RamiScreen>
     final sizes = [
       for (final meld in g.table) meld.cards.length,
     ];
-    final rowOf = ramiPackMelds(sizes, meldWidth, areaWidth) ??
-        List<int>.generate(sizes.length, (i) => i);
-    final ordered = [for (final i in ramiPackedOrder(rowOf)) melds[i]];
+    final packed = ramiPackMeldsAround(
+      sizes,
+      meldWidth,
+      areaWidth,
+      areaHeight,
+      pile,
+    );
+    final rowOf = packed ?? List<int>.generate(sizes.length, (i) => i);
+    final rowCount =
+        rowOf.isEmpty ? 0 : rowOf.reduce((a, b) => a > b ? a : b) + 1;
+    // Une rangée de paquets, de gauche à droite ; la pile reste à droite du tapis (#1236).
+    Widget rowWidget(int r) {
+      final items = <Widget>[];
+      for (var i = 0; i < melds.length; i++) {
+        if (rowOf[i] != r) continue;
+        if (items.isNotEmpty) items.add(const SizedBox(width: 3));
+        items.add(melds[i]);
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: items,
+      );
+    }
     // Un seul tapis : pas de cadre ni de fond de séparation autour des paquets (#1227).
     // Seule la surbrillance de dépôt reste visible.
     final table = Container(
@@ -1100,9 +1146,8 @@ class _RamiScreenState extends State<RamiScreen>
             )
           : null,
       child: SingleChildScrollView(
-        child: Wrap(
-          spacing: 3,
-          runSpacing: 3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (g.table.isEmpty)
               SizedBox(
@@ -1117,22 +1162,35 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
               ),
-            ...ordered,
-            // Sélection valide : emplacement « + » à la fin des paquets, tap = pose (#1095).
-            if (c.canPoseSelection)
-              RamiPoseSlot(
-                key: _key('pose-slot'),
-                width: meldWidth,
-                onTap: c.pose,
-              ),
-            // Paquet en cours : cartes glissées sur le tapis, pas encore valides (#874).
-            if (c.draftCards.isNotEmpty)
-              _MeldView(
-                cards: c.draftCards,
-                cardWidth: meldWidth,
-                owner: 0,
-                avatarId: _ownerAvatar(0),
-                onTap: () => c.removeFromDraft(c.draftIds.last),
+            for (var r = 0; r < rowCount; r++) ...[
+              if (r > 0) const SizedBox(height: 3),
+              rowWidget(r),
+            ],
+            if (c.canPoseSelection || c.draftCards.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Wrap(
+                  spacing: 3,
+                  runSpacing: 3,
+                  children: [
+                    // Sélection valide : emplacement « + » à la fin des paquets, tap = pose (#1095).
+                    if (c.canPoseSelection)
+                      RamiPoseSlot(
+                        key: _key('pose-slot'),
+                        width: meldWidth,
+                        onTap: c.pose,
+                      ),
+                    // Paquet en cours : cartes glissées sur le tapis, pas encore valides (#874).
+                    if (c.draftCards.isNotEmpty)
+                      _MeldView(
+                        cards: c.draftCards,
+                        cardWidth: meldWidth,
+                        owner: 0,
+                        avatarId: _ownerAvatar(0),
+                        onTap: () => c.removeFromDraft(c.draftIds.last),
+                      ),
+                  ],
+                ),
               ),
           ],
         ),
