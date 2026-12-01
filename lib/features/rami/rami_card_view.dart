@@ -118,29 +118,28 @@ class RamiCardView extends StatelessWidget {
     return Semantics(
       label: semanticsLabel,
       image: true,
-      child: Transform.translate(
-        offset: Offset(0, selected ? -width * 0.25 : 0),
-        child: Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: selected
-                ? Border.all(color: const Color(0xFFFFE16B), width: 3)
-                : null,
-            boxShadow: const [
-              BoxShadow(color: Colors.black, offset: Offset(0, 2)),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Image.asset(
-              ramiCardAsset(card),
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-              cacheWidth: _ramiCacheWidth,
-              excludeFromSemantics: true,
-            ),
+      // La remontée d'une carte sélectionnée est faite par l'appelant (main), pour que la zone
+      // de tap suive la carte affichée (#1248).
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: selected
+              ? Border.all(color: const Color(0xFFFFE16B), width: 3)
+              : null,
+          boxShadow: const [
+            BoxShadow(color: Colors.black, offset: Offset(0, 2)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Image.asset(
+            ramiCardAsset(card),
+            fit: BoxFit.fill,
+            gaplessPlayback: true,
+            cacheWidth: _ramiCacheWidth,
+            excludeFromSemantics: true,
           ),
         ),
       ),
