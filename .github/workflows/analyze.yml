@@ -31,9 +31,6 @@ jobs:
       - name: Dépendances
         run: flutter pub get
 
-      - name: DIAG format rami_screen
-        run: dart format --output=show lib/features/rami/rami_screen.dart > /tmp/fmt_rami.txt; echo "=====BEGIN====="; cat /tmp/fmt_rami.txt; echo "=====END====="
-
       - name: Formatage (dart format)
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .

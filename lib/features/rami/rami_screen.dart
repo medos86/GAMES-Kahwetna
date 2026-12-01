@@ -1133,6 +1133,7 @@ class _RamiScreenState extends State<RamiScreen>
         children: items,
       );
     }
+
     // Un seul tapis : pas de cadre ni de fond de séparation autour des paquets (#1227).
     // Seule la surbrillance de dépôt reste visible.
     final table = Container(
