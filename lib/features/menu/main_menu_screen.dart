@@ -561,9 +561,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           child: button('aide', 'Aidé', 'Indice après 5 s, pioche bloquée'),
         ),
         const SizedBox(width: 16),
-        Expanded(
-          child: button('defi', 'Défi', 'Sans aide, pioche libre'),
-        ),
+        Expanded(child: button('defi', 'Défi', 'Sans aide, pioche libre')),
       ],
     );
   }
