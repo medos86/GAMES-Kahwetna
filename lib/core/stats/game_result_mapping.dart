@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import '../../game/chkobba.dart';
 import '../../game/coinche.dart';
 import '../../game/common.dart';
 import '../../game/ludo.dart';
