@@ -15,7 +15,9 @@ Future<String?> showAvatarPicker(
 }) {
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: ComicPalette.paper,
+    backgroundColor: Colors.transparent,
+    // Sans cela, la feuille est plafonnée à 9/16 de l'écran (#1212).
+    isScrollControlled: true,
     builder: (_) => _AvatarPickerSheet(
       currentId: currentId,
       takenIds: takenIds,
@@ -23,8 +25,9 @@ Future<String?> showAvatarPicker(
   );
 }
 
-/// Feuille de choix (issue #637) : aperçu en haut, grille à sélection visible
-/// sans seulement la couleur, validation explicite (Choisir / Annuler).
+/// Feuille de choix (issues #637, #1212) : fond doux, aperçu en carte en haut,
+/// grille de cartes blanches à sélection visible sans seulement la couleur,
+/// validation explicite (Choisir / Annuler).
 class _AvatarPickerSheet extends StatefulWidget {
   const _AvatarPickerSheet({required this.currentId, required this.takenIds});
 
@@ -42,82 +45,127 @@ class _AvatarPickerSheetState extends State<_AvatarPickerSheet> {
   Widget build(BuildContext context) {
     // Toucher un avatar ne fait que l'aperçu : rien n'est enregistré avant Choisir.
     final isCurrent = _selected == widget.currentId;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              Strings.pickerTitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: ComicPalette.ink,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [ComicPalette.calmSkyTop, ComicPalette.calmMintBottom],
+        ),
+      ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                Strings.pickerTitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: ComicPalette.ink,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AvatarView(
-                  avatarId: _selected,
-                  size: 72,
-                  semanticLabel: _selected,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  isCurrent ? Strings.pickerCurrent : Strings.pickerPreview,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: ComicPalette.ink,
+              const SizedBox(height: 14),
+              _PreviewCard(
+                avatarId: _selected,
+                label:
+                    isCurrent ? Strings.pickerCurrent : Strings.pickerPreview,
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 4,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                children: [
+                  for (final avatar in avatarCatalog)
+                    _Choice(
+                      avatarId: avatar.id,
+                      selected: avatar.id == _selected,
+                      taken: widget.takenIds.contains(avatar.id),
+                      onTap: () => setState(() => _selected = avatar.id),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(Strings.pickerCancel),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 6,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              children: [
-                for (final avatar in avatarCatalog)
-                  _Choice(
-                    avatarId: avatar.id,
-                    selected: avatar.id == _selected,
-                    taken: widget.takenIds.contains(avatar.id),
-                    onTap: () => setState(() => _selected = avatar.id),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(_selected),
+                      child: Text(Strings.pickerConfirm),
+                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(Strings.pickerCancel),
-                  ),
-                ),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(_selected),
-                    child: Text(Strings.pickerConfirm),
-                  ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Case d'un avatar. Sélection : fond jaune, contour épais et pastille ✓ (pas
+/// Carte d'aperçu : avatar agrandi et libellé (Actuel / Aperçu).
+class _PreviewCard extends StatelessWidget {
+  const _PreviewCard({required this.avatarId, required this.label});
+
+  final String avatarId;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: ComicPalette.tileFill,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ComicPalette.tileBorder, width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AvatarView(
+            avatarId: avatarId,
+            size: 84,
+            semanticLabel: avatarId,
+          ),
+          const SizedBox(width: 14),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: ComicPalette.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Carte d'un avatar. Sélection : contour bleu épais et pastille ✓ (pas
 /// seulement la couleur). Pris : estompé avec l'étiquette « Pris » (#549).
 class _Choice extends StatelessWidget {
   const _Choice({
@@ -147,30 +195,42 @@ class _Choice extends StatelessWidget {
               opacity: taken ? 0.35 : 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  color: ComicPalette.tileFill,
                   shape: BoxShape.circle,
-                  color: selected ? ComicPalette.yellow : Colors.transparent,
                   border: Border.all(
-                    color: selected ? ComicPalette.ink : Colors.transparent,
-                    width: 4,
+                    color: selected
+                        ? ComicPalette.tunisBlue
+                        : ComicPalette.tileBorder,
+                    width: selected ? 4 : 2,
                   ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x12000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
-                child: AvatarView(
-                  avatarId: avatarId,
-                  size: 52,
-                  semanticLabel: avatarId,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: AvatarView(
+                    avatarId: avatarId,
+                    size: 56,
+                    semanticLabel: avatarId,
+                  ),
                 ),
               ),
             ),
             if (selected)
-              Positioned(
+              const Positioned(
                 top: 0,
                 right: 0,
                 child: DecoratedBox(
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: ComicPalette.ink,
+                    color: ComicPalette.tunisBlue,
                   ),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(
                       Icons.check,

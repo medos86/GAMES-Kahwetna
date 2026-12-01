@@ -29,6 +29,14 @@ abstract final class ComicPalette {
 
   /// Trame du fond de page (alpha 8 %), plus discrète que [halftone].
   static const Color backdropDots = Color(0x14000000);
+
+  /// Sélecteur d'avatar (#1212) : fond en dégradé doux, plus reposant que le crème plein.
+  static const Color calmSkyTop = Color(0xFFE6F2FA);
+  static const Color calmMintBottom = Color(0xFFEAF6EF);
+
+  /// Cartes blanches de la grille d'avatars et contour discret.
+  static const Color tileFill = Color(0xFFFFFFFF);
+  static const Color tileBorder = Color(0xFFD5E3EC);
 }
 
 /// Couleurs des toasts (issue #64 : sortie des couleurs en dur hors du thème).
