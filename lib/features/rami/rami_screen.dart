@@ -597,7 +597,11 @@ class _RamiScreenState extends State<RamiScreen>
                     Positioned(
                       right: 6,
                       bottom: 6,
-                      child: _piles(pileWidth, g),
+                      // Pioche et défausse descendues (#1314) : plus loin du joueur de droite.
+                      child: Transform.translate(
+                        offset: ramiPileOffset(),
+                        child: _piles(pileWidth, g),
+                      ),
                     ),
                   ],
                 );
