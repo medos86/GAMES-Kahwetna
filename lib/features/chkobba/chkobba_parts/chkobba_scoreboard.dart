@@ -89,6 +89,8 @@ class _SidePanel extends StatelessWidget {
       ),
       child: ChkobbaAvatarFlip(
         trigger: spinTick,
+        wonCards: game.won[player]?.length ?? 0,
+        chkobbas: game.chkobbas[player] ?? 0,
         child: SizedBox(
           key: avatarKey,
           width: _sideAvatarActiveSize + 8,
@@ -151,10 +153,16 @@ class ChkobbaAvatarFlip extends StatefulWidget {
     super.key,
     required this.trigger,
     required this.child,
+    this.wonCards = 0,
+    this.chkobbas = 0,
   });
 
   final int trigger;
   final Widget child;
+
+  /// Cartes gagnées et Chkobbas, affichées au verso de l'avatar (#1287).
+  final int wonCards;
+  final int chkobbas;
 
   static const Duration duration = Duration(milliseconds: 1800);
 
@@ -176,9 +184,13 @@ class ChkobbaAvatarFlip extends StatefulWidget {
   State<ChkobbaAvatarFlip> createState() => _ChkobbaAvatarFlipState();
 }
 
-/// Trou affiché sur la face arrière de l'avatar pendant la prise, où les cartes rentrent.
+/// Face arrière de l'avatar pendant la prise : trou où les cartes rentrent, avec le nombre
+/// de cartes gagnées et de Chkobbas écrit dessus (#1287).
 class _ChkobbaHole extends StatelessWidget {
-  const _ChkobbaHole();
+  const _ChkobbaHole({required this.wonCards, required this.chkobbas});
+
+  final int wonCards;
+  final int chkobbas;
 
   @override
   Widget build(BuildContext context) {
@@ -193,6 +205,34 @@ class _ChkobbaHole extends StatelessWidget {
         boxShadow: const [
           BoxShadow(color: Colors.black54, blurRadius: 4),
         ],
+      ),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${Strings.seatWonCards} $wonCards',
+                key: const ValueKey('chkobba-back:won'),
+                style: const TextStyle(
+                  color: ComicPalette.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                '${Strings.seatChkobbas} $chkobbas',
+                key: const ValueKey('chkobba-back:chkobbas'),
+                style: const TextStyle(
+                  color: ComicPalette.gold,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -259,7 +299,18 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
                 maintainState: true,
                 child: child!,
               ),
-              if (onBack) const Positioned.fill(child: _ChkobbaHole()),
+              // Contre-rotation : le verso est retourné avec l'avatar, le texte doit rester lisible.
+              if (onBack)
+                Positioned.fill(
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.rotationY(math.pi),
+                    child: _ChkobbaHole(
+                      wonCards: widget.wonCards,
+                      chkobbas: widget.chkobbas,
+                    ),
+                  ),
+                ),
             ],
           ),
         );
