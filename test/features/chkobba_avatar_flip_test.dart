@@ -53,7 +53,8 @@ void main() {
     final chkobbas = tester.widget<Text>(
       find.byKey(const ValueKey('chkobba-back:chkobbas')),
     );
-    expect(won.data, '${Strings.seatWonCards} 3');
+    expect(won.data, '3');
+    expect(won.data, isNot(contains(Strings.seatWonCards)));
     expect(chkobbas.data, '${Strings.seatChkobbas} 1');
   });
 
