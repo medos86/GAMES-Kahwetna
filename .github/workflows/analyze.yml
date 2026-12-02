@@ -31,6 +31,12 @@ jobs:
       - name: Dépendances
         run: flutter pub get
 
+      - name: DEBUG format diff
+        run: |
+          cp lib/core/multiplayer/fair_deal.dart /tmp/before.dart
+          dart format lib/core/multiplayer/fair_deal.dart
+          diff -u /tmp/before.dart lib/core/multiplayer/fair_deal.dart || true
+
       - name: Formatage (dart format)
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .
