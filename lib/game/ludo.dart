@@ -389,24 +389,10 @@ LudoColor? _blockOwner(LudoState state, int index) {
   return null;
 }
 
-/// Vrai si le pion, en allant à [progress], atterrit sur un bloc adverse ou le franchit.
-/// Un bloc de sa propre couleur reste franchissable.
-bool _crossesBlock(LudoState state, Token token, int progress) {
-  for (var step = token.progress + 1; step <= progress; step++) {
-    final index = trackIndex(token.color, step);
-    if (index == null) continue;
-    final owner = _blockOwner(state, index);
-    if (owner != null && owner != token.color) return true;
-  }
-  return false;
-}
-
-/// Progression atteinte par le coup, ou null si le coup est impossible (hors piste ou bloc adverse).
-int? _destination(LudoState state, Token token, int dice) {
-  final progress = _advance(token.progress, dice);
-  if (progress == null || _crossesBlock(state, token, progress)) return null;
-  return progress;
-}
+/// Progression atteinte par le coup, ou null si le coup est impossible (hors piste).
+/// Un bloc ne bloque plus : on peut atterrir dessus ou le franchir sans capture.
+int? _destination(LudoState state, Token token, int dice) =>
+    _advance(token.progress, dice);
 
 List<Token> _availableTokens(LudoState state, int dice) => state.tokens
     .where(
@@ -509,6 +495,7 @@ LudoState moveToken(LudoState state, String tokenId) {
     final isVictim = landing != null &&
         !ludoSafeIndexes.contains(landing) &&
         item.color != token.color &&
+        _blockOwner(state, landing) != item.color &&
         trackIndex(item.color, item.progress) == landing;
     if (!isVictim) {
       tokens.add(item);

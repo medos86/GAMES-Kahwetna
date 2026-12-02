@@ -152,27 +152,28 @@ void main() {
 
   group('blocs (deux pions de même couleur)', () {
     // Rouge à la progression 10 : case de piste 10. Bleu à 22 : case 9, dé 1 → case 10.
-    test('un pion adverse ne peut pas atterrir sur un bloc', () {
+    test('un pion adverse peut atterrir sur un bloc sans le capturer', () {
       final state = makeState(
         turn: LudoColor.blue,
         dice: 1,
         progress: {'blue-0': 22, 'red-0': 10, 'red-1': 10},
       );
-      expect(legalTokenIds(state), isNot(contains('blue-0')));
+      expect(legalTokenIds(state), contains('blue-0'));
       final next = moveToken(state, 'blue-0');
-      expect(identical(next, state), isTrue);
+      expect(next.tokens.firstWhere((t) => t.id == 'blue-0').progress, 23);
       expect(next.tokens.firstWhere((t) => t.id == 'red-0').progress, 10);
       expect(next.tokens.firstWhere((t) => t.id == 'red-1').progress, 10);
+      expect(next.note, isNull);
     });
 
-    test('un pion adverse ne peut pas franchir un bloc', () {
+    test('un pion adverse peut franchir un bloc', () {
       // Bleu à 20 (case 8), dé 4 → progression 24 : le trajet passe par la case 10.
       final state = makeState(
         turn: LudoColor.blue,
         dice: 4,
         progress: {'blue-0': 20, 'red-0': 10, 'red-1': 10},
       );
-      expect(legalTokenIds(state), isNot(contains('blue-0')));
+      expect(legalTokenIds(state), contains('blue-0'));
     });
 
     test('un pion de la couleur du bloc peut le franchir', () {
