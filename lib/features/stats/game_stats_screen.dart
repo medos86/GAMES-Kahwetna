@@ -4,7 +4,7 @@ import '../../core/stats/game_kpis.dart';
 import '../../core/theme/stats_palette.dart';
 import '../../core/stats/game_record.dart';
 import '../../core/stats/game_stats_store.dart';
-import 'stats_theme.dart';
+import '../../core/theme/stats_theme.dart';
 import 'widgets/activity_heatmap.dart';
 import 'widgets/score_line_chart.dart';
 import 'widgets/stat_kpi_card.dart';

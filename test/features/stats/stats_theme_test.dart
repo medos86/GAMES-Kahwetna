@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/theme/app_colors.dart';
-import 'package:kahwetne/features/stats/stats_theme.dart';
+import 'package:kahwetne/core/theme/stats_theme.dart';
 
 void main() {
   test('le thème stats reprend le fond et le texte de l app', () {

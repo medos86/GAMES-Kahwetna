@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-
 /// Carte KPI : libellé, valeur et variation optionnelle (#1243, #1244).
 class StatKpiCard extends StatelessWidget {
   const StatKpiCard({
@@ -19,7 +17,9 @@ class StatKpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final scheme = theme.colorScheme;
     final trendValue = trend;
     final trendText = trendValue == null
         ? null
@@ -32,7 +32,7 @@ class StatKpiCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.muted,
+          color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -41,7 +41,7 @@ class StatKpiCard extends StatelessWidget {
             Text(
               label,
               style: textTheme.labelMedium?.copyWith(
-                color: AppColors.mutedForeground,
+                color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 6),
@@ -49,7 +49,7 @@ class StatKpiCard extends StatelessWidget {
               value,
               style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: scheme.primary,
               ),
             ),
             if (trendText != null) ...[
@@ -57,7 +57,7 @@ class StatKpiCard extends StatelessWidget {
               Text(
                 trendText,
                 style: textTheme.bodySmall?.copyWith(
-                  color: AppColors.mutedForeground,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
