@@ -212,14 +212,11 @@ class _ChkobbaHole extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '${Strings.seatWonCards} $wonCards',
-                key: const ValueKey('chkobba-back:won'),
-                style: const TextStyle(
-                  color: ComicPalette.white,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                ),
+              _ComicNumber(
+                '$wonCards',
+                textKey: const ValueKey('chkobba-back:won'),
+                size: 30,
+                fill: ComicPalette.white,
               ),
               Text(
                 '${Strings.seatChkobbas} $chkobbas',
@@ -234,6 +231,48 @@ class _ChkobbaHole extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Chiffre en grand, style BD : Bangers, fill couleur plein, contour encre.
+class _ComicNumber extends StatelessWidget {
+  const _ComicNumber(
+    this.text, {
+    this.textKey,
+    required this.size,
+    required this.fill,
+  });
+
+  final String text;
+
+  /// Clé posée sur le texte visible (pour les tests).
+  final Key? textKey;
+  final double size;
+  final Color fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = TextStyle(
+      fontFamily: 'Bangers',
+      fontSize: size,
+      height: 1,
+      letterSpacing: 1,
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Text(
+          text,
+          style: base.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 4
+              ..color = ComicPalette.ink,
+          ),
+        ),
+        Text(text, key: textKey, style: base.copyWith(color: fill)),
+      ],
     );
   }
 }
