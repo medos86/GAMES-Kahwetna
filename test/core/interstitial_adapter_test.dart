@@ -35,7 +35,6 @@ void main() {
     );
     expect(captured, isNotNull);
     expect(adapter.loaded, isFalse);
-
   });
 
   test('une erreur du SDK ne bloque jamais le jeu (#1308)', () async {
