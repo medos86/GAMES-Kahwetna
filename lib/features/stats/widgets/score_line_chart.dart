@@ -5,12 +5,12 @@ class ScoreLineChart extends StatelessWidget {
   const ScoreLineChart({
     super.key,
     required this.values,
-    this.color = const Color(0xFFFFD858),
+    this.color,
     this.height = 180,
   });
 
   final List<int> values;
-  final Color color;
+  final Color? color;
   final double height;
 
   @override
@@ -29,7 +29,7 @@ class ScoreLineChart extends StatelessWidget {
         child: CustomPaint(
           painter: _LinePainter(
             values: values,
-            color: color,
+            color: color ?? Theme.of(context).colorScheme.primary,
             gridColor: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
