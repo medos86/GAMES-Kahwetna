@@ -11,7 +11,11 @@ void main() {
       final avail = maxW - 2 * inset;
       final step = ramiHandStep(n, width, avail);
       final total = n == 0 ? 0.0 : width + step * (n - 1);
-      expect(total + 2 * inset, lessThanOrEqualTo(maxW + 1e-9), reason: '$n cartes');
+      expect(
+        total + 2 * inset,
+        lessThanOrEqualTo(maxW + 1e-9),
+        reason: '$n cartes',
+      );
     }
   });
 }
