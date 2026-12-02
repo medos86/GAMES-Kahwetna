@@ -260,22 +260,6 @@ class _TitleBlock extends StatelessWidget {
                   ],
                 ),
               ),
-        const SizedBox(height: 4),
-        Text(
-          'لمّـة، ضحكة ولعبة تونسية',
-          style: TextStyle(
-            fontSize: sm ? 16 : 14,
-            fontWeight: FontWeight.w800,
-            color: const Color(0xF2FFFFFF),
-            shadows: const [
-              Shadow(
-                offset: Offset(0, 2),
-                blurRadius: 7,
-                color: Color(0xBF07193C),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

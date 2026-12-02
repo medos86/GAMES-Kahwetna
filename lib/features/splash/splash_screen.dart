@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app/app_identity.dart';
 import '../../core/strings.dart';
+import '../../core/theme/comic_palette.dart';
 import '../menu/menu_models.dart';
 import '../../widgets/game_safe_area.dart';
 
@@ -50,6 +51,37 @@ class _SplashScreenState extends State<SplashScreen> {
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
+    );
+  }
+
+  /// Titre BD, même style que le menu principal : Bangers jaune à contour d'encre.
+  Widget _comicTitle(double size) {
+    final base = TextStyle(
+      fontFamily: 'Bangers',
+      fontSize: size,
+      height: 1,
+      letterSpacing: 1,
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Text(
+          kAppName,
+          textAlign: TextAlign.center,
+          style: base.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = size * 0.12
+              ..strokeJoin = StrokeJoin.round
+              ..color = ComicPalette.ink,
+          ),
+        ),
+        Text(
+          kAppName,
+          textAlign: TextAlign.center,
+          style: base.copyWith(color: ComicPalette.yellow),
+        ),
+      ],
     );
   }
 
@@ -105,53 +137,29 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      kAppName,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'BowlbyOneSC',
-                        fontSize: 64,
-                        height: 1,
-                        color: Color(0xFFFFF8E7),
-                        shadows: [
-                          Shadow(
-                            offset: Offset(0, 5),
-                            color: Color(0xFF173A79),
-                          ),
-                          Shadow(
-                            offset: Offset(0, 9),
-                            blurRadius: 18,
-                            color: Color(0x610B1C44),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'لمّـة، ضحكة ولعبة تونسية',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xF2FFFFFF),
-                        shadows: [
-                          Shadow(
-                            offset: Offset(0, 2),
-                            blurRadius: 7,
-                            color: Color(0xBF07193C),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _comicTitle(64),
                     const Spacer(),
                     Padding(
-                      padding: EdgeInsets.only(bottom: 48),
+                      padding: const EdgeInsets.only(bottom: 24),
                       child: Text(
                         Strings.splashTap,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: Color(0xCCFFFFFF),
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        'MB Technologies',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          color: Color(0xB3FFFFFF),
                         ),
                       ),
                     ),
