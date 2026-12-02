@@ -17,6 +17,7 @@ dependencies:
   google_mobile_ads: any
   material_ui: ^1.0.0
   shared_preferences: any
+  crypto: ^3.0.3
 
 dev_dependencies:
   flutter_test:
