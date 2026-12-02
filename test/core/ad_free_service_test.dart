@@ -231,7 +231,7 @@ void main() {
     third.dispose();
   });
 
-  test('pas de mode sans pub si la vidéo n\'est pas vue en entier (#1309)', () async {
+  test('pas de mode sans pub sans visionnage complet (#1309)', () async {
     final service = AdFreeService(
       store: _MemoryStore(),
       now: () => DateTime(2026, 12, 2, 20),
@@ -240,7 +240,7 @@ void main() {
     expect(service.active.value, isFalse);
   });
 
-  test('mode sans pub activé après visionnage complet (#1309)', () async {
+  test('mode sans pub après visionnage complet (#1309)', () async {
     final service = AdFreeService(
       store: _MemoryStore(),
       now: () => DateTime(2026, 12, 2, 20),
