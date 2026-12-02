@@ -79,14 +79,14 @@ enum DealPhase { commit, reveal, done }
 
 /// Déroulement d'une donne entre plusieurs joueurs.
 class DealCeremony {
-  DealCeremony({required Iterable<String> playerIds})
-    : _playerIds = (playerIds.toSet().toList()..sort()) {
+  DealCeremony({required Iterable<String> playerIds}) {
+    _playerIds.addAll(playerIds.toSet().toList()..sort());
     if (_playerIds.isEmpty) {
       throw ArgumentError.value(playerIds, 'playerIds', 'aucun joueur');
     }
   }
 
-  final List<String> _playerIds;
+  final List<String> _playerIds = [];
   final Map<String, String> _commitments = {};
   final Map<String, String> _seeds = {};
 
@@ -162,19 +162,19 @@ class HostReferee {
     required this.hostId,
     required List<String> seatOrder,
     required Map<String, List<String>> hands,
-  }) : _seatOrder = List.unmodifiable(seatOrder),
-       _hands = {
-         for (final entry in hands.entries)
-           entry.key: List<String>.of(entry.value),
-       } {
+  }) {
+    _seatOrder.addAll(seatOrder);
+    for (final entry in hands.entries) {
+      _hands[entry.key] = List<String>.of(entry.value);
+    }
     if (!_seatOrder.contains(hostId)) {
       throw ArgumentError.value(hostId, 'hostId', 'hôte absent de la partie');
     }
   }
 
   final String hostId;
-  final List<String> _seatOrder;
-  final Map<String, List<String>> _hands;
+  final List<String> _seatOrder = [];
+  final Map<String, List<String>> _hands = {};
   int _turn = 0;
 
   /// Joueur dont c'est le tour.
