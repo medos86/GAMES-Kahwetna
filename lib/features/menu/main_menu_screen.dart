@@ -414,9 +414,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final isDomino = _selected.name == 'Domino';
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
-    final label = isDomino
-        ? (_dominoMode == 'defi' ? 'Défi' : 'Aidé')
-        : difficultyLabel;
+    final label =
+        isDomino ? (_dominoMode == 'defi' ? 'Défi' : 'Aidé') : difficultyLabel;
 
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
