@@ -147,7 +147,9 @@ class DealCeremony {
 
 /// Résultat de la vérification d'un coup par l'hôte.
 class MoveVerdict {
-  const MoveVerdict.accepted() : accepted = true, reason = null;
+  const MoveVerdict.accepted()
+      : accepted = true,
+        reason = null;
 
   const MoveVerdict.rejected(this.reason) : accepted = false;
 
