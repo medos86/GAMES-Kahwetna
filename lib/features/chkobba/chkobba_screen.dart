@@ -32,6 +32,7 @@ import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
 import 'chkobba_table_layout.dart';
 import '../../widgets/exit_guard.dart';
+import '../../widgets/avatar_view.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';

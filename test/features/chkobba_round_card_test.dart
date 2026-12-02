@@ -45,12 +45,41 @@ void main() {
     );
 
     expect(find.text('Manche 1'), findsOneWidget);
-    expect(find.text('+2'), findsOneWidget);
-    expect(find.text('+1'), findsOneWidget);
-    expect(find.text('Total 4'), findsOneWidget);
-    expect(find.text('Total 3'), findsOneWidget);
+    // +2 (Cartes, joueur) apparaît dans la ligne catégorie et dans le total de manche.
+    expect(find.text('+2'), findsNWidgets(2));
+    expect(find.text('+1'), findsNWidgets(2));
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     expect(find.text('OBJECTIF 11 POINTS'), findsOneWidget);
   });
+
+  testWidgets(
+    'tableau : une ligne par catégorie avec son icône (issue #1304)',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(ChkobbaRoundCard(summary: _summary(), onContinue: () {})),
+      );
+
+      for (final label in [
+        'Chkobba',
+        'Haya · 7♦',
+        'Cartes',
+        'Deniers',
+        'Bermila',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('🎯'), findsOneWidget);
+      expect(find.text('7♦'), findsOneWidget);
+      expect(find.text('🃏'), findsOneWidget);
+      expect(find.text('♦'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      expect(find.text('Score'), findsOneWidget);
+      expect(find.text('Manche'), findsOneWidget);
+      // Catégories sans point pour l'un ou l'autre : tiret.
+      expect(find.text('–'), findsWidgets);
+    },
+  );
 
   testWidgets('Manche suivante déclenche onContinue', (tester) async {
     var continued = 0;

@@ -41,12 +41,18 @@ class RoundResultPanel extends StatelessWidget {
     this.accent = ComicPalette.yellow,
     this.won,
     this.revealed,
+    this.body,
   });
 
   final String title;
   final String badge;
   final String? subtitle;
+
+  /// Une ligne par joueur ou équipe (format par défaut).
   final List<RoundResultRow> rows;
+
+  /// Contenu de remplacement (ex. tableau de catégories) : remplace [rows] s'il est fourni.
+  final Widget? body;
   final List<Widget> actions;
   final Color accent;
 
@@ -104,8 +110,11 @@ class RoundResultPanel extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 14),
-        for (final row in rows)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
+        if (body != null)
+          body!
+        else
+          for (final row in rows)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
       ],
     );
   }
