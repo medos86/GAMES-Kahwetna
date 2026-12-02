@@ -50,12 +50,27 @@ void main() {
     final won = tester.widget<Text>(
       find.byKey(const ValueKey('chkobba-back:won')),
     );
-    final chkobbas = tester.widget<Text>(
-      find.byKey(const ValueKey('chkobba-back:chkobbas')),
-    );
     expect(won.data, '3');
     expect(won.data, isNot(contains(Strings.seatWonCards)));
-    expect(chkobbas.data, '${Strings.seatChkobbas} 1');
+    expect(find.byKey(const ValueKey('chkobba-star-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chkobba-star-1')), findsNothing);
+  });
+
+  testWidgets('une étoile par Chkobba, aucune sans Chkobba (#1300)',
+      (tester) async {
+    await tester.pumpWidget(_appWithStats(0, 5, 2));
+    await tester.pumpWidget(_appWithStats(1, 5, 2));
+    await tester.pump(ChkobbaAvatarFlip.duration * 0.5);
+    expect(find.byKey(const ValueKey('chkobba-star-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chkobba-star-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chkobba-star-2')), findsNothing);
+  });
+
+  testWidgets('pas d’étoile sans Chkobba (#1300)', (tester) async {
+    await tester.pumpWidget(_appWithStats(0, 2, 0));
+    await tester.pumpWidget(_appWithStats(1, 2, 0));
+    await tester.pump(ChkobbaAvatarFlip.duration * 0.5);
+    expect(find.byKey(const ValueKey('chkobba-star-0')), findsNothing);
   });
 
   testWidgets('pas de rotation sans nouvelle prise', (tester) async {

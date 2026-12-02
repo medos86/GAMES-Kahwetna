@@ -206,31 +206,53 @@ class _ChkobbaHole extends StatelessWidget {
           BoxShadow(color: Colors.black54, blurRadius: 4),
         ],
       ),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ComicNumber(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _ComicNumber(
                 '$wonCards',
                 textKey: const ValueKey('chkobba-back:won'),
                 size: 30,
                 fill: ComicPalette.white,
               ),
-              Text(
-                '${Strings.seatChkobbas} $chkobbas',
-                key: const ValueKey('chkobba-back:chkobbas'),
-                style: const TextStyle(
-                  color: ComicPalette.gold,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          // Une étoile par Chkobba, sur la bordure basse du cercle (#1300).
+          if (chkobbas > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -4,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < chkobbas; i++)
+                    _ChkobbaStar(key: ValueKey('chkobba-star-$i')),
+                ],
+              ),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+/// Étoile BD (jaune, contour encre) posée sur le bord du verso de l'avatar (#1300).
+class _ChkobbaStar extends StatelessWidget {
+  const _ChkobbaStar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        const Icon(Icons.star, size: 14, color: ComicPalette.ink),
+        const Icon(Icons.star, size: 10, color: ComicPalette.gold),
+      ],
     );
   }
 }
