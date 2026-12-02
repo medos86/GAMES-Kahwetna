@@ -30,7 +30,7 @@ void main() {
 
   test('contrastRatio : noir sur blanc vaut 21', () {
     expect(
-      contrastRatio(const Color(0xFF000000), const Color(0xFFFFFFFF)),
+      contrastRatio(Colors.black, Colors.white),
       closeTo(21, 0.01),
     );
   });
