@@ -21,7 +21,7 @@ class ReconnectPolicy {
       Duration(seconds: 2),
       Duration(seconds: 4),
     ],
-  }) : assert(delays.isNotEmpty, 'au moins un délai est requis');
+  });
 
   final Duration deadline;
   final List<Duration> delays;
@@ -32,7 +32,11 @@ enum LinkState { connected, reconnecting, failed }
 
 /// Suit la reprise de connexion après une coupure.
 class ReconnectMachine {
-  ReconnectMachine({this.policy = const ReconnectPolicy()});
+  ReconnectMachine({this.policy = const ReconnectPolicy()}) {
+    if (policy.delays.isEmpty) {
+      throw ArgumentError.value(policy.delays, 'delays', 'au moins un délai');
+    }
+  }
 
   final ReconnectPolicy policy;
   LinkState _state = LinkState.connected;
