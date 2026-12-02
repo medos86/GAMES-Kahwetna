@@ -62,4 +62,12 @@ void main() {
   test('la distribution est plus lente qu\'avant (#1009)', () {
     expect(coincheDealStep, greaterThan(const Duration(milliseconds: 90)));
   });
+
+  test(
+    'les cartes jetées sur le tapis sont plus grandes qu\'avant (#1294)',
+    () {
+      expect(coincheTrickScale, greaterThan(0.8));
+      expect(coincheTrickScale, lessThan(coincheHandScale));
+    },
+  );
 }

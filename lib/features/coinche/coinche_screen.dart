@@ -118,7 +118,7 @@ class _CoincheScreenState extends State<CoincheScreen>
   }
 
   double get _handWidth => _metrics.coincheCardWidth;
-  double get _trickWidth => _metrics.coincheCardWidth * 0.8;
+  double get _trickWidth => _metrics.coincheCardWidth * coincheTrickScale;
   double get _seatWidth => _trickWidth * 0.6;
 
   @override
@@ -315,7 +315,7 @@ class _CoincheScreenState extends State<CoincheScreen>
                   Expanded(
                     child: _Table(
                       controller: c,
-                      cardWidth: metrics.coincheCardWidth * 0.8,
+                      cardWidth: metrics.coincheCardWidth * coincheTrickScale,
                       keyOf: _key,
                       landing: landing,
                       avatarIds: _avatarIds,
