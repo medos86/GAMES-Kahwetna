@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/stats/game_record.dart';
 import 'package:kahwetne/core/stats/game_stats_store.dart';
-import 'package:kahwetne/core/theme/app_colors.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/stats/game_stats_screen.dart';
 
 class _EmptyStore implements GameStatsStore {
@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, AppColors.background);
+    expect(scaffold.backgroundColor, ComicPalette.paper);
     expect(find.byType(TabBar), findsNothing);
   });
 

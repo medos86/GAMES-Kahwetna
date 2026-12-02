@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/comic_palette.dart';
+
 /// Courbe d'évolution des scores, une valeur par partie (#1243).
 class ScoreLineChart extends StatelessWidget {
   const ScoreLineChart({
@@ -29,8 +31,8 @@ class ScoreLineChart extends StatelessWidget {
         child: CustomPaint(
           painter: _LinePainter(
             values: values,
-            color: color ?? Theme.of(context).colorScheme.primary,
-            gridColor: Theme.of(context).colorScheme.outlineVariant,
+            color: color ?? ComicPalette.gold,
+            gridColor: ComicPalette.ink.withAlpha(0x33),
           ),
         ),
       ),
@@ -73,20 +75,32 @@ class _LinePainter extends CustomPainter {
         ),
     ];
 
-    final line = Paint()
-      ..color = color
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (final p in points.skip(1)) {
       path.lineTo(p.dx, p.dy);
     }
+    // Contour d'encre sous le trait coloré : effet bande dessinée (#1312).
+    final outline = Paint()
+      ..color = ComicPalette.ink
+      ..strokeWidth = 7
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, outline);
+    final line = Paint()
+      ..color = color
+      ..strokeWidth = 3.5
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, line);
 
     final dot = Paint()..color = color;
+    final ring = Paint()
+      ..color = ComicPalette.ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
     for (final p in points) {
-      canvas.drawCircle(p, 4, dot);
+      canvas.drawCircle(p, 5, dot);
+      canvas.drawCircle(p, 5, ring);
     }
   }
 

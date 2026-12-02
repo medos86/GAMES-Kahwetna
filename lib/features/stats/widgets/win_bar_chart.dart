@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/comic_palette.dart';
 import '../../../core/theme/stats_palette.dart';
 
 /// Une barre comparative : libellé, proportion entre 0 et 1, et valeur affichée.
@@ -15,31 +16,31 @@ class WinBarDatum {
   final String valueText;
 }
 
-/// Barres horizontales comparant des catégories (#1243, #1246).
-/// Chaque ligne porte un symbole et un libellé écrit, pour ne pas dépendre de la
-/// couleur seule ; [colorblind] choisit la palette Okabe-Ito.
+/// Barres horizontales comparant des catégories, en style cartoon (#1243, #1312).
+/// Chaque ligne porte un symbole et un libellé écrit, en plus de la couleur.
 class WinBarChart extends StatelessWidget {
   const WinBarChart({
     super.key,
     required this.data,
-    this.colorblind = false,
+    this.accent = ComicPalette.gold,
   });
 
   final List<WinBarDatum> data;
-  final bool colorblind;
+
+  /// Couleur d'accent du jeu : la première barre la reprend.
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    final track = Theme.of(context).colorScheme.outlineVariant;
     return Column(
       children: [
-        for (var i = 0; i < data.length; i++) _row(context, i, data[i], track),
+        for (var i = 0; i < data.length; i++) _row(i, data[i]),
       ],
     );
   }
 
-  Widget _row(BuildContext context, int i, WinBarDatum d, Color track) {
-    final color = seriesColor(i, colorblind: colorblind);
+  Widget _row(int i, WinBarDatum d) {
+    final color = seriesColor(i, accent: accent);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -49,19 +50,28 @@ class WinBarChart extends StatelessWidget {
             child: Text(
               '${seriesSymbol(i)} ${d.label}',
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: const TextStyle(
+                color: ComicPalette.ink,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           Expanded(
             child: Semantics(
               label: '${d.label} : ${d.valueText}',
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: d.ratio.clamp(0.0, 1.0),
-                  minHeight: 14,
-                  color: color,
-                  backgroundColor: track,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: ComicPalette.ink, width: 2),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: d.ratio.clamp(0.0, 1.0),
+                    minHeight: 16,
+                    color: color,
+                    backgroundColor: ComicPalette.white,
+                  ),
                 ),
               ),
             ),
@@ -69,7 +79,11 @@ class WinBarChart extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             d.valueText,
-            style: Theme.of(context).textTheme.labelLarge,
+            style: const TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: 18,
+              color: ComicPalette.ink,
+            ),
           ),
         ],
       ),

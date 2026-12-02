@@ -94,12 +94,9 @@ void main() {
     expect(find.text('Aucune partie sur cette période'), findsOneWidget);
   });
 
-  testWidgets('le mode daltonien affiche les symboles des niveaux',
-      (tester) async {
+  testWidgets('daltonien retiré du dashboard', (tester) async {
     await _pump(tester, [_rec(true, 50)]);
-    expect(find.text('Daltonien'), findsOneWidget);
-    await tester.tap(find.text('Daltonien'));
-    await tester.pumpAndSettle();
+    expect(find.text('Daltonien'), findsNothing);
     expect(find.text('● moyen'), findsOneWidget);
   });
 }
