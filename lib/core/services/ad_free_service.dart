@@ -80,6 +80,15 @@ class AdFreeService {
     await _store.writeExpiry(end.millisecondsSinceEpoch);
   }
 
+  /// Lance la vidéo récompensée via [watch] et n'active le mode sans pub
+  /// que si le joueur l'a regardée en entier. Renvoie `true` si activé (#1309).
+  Future<bool> activateAfterReward(Future<bool> Function() watch) async {
+    final earned = await watch();
+    if (!earned) return false;
+    await activate();
+    return true;
+  }
+
   void _setExpiry(DateTime? end) {
     _timer?.cancel();
     _timer = null;
