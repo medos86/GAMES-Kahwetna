@@ -4,7 +4,7 @@ import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/core/theme/stats_palette.dart';
 
 void main() {
-  test('chaque jeu a sa couleur d\'accent et Chkobba reprend le jaune BD', () {
+  test('accent par jeu', () {
     expect(statsAccentFor('chkobba'), ComicPalette.gold);
     expect(statsAccentFor('rami'), ComicPalette.seatGreen);
     expect(statsAccentFor('coinche'), ComicPalette.red);
@@ -13,11 +13,11 @@ void main() {
     expect(statsAccentFor('inconnu'), ComicPalette.gold);
   });
 
-  test('seriesColor part de l\'accent puis cycle sur la palette BD', () {
+  test('seriesColor part de l accent puis cycle', () {
     const accent = ComicPalette.red;
+    final size = statsSeriesPalette(accent).length;
     expect(seriesColor(0, accent: accent), accent);
-    expect(seriesColor(statsSeriesPalette(accent).length, accent: accent),
-        accent);
+    expect(seriesColor(size, accent: accent), accent);
   });
 
   test('chaque série a un symbole distinct', () {
