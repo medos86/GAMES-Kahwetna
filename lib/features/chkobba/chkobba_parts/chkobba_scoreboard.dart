@@ -272,6 +272,20 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
     super.dispose();
   }
 
+  /// Verso de l'avatar, contre-rotation comprise : le texte reste lisible (#1287).
+  Widget _backFace() {
+    return Positioned.fill(
+      child: Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.rotationY(math.pi),
+        child: _ChkobbaHole(
+          wonCards: widget.wonCards,
+          chkobbas: widget.chkobbas,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -299,18 +313,7 @@ class _ChkobbaAvatarFlipState extends State<ChkobbaAvatarFlip>
                 maintainState: true,
                 child: child!,
               ),
-              // Contre-rotation : le verso est retourné avec l'avatar, le texte doit rester lisible.
-              if (onBack)
-                Positioned.fill(
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.rotationY(math.pi),
-                    child: _ChkobbaHole(
-                      wonCards: widget.wonCards,
-                      chkobbas: widget.chkobbas,
-                    ),
-                  ),
-                ),
+              if (onBack) _backFace(),
             ],
           ),
         );
