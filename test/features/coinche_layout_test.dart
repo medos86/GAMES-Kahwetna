@@ -63,8 +63,11 @@ void main() {
     expect(coincheDealStep, greaterThan(const Duration(milliseconds: 90)));
   });
 
-  test('les cartes jetées sur le tapis sont plus grandes qu\'avant (#1294)', () {
-    expect(coincheTrickScale, greaterThan(0.8));
-    expect(coincheTrickScale, lessThan(coincheHandScale));
-  });
+  test(
+    'les cartes jetées sur le tapis sont plus grandes qu\'avant (#1294)',
+    () {
+      expect(coincheTrickScale, greaterThan(0.8));
+      expect(coincheTrickScale, lessThan(coincheHandScale));
+    },
+  );
 }
