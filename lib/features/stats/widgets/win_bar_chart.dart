@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../stats_palette.dart';
+import '../../../core/theme/stats_palette.dart';
 
 /// Une barre comparative : libellé, proportion entre 0 et 1, et valeur affichée.
 class WinBarDatum {
@@ -33,8 +33,7 @@ class WinBarChart extends StatelessWidget {
     final track = Theme.of(context).colorScheme.outlineVariant;
     return Column(
       children: [
-        for (var i = 0; i < data.length; i++)
-          _row(context, i, data[i], track),
+        for (var i = 0; i < data.length; i++) _row(context, i, data[i], track),
       ],
     );
   }

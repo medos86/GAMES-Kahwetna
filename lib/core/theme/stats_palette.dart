@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Palette accessible au daltonisme (Okabe-Ito) (#1246).
 /// Seules les couleurs qui tiennent 3:1 sur le fond sombre du tapis sont gardées.
+
+/// Fond sombre des graphiques du dashboard.
+const statsDarkBackground = Color(0xFF10234B);
 const okabeItoSeries = <Color>[
   Color(0xFFE69F00),
   Color(0xFF56B4E9),

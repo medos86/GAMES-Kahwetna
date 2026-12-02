@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/features/stats/stats_palette.dart';
-
-const _background = Color(0xFF10234B);
+import 'package:kahwetne/core/theme/stats_palette.dart';
 
 void main() {
   test('chaque couleur daltonien tient 3:1 sur le fond sombre', () {
     for (final c in okabeItoSeries) {
-      expect(contrastRatio(c, _background), greaterThanOrEqualTo(3.0),
+      expect(contrastRatio(c, statsDarkBackground), greaterThanOrEqualTo(3.0),
           reason: '$c');
     }
   });
