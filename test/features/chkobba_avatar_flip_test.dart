@@ -40,7 +40,7 @@ Widget _appWithStats(int trigger, int won, int chkobbas) {
 void main() {
   setUp(() => cardAnimations.value = true);
 
-  testWidgets('verso : cartes gagnées et Chkobbas affichés pendant la prise (#1287)',
+  testWidgets('verso : cartes et Chkobbas pendant la prise (#1287)',
       (tester) async {
     await tester.pumpWidget(_appWithStats(0, 3, 1));
     await tester.pumpWidget(_appWithStats(1, 3, 1));
