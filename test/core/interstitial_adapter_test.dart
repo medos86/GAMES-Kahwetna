@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:kahwetne/core/services/interstitial_service.dart';
@@ -22,7 +24,8 @@ void main() {
     );
 
     var finished = false;
-    final pending = adapter.load().then((_) => finished = true);
+    // Le callback n'est jamais appelé : load() reste en attente, volontairement.
+    unawaited(adapter.load().then((_) => finished = true));
 
     await Future<void>.delayed(Duration.zero);
     expect(
@@ -33,7 +36,6 @@ void main() {
     expect(captured, isNotNull);
     expect(adapter.loaded, isFalse);
 
-    await pending;
   });
 
   test('une erreur du SDK ne bloque jamais le jeu (#1308)', () async {
