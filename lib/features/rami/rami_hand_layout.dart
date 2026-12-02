@@ -417,6 +417,11 @@ double ramiHandSideInset(int n, double cardWidth) {
   return inset < 0 ? 0 : inset;
 }
 
+/// Largeur utile de la main (#1297) : toute la largeur intérieure du tapis, hors bordure.
+/// Seul le débordement d'une carte inclinée est retiré, une fois (et non de chaque côté).
+double ramiHandAvailableWidth(double maxW, double inset) =>
+    math.max(0.0, maxW - inset);
+
 /// Pioche et défausse toujours fixes (#1200) : repères stables pendant toute la partie.
 bool ramiPilesVisible({
   required bool canDraw,
