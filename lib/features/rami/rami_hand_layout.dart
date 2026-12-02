@@ -116,9 +116,9 @@ const double ramiGapRatio = 0.6;
 double ramiGapOffset(int index, int gapAt, double cardWidth) =>
     gapAt >= 0 && index >= gapAt ? cardWidth * ramiGapRatio : 0;
 
-/// Débordement toléré de la main, en largeur de carte, au-delà de [maxW] (#1248-1250) :
-/// les cartes gardent leur espacement naturel, et la main peut dépasser un peu à droite.
-const double ramiHandMaxOverflowCards = 1;
+/// Débordement toléré de la main, en largeur de carte, au-delà de [maxW] (#1248-1250).
+/// Remis à 0 : la main ne sort plus de l'écran à droite, les cartes se resserrent au besoin.
+const double ramiHandMaxOverflowCards = 0;
 
 /// Pas entre deux cartes de la main (#896, #922, #1249) : 60 % de la largeur de carte,
 /// sans resserrement tant que la main déborde de moins de [ramiHandMaxOverflowCards] carte.
