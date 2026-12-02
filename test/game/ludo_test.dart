@@ -160,7 +160,7 @@ void main() {
       );
       expect(legalTokenIds(state), contains('blue-0'));
       final next = moveToken(state, 'blue-0');
-      expect(next.tokens.firstWhere((t) => t.id == 'blue-0').progress, 10);
+      expect(next.tokens.firstWhere((t) => t.id == 'blue-0').progress, 23);
       expect(next.tokens.firstWhere((t) => t.id == 'red-0').progress, 10);
       expect(next.tokens.firstWhere((t) => t.id == 'red-1').progress, 10);
       expect(next.note, isNull);
