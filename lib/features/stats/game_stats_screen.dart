@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/stats_palette.dart';
 import '../../core/stats/game_record.dart';
 import '../../core/stats/game_stats_store.dart';
-import '../../core/theme/stats_theme.dart';
 import 'widgets/activity_heatmap.dart';
 import 'widgets/score_line_chart.dart';
 import 'widgets/stat_kpi_card.dart';
@@ -14,7 +13,11 @@ import 'widgets/win_bar_chart.dart';
 /// Période affichée sur le dashboard (#1244).
 enum StatsPeriod { sevenDays, thirtyDays, all }
 
-/// Dashboard d'un jeu : résumé, parties et records (#1244).
+/// Onglets du dashboard : résumé, parties et records.
+enum _StatsTab { summary, games, records }
+
+/// Dashboard d'un jeu (#1296) : reconstruit sans `TabBar` ni thème dérivé, pour
+/// que l'écran ne reçoive plus de voile gris hérité de la route précédente.
 class GameStatsScreen extends StatefulWidget {
   const GameStatsScreen({
     super.key,
@@ -38,6 +41,7 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
   StatsPeriod _period = StatsPeriod.all;
   String? _difficulty;
   bool _colorblind = false;
+  _StatsTab _tab = _StatsTab.summary;
 
   DateTime? _since(DateTime now) => switch (_period) {
         StatsPeriod.sevenDays => now.subtract(const Duration(days: 7)),
@@ -47,85 +51,80 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: statsTheme(Theme.of(context)),
-      child: _buildScaffold(context),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.foreground,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Retour',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(widget.title),
+      ),
+      body: FutureBuilder<List<GameRecord>>(
+        future: _future,
+        builder: (context, snapshot) {
+          final all = snapshot.data;
+          if (all == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final now = widget.now();
+          final since = _since(now);
+          final kpis = GameKpis.compute(
+            all,
+            since: since,
+            difficulty: _difficulty,
+          );
+          final shown = [
+            for (final r in all)
+              if ((since == null || !r.playedAt.isBefore(since)) &&
+                  (_difficulty == null || r.difficulty == _difficulty))
+                r,
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Controls(
+                period: _period,
+                difficulty: _difficulty,
+                difficulties: _difficulties(all),
+                colorblind: _colorblind,
+                onPeriod: (p) => setState(() => _period = p),
+                onDifficulty: (d) => setState(() => _difficulty = d),
+                onColorblind: () => setState(() => _colorblind = !_colorblind),
+              ),
+              _TabPills(
+                tab: _tab,
+                onTab: (t) => setState(() => _tab = t),
+              ),
+              Expanded(child: _body(all, shown, kpis, now)),
+            ],
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildScaffold(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Retour',
-            color: AppColors.foreground,
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          title: Text(widget.title),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Résumé'),
-              Tab(text: 'Parties'),
-              Tab(text: 'Records'),
-            ],
-          ),
+  Widget _body(
+    List<GameRecord> all,
+    List<GameRecord> shown,
+    GameKpis kpis,
+    DateTime now,
+  ) {
+    return switch (_tab) {
+      _StatsTab.summary => _SummaryView(
+          records: all,
+          shown: shown,
+          kpis: kpis,
+          now: now,
+          colorblind: _colorblind,
         ),
-        body: FutureBuilder<List<GameRecord>>(
-          future: _future,
-          builder: (context, snapshot) {
-            final all = snapshot.data;
-            if (all == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final now = widget.now();
-            final since = _since(now);
-            final kpis = GameKpis.compute(
-              all,
-              since: since,
-              difficulty: _difficulty,
-            );
-            final shown = [
-              for (final r in all)
-                if ((since == null || !r.playedAt.isBefore(since)) &&
-                    (_difficulty == null || r.difficulty == _difficulty))
-                  r,
-            ];
-            return Column(
-              children: [
-                _Filters(
-                  period: _period,
-                  difficulty: _difficulty,
-                  difficulties: _difficulties(all),
-                  onPeriod: (p) => setState(() => _period = p),
-                  onDifficulty: (d) => setState(() => _difficulty = d),
-                  colorblind: _colorblind,
-                  onColorblind: (v) => setState(() => _colorblind = v),
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _SummaryTab(
-                        records: all,
-                        shown: shown,
-                        kpis: kpis,
-                        now: now,
-                        colorblind: _colorblind,
-                      ),
-                      _PartiesTab(records: shown),
-                      _RecordsTab(kpis: kpis),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
+      _StatsTab.games => _GamesView(records: shown),
+      _StatsTab.records => _RecordsView(kpis: kpis),
+    };
   }
 
   List<String> _difficulties(List<GameRecord> all) {
@@ -137,65 +136,114 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
   }
 }
 
-class _Filters extends StatelessWidget {
-  const _Filters({
+/// Pastille de choix commune aux filtres et aux onglets.
+class _Pill extends StatelessWidget {
+  const _Pill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.primaryForeground : AppColors.foreground;
+    return Material(
+      color: selected ? AppColors.primary : AppColors.muted,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: fg),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Controls extends StatelessWidget {
+  const _Controls({
     required this.period,
     required this.difficulty,
     required this.difficulties,
+    required this.colorblind,
     required this.onPeriod,
     required this.onDifficulty,
-    required this.colorblind,
     required this.onColorblind,
   });
 
   final StatsPeriod period;
   final String? difficulty;
   final List<String> difficulties;
+  final bool colorblind;
   final ValueChanged<StatsPeriod> onPeriod;
   final ValueChanged<String?> onDifficulty;
-  final bool colorblind;
-  final ValueChanged<bool> onColorblind;
+  final VoidCallback onColorblind;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          SegmentedButton<StatsPeriod>(
-            segments: const [
-              ButtonSegment(value: StatsPeriod.sevenDays, label: Text('7 j')),
-              ButtonSegment(value: StatsPeriod.thirtyDays, label: Text('30 j')),
-              ButtonSegment(value: StatsPeriod.all, label: Text('Tout')),
-            ],
-            selected: {period},
-            onSelectionChanged: (s) => onPeriod(s.first),
+          _Pill(
+            label: '7 j',
+            selected: period == StatsPeriod.sevenDays,
+            icon: period == StatsPeriod.sevenDays ? Icons.check : null,
+            onTap: () => onPeriod(StatsPeriod.sevenDays),
           ),
-          const SizedBox(height: 8),
-          FilterChip(
-            label: const Text('Daltonien'),
+          _Pill(
+            label: '30 j',
+            selected: period == StatsPeriod.thirtyDays,
+            onTap: () => onPeriod(StatsPeriod.thirtyDays),
+          ),
+          _Pill(
+            label: 'Tout',
+            selected: period == StatsPeriod.all,
+            onTap: () => onPeriod(StatsPeriod.all),
+          ),
+          _Pill(
+            label: 'Daltonien',
             selected: colorblind,
-            onSelected: onColorblind,
+            icon: colorblind ? Icons.check : null,
+            onTap: onColorblind,
           ),
           if (difficulties.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: const Text('Tous niveaux'),
-                  selected: difficulty == null,
-                  onSelected: (_) => onDifficulty(null),
-                ),
-                for (final d in difficulties)
-                  ChoiceChip(
-                    label: Text(d),
-                    selected: difficulty == d,
-                    onSelected: (_) => onDifficulty(d),
-                  ),
-              ],
+            _Pill(
+              label: 'Tous niveaux',
+              selected: difficulty == null,
+              onTap: () => onDifficulty(null),
             ),
+            for (final d in difficulties)
+              _Pill(
+                label: d,
+                selected: difficulty == d,
+                onTap: () => onDifficulty(d),
+              ),
           ],
         ],
       ),
@@ -203,8 +251,43 @@ class _Filters extends StatelessWidget {
   }
 }
 
-class _SummaryTab extends StatelessWidget {
-  const _SummaryTab({
+class _TabPills extends StatelessWidget {
+  const _TabPills({required this.tab, required this.onTab});
+
+  final _StatsTab tab;
+  final ValueChanged<_StatsTab> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Row(
+        children: [
+          _Pill(
+            label: 'Résumé',
+            selected: tab == _StatsTab.summary,
+            onTap: () => onTab(_StatsTab.summary),
+          ),
+          const SizedBox(width: 8),
+          _Pill(
+            label: 'Parties',
+            selected: tab == _StatsTab.games,
+            onTap: () => onTab(_StatsTab.games),
+          ),
+          const SizedBox(width: 8),
+          _Pill(
+            label: 'Records',
+            selected: tab == _StatsTab.records,
+            onTap: () => onTab(_StatsTab.records),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryView extends StatelessWidget {
+  const _SummaryView({
     required this.records,
     required this.shown,
     required this.kpis,
@@ -237,6 +320,7 @@ class _SummaryTab extends StatelessWidget {
       final day = DateTime(r.playedAt.year, r.playedAt.month, r.playedAt.day);
       counts[day] = (counts[day] ?? 0) + 1;
     }
+    final theme = Theme.of(context).textTheme;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -262,7 +346,7 @@ class _SummaryTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        Text('Scores', style: Theme.of(context).textTheme.titleMedium),
+        Text('Scores', style: theme.titleMedium),
         const SizedBox(height: 8),
         ScoreLineChart(
           values: [for (final r in shown) r.score],
@@ -270,10 +354,7 @@ class _SummaryTab extends StatelessWidget {
         ),
         if (byDifficulty.isNotEmpty) ...[
           const SizedBox(height: 20),
-          Text(
-            'Victoires par niveau',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Victoires par niveau', style: theme.titleMedium),
           const SizedBox(height: 8),
           WinBarChart(
             colorblind: colorblind,
@@ -289,10 +370,7 @@ class _SummaryTab extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        Text(
-          'Activité (12 semaines)',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        Text('Activité (12 semaines)', style: theme.titleMedium),
         const SizedBox(height: 8),
         ActivityHeatmap(countsByDay: counts, today: now),
       ],
@@ -300,8 +378,8 @@ class _SummaryTab extends StatelessWidget {
   }
 }
 
-class _PartiesTab extends StatelessWidget {
-  const _PartiesTab({required this.records});
+class _GamesView extends StatelessWidget {
+  const _GamesView({required this.records});
 
   final List<GameRecord> records;
 
@@ -336,8 +414,8 @@ class _PartiesTab extends StatelessWidget {
   }
 }
 
-class _RecordsTab extends StatelessWidget {
-  const _RecordsTab({required this.kpis});
+class _RecordsView extends StatelessWidget {
+  const _RecordsView({required this.kpis});
 
   final GameKpis kpis;
 
