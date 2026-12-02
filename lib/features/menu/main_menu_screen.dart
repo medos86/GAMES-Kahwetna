@@ -26,6 +26,7 @@ import '../../widgets/texture_patterns.dart';
 import 'menu_models.dart';
 import '../../core/strings.dart';
 import '../../core/services/ad_free_service.dart';
+import '../../core/services/rewarded_video_service.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/comic_button.dart';
 import '../../widgets/resume_game.dart';
@@ -149,10 +150,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _startCountdown();
   }
 
-  /// Active 30 minutes sans pub, gratuitement (décision #473).
+  /// Active 30 minutes sans pub après une vidéo récompensée vue en entier (#1309).
   Future<void> _onAdFreeTap() async {
-    await _adFree.activate();
-    if (!mounted) return;
+    final activated = await _adFree.activateAfterReward(
+      RewardedVideoService.instance.watch,
+    );
+    if (!activated || !mounted) return;
     showToast(
       context,
       Strings.menuAdFreeToastTitle,
