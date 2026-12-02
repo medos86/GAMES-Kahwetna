@@ -45,6 +45,7 @@ Ce que déclare `pubspec.yaml` et ce que le code utilise :
 | `flutter_soloud` | effets sonores (`lib/core/audio/sounds.dart`, fichiers `.wav`) |
 | `flutter_svg` | icônes des jeux (`assets/icons/*.svg`) |
 | `shared_preferences` | mode sans pub (équivalent du `localStorage` du React) |
+| `crypto` | SHA-256 de l'engagement et du mélange de la donne multijoueur (`lib/core/multiplayer/fair_deal.dart`) |
 | `fake_async` (dev) | tests des contrôleurs avec minuteurs |
 
 Écarts volontaires avec le guide, qui prévoyait quatre paquets de plus :
