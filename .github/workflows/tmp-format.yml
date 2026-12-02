@@ -3,20 +3,26 @@ on:
   push:
     branches: [feat/domino-menu-mode]
 permissions:
-  contents: read
+  contents: write
 jobs:
   format:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: feat/domino-menu-mode
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.0'
           channel: stable
           cache: true
-      - name: Format
-        run: dart format lib/features/menu/main_menu_screen.dart
-      - uses: actions/upload-artifact@v4
-        with:
-          name: formatted-menu
-          path: lib/features/menu/main_menu_screen.dart
+      - name: Format et commit
+        run: |
+          dart format lib/features/menu/main_menu_screen.dart
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/features/menu/main_menu_screen.dart
+          if git diff --cached --quiet; then echo "deja formate"; exit 0; fi
+          git commit -m "style(menu): formatage dart (dart format 3.50.0)" -m "Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>"
+          git push origin HEAD:feat/domino-menu-mode
