@@ -31,7 +31,18 @@ void main() {
     });
 
     test('les autres jeux gardent leur URL sans mode', () {
-      expect(_request('Domino').location, isNot(contains('mode=')));
+      final others = gameEntries.where(
+        (g) => g.name != 'Chkobba' && g.name != 'Domino',
+      );
+      for (final g in others) {
+        final request = LaunchRequest(
+          game: g,
+          difficulty: Difficulty.facile,
+          target: 11,
+          players: 1,
+        );
+        expect(request.location, isNot(contains('mode=')));
+      }
     });
   });
 }

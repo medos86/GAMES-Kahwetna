@@ -196,7 +196,7 @@ class LaunchRequest {
   final int target;
   final int players;
 
-  /// Mode de la Chkobba (« automatique » ou « manuel »), ignoré pour les autres jeux.
+  /// Mode de la Chkobba (« automatique » ou « manuel ») ou du Domino (« aide » ou « defi »).
   final String mode;
 
   String get location {
@@ -204,6 +204,7 @@ class LaunchRequest {
       return '${game.route}?difficulty=${difficulty.name}&players=$players';
     }
     final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
+    if (game.name == 'Domino') return '$base&mode=$mode';
     final manual = game.name == 'Chkobba' && mode != 'automatique';
     return manual ? '$base&mode=$mode' : base;
   }

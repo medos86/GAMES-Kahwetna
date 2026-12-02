@@ -63,6 +63,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Mode de la Chkobba choisi dans le menu : « automatique » ou « manuel ».
   String _chkobbaMode = 'automatique';
+
+  /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
+  String _dominoMode = 'aide';
+
+  /// Le Domino n'a plus de niveau : l'IA joue au niveau moyen.
+  static const _dominoAiDifficulty = Difficulty.moyen;
   // Jeu affiché dans le carrousel : sa couleur teinte le fond du menu.
   GameEntry _focused = gameEntries.first;
   int _target = gameEntries.first.defaultTarget;
@@ -241,13 +247,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         ),
       );
     }
+    final isDomino = _selected.name == 'Domino';
     widget.onPlay?.call(
       LaunchRequest(
         game: _selected,
-        difficulty: _difficulty,
+        difficulty: isDomino ? _dominoAiDifficulty : _difficulty,
         target: _target,
         players: _playerCount,
-        mode: _chkobbaMode,
+        mode: isDomino ? _dominoMode : _chkobbaMode,
       ),
     );
     // Au retour du jeu (bouton Menu), on revient à la liste des jeux (#365).
@@ -403,8 +410,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   Widget _buildDifficulty({required double vw, required bool sm}) {
     final wide = vw >= 540;
     final scoreOptions = _selected.targets;
-    final label =
+    final isChkobba = _selected.name == 'Chkobba';
+    final isDomino = _selected.name == 'Domino';
+    final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
+    final label =
+        isDomino ? (_dominoMode == 'defi' ? 'Défi' : 'Aidé') : difficultyLabel;
 
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
@@ -427,14 +438,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _sectionLabel(
-                          _selected.name == 'Chkobba'
+                          isChkobba || isDomino
                               ? 'Mode de jeu'
                               : Strings.menuDifficultyTitle,
                         ),
                         const SizedBox(height: 8),
-                        _selected.name == 'Chkobba'
-                            ? _chkobbaModeRow()
-                            : _difficultyRow(wide: wide),
+                        _modeRow(wide: wide),
                         if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _sectionLabel(Strings.menuScoreSection),
@@ -522,6 +531,47 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             'Tu choisis tes cartes',
           ),
         ),
+      ],
+    );
+  }
+
+  /// Choix du menu : modes de la Chkobba ou du Domino, sinon niveau.
+  Widget _modeRow({required bool wide}) {
+    if (_selected.name == 'Chkobba') return _chkobbaModeRow();
+    if (_selected.name == 'Domino') return _dominoModeRow();
+    return _difficultyRow(wide: wide);
+  }
+
+  /// Modes du Domino : aidé (indice, pioche bloquée) ou défi (sans aide).
+  Widget _dominoModeRow() {
+    Widget button(String mode, String label, String hint) {
+      final active = _dominoMode == mode;
+      return ElevatedButton(
+        onPressed: () => setState(() => _dominoMode = mode),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
+          foregroundColor: active ? Colors.black : Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: button('aide', 'Aidé', 'Indice après 5 s, pioche bloquée'),
+        ),
+        const SizedBox(width: 16),
+        Expanded(child: button('defi', 'Défi', 'Sans aide, pioche libre')),
       ],
     );
   }
