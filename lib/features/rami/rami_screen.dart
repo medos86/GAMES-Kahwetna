@@ -1289,7 +1289,7 @@ class _RamiScreenState extends State<RamiScreen>
         _handCardWidth = width;
         // Les cartes inclinées débordent de la case : la main se resserre de ce débordement (#1164).
         final inset = ramiHandSideInset(n, width);
-        final avail = math.max(0.0, maxW - 2 * inset);
+        final avail = ramiHandAvailableWidth(maxW, inset);
         final step = ramiHandStep(n, width, avail);
         final total = n == 0 ? 0.0 : width + step * (n - 1);
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
