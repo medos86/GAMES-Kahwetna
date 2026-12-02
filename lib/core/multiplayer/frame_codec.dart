@@ -79,9 +79,7 @@ List<Frame> splitMessage(
   }
   final bytes = utf8.encode(message);
   final chunkSize = maxFrameBytes - kFrameHeaderBytes;
-  final total = bytes.isEmpty
-      ? 1
-      : (bytes.length + chunkSize - 1) ~/ chunkSize;
+  final total = bytes.isEmpty ? 1 : ((bytes.length - 1) ~/ chunkSize) + 1;
   if (total > kMaxFramesPerMessage) {
     throw ArgumentError.value(
       message.length,
