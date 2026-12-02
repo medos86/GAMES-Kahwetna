@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/stats/game_kpis.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/stats_palette.dart';
 import '../../core/stats/game_record.dart';
 import '../../core/stats/game_stats_store.dart';
@@ -56,7 +57,14 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Retour',
+            color: AppColors.foreground,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
           title: Text(widget.title),
           bottom: const TabBar(
             tabs: [
