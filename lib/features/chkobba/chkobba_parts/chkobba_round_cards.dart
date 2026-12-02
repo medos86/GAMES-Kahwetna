@@ -44,7 +44,8 @@ class _FinalCard extends StatelessWidget {
 }
 
 /// Récapitulatif de manche Chkobba en style BD, via [ResultDialog] (issue #295).
-/// Seul le contenu (points par catégorie, totaux, action) est propre à Chkobba.
+/// Tableau (issue #1304) : une ligne par catégorie avec son icône, les points de
+/// chaque joueur, puis le total de la manche et le score cumulé.
 class ChkobbaRoundCard extends StatelessWidget {
   const ChkobbaRoundCard({
     super.key,
@@ -60,7 +61,7 @@ class ChkobbaRoundCard extends StatelessWidget {
   /// Issue #932 : animation de fin montée après la pub.
   final ValueListenable<bool>? revealed;
 
-  /// Avatars [joueur, adversaire] (#628) : dans les pastilles, à la place des initiales.
+  /// Avatars [joueur, adversaire] (#628) : dans l'en-tête du tableau, à la place des initiales.
   final List<String> avatarIds;
 
   String? _avatarAt(int index) =>
@@ -68,29 +69,21 @@ class ChkobbaRoundCard extends StatelessWidget {
 
   // La correspondance porte sur le libellé français produit par la logique du jeu (inchangé).
   // Seul l'affichage est traduit, avec une clé lue à chaque build (pas de cache de langue).
-  static final _categories = <({String key, bool Function(String) matches})>[
-    (key: 'catChkobba', matches: (l) => l.startsWith('Chkobba')),
-    (key: 'catHaya', matches: (l) => l.startsWith('Haya')),
-    (key: 'catCards', matches: (l) => l == 'Cartes'),
-    (key: 'catDeniers', matches: (l) => l == 'Deniers'),
-    (key: 'catBermila', matches: (l) => l == 'Bermila'),
-  ];
+  // [icon] : pictogramme affiché à gauche de la catégorie.
+  static final _categories =
+      <({String key, String icon, bool Function(String) matches})>[
+        (key: 'catChkobba', icon: '🎯', matches: (l) => l.startsWith('Chkobba')),
+        (key: 'catHaya', icon: '7♦', matches: (l) => l.startsWith('Haya')),
+        (key: 'catCards', icon: '🃏', matches: (l) => l == 'Cartes'),
+        (key: 'catDeniers', icon: '♦', matches: (l) => l == 'Deniers'),
+        (key: 'catBermila', icon: '7', matches: (l) => l == 'Bermila'),
+      ];
 
   int _pointsFor(Player p, bool Function(String) matches) => summary.points[p]!
       .where((x) => matches(x.label))
       .fold(0, (sum, x) => sum + x.value);
 
   int _total(Player p) => summary.points[p]!.fold(0, (sum, x) => sum + x.value);
-
-  /// Motif d'une ligne : catégories qui rapportent des points, ex. « Chkobba 1 · Cartes 2 ».
-  String? _reasonFor(Player p) {
-    final parts = <String>[
-      for (final c in _categories)
-        if (_pointsFor(p, c.matches) != 0)
-          '${t(c.key)} ${_pointsFor(p, c.matches)}',
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
 
   /// Une ligne par joueur, même format que les autres jeux (issue #526).
   @override
@@ -104,32 +97,327 @@ class ChkobbaRoundCard extends StatelessWidget {
       badge: 'OBJECTIF ${state.targetScore} POINTS',
       won: hasWinner ? state.winner == Player.player : null,
       revealed: revealed,
-      rows: [
-        RoundResultRow(
-          name: t('you'),
-          color: RoundResultColors.seat(0),
-          avatarId: _avatarAt(0),
-          value: '+$roundYou',
-          reason: _reasonFor(Player.player),
-          total: '${state.scores[Player.player]}',
-          highlight: roundYou > roundOpp,
-        ),
-        RoundResultRow(
-          name: t('opponent'),
-          color: RoundResultColors.seat(1),
-          avatarId: _avatarAt(1),
-          value: '+$roundOpp',
-          reason: _reasonFor(Player.opponent),
-          total: '${state.scores[Player.opponent]}',
-          highlight: roundOpp > roundYou,
-        ),
-      ],
+      body: _ScoreTable(
+        categories: _categories,
+        youName: t('you'),
+        oppName: t('opponent'),
+        youAvatar: _avatarAt(0),
+        oppAvatar: _avatarAt(1),
+        youPoints: (c) => _pointsFor(Player.player, c.matches),
+        oppPoints: (c) => _pointsFor(Player.opponent, c.matches),
+        roundYou: roundYou,
+        roundOpp: roundOpp,
+        scoreYou: state.scores[Player.player]!,
+        scoreOpp: state.scores[Player.opponent]!,
+      ),
+      rows: const [],
       actions: [
         _ComicButton(
           label: hasWinner ? 'Voir le résultat final' : 'Manche suivante →',
           onTap: onContinue,
         ),
       ],
+    );
+  }
+}
+
+/// Tableau de fin de manche : catégories × joueurs, avec totaux (issue #1304).
+class _ScoreTable extends StatelessWidget {
+  const _ScoreTable({
+    required this.categories,
+    required this.youName,
+    required this.oppName,
+    required this.youAvatar,
+    required this.oppAvatar,
+    required this.youPoints,
+    required this.oppPoints,
+    required this.roundYou,
+    required this.roundOpp,
+    required this.scoreYou,
+    required this.scoreOpp,
+  });
+
+  final List<({String key, String icon, bool Function(String) matches})>
+  categories;
+  final String youName;
+  final String oppName;
+  final String? youAvatar;
+  final String? oppAvatar;
+  final int Function(({String key, String icon, bool Function(String) matches}))
+  youPoints;
+  final int Function(({String key, String icon, bool Function(String) matches}))
+  oppPoints;
+  final int roundYou;
+  final int roundOpp;
+  final int scoreYou;
+  final int scoreOpp;
+
+  static const double _cellWidth = 66;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[
+      _Row(
+        left: _Head(text: t('roundCategory')),
+        you: _PlayerHead(
+          name: youName,
+          color: RoundResultColors.seat(0),
+          avatarId: youAvatar,
+        ),
+        opp: _PlayerHead(
+          name: oppName,
+          color: RoundResultColors.seat(1),
+          avatarId: oppAvatar,
+        ),
+        width: _cellWidth,
+      ),
+      for (final c in categories)
+        _Row(
+          left: _CategoryCell(icon: c.icon, label: t(c.key)),
+          you: _PointsCell(value: youPoints(c), win: youPoints(c) > oppPoints(c)),
+          opp: _PointsCell(value: oppPoints(c), win: oppPoints(c) > youPoints(c)),
+          width: _cellWidth,
+        ),
+      _Row(
+        left: _Head(text: t('roundTotal')),
+        you: _PointsCell(value: roundYou, win: roundYou > roundOpp, bold: true),
+        opp: _PointsCell(value: roundOpp, win: roundOpp > roundYou, bold: true),
+        width: _cellWidth,
+      ),
+      _Row(
+        left: _Head(text: t('seatInfoScore')),
+        you: _TotalCell(value: scoreYou),
+        opp: _TotalCell(value: scoreOpp),
+        width: _cellWidth,
+      ),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: ComicPalette.paper,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ComicPalette.ink, width: 3),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: rows),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.left,
+    required this.you,
+    required this.opp,
+    required this.width,
+  });
+
+  final Widget left;
+  final Widget you;
+  final Widget opp;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: ComicPalette.ink, width: 1.5)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: left,
+              ),
+            ),
+            SizedBox(width: width, child: you),
+            SizedBox(width: width, child: opp),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Libellé d'en-tête (colonne catégorie).
+class _Head extends StatelessWidget {
+  const _Head({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: ComicPalette.ink,
+        fontWeight: FontWeight.w900,
+        fontSize: 13,
+      ),
+    );
+  }
+}
+
+/// En-tête d'un joueur : pastille (avatar ou initiale) puis nom.
+class _PlayerHead extends StatelessWidget {
+  const _PlayerHead({
+    required this.name,
+    required this.color,
+    required this.avatarId,
+  });
+
+  final String name;
+  final Color color;
+  final String? avatarId;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = avatarId;
+    final initial = name.isEmpty ? '' : name.substring(0, 1).toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: ComicPalette.ink, width: 2),
+            ),
+            child: avatar != null
+                ? ClipOval(
+                    child: AvatarView(
+                      avatarId: avatar,
+                      state: AvatarState.neutral,
+                      size: 24,
+                      isActive: false,
+                      semanticLabel: name,
+                    ),
+                  )
+                : Text(
+                    initial,
+                    style: TextStyle(
+                      color: RoundResultColors.textOn(color),
+                      fontFamily: 'Bangers',
+                      fontSize: 15,
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ComicPalette.ink,
+              fontWeight: FontWeight.w900,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Catégorie : pictogramme (7♦, 🃏, ♦, 7, 🎯) puis libellé.
+class _CategoryCell extends StatelessWidget {
+  const _CategoryCell({required this.icon, required this.label});
+
+  final String icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSuit = icon == '♦';
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: ComicPalette.paper,
+            shape: BoxShape.circle,
+            border: Border.all(color: ComicPalette.ink, width: 2),
+          ),
+          child: Text(
+            icon,
+            key: ValueKey('icon-$label'),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              color: isSuit ? ComicPalette.red : ComicPalette.ink,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: ComicPalette.ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Points d'une catégorie pour un joueur ; gagnant en or ; « – » si rien.
+class _PointsCell extends StatelessWidget {
+  const _PointsCell({required this.value, required this.win, this.bold = false});
+
+  final int value;
+  final bool win;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.center,
+      color: win ? ComicPalette.gold : null,
+      child: Text(
+        value == 0 ? '–' : '+$value',
+        style: TextStyle(
+          color: ComicPalette.ink,
+          fontWeight: bold || value != 0 ? FontWeight.w900 : FontWeight.w600,
+          fontSize: 15,
+        ),
+      ),
+    );
+  }
+}
+
+/// Score cumulé de la partie, en bas du tableau.
+class _TotalCell extends StatelessWidget {
+  const _TotalCell({required this.value});
+
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.center,
+      color: ComicPalette.paper,
+      child: Text(
+        '$value',
+        style: const TextStyle(
+          color: ComicPalette.ink,
+          fontWeight: FontWeight.w900,
+          fontSize: 18,
+        ),
+      ),
     );
   }
 }
