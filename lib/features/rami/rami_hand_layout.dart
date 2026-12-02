@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:material_ui/material_ui.dart';
+
 import '../../game/rami.dart' as rules;
 
 /// Facteur d'agrandissement des cartes de la main (#314 : plus grandes, lisibles ; #1076 : encore plus).
@@ -14,6 +16,22 @@ const double ramiHandRowBottomGap = 8;
 /// Débordement vertical de la main sous le tapis (#1076) : les cartes passent sur la bordure
 /// noire sans jamais atteindre le bord extérieur (donc jamais la zone de la publicité).
 const double ramiHandOverflow = 20;
+
+/// Décalage de la main vers la gauche, en dp (#1286) : elle était trop à droite.
+const double ramiHandLeftShift = 12;
+
+/// Décalage de la main vers le bas, en dp, en plus du débordement (#1286).
+const double ramiHandDownShift = 6;
+
+/// Décalage de mon avatar vers le bas, en dp (#1286), pour le poser sur la bordure du tapis.
+const double ramiMySeatDownShift = 8;
+
+/// Décalage visuel de la main Rami : gauche et bas (#1286).
+Offset ramiHandOffset() =>
+    const Offset(-ramiHandLeftShift, ramiHandOverflow + ramiHandDownShift);
+
+/// Décalage visuel de mon avatar, vers le bas (#1286).
+Offset ramiMySeatOffset() => const Offset(0, ramiMySeatDownShift);
 
 /// Angle total de l'éventail de la main, en degrés : les cartes forment un arc, comme une main tenue.
 const double ramiHandArcDegrees = 40;

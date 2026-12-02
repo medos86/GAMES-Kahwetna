@@ -629,20 +629,23 @@ class _RamiScreenState extends State<RamiScreen>
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Transform.translate(
-              offset: const Offset(0, ramiHandOverflow),
+              offset: ramiHandOffset(),
               child: _handRow(handWidth),
             ),
           ),
           // Mon avatar sous mes cartes, au milieu (#1166) : libère le coin bas-gauche du tapis.
           Center(
-            child: RamiSeatBadge(
-              key: _key('dest:0'),
-              name: _nameOf(0),
-              cards: g.hands[0].length,
-              avatarId: _avatarIds[0],
-              avatarState: _avatarStateOf(0, g),
-              active: _c.myTurn,
-              onTap: () => _showSeatInfo(0),
+            child: Transform.translate(
+              offset: ramiMySeatOffset(),
+              child: RamiSeatBadge(
+                key: _key('dest:0'),
+                name: _nameOf(0),
+                cards: g.hands[0].length,
+                avatarId: _avatarIds[0],
+                avatarState: _avatarStateOf(0, g),
+                active: _c.myTurn,
+                onTap: () => _showSeatInfo(0),
+              ),
             ),
           ),
         ],
