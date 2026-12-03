@@ -1,0 +1,129 @@
+// Tests des règles Firestore (issue #1342). Lancés contre l'émulateur :
+//   ./firestore/node_modules/.bin/firebase emulators:exec --only firestore "npm test --prefix firestore"
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
+
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'kahwetne-test',
+    firestore: {
+      host,
+      port: Number(port),
+      rules: readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8'),
+    },
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  // Données posées sans règles : salle « ROOM1 » pleine (alice et bob), salle « OPEN » à une place (alice).
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'rooms/ROOM1'), { players: ['alice', 'bob'], status: 'playing', turn: 'alice' });
+    await setDoc(doc(db, 'rooms/ROOM1/hands/alice'), { cards: ['7-deniers'] });
+    await setDoc(doc(db, 'rooms/ROOM1/hands/bob'), { cards: ['1-coupes'] });
+    await setDoc(doc(db, 'rooms/OPEN'), { players: ['alice'], status: 'waiting' });
+  });
+});
+
+const as = (uid) => env.authenticatedContext(uid).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+describe('Salles : lecture', () => {
+  it('un joueur lit sa salle pleine', async () => {
+    await assertSucceeds(getDoc(doc(as('alice'), 'rooms/ROOM1')));
+  });
+
+  it('un étranger ne lit pas une salle pleine', async () => {
+    await assertFails(getDoc(doc(as('carol'), 'rooms/ROOM1')));
+  });
+
+  it('un étranger peut lire une salle à une place pour la rejoindre', async () => {
+    await assertSucceeds(getDoc(doc(as('carol'), 'rooms/OPEN')));
+  });
+
+  it('un visiteur non connecté ne lit rien', async () => {
+    await assertFails(getDoc(doc(anon(), 'rooms/OPEN')));
+  });
+});
+
+describe('Salles : création et adhésion', () => {
+  it('créer une salle avec soi comme seul joueur', async () => {
+    await assertSucceeds(
+      setDoc(doc(as('carol'), 'rooms/NEW'), { players: ['carol'], status: 'waiting' }),
+    );
+  });
+
+  it('créer une salle au nom d\'un autre joueur est refusé', async () => {
+    await assertFails(
+      setDoc(doc(as('carol'), 'rooms/NEW'), { players: ['alice'], status: 'waiting' }),
+    );
+  });
+
+  it('rejoindre une salle à une place libre', async () => {
+    await assertSucceeds(updateDoc(doc(as('bob'), 'rooms/OPEN'), { players: ['alice', 'bob'] }));
+  });
+
+  it('rejoindre une salle pleine est refusé', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/ROOM1'), { players: ['alice', 'bob', 'carol'] }));
+  });
+
+  it('ajouter un autre joueur que soi est refusé', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/OPEN'), { players: ['alice', 'bob'] }));
+  });
+});
+
+describe('Salles : écriture de l\'état', () => {
+  it('un joueur met à jour l\'état de sa salle', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'rooms/ROOM1'), { turn: 'bob' }));
+  });
+
+  it('un étranger n\'écrit pas dans une salle', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/ROOM1'), { turn: 'carol' }));
+  });
+
+  it('un joueur ne peut pas changer la liste des joueurs', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'rooms/ROOM1'), { players: ['alice', 'carol'] }));
+  });
+
+  it('un joueur peut quitter (supprimer) sa salle, un étranger non', async () => {
+    await assertFails(deleteDoc(doc(as('carol'), 'rooms/ROOM1')));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'rooms/ROOM1')));
+  });
+});
+
+describe('Mains privées', () => {
+  it('chaque joueur lit sa propre main', async () => {
+    await assertSucceeds(getDoc(doc(as('alice'), 'rooms/ROOM1/hands/alice')));
+  });
+
+  it('un joueur ne lit pas la main de l\'adversaire', async () => {
+    await assertFails(getDoc(doc(as('alice'), 'rooms/ROOM1/hands/bob')));
+  });
+
+  it('un étranger ne lit aucune main', async () => {
+    await assertFails(getDoc(doc(as('carol'), 'rooms/ROOM1/hands/alice')));
+  });
+
+  it('un joueur écrit sa propre main', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/hands/alice'), { cards: ['2-epees'] }));
+  });
+
+  it('un joueur n\'écrit pas la main de l\'adversaire', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/hands/bob'), { cards: [] }));
+  });
+
+  it('un étranger n\'écrit pas de main, même dans une salle à une place', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'rooms/OPEN/hands/carol'), { cards: [] }));
+  });
+});
