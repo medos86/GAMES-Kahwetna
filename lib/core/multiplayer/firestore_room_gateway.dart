@@ -17,7 +17,10 @@ class FirestoreRoomGateway implements RoomGateway {
       final ref = db.collection('rooms').doc(code);
       final snap = await tx.get(ref);
       if (snap.exists) return false;
-      tx.set(ref, {'players': [uid], 'status': 'waiting'});
+      tx.set(ref, {
+        'players': [uid],
+        'status': 'waiting'
+      });
       return true;
     });
   }
@@ -32,7 +35,10 @@ class FirestoreRoomGateway implements RoomGateway {
         final players = raw?.cast<String>();
         final outcome = decideJoin(snap.exists ? players : null, uid);
         if (outcome == JoinOutcome.joined) {
-          tx.update(ref, {'players': [...players!, uid], 'status': 'playing'});
+          tx.update(ref, {
+            'players': [...players!, uid],
+            'status': 'playing'
+          });
         }
         return outcome;
       });

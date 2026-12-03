@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/room_code.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
 
 /// Salles en mémoire. [refuseCreates] simule des codes déjà pris.
