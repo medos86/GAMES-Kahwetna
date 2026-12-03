@@ -261,6 +261,8 @@ class _RamiScreenState extends State<RamiScreen>
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
+    // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
+    if (_c.canPoseSelection && !press.active) return;
     if (!press.active) {
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
@@ -593,6 +595,19 @@ class _RamiScreenState extends State<RamiScreen>
                         g,
                       ),
                     ),
+                    // Sélection valide : couche semi-transparente sur la moitié haute du tapis (#1322).
+                    if (_c.canPoseSelection)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: constraints.maxHeight / 2,
+                        child: RamiPoseOverlay(
+                          key: _key('pose-slot'),
+                          width: meldWidth,
+                          onTap: _c.pose,
+                        ),
+                      ),
                     Positioned(
                       right: 6,
                       bottom: 6,
@@ -1224,12 +1239,6 @@ class _RamiScreenState extends State<RamiScreen>
                   runSpacing: 3,
                   children: [
                     // Sélection valide : emplacement « + » à la fin des paquets, tap = pose (#1095).
-                    if (c.canPoseSelection)
-                      RamiPoseSlot(
-                        key: _key('pose-slot'),
-                        width: meldWidth,
-                        onTap: c.pose,
-                      ),
                     // Paquet en cours : cartes glissées sur le tapis, pas encore valides (#874).
                     if (c.draftCards.isNotEmpty)
                       _MeldView(

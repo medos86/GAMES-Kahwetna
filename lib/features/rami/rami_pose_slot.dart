@@ -28,3 +28,25 @@ class RamiPoseSlot extends StatelessWidget {
     );
   }
 }
+
+/// Couche semi-transparente sur la moitié haute du tapis : les paquets restent visibles dessous.
+/// Un tap n'importe où dans la couche pose la combinaison sélectionnée (#1322).
+class RamiPoseOverlay extends StatelessWidget {
+  const RamiPoseOverlay({super.key, required this.width, required this.onTap});
+
+  final double width;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        color: ramiPoseSlotColor.withValues(alpha: 0.12),
+        alignment: Alignment.center,
+        child: RamiPoseSlot(width: width, onTap: onTap),
+      ),
+    );
+  }
+}
