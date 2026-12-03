@@ -40,7 +40,7 @@ void main() {
       expect(c.roundOver, isFalse);
       expect(c.choiceOpen, isFalse);
 
-      async.elapse(const Duration(seconds: 10));
+      async.elapse(const Duration(seconds: 20));
       expect(c.roundOver, isTrue);
       expect(c.choiceOpen, isFalse);
       c.dispose();

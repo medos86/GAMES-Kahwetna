@@ -84,18 +84,50 @@ class LudoController extends PersistentGameController {
 
   /// Fin affichée seulement quand le dernier pion est arrivé (#1089) :
   /// le phase « end » est posé dès le calcul du coup, avant l'animation.
-  bool get roundOver => _game.phase == LudoPhase.end && !_settling;
+  bool get roundOver =>
+      _game.phase == LudoPhase.end &&
+      !_settling &&
+      (_revealDone || !humansDone);
 
   /// Tous les joueurs humains sont arrivés : l'IA finit seule (#387).
   bool get humansDone =>
       humans.every((color) => _game.rankings.contains(color));
 
-  /// Proposer le choix « finir la partie » ou « voir la fin ».
+  /// Délai après l'arrivée du dernier pion humain : ses pions dorent, puis l'écran s'ouvre (#1332).
+  static const Duration ludoRevealDelay = Duration(seconds: 3);
+
+  Timer? _revealTimer;
+
+  /// Un humain est arrivé en dernier : la fin attend l'animation puis [ludoRevealDelay].
+  bool _revealArmed = false;
+
+  /// Le délai est écoulé : l'écran de choix (ou de fin) peut s'afficher, et ne disparaît plus.
+  bool _revealDone = false;
+
+  /// Pions des humains arrivés dorés pendant l'attente.
+  bool get goldenFinish => _revealArmed && !_revealDone;
+
+  /// Proposer le choix « finir la partie » ou « voir la fin » (#1332 : ouvert une seule fois).
   bool get choiceOpen =>
-      humansDone && !_settling && _game.phase != LudoPhase.end && !_choiceMade;
+      _revealDone && _game.phase != LudoPhase.end && !_choiceMade;
 
   bool _choiceMade = false;
   bool _fastAi = false;
+
+  /// Arme le délai qui mène à l'écran de fin, une seule fois par partie.
+  void _armReveal(int settleMs) {
+    if (_revealArmed || _revealDone) return;
+    _revealArmed = true;
+    _revealTimer?.cancel();
+    _revealTimer = Timer(
+      Duration(milliseconds: settleMs) + ludoRevealDelay,
+      () {
+        _revealTimer = null;
+        _revealDone = true;
+        notifyListeners();
+      },
+    );
+  }
 
   /// L'IA enchaîne vite jusqu'à la fin (#387).
   void finishGame() {
@@ -141,6 +173,10 @@ class LudoController extends PersistentGameController {
   void restart() {
     _settleTimer?.cancel();
     _settleTimer = null;
+    _revealTimer?.cancel();
+    _revealTimer = null;
+    _revealArmed = false;
+    _revealDone = false;
     _captureSfxTimer?.cancel();
     _captureSfxTimer = null;
     _holdColor = null;
@@ -158,6 +194,7 @@ class LudoController extends PersistentGameController {
 
   void _setGame(LudoState next) {
     if (identical(next, _game)) return;
+    final humansWereDone = humansDone;
     if (next.dice != null &&
         next.diceOwner != null &&
         next.rollId != _game.rollId) {
@@ -177,6 +214,7 @@ class LudoController extends PersistentGameController {
     final refused = next.note is NoMoveNote || next.note is ThreeSixesNote;
     final freshRoll = next.rollId != _game.rollId && next.diceOwner != null;
     _game = next;
+    if (!humansWereDone && humansDone) _armReveal(settle);
     if (settle > 0) {
       _settleTimer?.cancel();
       _settleTimer = Timer(Duration(milliseconds: settle), _endSettle);
@@ -235,8 +273,10 @@ class LudoController extends PersistentGameController {
       _game.phase == LudoPhase.end ? null : _game.toJson();
 
   @override
-  void applySnapshot(Map<String, dynamic> json) =>
-      _game = LudoState.fromJson(json);
+  void applySnapshot(Map<String, dynamic> json) {
+    _game = LudoState.fromJson(json);
+    if (humansDone && _game.phase != LudoPhase.end) _armReveal(0);
+  }
 
   @override
   void startFresh() => _reschedule();
@@ -251,6 +291,8 @@ class LudoController extends PersistentGameController {
     _timer = null;
     _settleTimer?.cancel();
     _settleTimer = null;
+    _revealTimer?.cancel();
+    _revealTimer = null;
     _captureSfxTimer?.cancel();
     _captureSfxTimer = null;
     super.dispose();

@@ -94,6 +94,9 @@ class _Board extends StatelessWidget {
                           clickable: legal.contains(placed.token.id),
                           onTap: () => controller.tapToken(placed.token.id),
                           victimDelayMs: controller.victimDelayMs,
+                          golden: controller.goldenFinish &&
+                              placed.token.progress == ludoFinish &&
+                              controller.humans.contains(placed.token.color),
                         ),
                       ),
                   ],
@@ -286,12 +289,16 @@ class _HopToken extends StatefulWidget {
     required this.clickable,
     required this.onTap,
     required this.victimDelayMs,
+    this.golden = false,
   });
 
   final PlacedToken placed;
   final double u;
   final bool clickable;
   final VoidCallback onTap;
+
+  /// Pion d'un humain arrivé, doré et animé pendant l'attente de l'écran de fin (#1332).
+  final bool golden;
 
   /// Attente (ms) avant que ce pion, s'il est capturé, parte en galipette (#882).
   final int victimDelayMs;
@@ -489,13 +496,14 @@ class _HopTokenState extends State<_HopToken> with TickerProviderStateMixin {
           child: Transform.rotate(
             angle: reduce ? 0 : _spinAngle(),
             child: PulseGlow(
-              active: widget.clickable,
+              active: widget.clickable || widget.golden,
               radius: visual / 2,
               child: _TokenButton(
                 token: placed.token,
                 clickable: widget.clickable,
                 onTap: widget.onTap,
                 visualSize: visual,
+                golden: widget.golden,
               ),
             ),
           ),
@@ -504,6 +512,10 @@ class _HopTokenState extends State<_HopToken> with TickerProviderStateMixin {
     );
   }
 }
+
+/// Or du pion gagnant (#1332) : dégradé doré lisible sur le plateau.
+const Color ludoGoldFill = Color(0xFFFFC83D);
+const Color ludoGoldDark = Color(0xFFB8860B);
 
 /// Contour brun cartoon de tous les pions : un pion jouable se signale par son
 /// rebond et son halo, pas par un contour de couleur (#779).
@@ -518,6 +530,7 @@ class _TokenButton extends StatelessWidget {
     required this.clickable,
     required this.onTap,
     required this.visualSize,
+    this.golden = false,
   });
 
   final Token token;
@@ -527,9 +540,14 @@ class _TokenButton extends StatelessWidget {
   /// Taille du pion dessiné, centré dans la zone tactile.
   final double visualSize;
 
+  /// Pion gagnant : or au lieu de la couleur du joueur (#1332).
+  final bool golden;
+
   @override
   Widget build(BuildContext context) {
     final tone = _toneOf(token.color);
+    final fill = golden ? ludoGoldFill : tone.fill;
+    final dark = golden ? ludoGoldDark : tone.dark;
     return Semantics(
       button: clickable,
       label: tf('sPawn', {'c': tone.name}) + (clickable ? t('sToMove') : ''),
@@ -546,8 +564,8 @@ class _TokenButton extends StatelessWidget {
               height: visualSize * 1.2,
               child: CustomPaint(
                 painter: _PawnPainter(
-                  fill: tone.fill,
-                  dark: tone.dark,
+                  fill: fill,
+                  dark: dark,
                   outline: ludoPawnOutline,
                   outlineWidth: 2,
                 ),
