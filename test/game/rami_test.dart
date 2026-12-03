@@ -374,12 +374,11 @@ void main() {
       expect(identical(takeBackMeld(s, 'old'), s), isTrue);
     });
 
-    test('après ouverture : reprise refusée si le seuil tomberait', () {
+    test('après ouverture : aucune reprise, même si le seuil tient (#1355)', () {
       final opened = layOff(turnPair(), 'k4', meldOf(turnPair(), 13));
       expect(opened.opened[0], isTrue);
       expect(opened.turnOpenMin, 51);
       final kings = meldOf(opened, 13);
-      // Total après retrait : 3 rois (30) + 3 quatre (12) = 42 < 51.
       expect(identical(takeBackFromMeld(opened, 'k4', kings), opened), isTrue);
       final fours = meldOf(opened, 4);
       expect(identical(takeBackMeld(opened, fours), opened), isTrue);

@@ -847,8 +847,10 @@ RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
   if (remaining.length < 3 || !isValidMeld(remaining)) return state;
   final cards = arrangeMeld(remaining);
 
+  // Après ouverture, plus aucune reprise : la mise validée est définitive (#1355).
+  if (state.opened[seat]) return state;
   final stagedIndex = _stagedGroupIndex(state, meldId);
-  if (!state.opened[seat] && stagedIndex < 0) return state;
+  if (stagedIndex < 0) return state;
   final table = [
     for (final item in state.table)
       item.id == meldId
@@ -860,18 +862,12 @@ RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
     seat,
     [...state.hands[seat], card],
   );
-  if (!state.opened[seat]) {
-    // Avant ouverture : le paquet du tour est mis à jour (il compte pour l'ouverture).
-    final staged = [
-      for (var i = 0; i < state.staged.length; i++)
-        i == stagedIndex ? cards : state.staged[i],
-    ];
-    return next.copyWith(staged: staged);
-  }
-  if (state.turnOpenMin > 0 && _turnPoints(next) < state.turnOpenMin) {
-    return state; // l'ouverture du tour ne tiendrait plus
-  }
-  return next;
+  // Avant ouverture : le paquet du tour est mis à jour (il compte pour l'ouverture).
+  final staged = [
+    for (var i = 0; i < state.staged.length; i++)
+      i == stagedIndex ? cards : state.staged[i],
+  ];
+  return next.copyWith(staged: staged);
 }
 
 /// Déplace une carte d'un paquet posé pendant le tour vers un autre paquet (#898).
@@ -894,7 +890,8 @@ RamiState takeBackMeld(RamiState state, String meldId) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
-      !state.turnMeldIds.contains(meldId)) return state;
+      !state.turnMeldIds.contains(meldId) ||
+      state.opened[seat]) return state; // après ouverture : plus de reprise (#1355)
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return state;
   final meld = state.table[meldIndex];
@@ -909,14 +906,10 @@ RamiState takeBackMeld(RamiState state, String meldId) {
         if (id != meldId) id,
     ],
   );
-  if (!state.opened[seat]) {
-    final stagedIndex = _stagedGroupIndex(state, meldId);
-    if (stagedIndex < 0) return state;
-    final staged = [...state.staged]..removeAt(stagedIndex);
-    next = next.copyWith(staged: staged);
-  } else if (state.turnOpenMin > 0 && _turnPoints(next) < state.turnOpenMin) {
-    return state; // l'ouverture du tour ne tiendrait plus
-  }
+  final stagedIndex = _stagedGroupIndex(state, meldId);
+  if (stagedIndex < 0) return state;
+  final staged = [...state.staged]..removeAt(stagedIndex);
+  next = next.copyWith(staged: staged);
   return _setHand(next, seat, [...state.hands[seat], ...meld.cards]);
 }
 
