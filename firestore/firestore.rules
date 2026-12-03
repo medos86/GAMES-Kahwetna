@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Règles Firestore du mode en ligne (issue #1342).
+// - Une salle est lisible par ses joueurs. Une salle à une place libre est lisible
+//   par tout utilisateur connecté, pour qu'il puisse la rejoindre avec son code.
+// - Chaque joueur lit et écrit uniquement sa main (sous-collection hands/{uid}).
+// - Pas de listing : on accède à une salle par son code (identifiant du document).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMember(room) {
+      return signedIn() && request.auth.uid in room.players;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if signedIn()
+        && (isMember(resource.data) || resource.data.players.size() < 2);
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.players == [request.auth.uid]
+        && request.resource.data.status == 'waiting';
+
+      allow update: if signedIn() && (
+        // Rejoindre une salle qui n'a qu'une place occupée.
+        (resource.data.players.size() == 1
+          && !(request.auth.uid in resource.data.players)
+          && request.resource.data.players == resource.data.players + [request.auth.uid])
+        // Un joueur de la salle fait avancer la partie, sans changer la liste des joueurs.
+        || (isMember(resource.data)
+          && request.resource.data.players == resource.data.players)
+      );
+
+      allow delete: if isMember(resource.data);
+
+      match /hands/{uid} {
+        allow read, write: if signedIn()
+          && request.auth.uid == uid
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+      }
+    }
+  }
+}

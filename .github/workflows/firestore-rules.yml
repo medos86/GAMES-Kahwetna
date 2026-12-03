@@ -1,0 +1,39 @@
+# Tests des règles Firestore sur l'émulateur (issue #1342).
+name: Règles Firestore
+
+on:
+  pull_request:
+    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+  push:
+    branches: [main]
+    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # L'émulateur Firestore tourne sur Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Dépendances des tests
+        run: npm install --prefix firestore
+
+      - name: Tests des règles sur l'émulateur
+        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore --project kahwetne-test "npm test --prefix firestore"
