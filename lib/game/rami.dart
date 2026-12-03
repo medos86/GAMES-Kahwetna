@@ -1170,7 +1170,11 @@ int _keepValue(RamiCard card, List<RamiCard> hand) {
 List<String> _rankDiscards(RamiState state, int seat, RamiAiLevel level) {
   final hand = state.hands[seat];
   final pool = hand.where((card) => card.id != state.takenId).toList();
-  final options = pool.isNotEmpty ? pool : hand;
+  // Le joker ne se défausse jamais tant qu'une autre carte peut partir (#1356).
+  final nonJokers = pool.where((card) => !card.isJoker).toList();
+  final options = nonJokers.isNotEmpty
+      ? nonJokers
+      : (pool.isNotEmpty ? pool : hand);
 
   double score(RamiCard card) {
     // Facile : évaluation simple, sans défausse ni notion de cartes utiles à la table (#281).
