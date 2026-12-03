@@ -26,11 +26,6 @@ void main() {
   ];
   final extra = c(RamiSuit.coupes, 9, 'x');
 
-  test('non ouvert, dernière carte : pas de victoire sans ouverture', () {
-    final state = playState([extra]);
-    expect(discardCard(state, 'x'), same(state));
-  });
-
   test('non ouvert avec paquet sous le minimum : jet refusé et tour restauré',
       () {
     final posed = poseMeld(playState([...run, extra]), ['e3', 'e4', 'e5']);
@@ -54,7 +49,7 @@ void main() {
     expect(next.turn, 1);
   });
 
-  test('ouvert : rami direct, la dernière carte jetée fait gagner', () {
+  test('rami direct : la dernière carte jetée fait gagner', () {
     final state = playState([extra], opened: true);
     final won = discardCard(state, 'x');
     expect(won.phase, RamiPhase.end);

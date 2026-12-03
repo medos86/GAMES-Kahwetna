@@ -968,11 +968,9 @@ RamiState discardCard(RamiState state, String cardId) {
   if (index < 0) return state;
   final card = hand[index];
   // Avant ouverture (#1329) : pas de défausse tant que des paquets posés sont sous le minimum,
-  // le tour est alors restauré (cartes en main). Un joueur non ouvert ne gagne pas en jetant
-  // sa dernière carte. Exception : la première défausse du donneur.
-  if (!state.opened[seat] && !state.firstTour) {
-    if (state.staged.isNotEmpty) return cancelStaged(state);
-    if (hand.length == 1) return state;
+  // le tour est alors restauré (cartes en main). Exception : la première défausse du donneur.
+  if (!state.opened[seat] && !state.firstTour && state.staged.isNotEmpty) {
+    return cancelStaged(state);
   }
   // La carte prise à la défausse doit être posée ou remise : avant ouverture, on ne défausse
   // rien d'autre tant qu'elle est en main ; après ouverture, elle ne peut pas être défaussée
