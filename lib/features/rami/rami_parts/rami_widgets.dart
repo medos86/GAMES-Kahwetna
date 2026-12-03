@@ -145,7 +145,7 @@ class _MeldView extends StatelessWidget {
   final Set<String> arriving;
   final bool hot;
   final bool eligible;
-  /// Tap sur le paquet ; [right] = dans la moitié droite (joker à gauche ou à droite, #1327).
+  /// Tap sur le paquet ; [right] vrai si touché à droite (#1327).
   final void Function(bool right)? onTap;
 
   /// Appui long : reprend le paquet posé pendant le tour (#661).
