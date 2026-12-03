@@ -17,8 +17,9 @@ service cloud.firestore {
     }
 
     match /rooms/{roomId} {
+      // Lecture d'un code libre (resource == null) : sert à vérifier qu'un code est pris.
       allow get: if signedIn()
-        && (isMember(resource.data) || resource.data.players.size() < 2);
+        && (resource == null || isMember(resource.data) || resource.data.players.size() < 2);
       allow list: if false;
 
       allow create: if signedIn()

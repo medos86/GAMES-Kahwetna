@@ -1,0 +1,52 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'room_service.dart';
+
+/// Salles dans Firestore (issue #1343). Les règles de firestore/firestore.rules font foi.
+///
+/// Création et adhésion passent par une transaction : deux joueurs ne peuvent pas
+/// prendre la dernière place ni le même code en même temps.
+class FirestoreRoomGateway implements RoomGateway {
+  FirestoreRoomGateway({required this.db});
+
+  final FirebaseFirestore db;
+
+  DocumentReference<Map<String, dynamic>> _room(String code) =>
+      db.collection('rooms').doc(code);
+
+  @override
+  Future<bool> createRoom(String code, String uid) {
+    return db.runTransaction<bool>((tx) async {
+      final ref = _room(code);
+      final snap = await tx.get(ref);
+      if (snap.exists) return false;
+      tx.set(ref, {'players': [uid], 'status': 'waiting'});
+      return true;
+    });
+  }
+
+  @override
+  Future<JoinOutcome> joinRoom(String code, String uid) async {
+    try {
+      return await db.runTransaction<JoinOutcome>((tx) async {
+        final ref = _room(code);
+        final snap = await tx.get(ref);
+        final raw = snap.data()?['players'] as List<dynamic>?;
+        final players = raw?.cast<String>();
+        final outcome = decideJoin(snap.exists ? players : null, uid);
+        if (outcome == JoinOutcome.joined) {
+          tx.update(ref, {
+            'players': [...players!, uid],
+            'status': 'playing',
+          });
+        }
+        return outcome;
+      });
+    } on FirebaseException catch (error) {
+      // Les règles refusent à un non-membre la lecture d'une salle pleine :
+      // c'est donc une salle pleine, pas une erreur.
+      if (error.code == 'permission-denied') return JoinOutcome.full;
+      rethrow;
+    }
+  }
+}

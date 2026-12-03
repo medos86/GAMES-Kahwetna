@@ -52,6 +52,10 @@ describe('Salles : lecture', () => {
     await assertSucceeds(getDoc(doc(as('carol'), 'rooms/OPEN')));
   });
 
+  it('un utilisateur connecté peut vérifier qu\'un code est libre', async () => {
+    await assertSucceeds(getDoc(doc(as('carol'), 'rooms/FREE1')));
+  });
+
   it('un visiteur non connecté ne lit rien', async () => {
     await assertFails(getDoc(doc(anon(), 'rooms/OPEN')));
   });
