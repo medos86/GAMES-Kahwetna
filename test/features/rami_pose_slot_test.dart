@@ -30,25 +30,30 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('la couche de pose est semi-transparente et un tap appelle onTap',
-      (tester) async {
-    var taps = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: RamiPoseOverlay(width: 60, onTap: () => taps++),
+  testWidgets(
+    'la couche de pose est semi-transparente et un tap appelle onTap',
+    (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamiPoseOverlay(width: 60, onTap: () => taps++),
+          ),
         ),
-      ),
-    );
-    final box = tester.widget<Container>(find.descendant(
-      of: find.byType(RamiPoseOverlay),
-      matching: find.byType(Container),
-    ).first);
-    final color = (box.color ?? const Color(0x00000000));
-    expect(color.a, greaterThan(0));
-    expect(color.a, lessThan(1));
-    await tester.tapAt(tester.getCenter(find.byType(RamiPoseOverlay)) +
-        const Offset(0, 40));
-    expect(taps, 1);
-  });
+      );
+      final box = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(RamiPoseOverlay),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final alpha = box.color!.a;
+      expect(alpha, greaterThan(0));
+      expect(alpha, lessThan(1));
+      await tester.tap(find.byType(RamiPoseOverlay));
+      expect(taps, 1);
+    },
+  );
 }
