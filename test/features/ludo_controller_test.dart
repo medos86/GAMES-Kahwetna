@@ -100,25 +100,30 @@ void main() {
   });
 
   test('quand tous les humains ont fini, le choix est proposé (#387)', () {
-    final c = LudoController(
-      playerCount: 1,
-      difficulty: LudoAiLevel.facile,
-      random: () => 0.0,
-    );
-    final start = newLudoGame(LudoColor.red);
-    final state = start.copyWith(
-      rankings: [LudoColor.blue],
-      phase: LudoPhase.roll,
-    );
-    c.applySnapshot(state.toJson());
-    c.startFresh();
-    expect(c.humansDone, isTrue);
-    expect(c.choiceOpen, isTrue);
+    fakeAsync((async) {
+      final c = LudoController(
+        playerCount: 1,
+        difficulty: LudoAiLevel.facile,
+        random: () => 0.0,
+      );
+      final start = newLudoGame(LudoColor.red);
+      final state = start.copyWith(
+        rankings: [LudoColor.blue],
+        phase: LudoPhase.roll,
+      );
+      c.applySnapshot(state.toJson());
+      c.startFresh();
+      expect(c.humansDone, isTrue);
+      // Le choix attend 3 s d'animation dorée (#1332).
+      expect(c.choiceOpen, isFalse);
+      async.elapse(const Duration(seconds: 4));
+      expect(c.choiceOpen, isTrue);
 
-    c.showEnd();
-    // La marche de l'IA continue : le menu de fin n'est pas affiché tout de suite.
-    expect(c.roundOver, isFalse);
-    expect(c.choiceOpen, isFalse);
-    c.dispose();
+      c.showEnd();
+      // La marche de l'IA continue : le menu de fin n'est pas affiché tout de suite.
+      expect(c.roundOver, isFalse);
+      expect(c.choiceOpen, isFalse);
+      c.dispose();
+    });
   });
 }
