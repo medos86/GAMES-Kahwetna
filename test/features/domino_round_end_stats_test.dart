@@ -91,7 +91,7 @@ void main() {
   group('DominoRoundOverlay bilan', () {
     testWidgets('motif de fin, pierres et progression', (tester) async {
       tester.view.physicalSize = const Size(390, 1000);
-    tester.view.devicePixelRatio = 1;
+      tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(_overlay(_ended(winner: Player.player)));
       await tester.pumpAndSettle();
@@ -105,7 +105,7 @@ void main() {
 
     testWidgets('blocage : le motif indique Bloqué', (tester) async {
       tester.view.physicalSize = const Size(390, 1000);
-    tester.view.devicePixelRatio = 1;
+      tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       final game = _ended(winner: Player.opponent, consecutivePasses: 2);
       await tester.pumpWidget(_overlay(game));
