@@ -184,7 +184,6 @@ class _LudoScreenState extends State<LudoScreen> {
     final landscapeShort = size.width > size.height && size.height <= 520;
 
     return ExitGuard(
-      active: !_controller.roundOver,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {

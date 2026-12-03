@@ -466,7 +466,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         AdFreeService.instance.active,
       ]),
       builder: (context, _) => ExitGuard(
-        active: _controller.game.winner == null,
         child: GameScaffold(
           showAd: !AdFreeService.instance.active.value,
           background: background,

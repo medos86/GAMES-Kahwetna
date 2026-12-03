@@ -286,7 +286,6 @@ class _CoincheScreenState extends State<CoincheScreen>
     final metrics = DeviceMetrics(width: size.width, height: size.height);
 
     return ExitGuard(
-      active: _controller.match.winner == null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {

@@ -5,19 +5,17 @@ import '../core/theme/comic_palette.dart';
 import 'comic/comic_panel.dart';
 import 'comic_button.dart';
 
-/// Retour système sur un écran de jeu (#117) : si une partie est en cours, demande
-/// confirmation avant de quitter. Le bouton Menu passe aussi par ici.
+/// Retour système sur un écran de jeu (#117, #1320) : demande toujours confirmation
+/// avant de quitter, y compris en fin de partie. Le bouton Menu passe aussi par ici.
 class ExitGuard extends StatelessWidget {
-  const ExitGuard({super.key, required this.active, required this.child});
+  const ExitGuard({super.key, required this.child});
 
-  /// Vrai tant que la partie n'est pas terminée.
-  final bool active;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !active,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final leave = await showLeaveGameDialog(context);
