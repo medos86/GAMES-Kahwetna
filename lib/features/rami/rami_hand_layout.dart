@@ -17,8 +17,8 @@ const double ramiHandRowBottomGap = 8;
 /// noire sans jamais atteindre le bord extérieur (donc jamais la zone de la publicité).
 const double ramiHandOverflow = 20;
 
-/// Décalage de la main vers la gauche, en dp (#1286) : elle était trop à droite.
-const double ramiHandLeftShift = 12;
+/// Décalage horizontal de la main, en dp : 0, la main est centrée dans le tapis (#922, #1286).
+const double ramiHandLeftShift = 0;
 
 /// Décalage de la main vers le bas, en dp, en plus du débordement (#1286).
 const double ramiHandDownShift = 6;
