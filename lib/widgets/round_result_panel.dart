@@ -71,11 +71,23 @@ class RoundResultPanel extends StatelessWidget {
     final outcome = won;
     if (outcome == null) return dialog;
     final gate = revealed;
+    // Fin de partie (#1319) : le panneau surgit en rebondissant, sauf si
+    // « réduire les animations » est activé.
+    final animated = MediaQuery.disableAnimationsOf(context)
+        ? dialog
+        : TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.6, end: 1),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.elasticOut,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: dialog,
+          );
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: [
-        dialog,
+        animated,
         Positioned.fill(
           child: gate == null
               ? WinCelebration(won: outcome)
@@ -91,8 +103,16 @@ class RoundResultPanel extends StatelessWidget {
   }
 
   Widget _buildDialog() {
+    final outcome = won;
+    IconData? icon;
+    if (outcome != null) {
+      icon = outcome
+          ? Icons.emoji_events_rounded
+          : Icons.sentiment_dissatisfied_rounded;
+    }
     return ResultDialog(
       title: title,
+      icon: icon,
       accent: accent,
       actions: actions,
       children: [
