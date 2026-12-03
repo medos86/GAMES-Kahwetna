@@ -145,7 +145,8 @@ class _MeldView extends StatelessWidget {
   final Set<String> arriving;
   final bool hot;
   final bool eligible;
-  final VoidCallback? onTap;
+  /// Tap sur le paquet ; [right] = dans la moitié droite (joker à gauche ou à droite, #1327).
+  final void Function(bool right)? onTap;
 
   /// Appui long : reprend le paquet posé pendant le tour (#661).
   final VoidCallback? onLongPress;
@@ -163,7 +164,11 @@ class _MeldView extends StatelessWidget {
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
     return GestureDetector(
-      onTap: onTap,
+      onTapUp: onTap == null
+          ? null
+          : (details) => onTap!(
+                ramiLayOffRight(details.localPosition.dx, width + 8),
+              ),
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,
