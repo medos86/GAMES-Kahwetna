@@ -8,7 +8,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: RamiPoseSlot(width: 60, onTap: () {}),
+          body: RamiPoseSlot(width: 60, height: 84, onTap: () {}),
         ),
       ),
     );
@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: RamiPoseSlot(width: 60, onTap: () => taps++),
+          body: RamiPoseSlot(width: 60, height: 84, onTap: () => taps++),
         ),
       ),
     );
@@ -37,7 +37,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: RamiPoseOverlay(width: 60, onTap: () => taps++),
+            body: RamiPoseOverlay(width: 60, height: 84, onTap: () => taps++),
           ),
         ),
       );
@@ -54,6 +54,22 @@ void main() {
       expect(alpha, lessThan(1));
       await tester.tap(find.byType(RamiPoseOverlay));
       expect(taps, 1);
+    },
+  );
+
+  testWidgets(
+    'le « + » occupe la largeur et la hauteur demandées (#1352)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamiPoseOverlay(width: 400, height: 100, onTap: () {}),
+          ),
+        ),
+      );
+      final size = tester.getSize(find.byType(RamiPoseSlot));
+      expect(size.width, 400);
+      expect(size.height, 100);
     },
   );
 }
