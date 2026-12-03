@@ -26,8 +26,8 @@ void main() {
   ];
   final extra = c(RamiSuit.coupes, 9, 'x');
 
-  test('non ouvert sans rien posé : défausser est refusé', () {
-    final state = playState([...run, extra]);
+  test('non ouvert, dernière carte : pas de victoire sans ouverture', () {
+    final state = playState([extra]);
     expect(discardCard(state, 'x'), same(state));
   });
 
