@@ -33,6 +33,13 @@ Offset ramiHandOffset() =>
 /// Décalage visuel de mon avatar, vers le bas (#1286).
 Offset ramiMySeatOffset() => const Offset(0, ramiMySeatDownShift);
 
+/// Descente de la pioche et de la défausse, en dp : elles s'éloignent du joueur de droite,
+/// posé au milieu du bord droit du tapis (la bordure noire absorbe le débordement).
+const double ramiPileDownShift = 8;
+
+/// Décalage visuel de la pioche et de la défausse, vers le bas.
+Offset ramiPileOffset() => const Offset(0, ramiPileDownShift);
+
 /// Angle total de l'éventail de la main, en degrés : les cartes forment un arc, comme une main tenue.
 const double ramiHandArcDegrees = 40;
 
