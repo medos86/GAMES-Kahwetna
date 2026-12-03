@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_hand_layout.dart';
 
 void main() {
-  test('main Rami : gauche et bas (#1286)', () {
+  test('main Rami : centrée horizontalement, décalée seulement vers le bas', () {
     final offset = ramiHandOffset();
+    expect(offset.dx, 0);
     expect(offset.dx, -ramiHandLeftShift);
-    expect(offset.dx, lessThan(0));
     expect(offset.dy, ramiHandOverflow + ramiHandDownShift);
   });
 
