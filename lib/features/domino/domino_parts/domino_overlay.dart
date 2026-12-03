@@ -95,6 +95,17 @@ class DominoRoundOverlay extends StatelessWidget {
         : (game.roundWinner == Player.player ? 'Bien joué !' : 'On remet ça ?');
     final points = game.pointsAwarded;
     final canContinue = game.roundWinner != null && game.matchWinner == null;
+    final stats = DominoRoundStats(game);
+
+    // Motif sous le nom : comment la manche s'est finie et ce qui reste en main.
+    String reasonFor(Player p) {
+      final parts = <String>[
+        if (stats.endedByDomino && game.roundWinner == p) t('domDomino'),
+        if (stats.endedByBlock) t('domBlocked'),
+        tf('domTilesLeft', {'n': '${stats.tilesLeft(p)}'}),
+      ];
+      return parts.join(' · ');
+    }
 
     return ColoredBox(
       color: Colors.black54,
@@ -114,6 +125,7 @@ class DominoRoundOverlay extends StatelessWidget {
                 color: RoundResultColors.seat(0),
                 avatarId: avatarIds.isNotEmpty ? avatarIds[0] : null,
                 value: game.roundWinner == Player.player ? '+$points' : '0',
+                reason: reasonFor(Player.player),
                 total: '${game.scores[Player.player]}',
                 highlight: game.roundWinner == Player.player,
               ),
@@ -122,10 +134,12 @@ class DominoRoundOverlay extends StatelessWidget {
                 color: RoundResultColors.seat(1),
                 avatarId: avatarIds.length > 1 ? avatarIds[1] : null,
                 value: game.roundWinner == Player.opponent ? '+$points' : '0',
+                reason: reasonFor(Player.opponent),
                 total: '${game.scores[Player.opponent]}',
                 highlight: game.roundWinner == Player.opponent,
               ),
             ],
+            footer: _DominoProgress(stats: stats, target: game.targetScore),
             actions: [
               DialogButton(
                 label: canContinue ? t('nextRound') : t('replay'),
@@ -142,6 +156,82 @@ class DominoRoundOverlay extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Barres de progression vers l'objectif, une par joueur (animées à l'apparition).
+class _DominoProgress extends StatelessWidget {
+  const _DominoProgress({required this.stats, required this.target});
+
+  final DominoRoundStats stats;
+  final int target;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('domino-progress'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tf('domGoal', {'n': '$target'}),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: ComicPalette.ink,
+            fontWeight: FontWeight.w900,
+            fontSize: 11,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final p in Player.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 62,
+                  child: Text(
+                    p == Player.player ? t('you') : t('opponent'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: ComicPalette.ink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: stats.progress(p)),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: v,
+                        minHeight: 8,
+                        color: RoundResultColors.seat(
+                          p == Player.player ? 0 : 1,
+                        ),
+                        backgroundColor: ComicPalette.paper,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  tf('domToTarget', {'n': '${stats.remaining(p)}'}),
+                  style: const TextStyle(
+                    color: ComicPalette.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
