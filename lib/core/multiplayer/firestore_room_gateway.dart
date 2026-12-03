@@ -11,13 +11,10 @@ class FirestoreRoomGateway implements RoomGateway {
 
   final FirebaseFirestore db;
 
-  DocumentReference<Map<String, dynamic>> _room(String code) =>
-      db.collection('rooms').doc(code);
-
   @override
   Future<bool> createRoom(String code, String uid) {
     return db.runTransaction<bool>((tx) async {
-      final ref = _room(code);
+      final ref = db.collection('rooms').doc(code);
       final snap = await tx.get(ref);
       if (snap.exists) return false;
       tx.set(ref, {'players': [uid], 'status': 'waiting'});
@@ -29,16 +26,13 @@ class FirestoreRoomGateway implements RoomGateway {
   Future<JoinOutcome> joinRoom(String code, String uid) async {
     try {
       return await db.runTransaction<JoinOutcome>((tx) async {
-        final ref = _room(code);
+        final ref = db.collection('rooms').doc(code);
         final snap = await tx.get(ref);
         final raw = snap.data()?['players'] as List<dynamic>?;
         final players = raw?.cast<String>();
         final outcome = decideJoin(snap.exists ? players : null, uid);
         if (outcome == JoinOutcome.joined) {
-          tx.update(ref, {
-            'players': [...players!, uid],
-            'status': 'playing',
-          });
+          tx.update(ref, {'players': [...players!, uid], 'status': 'playing'});
         }
         return outcome;
       });
