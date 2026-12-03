@@ -125,4 +125,34 @@ void main() {
       expect(placed['${color.name}-0']!.y, second.y, reason: color.name);
     }
   });
+
+  test('les pions arrivés restent loin des bords du triangle (#1331)', () {
+    // Rayon d'un pion arrivé (0,5 case) plus une marge : il ne touche pas les bords.
+    const clearance = 0.25 + 0.05;
+    for (var i = 0; i < 4; i++) {
+      final slot = ludoGoalSlot(LudoColor.red, i);
+      final dx = (slot.x - ludoGoalCentre).abs();
+      final dy = (slot.y - ludoGoalCentre).abs();
+      // Distance perpendiculaire à l'un des deux bords (droites dy = ±dx).
+      final distance = (dx - dy) / math.sqrt2;
+      expect(distance, greaterThanOrEqualTo(clearance), reason: 'rang $i');
+    }
+  });
+
+  test('les pions arrivés sont symétriques par rapport à l axe (#1331)', () {
+    final slots = [
+      for (var i = 0; i < 4; i++)
+        (
+          dx: ludoGoalSlot(LudoColor.red, i).x - ludoGoalCentre,
+          dy: ludoGoalSlot(LudoColor.red, i).y - ludoGoalCentre,
+        ),
+    ];
+    // Chaque pion a son symétrique de l'autre côté de l'axe horizontal du triangle.
+    for (final p in slots) {
+      final mirrored = slots.any(
+        (q) => (q.dx - p.dx).abs() < 1e-9 && (q.dy + p.dy).abs() < 1e-9,
+      );
+      expect(mirrored, isTrue, reason: '${p.dx}, ${p.dy}');
+    }
+  });
 }
