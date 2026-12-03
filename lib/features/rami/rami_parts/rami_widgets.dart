@@ -154,6 +154,14 @@ class _MeldView extends StatelessWidget {
   /// Appui sur la carte d'indice [index] du paquet (#898).
   final void Function(int index, PointerDownEvent event)? onCardPointerDown;
 
+  /// Largeur du paquet, pour savoir si un tap est à droite (#1327).
+  double get _tapWidth =>
+      cardWidth + cardWidth * ramiMeldStepRatio * (cards.length - 1) + 8;
+
+  void _onTapUp(TapUpDetails details) {
+    onTap?.call(ramiLayOffRight(details.localPosition.dx, _tapWidth));
+  }
+
   @override
   Widget build(BuildContext context) {
     final step = cardWidth * ramiMeldStepRatio;
@@ -163,12 +171,8 @@ class _MeldView extends StatelessWidget {
     final ownerColor = ownerName == null ? Colors.white24 : _seatColors[owner];
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
-    void tapUp(TapUpDetails details) {
-      onTap?.call(ramiLayOffRight(details.localPosition.dx, width + 8));
-    }
-
     return GestureDetector(
-      onTapUp: tapUp,
+      onTapUp: _onTapUp,
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,
