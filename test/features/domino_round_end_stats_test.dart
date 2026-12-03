@@ -5,18 +5,11 @@ import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
 
-/// Bilan de fin de manche : mode de fin, pierres/points restants, progression.
+/// Manche terminée avec des mains connues.
 DominoState _ended({
   required Player winner,
   int consecutivePasses = 0,
-  List<DominoTile> playerHand = const [DominoTile(id: 'p1', a: 6, b: 6)],
-  List<DominoTile> opponentHand = const [
-    DominoTile(id: 'o1', a: 2, b: 3),
-    DominoTile(id: 'o2', a: 1, b: 1),
-  ],
   Map<Player, int> scores = const {Player.player: 30, Player.opponent: 20},
-  int points = 12,
-  Player? matchWinner,
 }) {
   final base = newDominoRound(
     targetScore: 50,
@@ -24,18 +17,38 @@ DominoState _ended({
     round: 2,
     random: () => 0.5,
   );
-  final playerGain = winner == Player.player ? points : 0;
-  final opponentGain = winner == Player.opponent ? points : 0;
+  final gain = {
+    Player.player: winner == Player.player ? 12 : 0,
+    Player.opponent: winner == Player.opponent ? 12 : 0,
+  };
   return base.copyWith(
-    hands: {Player.player: playerHand, Player.opponent: opponentHand},
+    hands: {
+      Player.player: const [DominoTile(id: 'p1', a: 6, b: 6)],
+      Player.opponent: const [
+        DominoTile(id: 'o1', a: 2, b: 3),
+        DominoTile(id: 'o2', a: 1, b: 1),
+      ],
+    },
     scores: {
-      Player.player: scores[Player.player]! + playerGain,
-      Player.opponent: scores[Player.opponent]! + opponentGain,
+      Player.player: scores[Player.player]! + gain[Player.player]!,
+      Player.opponent: scores[Player.opponent]! + gain[Player.opponent]!,
     },
     roundWinner: winner,
-    matchWinner: matchWinner,
-    pointsAwarded: points,
+    pointsAwarded: 12,
     consecutivePasses: consecutivePasses,
+  );
+}
+
+Widget _overlay(DominoState game) {
+  return MaterialApp(
+    home: Scaffold(
+      body: DominoRoundOverlay(
+        game: game,
+        onNext: () {},
+        onRestart: () {},
+        onMenu: () {},
+      ),
+    ),
   );
 }
 
@@ -47,10 +60,9 @@ void main() {
       expect(s.endedByBlock, isFalse);
     });
 
-    test('fin par blocage : deux passes d\'affilée', () {
-      final s = DominoRoundStats(
-        _ended(winner: Player.player, consecutivePasses: 2),
-      );
+    test("fin par blocage : deux passes d'affilée", () {
+      final game = _ended(winner: Player.player, consecutivePasses: 2);
+      final s = DominoRoundStats(game);
       expect(s.endedByBlock, isTrue);
       expect(s.endedByDomino, isFalse);
     });
@@ -64,12 +76,11 @@ void main() {
     });
 
     test('progression bornée à 0..1 et restant jamais négatif', () {
-      final s = DominoRoundStats(
-        _ended(
-          winner: Player.player,
-          scores: const {Player.player: 60, Player.opponent: 20},
-        ),
+      final game = _ended(
+        winner: Player.player,
+        scores: const {Player.player: 60, Player.opponent: 20},
       );
+      final s = DominoRoundStats(game);
       expect(s.progress(Player.player), 1.0);
       expect(s.remaining(Player.player), 0);
       expect(s.progress(Player.opponent), closeTo(0.4, 1e-9));
@@ -78,27 +89,13 @@ void main() {
   });
 
   group('DominoRoundOverlay bilan', () {
-    testWidgets('affiche le motif de fin, les pierres et la progression', (
-      tester,
-    ) async {
-    tester.view.physicalSize = const Size(800, 1400);
-    addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DominoRoundOverlay(
-              game: _ended(winner: Player.player),
-              onNext: () {},
-              onRestart: () {},
-              onMenu: () {},
-            ),
-          ),
-        ),
-      );
+    testWidgets('motif de fin, pierres et progression', (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(_overlay(_ended(winner: Player.player)));
       await tester.pumpAndSettle();
-      expect(find.text('Domino ! · 1 pierres'), findsOneWidget);
-      expect(find.text('Bloqué · 2 pierres'), findsNothing);
-      expect(find.text('2 pierres'), findsOneWidget);
+      expect(find.text('Vous · Domino ! · 1 pierres'), findsOneWidget);
+      expect(find.text('Adversaire · 2 pierres'), findsOneWidget);
       expect(find.byKey(const ValueKey('domino-progress')), findsOneWidget);
       expect(find.text('Objectif 50'), findsOneWidget);
       expect(find.text('Encore 8 pts'), findsOneWidget);
@@ -106,23 +103,13 @@ void main() {
     });
 
     testWidgets('blocage : le motif indique Bloqué', (tester) async {
-    tester.view.physicalSize = const Size(800, 1400);
-    addTearDown(tester.view.resetPhysicalSize);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DominoRoundOverlay(
-              game: _ended(winner: Player.opponent, consecutivePasses: 2),
-              onNext: () {},
-              onRestart: () {},
-              onMenu: () {},
-            ),
-          ),
-        ),
-      );
+      tester.view.physicalSize = const Size(800, 1400);
+      addTearDown(tester.view.resetPhysicalSize);
+      final game = _ended(winner: Player.opponent, consecutivePasses: 2);
+      await tester.pumpWidget(_overlay(game));
       await tester.pumpAndSettle();
-      expect(find.text('Bloqué · 2 pierres'), findsOneWidget);
-      expect(find.text('Domino ! · 2 pierres'), findsNothing);
+      expect(find.text('Adversaire · Bloqué · 2 pierres'), findsOneWidget);
+      expect(find.text('Vous · Bloqué · 1 pierres'), findsOneWidget);
     });
   });
 }
