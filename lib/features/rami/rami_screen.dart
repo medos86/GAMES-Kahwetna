@@ -14,6 +14,7 @@ import 'rami_card_view.dart';
 import 'rami_discard_shown.dart';
 import 'rami_meld_owner_tag.dart';
 import 'rami_pose_slot.dart';
+import 'rami_direct_plate.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_round_summary.dart';
@@ -450,6 +451,15 @@ class _RamiScreenState extends State<RamiScreen>
                 active: g.turn == seat && g.phase != rules.RamiPhase.end,
                 onTap: () => _showSeatInfo(seat),
               ),
+            ),
+          ),
+        // Plaque RAMI DIRECTE (#1331) : le joueur pose avant le minimum.
+        if (g.turn == 0 && g.staged.isNotEmpty && !g.opened[0])
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: RamiDirectPlate(),
             ),
           ),
         // Voile qui s'estompe avec le panneau (#591) ; toucher le tapis hors du
