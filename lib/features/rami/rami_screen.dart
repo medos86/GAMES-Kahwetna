@@ -1248,7 +1248,7 @@ class _RamiScreenState extends State<RamiScreen>
                         cardWidth: meldWidth,
                         owner: 0,
                         avatarId: _ownerAvatar(0),
-                        onTap: () => c.removeFromDraft(c.draftIds.last),
+                        onTap: (_) => c.removeFromDraft(c.draftIds.last),
                       ),
                   ],
                 ),
