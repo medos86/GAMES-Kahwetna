@@ -614,7 +614,9 @@ class _RamiScreenState extends State<RamiScreen>
                         height: constraints.maxHeight / 2,
                         child: RamiPoseOverlay(
                           key: _key('pose-slot'),
-                          width: meldWidth,
+                          // Pleine largeur du tapis, un quart de sa longueur (#1352).
+                          width: constraints.maxWidth,
+                          height: constraints.maxHeight / 4,
                           onTap: _c.pose,
                         ),
                       ),

@@ -1,18 +1,25 @@
 // Emplacement « + » du tapis : apparaît quand la sélection est un paquet valide, tap = pose.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+
 /// Couleur du joueur « Toi » (siège 0), reprise pour l'emplacement de pose.
-const ramiPoseSlotColor = Color(0xFF60A5FA);
+const ramiPoseSlotColor = ramiPoseSlotBlue;
 
 class RamiPoseSlot extends StatelessWidget {
-  const RamiPoseSlot({super.key, required this.width, required this.onTap});
+  const RamiPoseSlot({
+    super.key,
+    required this.width,
+    required this.height,
+    required this.onTap,
+  });
 
   final double width;
+  final double height;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final height = width * 1.4;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -30,11 +37,18 @@ class RamiPoseSlot extends StatelessWidget {
 }
 
 /// Couche semi-transparente sur la moitié haute du tapis : les paquets restent visibles dessous.
+/// Le « + » occupe toute la largeur du tapis et un quart de sa longueur (height).
 /// Un tap n'importe où dans la couche pose la combinaison sélectionnée (#1322).
 class RamiPoseOverlay extends StatelessWidget {
-  const RamiPoseOverlay({super.key, required this.width, required this.onTap});
+  const RamiPoseOverlay({
+    super.key,
+    required this.width,
+    required this.height,
+    required this.onTap,
+  });
 
   final double width;
+  final double height;
   final VoidCallback onTap;
 
   @override
@@ -45,7 +59,7 @@ class RamiPoseOverlay extends StatelessWidget {
       child: Container(
         color: ramiPoseSlotColor.withValues(alpha: 0.12),
         alignment: Alignment.center,
-        child: RamiPoseSlot(width: width, onTap: onTap),
+        child: RamiPoseSlot(width: width, height: height, onTap: onTap),
       ),
     );
   }
