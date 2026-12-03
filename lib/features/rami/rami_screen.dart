@@ -597,7 +597,7 @@ class _RamiScreenState extends State<RamiScreen>
                       ),
                     ),
                     // Sélection valide : couche semi-transparente sur la moitié haute du tapis (#1322).
-                    if (c.canPoseSelection)
+                    if (_c.canPoseSelection)
                       Positioned(
                         top: 0,
                         left: 0,
@@ -606,7 +606,7 @@ class _RamiScreenState extends State<RamiScreen>
                         child: RamiPoseOverlay(
                           key: _key('pose-slot'),
                           width: meldWidth,
-                          onTap: c.pose,
+                          onTap: _c.pose,
                         ),
                       ),
                     Positioned(
