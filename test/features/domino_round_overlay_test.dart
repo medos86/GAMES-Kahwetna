@@ -25,7 +25,7 @@ void main() {
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1000);
-      tester.view.devicePixelRatio = 1;
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     var next = 0;
     await tester.pumpWidget(
@@ -50,7 +50,7 @@ void main() {
 
   testWidgets('partie terminée : Rejouer et Retour au menu', (tester) async {
     tester.view.physicalSize = const Size(390, 1000);
-      tester.view.devicePixelRatio = 1;
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     var restart = 0;
     var menu = 0;
