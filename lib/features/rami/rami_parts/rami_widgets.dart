@@ -163,12 +163,12 @@ class _MeldView extends StatelessWidget {
     final ownerColor = ownerName == null ? Colors.white24 : _seatColors[owner];
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
+    void tapUp(TapUpDetails details) {
+      onTap?.call(ramiLayOffRight(details.localPosition.dx, width + 8));
+    }
+
     return GestureDetector(
-      onTapUp: onTap == null
-          ? null
-          : (details) => onTap!(
-                ramiLayOffRight(details.localPosition.dx, width + 8),
-              ),
+      onTapUp: onTap == null ? null : tapUp,
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,

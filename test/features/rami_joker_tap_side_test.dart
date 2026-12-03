@@ -11,7 +11,7 @@ void main() {
     expect(ramiLayOffRight(150, 200), isTrue);
   });
 
-  test('tap exactement au centre : à gauche (pas de côté par défaut à droite)', () {
+  test('tap au centre : à gauche', () {
     expect(ramiLayOffRight(100, 200), isFalse);
   });
 }
