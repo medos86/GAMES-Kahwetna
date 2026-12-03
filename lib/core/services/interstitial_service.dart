@@ -19,28 +19,69 @@ abstract interface class InterstitialAdAdapter {
   Future<void> show();
 }
 
+/// Signature de `InterstitialAd.load` (injectable pour les tests).
+typedef InterstitialLoader = Future<void> Function({
+  required String adUnitId,
+  required AdRequest request,
+  required InterstitialAdLoadCallback adLoadCallback,
+});
+
 /// Interstitiel réel via `google_mobile_ads`.
+///
+/// [load] ne se termine qu'une fois la pub chargée ou en échec. Le `Future`
+/// du SDK se termine dès l'envoi de la requête : l'attendre seul faisait
+/// croire à tort « pas chargée » en fin de partie, et la pub n'apparaissait
+/// jamais (issue #1308).
 class GoogleInterstitialAdAdapter implements InterstitialAdAdapter {
+  GoogleInterstitialAdAdapter({
+    InterstitialLoader? loader,
+    String Function()? adUnitId,
+    AdRequest Function()? request,
+  })  : _loader = loader ?? InterstitialAd.load,
+        _adUnitId =
+            adUnitId ?? (() => AdUnitIds.interstitial(defaultTargetPlatform)),
+        _request = request ?? currentAdRequest;
+
+  final InterstitialLoader _loader;
+  final String Function() _adUnitId;
+  final AdRequest Function() _request;
+
   InterstitialAd? _ad;
 
   @override
   bool get loaded => _ad != null;
 
   @override
-  Future<void> load() async {
-    try {
-      await InterstitialAd.load(
-        adUnitId: AdUnitIds.interstitial(defaultTargetPlatform),
-        request: currentAdRequest(),
-        adLoadCallback: InterstitialAdLoadCallback(
-          onAdLoaded: (ad) => _ad = ad,
-          onAdFailedToLoad: (_) => _ad = null,
-        ),
-      );
-    } catch (_) {
-      // Optionnel : une erreur ne doit jamais bloquer le jeu.
-      _ad = null;
+  Future<void> load() {
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
     }
+
+    try {
+      _loader(
+        adUnitId: _adUnitId(),
+        request: _request(),
+        adLoadCallback: InterstitialAdLoadCallback(
+          onAdLoaded: (ad) {
+            _ad = ad;
+            finish();
+          },
+          onAdFailedToLoad: (_) {
+            _ad = null;
+            finish();
+          },
+        ),
+      ).catchError((Object _) {
+        // Optionnel : une erreur ne doit jamais bloquer le jeu.
+        _ad = null;
+        finish();
+      });
+    } catch (_) {
+      _ad = null;
+      finish();
+    }
+    return done.future;
   }
 
   @override
