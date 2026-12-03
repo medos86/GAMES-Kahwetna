@@ -20,3 +20,6 @@ abstract final class AppColors {
   /// `--border: rgba(255, 255, 255, 0.26)`
   static const Color border = Color(0x42FFFFFF);
 }
+
+/// Emplacement « + » de pose du tapis Rami, couleur du joueur « Toi » (#1352).
+const Color ramiPoseSlotBlue = Color(0xFF60A5FA);
