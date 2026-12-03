@@ -328,7 +328,6 @@ class _RamiScreenState extends State<RamiScreen>
     final handWidth = metrics.ramiHandCardWidth * _ramiCardScale;
 
     return ExitGuard(
-      active: _c.game.matchWinner == null,
       child: ListenableBuilder(
         listenable: _c,
         builder: (context, _) {

@@ -4,7 +4,7 @@ import 'package:kahwetne/widgets/exit_guard.dart';
 
 /// Retour système sur un écran de jeu (#117).
 void main() {
-  Future<void> openGame(WidgetTester tester, {required bool active}) async {
+  Future<void> openGame(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -13,7 +13,6 @@ void main() {
               onPressed: () => Navigator.of(ctx).push(
                 MaterialPageRoute(
                   builder: (_) => ExitGuard(
-                    active: active,
                     child: const Scaffold(body: Text('jeu')),
                   ),
                 ),
@@ -31,7 +30,7 @@ void main() {
   testWidgets(
     'retour pendant une partie demande confirmation, et « Rester » reste sur le jeu',
     (tester) async {
-      await openGame(tester, active: true);
+      await openGame(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Quitter la partie ?'), findsOneWidget);
@@ -42,7 +41,7 @@ void main() {
   );
 
   testWidgets('« Quitter » ramène au menu', (tester) async {
-    await openGame(tester, active: true);
+    await openGame(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quitter'));
@@ -51,11 +50,16 @@ void main() {
     expect(find.text('ouvrir'), findsOneWidget);
   });
 
-  testWidgets('partie terminée : retour sans confirmation', (tester) async {
-    await openGame(tester, active: false);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('Quitter la partie ?'), findsNothing);
-    expect(find.text('ouvrir'), findsOneWidget);
-  });
+  testWidgets(
+    'partie terminée : le retour demande aussi confirmation (#1320)',
+    (tester) async {
+      await openGame(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Quitter la partie ?'), findsOneWidget);
+      await tester.tap(find.text('Rester'));
+      await tester.pumpAndSettle();
+      expect(find.text('jeu'), findsOneWidget);
+    },
+  );
 }

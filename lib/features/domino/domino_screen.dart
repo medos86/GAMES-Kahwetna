@@ -125,7 +125,6 @@ class _DominoScreenState extends State<DominoScreen> {
     final compact = size.height < 700;
 
     return ExitGuard(
-      active: _controller.game.matchWinner == null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
