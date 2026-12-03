@@ -1,4 +1,4 @@
-// Écran de choix après la dernière arrivée humaine : pions dorés, 3 s, puis ouverture unique (#1332).
+// Écran de choix après la dernière arrivée humaine : pions dorés, 3 s, puis une seule ouverture (#1332).
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
@@ -32,7 +32,7 @@ LudoController _lastArrival() {
 }
 
 void main() {
-  test('le choix s ouvre une seule fois, sans clignoter pendant que l IA joue (#1332)', () {
+  test('le choix s ouvre une seule fois, sans clignoter (#1332)', () {
     fakeAsync((async) {
       final c = _lastArrival();
       c.tapToken('blue-0');
@@ -61,7 +61,6 @@ void main() {
     fakeAsync((async) {
       final c = _lastArrival();
       c.tapToken('blue-0');
-      // Juste avant la fin du délai : pas encore ouvert.
       async.elapse(const Duration(seconds: 2));
       expect(c.choiceOpen, isFalse);
       async.elapse(const Duration(seconds: 3));
