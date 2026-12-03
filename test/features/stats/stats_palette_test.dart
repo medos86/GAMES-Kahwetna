@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/core/theme/stats_palette.dart';
 
 void main() {
-  test('chaque couleur daltonien tient 3:1 sur le fond sombre', () {
-    for (final c in okabeItoSeries) {
-      expect(contrastRatio(c, statsDarkBackground), greaterThanOrEqualTo(3.0),
-          reason: '$c');
-    }
+  test('accent par jeu', () {
+    expect(statsAccentFor('chkobba'), ComicPalette.gold);
+    expect(statsAccentFor('rami'), ComicPalette.seatGreen);
+    expect(statsAccentFor('coinche'), ComicPalette.red);
+    expect(statsAccentFor('domino'), ComicPalette.tunisBlue);
+    expect(statsAccentFor('ludo'), ComicPalette.yellow);
+    expect(statsAccentFor('inconnu'), ComicPalette.gold);
   });
 
-  test('la palette daltonien a des couleurs distinctes', () {
-    expect(okabeItoSeries.toSet().length, okabeItoSeries.length);
-  });
-
-  test('seriesColor cycle sur la palette choisie', () {
-    expect(seriesColor(0, colorblind: true), okabeItoSeries.first);
-    expect(seriesColor(okabeItoSeries.length, colorblind: true),
-        okabeItoSeries.first);
-    expect(seriesColor(0), defaultSeries.first);
+  test('seriesColor part de l accent puis cycle', () {
+    const accent = ComicPalette.red;
+    final size = statsSeriesPalette(accent).length;
+    expect(seriesColor(0, accent: accent), accent);
+    expect(seriesColor(size, accent: accent), accent);
   });
 
   test('chaque série a un symbole distinct', () {

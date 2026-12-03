@@ -12,7 +12,6 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
-  colorblindBarTest();
   test('activityLevel : 0 sans activité, 1 à 4 proportionnels', () {
     expect(activityLevel(0, 10), 0);
     expect(activityLevel(3, 0), 0);
@@ -75,15 +74,5 @@ void main() {
     )));
     expect(tester.takeException(), isNull);
     expect(find.byType(Container), findsNWidgets(28));
-  });
-}
-
-void colorblindBarTest() {
-  testWidgets('WinBarChart ajoute un symbole', (tester) async {
-    await tester.pumpWidget(_host(const WinBarChart(
-      colorblind: true,
-      data: [WinBarDatum(label: 'Facile', ratio: 1, valueText: '1/1')],
-    )));
-    expect(find.text('● Facile'), findsOneWidget);
   });
 }
