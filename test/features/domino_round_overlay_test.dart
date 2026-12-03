@@ -24,6 +24,8 @@ void main() {
   testWidgets('manche terminée : score, points et Manche suivante', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
     var next = 0;
     await tester.pumpWidget(
       MaterialApp(
@@ -46,6 +48,8 @@ void main() {
   });
 
   testWidgets('partie terminée : Rejouer et Retour au menu', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
     var restart = 0;
     var menu = 0;
     await tester.pumpWidget(

@@ -81,6 +81,8 @@ void main() {
     testWidgets('affiche le motif de fin, les pierres et la progression', (
       tester,
     ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -104,6 +106,8 @@ void main() {
     });
 
     testWidgets('blocage : le motif indique Bloqué', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
