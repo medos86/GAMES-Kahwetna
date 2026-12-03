@@ -168,7 +168,7 @@ class _MeldView extends StatelessWidget {
     }
 
     return GestureDetector(
-      onTapUp: onTap == null ? null : tapUp,
+      onTapUp: tapUp,
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,
