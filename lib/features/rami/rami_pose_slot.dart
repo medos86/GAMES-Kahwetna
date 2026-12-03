@@ -1,8 +1,10 @@
 // Emplacement « + » du tapis : apparaît quand la sélection est un paquet valide, tap = pose.
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+
 /// Couleur du joueur « Toi » (siège 0), reprise pour l'emplacement de pose.
-const ramiPoseSlotColor = Color(0xFF60A5FA);
+const ramiPoseSlotColor = ramiPoseSlotBlue;
 
 class RamiPoseSlot extends StatelessWidget {
   const RamiPoseSlot({
