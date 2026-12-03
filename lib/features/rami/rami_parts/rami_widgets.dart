@@ -145,7 +145,6 @@ class _MeldView extends StatelessWidget {
   final Set<String> arriving;
   final bool hot;
   final bool eligible;
-  /// Tap sur le paquet ; [right] vrai si touché à droite (#1327).
   final void Function(bool right)? onTap;
 
   /// Appui long : reprend le paquet posé pendant le tour (#661).
@@ -154,7 +153,6 @@ class _MeldView extends StatelessWidget {
   /// Appui sur la carte d'indice [index] du paquet (#898).
   final void Function(int index, PointerDownEvent event)? onCardPointerDown;
 
-  /// Largeur du paquet, pour savoir si un tap est à droite (#1327).
   double get _tapWidth =>
       cardWidth + cardWidth * ramiMeldStepRatio * (cards.length - 1) + 8;
 
