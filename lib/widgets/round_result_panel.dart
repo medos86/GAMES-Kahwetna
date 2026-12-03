@@ -42,6 +42,7 @@ class RoundResultPanel extends StatelessWidget {
     this.won,
     this.revealed,
     this.body,
+    this.footer,
   });
 
   final String title;
@@ -53,6 +54,9 @@ class RoundResultPanel extends StatelessWidget {
 
   /// Contenu de remplacement (ex. tableau de catégories) : remplace [rows] s'il est fourni.
   final Widget? body;
+
+  /// Bloc optionnel sous les lignes (ex. barres de progression, bilan de manche).
+  final Widget? footer;
   final List<Widget> actions;
   final Color accent;
 
@@ -135,6 +139,7 @@ class RoundResultPanel extends StatelessWidget {
         else
           for (final row in rows)
             Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
+        if (footer != null) ...[const SizedBox(height: 6), footer!],
       ],
     );
   }
