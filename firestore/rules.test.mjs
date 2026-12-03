@@ -15,7 +15,7 @@ before(async () => {
     firestore: {
       host,
       port: Number(port),
-      rules: readFileSync('firestore/firestore.rules', 'utf8'),
+      rules: readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8'),
     },
   });
 });
