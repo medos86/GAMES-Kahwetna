@@ -1170,7 +1170,9 @@ class _RamiScreenState extends State<RamiScreen>
           hot: _isHotMeld(target, meld.id),
           eligible: c.layEligible,
           arriving: landing,
-          onTap: c.layEligible ? () => c.layOffSelected(meld.id) : null,
+          onTap: c.layEligible
+              ? (right) => c.layOffSelected(meld.id, right: right)
+              : null,
           onLongPress: c.takeBackAction(meld.id),
           // Glisser une carte d'un paquet du tour vers la main ou un autre paquet (#898).
           onCardPointerDown: (i, event) {
@@ -1256,7 +1258,7 @@ class _RamiScreenState extends State<RamiScreen>
                         cardWidth: meldWidth,
                         owner: 0,
                         avatarId: _ownerAvatar(0),
-                        onTap: () => c.removeFromDraft(c.draftIds.last),
+                        onTap: (_) => c.removeFromDraft(c.draftIds.last),
                       ),
                   ],
                 ),

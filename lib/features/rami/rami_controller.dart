@@ -38,6 +38,9 @@ final class RamiDropMeld extends RamiDropTarget {
   final bool right;
 }
 
+/// Côté choisi par un tap sur un paquet : vrai si le tap est dans la moitié droite (#1327).
+bool ramiLayOffRight(double tapX, double width) => tapX > width / 2;
+
 final class RamiDropTable extends RamiDropTarget {
   const RamiDropTable();
 }
@@ -325,12 +328,15 @@ class RamiController extends PersistentGameController {
   }
 
   /// Ajoute la carte sélectionnée sur une combinaison de la table.
-  void layOffSelected(String meldId) {
+  /// Un joker part à droite ou à gauche selon [right] (tap sur la moitié du paquet, #1327).
+  void layOffSelected(String meldId, {bool right = true}) {
     if (_selected.length != 1) {
       onMessage?.call(Strings.ramiSelectCardThenMeld);
       return;
     }
-    layOffCard(_selected.first, meldId);
+    final card = _game.hands[_game.turn].where((c) => c.id == _selected.first);
+    final isJoker = card.isNotEmpty && card.first.isJoker;
+    layOffCard(_selected.first, meldId, left: isJoker && !right);
   }
 
   void discardOne(String cardId) {

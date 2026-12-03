@@ -145,13 +145,20 @@ class _MeldView extends StatelessWidget {
   final Set<String> arriving;
   final bool hot;
   final bool eligible;
-  final VoidCallback? onTap;
+  final void Function(bool right)? onTap;
 
   /// Appui long : reprend le paquet posé pendant le tour (#661).
   final VoidCallback? onLongPress;
 
   /// Appui sur la carte d'indice [index] du paquet (#898).
   final void Function(int index, PointerDownEvent event)? onCardPointerDown;
+
+  double get _tapWidth =>
+      cardWidth + cardWidth * ramiMeldStepRatio * (cards.length - 1) + 8;
+
+  void _onTapUp(TapUpDetails details) {
+    onTap?.call(ramiLayOffRight(details.localPosition.dx, _tapWidth));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +170,7 @@ class _MeldView extends StatelessWidget {
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
     return GestureDetector(
-      onTap: onTap,
+      onTapUp: _onTapUp,
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,
