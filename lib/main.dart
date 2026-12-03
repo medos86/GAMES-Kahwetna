@@ -12,6 +12,7 @@ import 'core/services/age_gate_service.dart';
 import 'features/age_gate/age_gate_screen.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/card_animations.dart';
+import 'core/services/firebase_bootstrap.dart';
 import 'core/services/reaction_stickers.dart';
 import 'core/services/toast.dart';
 import 'core/i18n/app_language.dart';
@@ -53,6 +54,8 @@ Future<void> main() async {
   await AdFreeService.instance.load();
   // Réponse à la question d'âge relue avant le premier écran (#567).
   await AgeGateService.instance.load();
+  // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
+  await initFirebaseIfConfigured();
   // SDK publicitaire initialisé sans bloquer le jeu : une erreur d'init ne doit jamais empêcher de jouer.
   unawaited(AdsService.instance.initialize().catchError((Object _) {}));
   runApp(const KahwetneApp());
