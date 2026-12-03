@@ -57,16 +57,19 @@ void main() {
     },
   );
 
-  testWidgets('le « + » occupe la largeur et la hauteur demandées (#1352)', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: RamiPoseOverlay(width: 400, height: 100, onTap: () {}),
+  testWidgets(
+    'le « + » occupe la largeur et la hauteur demandées (#1352)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamiPoseOverlay(width: 400, height: 100, onTap: () {}),
+          ),
         ),
-      ),
-    );
-    final size = tester.getSize(find.byType(RamiPoseSlot));
-    expect(size.width, 400);
-    expect(size.height, 100);
-  });
+      );
+      final size = tester.getSize(find.byType(RamiPoseSlot));
+      expect(size.width, 400);
+      expect(size.height, 100);
+    },
+  );
 }
