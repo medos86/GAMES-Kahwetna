@@ -1,4 +1,6 @@
-// Domino (#1379) : la pioche envoie un dos de pierre de la pioche vers la main.
+// Domino (#1379 pioche, #1380 pose) : les pierres piochées et posées volent vers leur place.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
@@ -8,6 +10,7 @@ import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/features/menu/menu_models.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
+import 'package:kahwetne/widgets/card_motion.dart';
 import 'package:kahwetne/widgets/pressable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,12 +29,28 @@ bool _isFlight(Widget widget) {
 
 Finder _flights() => find.byWidgetPredicate(_isFlight);
 
-/// Laisse l'IA jouer jusqu'à ce que ce soit au tour du joueur.
+/// Vol d'une pierre posée (face visible), à distinguer du dos d'une pioche.
+Finder _faceFlights() => find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_FlyingTile',
+    );
+
+/// Pierres de la main, pour les toucher.
+Finder _handTiles() => find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_HandTile',
+    );
+
+/// Pierres de la chaîne encore en route : leur case est masquée.
+Finder _landingSlots() => find.byWidgetPredicate(
+      (widget) => widget is MaskedSlot && widget.hidden,
+    );
+
+/// Laisse l'IA jouer jusqu'à ce que ce soit au tour du joueur, puis laisse finir les vols.
 Future<void> _waitForPlayerTurn(WidgetTester tester) async {
   for (var i = 0; i < 20; i++) {
-    if (find.textContaining('voisin').evaluate().isEmpty) return;
+    if (find.textContaining('voisin').evaluate().isEmpty) break;
     await tester.pump(const Duration(milliseconds: 1300));
   }
+  await tester.pump(const Duration(seconds: 1));
 }
 
 void main() {
@@ -94,6 +113,71 @@ void main() {
     });
   });
 
+  group('dominoMotions : poses', () {
+    test('pose du joueur : la pierre passe de sa main à la chaîne', () {
+      final before = _round();
+      final tile = before.hands[Player.player]!.first;
+      final after = playDomino(
+        before,
+        Player.player,
+        tile.id,
+        DominoSide.right,
+      );
+      final motions = dominoMotions(before, after);
+
+      expect(motions, hasLength(1));
+      final motion = motions.single as DominoPlace;
+      expect(motion.player, Player.player);
+      expect(motion.tileId, tile.id);
+      expect(motion.tile.id, tile.id);
+    });
+
+    test('première pierre de l\'adversaire : son mouvement est signalé', () {
+      final before = _round(starter: Player.opponent);
+      final tile = before.hands[Player.opponent]!.first;
+      final after = playDomino(
+        before,
+        Player.opponent,
+        tile.id,
+        DominoSide.right,
+      );
+      final motions = dominoMotions(before, after);
+
+      expect(motions, hasLength(1));
+      expect(motions.single.player, Player.opponent);
+    });
+
+    test('chaîne déjà ouverte : seule la pierre posée est animée', () {
+      var checked = 0;
+      for (var seed = 1; seed <= 30; seed++) {
+        final start = newDominoRound(
+          targetScore: 50,
+          random: math.Random(seed).nextDouble,
+        );
+        final opening = start.hands[Player.player]!.first;
+        final opened = playDomino(
+          start,
+          Player.player,
+          opening.id,
+          DominoSide.right,
+        );
+        final replies = playableTiles(opened, Player.opponent);
+        if (replies.isEmpty) continue;
+        final reply = replies.first;
+        final side = canPlace(reply, opened, DominoSide.right)
+            ? DominoSide.right
+            : DominoSide.left;
+        final after = playDomino(opened, Player.opponent, reply.id, side);
+
+        final motions = dominoMotions(opened, after);
+        expect(motions, hasLength(1));
+        expect(motions.single.tileId, reply.id);
+        checked++;
+      }
+      expect(checked, greaterThan(0));
+    });
+  });
+
   group('écran Domino', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
@@ -120,6 +204,11 @@ void main() {
       await _waitForPlayerTurn(tester);
     }
 
+    Future<void> endScreen(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+    }
+
     Future<void> tapPile(WidgetTester tester) async {
       final pile = find.ancestor(
         of: find.text(t('draw')),
@@ -143,8 +232,61 @@ void main() {
       expect(_flights(), findsNothing);
       expect(tester.takeException(), isNull);
 
-      await tester.pumpWidget(const SizedBox());
+      await endScreen(tester);
+    });
+
+    testWidgets('pose du joueur : la pierre vole de la main vers la chaîne', (
+      tester,
+    ) async {
+      await pumpDefi(tester);
+
+      // Ouverture de la chaîne : la première pierre de la main est posée.
+      await tester.tap(_handTiles().first);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_faceFlights(), findsOneWidget);
+      // La pierre reste masquée sur la chaîne pendant le vol.
+      expect(_landingSlots(), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(_faceFlights(), findsNothing);
+      expect(_landingSlots(), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await endScreen(tester);
+    });
+
+    testWidgets('pose de l\'adversaire : un vol depuis sa zone', (
+      tester,
+    ) async {
+      await pumpDefi(tester);
+      await tester.tap(_handTiles().first);
+      await tester.pump();
+
+      // L'IA répond : elle pioche si besoin, puis pose une pierre.
+      var seen = false;
+      for (var i = 0; i < 300 && !seen; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        seen = _faceFlights().evaluate().isNotEmpty;
+      }
+      expect(seen, isTrue);
+      expect(tester.takeException(), isNull);
+
+      await endScreen(tester);
+    });
+
+    testWidgets('animations désactivées : pose sans vol', (tester) async {
+      cardAnimations.value = false;
+      await pumpDefi(tester);
+
+      await tester.tap(_handTiles().first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_faceFlights(), findsNothing);
+      expect(_landingSlots(), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await endScreen(tester);
     });
 
     testWidgets('animations désactivées : pioche sans vol', (tester) async {

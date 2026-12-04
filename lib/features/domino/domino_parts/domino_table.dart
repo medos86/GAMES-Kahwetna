@@ -221,11 +221,17 @@ class _Table extends StatelessWidget {
     required this.unit,
     required this.sm,
     required this.controller,
+    required this.landing,
+    required this.keyOf,
   });
 
   final double unit;
   final bool sm;
   final DominoController controller;
+
+  // Pierres en route vers la chaîne, et repères des vols (#1380).
+  final Set<String> landing;
+  final GlobalKey Function(String name) keyOf;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +311,8 @@ class _Table extends StatelessWidget {
                           rightOpen: ends?.right ?? false,
                           onEndTap: controller.playSelected,
                           openingId: controller.openingId,
+                          landing: landing,
+                          keyOf: keyOf,
                         ),
                 ),
               ],

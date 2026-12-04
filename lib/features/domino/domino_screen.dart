@@ -137,10 +137,11 @@ class _DominoScreenState extends State<DominoScreen>
     if (prev == null || identical(prev, next)) return;
     final flights = <CardFlight>[];
     for (final motion in dominoMotions(prev, next)) {
-      if (motion is DominoDraw) {
-        final flight = _drawFlight(motion);
-        if (flight != null) flights.add(flight);
-      }
+      final flight = switch (motion) {
+        DominoDraw() => _drawFlight(motion),
+        DominoPlace() => _placeFlight(motion),
+      };
+      if (flight != null) flights.add(flight);
     }
     if (flights.isNotEmpty) flyAfterRender(flights);
   }
@@ -161,6 +162,26 @@ class _DominoScreenState extends State<DominoScreen>
       curve: Curves.easeOutCubic,
       // La pierre du joueur reste invisible dans la main jusqu'à l'arrivée.
       landingId: isPlayer ? id : null,
+    );
+  }
+
+  /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
+  CardFlight? _placeFlight(DominoPlace motion) {
+    final id = motion.tileId;
+    final from = motion.player == Player.player
+        ? _handRect(id)
+        : rectOfKey(_key('opp'));
+    if (from == null) return null;
+    return CardFlight(
+      from: from,
+      to: () => rectOfKey(_key('chain:$id')),
+      child: KeyedSubtree(
+        key: ValueKey('fly-$id'),
+        child: _FlyingTile(tile: motion.tile),
+      ),
+      curve: Curves.easeOutCubic,
+      // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.
+      landingId: id,
     );
   }
 
@@ -274,6 +295,8 @@ class _DominoScreenState extends State<DominoScreen>
                                   unit: unit,
                                   sm: sm,
                                   controller: _controller,
+                                  landing: landing,
+                                  keyOf: _key,
                                 ),
                               ),
                               SizedBox(
