@@ -7,7 +7,15 @@ class _Footer extends StatelessWidget {
     required this.controller,
     required this.seat,
     required this.pile,
+    required this.landing,
+    required this.keyOf,
   });
+
+  // Pierres en route vers la main : leur case reste vide jusqu'à l'arrivée (#1379).
+  final Set<String> landing;
+
+  // Repères des vols : la main, et chaque pierre de la main.
+  final GlobalKey Function(String name) keyOf;
 
   final double unit;
   final bool sm;
@@ -74,6 +82,7 @@ class _Footer extends StatelessWidget {
           const SizedBox(height: 4),
           // Rangée 1 : les pierres de la main, pleine largeur.
           SizedBox(
+            key: keyOf('hand'),
             width: double.infinity,
             // Place en haut pour la pierre sélectionnée, qui monte de 8 (#1157) : rien n'est rogné.
             height: sm ? 100 : 80,
@@ -104,6 +113,8 @@ class _Footer extends StatelessWidget {
                               selected: controller.selectedTileId == tile.id,
                               enabled: canAct && playable.contains(tile.id),
                               hinted: controller.hintTileId == tile.id,
+                              hidden: landing.contains(tile.id),
+                              key: keyOf('hand:${tile.id}'),
                               onTap: () => _onTile(
                                 context,
                                 tile,

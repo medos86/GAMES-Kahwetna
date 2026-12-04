@@ -13,6 +13,8 @@ import '../../core/layout/device_metrics.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
 import '../../widgets/game_scores_dialog.dart';
+import '../../widgets/card_flight.dart';
+import '../../widgets/card_motion.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../widgets/pressable.dart';
@@ -46,6 +48,7 @@ part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';
 part 'domino_parts/domino_hand_footer.dart';
 part 'domino_parts/domino_overlay.dart';
+part 'domino_parts/domino_motion.dart';
 
 /// Écran de jeu Domino (DominoGameScreen.tsx).
 class DominoScreen extends StatefulWidget {
@@ -64,7 +67,8 @@ class DominoScreen extends StatefulWidget {
   State<DominoScreen> createState() => _DominoScreenState();
 }
 
-class _DominoScreenState extends State<DominoScreen> {
+class _DominoScreenState extends State<DominoScreen>
+    with CardMotionMixin<DominoScreen> {
   // Avatars [joueur, adversaire] (issue #555) ; 0 = joueur.
   List<String> _avatarIds = [defaultAvatar.id, 'lion'];
 
@@ -75,6 +79,11 @@ class _DominoScreenState extends State<DominoScreen> {
     mode: widget.mode,
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
+  // Ancrages à l'écran (pioche, mains, pierres) : les vols partent et arrivent sur ces repères (#1379).
+  final Map<String, GlobalKey> _keys = {};
+  GlobalKey _key(String name) => _keys.putIfAbsent(name, () => GlobalKey());
+  // Dernier état vu : compare chaque changement pour savoir quelle pierre animer (#1379).
+  DominoState? _motionGame;
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.game.matchWinner != null,
@@ -95,8 +104,11 @@ class _DominoScreenState extends State<DominoScreen> {
     loadGameAvatars(seats: 2).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
     });
+    _motionGame = _controller.game;
     _controller.addListener(_endWatcher.check);
+    _controller.addListener(_onGameChanged);
     _controller.restore().then((_) {
+      _motionGame = _controller.game;
       if (mounted) offerResume(context, _controller);
     });
     Sounds.preload().then((_) => Sounds.play(Sfx.draw));
@@ -108,6 +120,7 @@ class _DominoScreenState extends State<DominoScreen> {
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
+    _controller.removeListener(_onGameChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -115,6 +128,45 @@ class _DominoScreenState extends State<DominoScreen> {
   void _onAdFreeChanged() {
     if (mounted) setState(() {});
   }
+
+  /// Lance le vol de chaque pierre piochée. Les positions sont lues ici, avant la reconstruction.
+  void _onGameChanged() {
+    final prev = _motionGame;
+    final next = _controller.game;
+    _motionGame = next;
+    if (prev == null || identical(prev, next)) return;
+    final flights = <CardFlight>[];
+    for (final motion in dominoMotions(prev, next)) {
+      if (motion is DominoDraw) {
+        final flight = _drawFlight(motion);
+        if (flight != null) flights.add(flight);
+      }
+    }
+    if (flights.isNotEmpty) flyAfterRender(flights);
+  }
+
+  /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la zone adverse.
+  CardFlight? _drawFlight(DominoDraw motion) {
+    final from = rectOfKey(_key('pile'));
+    if (from == null) return null;
+    final isPlayer = motion.player == Player.player;
+    final id = motion.tileId;
+    return CardFlight(
+      from: from,
+      to: () => isPlayer ? _handRect(id) : rectOfKey(_key('opp')),
+      child: KeyedSubtree(
+        key: ValueKey('fly-$id'),
+        child: const _FlyingBack(),
+      ),
+      curve: Curves.easeOutCubic,
+      // La pierre du joueur reste invisible dans la main jusqu'à l'arrivée.
+      landingId: isPlayer ? id : null,
+    );
+  }
+
+  /// Case de la pierre dans la main ; à défaut (hors écran, pas encore construite) la main entière.
+  Rect? _handRect(String id) =>
+      rectOfKey(_key('hand:$id')) ?? rectOfKey(_key('hand'));
 
   @override
   Widget build(BuildContext context) {
@@ -197,6 +249,7 @@ class _DominoScreenState extends State<DominoScreen> {
                                 height: unit * (sm || compact ? 0.2 : 0.6),
                               ),
                               _OpponentHand(
+                                key: _key('opp'),
                                 unit: unit,
                                 count: game.hands[Player.opponent]!.length,
                                 seat: _ScoreBox(
@@ -230,11 +283,14 @@ class _DominoScreenState extends State<DominoScreen> {
                                 unit: unit,
                                 sm: sm,
                                 controller: _controller,
+                                landing: landing,
+                                keyOf: _key,
                                 pile: DominoPile(
                                   unit: unit,
                                   count: game.boneyard.length,
                                   bounce: _controller.mustDraw &&
                                       game.boneyard.isNotEmpty,
+                                  tileKey: _key('pile'),
                                 ),
                                 seat: _ScoreBox(
                                   label: t('you'),

@@ -7,6 +7,7 @@ class DominoPile extends StatelessWidget {
     required this.unit,
     required this.count,
     required this.bounce,
+    this.tileKey,
   });
 
   final double unit;
@@ -14,6 +15,9 @@ class DominoPile extends StatelessWidget {
 
   /// Vrai : le joueur n'a plus de pierre jouable, il doit cliquer sur la défausse.
   final bool bounce;
+
+  /// Repère de la pierre de pioche : le vol part de sa position réelle (#1379).
+  final Key? tileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +38,7 @@ class DominoPile extends StatelessWidget {
                   active: bounce,
                   radius: 6,
                   child: Container(
+                    key: tileKey,
                     width: unit * 1.4,
                     height: unit * 2.1,
                     decoration: BoxDecoration(
@@ -102,6 +107,7 @@ List<Shadow> _inkShadows(double w) {
 
 class _OpponentHand extends StatelessWidget {
   const _OpponentHand({
+    super.key,
     required this.unit,
     required this.count,
     required this.seat,
@@ -158,11 +164,7 @@ class _OpponentHand extends StatelessWidget {
       height: unit * 3.4,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
-        ),
+        gradient: _backGradient,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(color: _edge, width: 2),
         boxShadow: const [
@@ -206,6 +208,13 @@ class _OpponentHand extends StatelessWidget {
 }
 
 const _edge = Color(0xFF24364B);
+
+// Dégradé des dos de pierre : adversaire et pierres en vol (#1379).
+const _backGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
+);
 
 class _Table extends StatelessWidget {
   const _Table({

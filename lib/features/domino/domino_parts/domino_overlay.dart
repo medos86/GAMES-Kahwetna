@@ -24,12 +24,14 @@ class _ShakeOnTrigger extends StatelessWidget {
 
 class _HandTile extends StatelessWidget {
   const _HandTile({
+    super.key,
     required this.tile,
     required this.sm,
     required this.selected,
     required this.enabled,
     required this.onTap,
     this.hinted = false,
+    this.hidden = false,
   });
 
   final DominoTile tile;
@@ -39,6 +41,9 @@ class _HandTile extends StatelessWidget {
   final VoidCallback onTap;
   // Indice du mode aidé : pierre à poser signalée.
   final bool hinted;
+
+  // Pierre en route vers la main : case vide jusqu'à l'arrivée du vol (#1379).
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,7 @@ class _HandTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         transform: Matrix4.translationValues(0, selected ? -8 : 0, 0),
         child: Opacity(
-          opacity: 1,
+          opacity: hidden ? 0 : 1,
           child: DominoFace(
             first: tile.a,
             second: tile.b,
