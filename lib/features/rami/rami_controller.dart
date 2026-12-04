@@ -425,7 +425,8 @@ class RamiController extends PersistentGameController {
 
   /// Vrai si relâcher [cardId], pris dans le paquet [fromMeldId], sur [target] changerait la partie.
   /// Sert à l'aperçu pendant le glissement : un geste refusé n'affiche rien (#1395).
-  bool canMoveFromMeld(String cardId, String fromMeldId, RamiDropTarget? target) {
+  bool canMoveFromMeld(
+      String cardId, String fromMeldId, RamiDropTarget? target) {
     if (!canPlay || target == null) return false;
     final t = target;
     if (t is RamiDropHand) {
