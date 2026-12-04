@@ -200,9 +200,16 @@ class RamiController extends PersistentGameController {
   bool get layEligible =>
       canPlay && (opened || _game.staged.isNotEmpty) && _selected.length == 1;
 
-  /// Vrai si la carte prise à la défausse est encore en main et qu'aucune pose n'a été faite.
   /// Vrai si des poses de ce tour (avant ouverture) peuvent encore être annulées.
-  bool get canCancel => canPlay && _game.staged.isNotEmpty;
+  /// Caché dès que la mise min est atteinte (#1374) : le joueur est alors ouvert.
+  bool get canCancel =>
+      canPlay &&
+      !opened &&
+      _game.staged.isNotEmpty &&
+      _stagedPoints < openMinimum;
+
+  int get _stagedPoints =>
+      _game.staged.fold(0, (sum, group) => sum + rules.pointsOf(group));
 
   bool get canReturnTaken {
     final taken = _game.takenId;
