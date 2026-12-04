@@ -7,6 +7,7 @@ class DominoPile extends StatelessWidget {
     required this.unit,
     required this.count,
     required this.bounce,
+    this.tileKey,
   });
 
   final double unit;
@@ -14,6 +15,9 @@ class DominoPile extends StatelessWidget {
 
   /// Vrai : le joueur n'a plus de pierre jouable, il doit cliquer sur la défausse.
   final bool bounce;
+
+  /// Repère de la pierre de pioche : le vol part de sa position réelle (#1379).
+  final Key? tileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +38,7 @@ class DominoPile extends StatelessWidget {
                   active: bounce,
                   radius: 6,
                   child: Container(
+                    key: tileKey,
                     width: unit * 1.4,
                     height: unit * 2.1,
                     decoration: BoxDecoration(
@@ -102,6 +107,7 @@ List<Shadow> _inkShadows(double w) {
 
 class _OpponentHand extends StatelessWidget {
   const _OpponentHand({
+    super.key,
     required this.unit,
     required this.count,
     required this.seat,
