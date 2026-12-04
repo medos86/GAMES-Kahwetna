@@ -19,7 +19,9 @@ void main() {
     expect(ramiMeldShowsCorner(60), isFalse);
   });
 
-  testWidgets('la carte garde la taille du slot et est découpée', (tester) async {
+  testWidgets('la carte garde la taille du slot et est découpée', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const Directionality(
         textDirection: TextDirection.ltr,

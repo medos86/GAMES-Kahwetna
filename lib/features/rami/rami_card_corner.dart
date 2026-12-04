@@ -8,12 +8,17 @@ import 'rami_card_view.dart';
 const double ramiMeldCornerMaxWidth = 36;
 
 /// Vrai quand le tapis est assez zoomé-arrière pour passer en quart haut-gauche.
-bool ramiMeldShowsCorner(double cardWidth) => cardWidth < ramiMeldCornerMaxWidth;
+bool ramiMeldShowsCorner(double cardWidth) =>
+    cardWidth < ramiMeldCornerMaxWidth;
 
 /// Carte affichée en quart haut-gauche : la carte est dessinée à taille double,
 /// puis découpée à la taille du slot (#1385).
 class RamiCardCorner extends StatelessWidget {
-  const RamiCardCorner({super.key, required this.card, required this.cardWidth});
+  const RamiCardCorner({
+    super.key,
+    required this.card,
+    required this.cardWidth,
+  });
 
   final rules.RamiCard card;
   final double cardWidth;
