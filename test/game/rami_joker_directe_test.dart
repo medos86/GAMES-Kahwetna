@@ -49,7 +49,7 @@ void main() {
     expect(canDiscard(after), isFalse);
   });
 
-  test('annulation : la carte revient en main, le joker à sa place (#1392)', () {
+  test('annulation : carte en main, joker à sa place (#1392)', () {
     final state = scene(hand: hand, group: group);
     final replaced = layOff(state, '8h', 'S1');
     final cancelled = cancelStaged(replaced);
