@@ -423,6 +423,23 @@ class RamiController extends PersistentGameController {
     _addToDraft(id);
   }
 
+  /// Vrai si relâcher [cardId], pris dans le paquet [fromMeldId], sur [target] changerait la partie.
+  /// Sert à l'aperçu pendant le glissement : un geste refusé n'affiche rien (#1395).
+  bool canMoveFromMeld(
+      String cardId, String fromMeldId, RamiDropTarget? target) {
+    if (!canPlay || target == null) return false;
+    final t = target;
+    if (t is RamiDropHand) {
+      final next = rules.takeBackFromMeld(_game, cardId, fromMeldId);
+      return !identical(next, _game);
+    }
+    if (t is RamiDropMeld) {
+      final next = rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id);
+      return !identical(next, _game);
+    }
+    return false;
+  }
+
   /// Carte glissée depuis un paquet posé pendant le tour : vers la main ou un autre paquet (#898).
   void moveFromMeld(String cardId, String fromMeldId, RamiDropTarget? target) {
     if (!canPlay || target == null) return;

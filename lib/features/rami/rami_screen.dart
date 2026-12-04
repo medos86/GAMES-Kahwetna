@@ -266,6 +266,8 @@ class _RamiScreenState extends State<RamiScreen>
     if (press == null) return;
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
+    // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
+    if (press.fromMeld != null && !_c.canPlay) return;
     if (!press.active) {
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
@@ -274,10 +276,19 @@ class _RamiScreenState extends State<RamiScreen>
       () => _drag = _Drag(
         press.id,
         _toLocal(event.position),
-        _targetAt(event.position, dragId: press.id),
+        _previewAt(event.position, press),
         card: press.card,
       ),
     );
+  }
+
+  /// Cible montrée pendant le glisser. Pour une carte prise dans un paquet, seule une cible
+  /// que le moteur accepte est montrée : sinon l'écart et le fantôme mentent (#1395).
+  RamiDropTarget? _previewAt(Offset point, _Press press) {
+    final target = _targetAt(point, dragId: press.id);
+    final from = press.fromMeld;
+    if (from == null) return target;
+    return _c.canMoveFromMeld(press.id, from, target) ? target : null;
   }
 
   void _onPointerUp(PointerUpEvent event) {
@@ -1174,6 +1185,7 @@ class _RamiScreenState extends State<RamiScreen>
             jokerSelected: c.selectedIsJoker,
           ),
           arriving: landing,
+          draggingId: _drag?.id,
           onTap: c.layEligible
               ? (right) => c.layOffSelected(meld.id, right: right)
               : null,
