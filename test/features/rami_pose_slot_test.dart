@@ -72,4 +72,37 @@ void main() {
       expect(size.height, 100);
     },
   );
+
+  testWidgets(
+    'le « + » couvre tout le tapis, du haut au bas (#1373)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              key: const ValueKey('tapis'),
+              width: 360,
+              height: 500,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RamiPoseOverlay(
+                      width: 360,
+                      height: 500,
+                      onTap: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final slot = tester.getRect(find.byType(RamiPoseSlot));
+      final table = tester.getRect(find.byKey(const ValueKey('tapis')));
+      expect(slot.top, table.top);
+      expect(slot.bottom, table.bottom);
+      expect(slot.height, 500);
+    },
+  );
 }

@@ -36,8 +36,8 @@ class RamiPoseSlot extends StatelessWidget {
   }
 }
 
-/// Couche semi-transparente sur la moitié haute du tapis : les paquets restent visibles dessous.
-/// Le « + » occupe toute la largeur du tapis et un quart de sa longueur (height).
+/// Couche semi-transparente sur tout le tapis : les paquets restent visibles dessous.
+/// Le « + » occupe toute la largeur et toute la longueur du tapis (#1373).
 /// Un tap n'importe où dans la couche pose la combinaison sélectionnée (#1322).
 class RamiPoseOverlay extends StatelessWidget {
   const RamiPoseOverlay({
