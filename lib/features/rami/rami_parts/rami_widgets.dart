@@ -124,12 +124,16 @@ class _MeldView extends StatelessWidget {
     this.hot = false,
     this.eligible = false,
     this.arriving = const {},
+    this.draggingId,
     this.onTap,
     this.onLongPress,
     this.onCardPointerDown,
     this.slotKey,
     this.jokerZones = false,
   });
+
+  /// Carte de ce paquet en cours de glisser : sa case s'estompe, comme dans la main (#1395).
+  final String? draggingId;
 
   final List<rules.RamiCard> cards;
   final double cardWidth;
@@ -198,7 +202,9 @@ class _MeldView extends StatelessWidget {
                       left: step * i,
                       top: 0,
                       child: Opacity(
-                        opacity: arriving.contains(cards[i].id) ? 0 : 1,
+                        opacity: arriving.contains(cards[i].id)
+                            ? 0
+                            : (cards[i].id == draggingId ? 0.3 : 1),
                         child: Listener(
                           onPointerDown: onCardPointerDown == null
                               ? null
