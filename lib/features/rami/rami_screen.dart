@@ -1017,7 +1017,7 @@ class _RamiScreenState extends State<RamiScreen>
     // Le tas garde la carte précédente pendant le vol de la nouvelle (#346).
     final shown = ramiDiscardShown(g.discard, landing);
     final covered = top != null && landing.contains(top.id);
-    final discardHover = c.canPlay && _drag?.target is RamiDropDiscard;
+    final discardHover = c.canDiscard && _drag?.target is RamiDropDiscard;
     final discardLit = discardHover || _discardFlash;
     final VoidCallback? onDiscardTap;
     if (c.canDraw && !covered) {
@@ -1026,7 +1026,7 @@ class _RamiScreenState extends State<RamiScreen>
         c.drawFromDiscard();
       };
     } else {
-      onDiscardTap = c.canPlay ? _onDiscardTap : null;
+      onDiscardTap = c.canDiscard ? _onDiscardTap : null;
     }
     // #1220 : pioche au-dessus de la défausse, à droite de la table.
     return Column(
@@ -1094,7 +1094,7 @@ class _RamiScreenState extends State<RamiScreen>
                             child: RamiCardView(card: shown, width: width),
                           ),
                           // Icône : la défausse est la cible de la carte sélectionnée (#906).
-                          if (c.canPlay && c.selected.length == 1)
+                          if (c.canDiscard && c.selected.length == 1)
                             IgnorePointer(
                               child: Container(
                                 key: _key('discard_hint'),

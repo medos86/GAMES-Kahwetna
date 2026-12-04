@@ -765,8 +765,9 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   if (state.phase != RamiPhase.play || state.firstTour) return state;
   // Un paquet posé pendant le tour reste modifiable, avant comme après ouverture (#660).
   final stagedIndex = _stagedGroupIndex(state, meldId);
-  final refused =
-      state.staged.isNotEmpty ? stagedIndex < 0 : !state.opened[seat];
+  // Rami directe : avant ouverture, dès qu'un paquet a été posé ce tour, le reste de la main
+  // peut être placé sur n'importe quel paquet du tapis (sans reprise de joker, cf. takeJoker).
+  final refused = !state.opened[seat] && state.staged.isEmpty;
   if (refused) return state;
   final hand = state.hands[seat];
   final cardIndex = hand.indexWhere((item) => item.id == cardId);
@@ -960,6 +961,18 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
   return meld.owner == seat ? result : _freezeTurn(state, result);
 }
 
+/// Vrai si le joueur peut défausser maintenant. Avant ouverture, dès qu'un paquet est posé ce
+/// tour, la défausse est masquée : elle revient à l'ouverture (mise min atteinte) ou quand il ne
+/// reste qu'une carte en main (rami directe). Sinon, il ne lui reste qu'à annuler (cancelStaged).
+bool canDiscard(RamiState state) {
+  if (state.phase != RamiPhase.play) return false;
+  final seat = state.turn;
+  if (state.opened[seat] || state.firstTour || state.staged.isEmpty) {
+    return true;
+  }
+  return state.hands[seat].length == 1;
+}
+
 RamiState discardCard(RamiState state, String cardId) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play) return state;
@@ -967,11 +980,9 @@ RamiState discardCard(RamiState state, String cardId) {
   final index = hand.indexWhere((item) => item.id == cardId);
   if (index < 0) return state;
   final card = hand[index];
-  // Avant ouverture (#1329) : pas de défausse tant que des paquets posés sont sous le minimum,
-  // le tour est alors restauré (cartes en main). Exception : la première défausse du donneur.
-  if (!state.opened[seat] && !state.firstTour && state.staged.isNotEmpty) {
-    return cancelStaged(state);
-  }
+  // Avant ouverture (#1329, révisé) : tant qu'un paquet posé reste sous la mise min et qu'il
+  // reste plus d'une carte en main, la défausse est refusée (le bouton est masqué).
+  if (!canDiscard(state)) return state;
   // La carte prise à la défausse doit être posée ou remise : avant ouverture, on ne défausse
   // rien d'autre tant qu'elle est en main ; après ouverture, elle ne peut pas être défaussée
   // (sauf si c'est la dernière carte).

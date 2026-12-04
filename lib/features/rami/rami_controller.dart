@@ -204,6 +204,9 @@ class RamiController extends PersistentGameController {
   /// Vrai si des poses de ce tour (avant ouverture) peuvent encore être annulées.
   bool get canCancel => canPlay && _game.staged.isNotEmpty;
 
+  /// Défausse visible et active : masquée tant qu'un paquet posé avant ouverture reste en attente.
+  bool get canDiscard => canPlay && rules.canDiscard(_game);
+
   bool get canReturnTaken {
     final taken = _game.takenId;
     return canPlay && taken != null && hand.any((card) => card.id == taken);
@@ -311,14 +314,11 @@ class RamiController extends PersistentGameController {
   }
 
   void layOffCard(String cardId, String meldId, {bool left = false}) {
-    // Un paquet posé pendant le tour reste modifiable avant ouverture (#660).
-    final ownMeld = rules.isStagedMeld(_game, meldId);
-    if (!opened && !ownMeld) {
-      onMessage?.call("Ouvre d'abord avec $openMinimum points");
-      return;
-    }
-    if (_game.staged.isNotEmpty && !ownMeld) {
-      onMessage?.call(Strings.ramiFinishOpeningFirst);
+    // Avant ouverture, il faut avoir posé au moins un paquet ce tour (rami directe).
+    if (!opened && _game.staged.isEmpty) {
+      onMessage?.call(
+        "Pose d'abord un paquet, ou ouvre avec $openMinimum points",
+      );
       return;
     }
     _apply(
