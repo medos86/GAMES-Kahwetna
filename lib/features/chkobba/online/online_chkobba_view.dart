@@ -19,6 +19,8 @@ class OnlineChkobbaView extends StatelessWidget {
 
   String get _message {
     switch (phase) {
+      case OnlinePhase.connecting:
+        return 'Connexion à la partie…';
       case OnlinePhase.waitingOpponent:
         return 'En attente de l\'adversaire…';
       case OnlinePhase.yourTurn:
