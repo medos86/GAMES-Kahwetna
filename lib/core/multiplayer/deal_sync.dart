@@ -33,6 +33,12 @@ List<T>? shuffleFromRecords<T>({
   required Map<String, DealRecord> records,
   required List<T> deck,
 }) {
+  // Une graine sans engagement est refusée tout de suite, même avant la fin des engagements.
+  for (final entry in records.entries) {
+    if (entry.value.seed != null && entry.value.commitment == null) {
+      throw StateError('révélation sans engagement pour ${entry.key}');
+    }
+  }
   final ceremony = DealCeremony(playerIds: playerIds);
   for (final entry in records.entries) {
     final commitment = entry.value.commitment;
@@ -41,11 +47,7 @@ List<T>? shuffleFromRecords<T>({
   if (ceremony.phase == DealPhase.commit) return null;
   for (final entry in records.entries) {
     final seed = entry.value.seed;
-    if (seed == null) continue;
-    if (entry.value.commitment == null) {
-      throw StateError('révélation sans engagement pour ${entry.key}');
-    }
-    ceremony.reveal(entry.key, seed);
+    if (seed != null) ceremony.reveal(entry.key, seed);
   }
   if (ceremony.phase != DealPhase.done) return null;
   return ceremony.shuffleDeck(deck);
