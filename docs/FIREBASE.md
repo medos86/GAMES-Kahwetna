@@ -11,8 +11,21 @@ Sans configuration, l'application démarre quand même et le mode en ligne est d
 4. Lancer `flutterfire configure` à la racine du dépôt et choisir le projet.
    Cela génère `lib/firebase_options.dart` (identifiants publics de l'app).
 5. Les fichiers natifs `android/app/google-services.json` et `ios/Runner/GoogleService-Info.plist`
-   ne sont **pas** commités (voir `.gitignore`). Pour la CI, les ajouter comme secrets du dépôt
-   (base64) et les restaurer dans le workflow avant le build.
+   ne sont **pas** commités (voir `.gitignore`).
+
+## Secrets pour la CI (#1350)
+
+Les workflows de build (`APK de test`, `Build iOS`) décodent les fichiers depuis des secrets
+du dépôt. Sans secret, le build se fait sans Firebase, comme aujourd'hui.
+
+```bash
+base64 -w0 android/app/google-services.json | gh secret set GOOGLE_SERVICES_JSON_B64
+base64 -w0 ios/Runner/GoogleService-Info.plist | gh secret set GOOGLE_SERVICE_INFO_PLIST_B64
+```
+
+Limite connue côté iOS : le fichier est bien présent dans `ios/Runner/`, mais pour qu'Xcode
+l'embarque dans l'app, il doit aussi être ajouté à la cible *Runner* (Xcode, « Add Files »).
+Le build Android ajoute le plugin Google Services automatiquement (`tool/apply_firebase_gradle.py`).
 
 ## Vérifier
 

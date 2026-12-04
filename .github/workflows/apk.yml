@@ -41,6 +41,19 @@ jobs:
       - name: IDs AdMob (Android)
         run: bash tool/patch_ad_app_ids.sh android
 
+      # Configuration Firebase (#1350) : le fichier vient du secret GOOGLE_SERVICES_JSON_B64.
+      # Sans secret, le build reste sans Firebase (mode en ligne désactivé). Le contenu n'est jamais affiché.
+      - name: Configuration Firebase Android
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "Secret GOOGLE_SERVICES_JSON_B64 absent : build sans Firebase."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+          python3 tool/apply_firebase_gradle.py android
+
       # Crash au lancement en release : R8 supprime une classe de WorkManager (WorkDatabase_Impl).
       # On désactive la réduction R8 du build release, sans toucher au code.
       - name: Désactiver R8 en release
