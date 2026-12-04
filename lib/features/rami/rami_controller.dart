@@ -41,6 +41,13 @@ final class RamiDropMeld extends RamiDropTarget {
 /// Côté choisi par un tap sur un paquet : vrai si le tap est dans la moitié droite (#1327).
 bool ramiLayOffRight(double tapX, double width) => tapX > width / 2;
 
+/// Vrai si l'unique carte sélectionnée de la main est un joker (#1377).
+bool ramiSelectedIsJoker(List<String> selected, List<rules.RamiCard> hand) {
+  if (selected.length != 1) return false;
+  final matches = hand.where((c) => c.id == selected.first);
+  return matches.isNotEmpty && matches.first.isJoker;
+}
+
 final class RamiDropTable extends RamiDropTarget {
   const RamiDropTable();
 }
@@ -199,6 +206,10 @@ class RamiController extends PersistentGameController {
   /// pendant ce tour (#838).
   bool get layEligible =>
       canPlay && (opened || _game.staged.isNotEmpty) && _selected.length == 1;
+
+  /// Joker sélectionné : chaque paquet affiche alors ses zones gauche et droite (#1377).
+  bool get selectedIsJoker =>
+      ramiSelectedIsJoker(_selected, _game.hands[_game.turn]);
 
   /// Vrai si des poses de ce tour (avant ouverture) peuvent encore être annulées.
   /// Caché dès que la mise min est atteinte (#1374) : le joueur est alors ouvert.
