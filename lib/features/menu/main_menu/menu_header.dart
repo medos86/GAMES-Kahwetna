@@ -172,14 +172,53 @@ class _GlassButton extends StatelessWidget {
   }
 }
 
-class _TitleBlock extends StatelessWidget {
-  const _TitleBlock({required this.vw, required this.sm});
+/// Titre BD « Igua Fans » : couleurs qui tournent en boucle et léger balancement.
+/// La pastille tagline n'est plus affichée sur l'écran principal (#1383).
+class MenuTitleBlock extends StatefulWidget {
+  const MenuTitleBlock({super.key, required this.vw, required this.sm});
 
   final double vw;
   final bool sm;
 
-  /// Titre BD : Bangers jaune avec contour d'encre (issue #96).
-  Widget _comicTitle(double size) {
+  /// Couleurs parcourues par le titre, dans l'ordre, en boucle.
+  static const List<Color> palette = [
+    ComicPalette.yellow,
+    ComicPalette.orange,
+    ComicPalette.red,
+    ComicPalette.gold,
+  ];
+
+  /// Couleur du titre pour une position `t` du cycle (0 à 1, bouclé).
+  /// Fondu linéaire d'une couleur de la palette à la suivante.
+  static Color colorAt(double t) {
+    final scaled = (t % 1.0) * palette.length;
+    final i = scaled.floor();
+    return Color.lerp(
+      palette[i % palette.length],
+      palette[(i + 1) % palette.length],
+      scaled - i,
+    )!;
+  }
+
+  @override
+  State<MenuTitleBlock> createState() => _MenuTitleBlockState();
+}
+
+class _MenuTitleBlockState extends State<MenuTitleBlock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  /// Titre BD : Bangers à contour d'encre, couleur de remplissage variable.
+  Widget _comicTitle(double size, Color fill) {
     final base = TextStyle(
       fontFamily: 'Bangers',
       fontSize: size,
@@ -199,7 +238,7 @@ class _TitleBlock extends StatelessWidget {
               ..color = ComicPalette.ink,
           ),
         ),
-        Text(kAppName, style: base.copyWith(color: ComicPalette.yellow)),
+        Text(kAppName, style: base.copyWith(color: fill)),
       ],
     );
   }
@@ -207,60 +246,37 @@ class _TitleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // font-size: clamp(2.6rem, 11vw, 5.5rem)
-    final titleSize = math.min(math.max(41.6, 0.11 * vw), 88.0);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: const Color(0x33FFFFFF),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0x73FFFFFF)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.auto_awesome,
-                size: 14,
-                color: Color(0xFFFFE76A),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                Strings.menuTagline,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 12 * 0.18,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
+    final titleSize = math.min(math.max(41.6, 0.11 * widget.vw), 88.0);
+    if (!kComicMenu) {
+      return Text(
+        kAppName,
+        style: TextStyle(
+          fontFamily: 'BowlbyOneSC',
+          fontSize: titleSize,
+          height: 1,
+          letterSpacing: -0.05 * titleSize,
+          color: _ceramic,
+          shadows: const [
+            Shadow(offset: Offset(0, 5), color: Color(0xFF173A79)),
+            Shadow(
+              offset: Offset(0, 9),
+              blurRadius: 18,
+              color: Color(0x610B1C44),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        kComicMenu
-            ? _comicTitle(titleSize)
-            : Text(
-                kAppName,
-                style: TextStyle(
-                  fontFamily: 'BowlbyOneSC',
-                  fontSize: titleSize,
-                  height: 1,
-                  letterSpacing: -0.05 * titleSize,
-                  color: _ceramic,
-                  shadows: const [
-                    Shadow(offset: Offset(0, 5), color: Color(0xFF173A79)),
-                    Shadow(
-                      offset: Offset(0, 9),
-                      blurRadius: 18,
-                      color: Color(0x610B1C44),
-                    ),
-                  ],
-                ),
-              ),
-      ],
+      );
+    }
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = _ctrl.value;
+        // Léger balancement : environ 2 degrés, un aller-retour par cycle.
+        return Transform.rotate(
+          angle: 0.035 * math.sin(2 * math.pi * t),
+          child: _comicTitle(titleSize, MenuTitleBlock.colorAt(t)),
+        );
+      },
     );
   }
 }

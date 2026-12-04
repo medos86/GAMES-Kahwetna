@@ -386,7 +386,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           offset: const Offset(0, -0.1),
           child: Transform.rotate(
             angle: -2 * math.pi / 180,
-            child: _TitleBlock(vw: vw, sm: sm),
+            child: MenuTitleBlock(vw: vw, sm: sm),
           ),
         ),
         SizedBox(height: sm ? 16 : 12),
