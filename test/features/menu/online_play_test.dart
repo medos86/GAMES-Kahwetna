@@ -77,9 +77,15 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainMenuScreen()));
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.byKey(const Key('online-play-button')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('online-play-button')));
+      final button = find.byKey(const Key('online-play-button'));
+      expect(button, findsOneWidget);
+      await tester.ensureVisible(button);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(button);
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(OnlinePlayScreen), findsOneWidget);
       expect(find.byKey(const Key('pseudo-field')), findsOneWidget);
     });
   });
