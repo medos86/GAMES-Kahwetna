@@ -1,0 +1,19 @@
+name: zz format probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Probe
+        run: |
+          dart format lib/features/domino/domino_screen.dart lib/features/domino/domino_parts/domino_motion.dart lib/features/domino/domino_tiles.dart lib/features/domino/domino_parts/domino_table.dart test/features/domino_pioche_motion_test.dart
+          git --no-pager diff
