@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
 import '../../game/domino.dart';
+import '../../widgets/card_motion.dart';
 import 'domino_chain_layout.dart';
 
 const _pipColor = Color(0xFF17304B);
@@ -248,6 +249,8 @@ class DominoChain extends StatefulWidget {
     required this.rightOpen,
     required this.onEndTap,
     this.openingId,
+    this.landing = const <String>{},
+    this.keyOf,
   });
 
   final List<PlacedTile> chain;
@@ -257,6 +260,12 @@ class DominoChain extends StatefulWidget {
 
   /// Id de la première pierre posée. Sans lui (partie rechargée), la pierre du milieu sert de centre.
   final String? openingId;
+
+  /// Pierres en route vers la chaîne : leur case reste vide jusqu'à l'arrivée (#1380).
+  final Set<String> landing;
+
+  /// Repères des vols sur chaque pierre posée (#1380).
+  final GlobalKey Function(String name)? keyOf;
 
   @override
   State<DominoChain> createState() => _DominoChainState();
@@ -325,13 +334,17 @@ class _DominoChainState extends State<DominoChain> {
               }
             };
           }
-          final tile = ChainTile(
-            tile: chain[i],
-            length: length,
-            turn: slot.vertical,
-            reverse: slot.reverse,
-            highlight: onTap != null,
-            onTap: onTap,
+          final tile = MaskedSlot(
+            key: widget.keyOf?.call('chain:${chain[i].id}'),
+            hidden: widget.landing.contains(chain[i].id),
+            child: ChainTile(
+              tile: chain[i],
+              length: length,
+              turn: slot.vertical,
+              reverse: slot.reverse,
+              highlight: onTap != null,
+              onTap: onTap,
+            ),
           );
           // Position absolue depuis le centre fixe : la pierre d'ouverture (x=-1..1, y=0..1) est centrée.
           tiles.add(
