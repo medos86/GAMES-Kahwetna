@@ -605,18 +605,14 @@ class _RamiScreenState extends State<RamiScreen>
                         g,
                       ),
                     ),
-                    // Sélection valide : couche semi-transparente sur la moitié haute du tapis (#1322).
+                    // Sélection valide : couche semi-transparente sur tout le tapis (#1322, #1373).
                     if (_c.canPoseSelection)
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: constraints.maxHeight / 2,
+                      Positioned.fill(
                         child: RamiPoseOverlay(
                           key: _key('pose-slot'),
-                          // Pleine largeur du tapis, un quart de sa longueur (#1352).
+                          // Pleine largeur et pleine hauteur du tapis : du début à la fin (#1373).
                           width: constraints.maxWidth,
-                          height: constraints.maxHeight / 4,
+                          height: constraints.maxHeight,
                           onTap: _c.pose,
                         ),
                       ),
