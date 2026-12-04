@@ -44,11 +44,7 @@ class _FlyingBack extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
-        ),
+        gradient: _backGradient,
         borderRadius: BorderRadius.circular(3),
         border: Border.all(color: _edge, width: 2),
       ),
