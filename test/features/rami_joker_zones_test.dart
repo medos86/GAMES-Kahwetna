@@ -8,27 +8,21 @@ import 'package:kahwetne/game/rami.dart';
 const _joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
 const _five = RamiCard(id: 'coupes-5', suit: RamiSuit.coupes, rank: 5);
 
+bool _shown({required bool e, required bool j}) =>
+    ramiJokerZonesShown(eligible: e, jokerSelected: j);
+
 void main() {
   group('ramiJokerZonesShown', () {
-    test('affiché seulement si pose permise et joker sélectionné', () {
-      expect(
-      ramiJokerZonesShown(eligible: true, jokerSelected: true),
-      isTrue,
-    );
+    test('affiché si pose permise et joker sélectionné', () {
+      expect(_shown(e: true, j: true), isTrue);
     });
 
     test('masqué si la pose n\'est pas permise', () {
-      expect(
-        ramiJokerZonesShown(eligible: false, jokerSelected: true),
-        isFalse,
-      );
+      expect(_shown(e: false, j: true), isFalse);
     });
 
     test('masqué si la carte sélectionnée n\'est pas un joker', () {
-      expect(
-        ramiJokerZonesShown(eligible: true, jokerSelected: false),
-        isFalse,
-      );
+      expect(_shown(e: true, j: false), isFalse);
     });
   });
 
@@ -41,31 +35,27 @@ void main() {
       expect(ramiSelectedIsJoker(['coupes-5'], [_five, _joker]), isFalse);
     });
 
-    test('faux sans sélection ou avec plusieurs cartes', () {
+    test('faux sans sélection', () {
       expect(ramiSelectedIsJoker([], [_joker]), isFalse);
-      expect(
-        ramiSelectedIsJoker(['joker-0', 'coupes-5'], [_five, _joker]),
-        isFalse,
-      );
+    });
+
+    test('faux avec plusieurs cartes sélectionnées', () {
+      final both = ['joker-0', 'coupes-5'];
+      expect(ramiSelectedIsJoker(both, [_five, _joker]), isFalse);
     });
   });
 
-  testWidgets('moitié gauche = onLeft, moitié droite = onRight', (
-    tester,
-  ) async {
+  testWidgets('zones gauche et droite', (tester) async {
     var left = 0;
     var right = 0;
+    final zones = RamiJokerZones(
+      onLeft: () => left++,
+      onRight: () => right++,
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SizedBox(
-            width: 200,
-            height: 100,
-            child: RamiJokerZones(
-              onLeft: () => left++,
-              onRight: () => right++,
-            ),
-          ),
+          body: SizedBox(width: 200, height: 100, child: zones),
         ),
       ),
     );
@@ -79,24 +69,19 @@ void main() {
     expect(right, 1);
   });
 
-  testWidgets('chaque zone couvre une moitié de la largeur', (tester) async {
+  testWidgets('chaque zone couvre une moitié', (tester) async {
+    final zones = RamiJokerZones(onLeft: () {}, onRight: () {});
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SizedBox(
-            width: 200,
-            height: 100,
-            child: RamiJokerZones(onLeft: () {}, onRight: () {}),
-          ),
+          body: SizedBox(width: 200, height: 100, child: zones),
         ),
       ),
     );
-    final leftRect = tester.getRect(
-      find.byKey(const ValueKey('joker-zone-left')),
-    );
-    final rightRect = tester.getRect(
-      find.byKey(const ValueKey('joker-zone-right')),
-    );
+    final leftKey = find.byKey(const ValueKey('joker-zone-left'));
+    final rightKey = find.byKey(const ValueKey('joker-zone-right'));
+    final leftRect = tester.getRect(leftKey);
+    final rightRect = tester.getRect(rightKey);
     expect(leftRect.width, closeTo(100, 0.01));
     expect(rightRect.width, closeTo(100, 0.01));
     expect(rightRect.left, closeTo(leftRect.right, 0.01));
