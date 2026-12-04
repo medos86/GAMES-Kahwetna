@@ -140,12 +140,15 @@ class _DominoScreenState extends State<DominoScreen>
       if (motion is DominoDraw) {
         final flight = _drawFlight(motion);
         if (flight != null) flights.add(flight);
+      } else if (motion is DominoPlay) {
+        final flight = _playFlight(motion);
+        if (flight != null) flights.add(flight);
       }
     }
     if (flights.isNotEmpty) flyAfterRender(flights);
   }
 
-  /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la zone adverse.
+  /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la pierre adverse.
   CardFlight? _drawFlight(DominoDraw motion) {
     final from = rectOfKey(_key('pile'));
     if (from == null) return null;
@@ -153,7 +156,7 @@ class _DominoScreenState extends State<DominoScreen>
     final id = motion.tileId;
     return CardFlight(
       from: from,
-      to: () => isPlayer ? _handRect(id) : rectOfKey(_key('opp')),
+      to: () => isPlayer ? _handRect(id) : _oppTileRect(),
       child: KeyedSubtree(
         key: ValueKey('fly-$id'),
         child: const _FlyingBack(),
@@ -164,9 +167,48 @@ class _DominoScreenState extends State<DominoScreen>
     );
   }
 
+  /// Pierre posée : la pierre part de la main (ou du dos adverse) et atterrit sur sa place dans la chaîne.
+  /// La case de la chaîne reste vide jusqu'à l'arrivée, comme pour la main.
+  CardFlight? _playFlight(DominoPlay motion) {
+    final id = motion.tileId;
+    final isPlayer = motion.player == Player.player;
+    final from = isPlayer ? _handRect(id) : _oppTileRect();
+    if (from == null) return null;
+    final tile = motion.tile;
+    return CardFlight(
+      from: from,
+      to: () => rectOfKey(_key('tile:$id')),
+      child: KeyedSubtree(
+        key: ValueKey('fly-$id'),
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: DominoFace(
+            first: tile.left,
+            second: tile.right,
+            width: 2,
+            height: 1,
+            horizontal: true,
+          ),
+        ),
+      ),
+      curve: Curves.easeInOutCubic,
+      landingId: id,
+    );
+  }
+
   /// Case de la pierre dans la main ; à défaut (hors écran, pas encore construite) la main entière.
   Rect? _handRect(String id) =>
       rectOfKey(_key('hand:$id')) ?? rectOfKey(_key('hand'));
+
+  /// Place d'une pierre de l'adversaire : une pierre de dos au centre de sa rangée de dos,
+  /// à la taille réelle d'une pierre (et non la rangée entière, qui faisait un grand rectangle).
+  Rect? _oppTileRect() {
+    final row = rectOfKey(_key('oppHand'));
+    if (row == null) return null;
+    final height = row.height;
+    final width = height * 1.9 / 3.4;
+    return Rect.fromCenter(center: row.center, width: width, height: height);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +292,7 @@ class _DominoScreenState extends State<DominoScreen>
                               ),
                               _OpponentHand(
                                 key: _key('opp'),
+                                cardsKey: _key('oppHand'),
                                 unit: unit,
                                 count: game.hands[Player.opponent]!.length,
                                 seat: _ScoreBox(
@@ -274,6 +317,8 @@ class _DominoScreenState extends State<DominoScreen>
                                   unit: unit,
                                   sm: sm,
                                   controller: _controller,
+                                  keyOf: _key,
+                                  landing: landing,
                                 ),
                               ),
                               SizedBox(

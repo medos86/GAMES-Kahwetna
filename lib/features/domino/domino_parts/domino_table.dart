@@ -111,6 +111,7 @@ class _OpponentHand extends StatelessWidget {
     required this.unit,
     required this.count,
     required this.seat,
+    this.cardsKey,
   });
 
   final double unit;
@@ -118,6 +119,9 @@ class _OpponentHand extends StatelessWidget {
 
   // Score et avatar de l'adversaire à droite (comme Chkobba) ; la pioche est en bas (#1040).
   final Widget seat;
+
+  // Repère de la rangée de dos : les vols adverses partent et arrivent sur une pierre de cette rangée (#1396).
+  final Key? cardsKey;
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +131,7 @@ class _OpponentHand extends StatelessWidget {
       children: [
         Expanded(
           child: SizedBox(
+            key: cardsKey,
             height: unit * 3.4,
             child: FittedBox(fit: BoxFit.scaleDown, child: _cards()),
           ),
@@ -221,11 +226,19 @@ class _Table extends StatelessWidget {
     required this.unit,
     required this.sm,
     required this.controller,
+    required this.keyOf,
+    required this.landing,
   });
 
   final double unit;
   final bool sm;
   final DominoController controller;
+
+  // Repères de la chaîne (#1396) : chaque pierre posée a une clé, pour que le vol arrive dessus.
+  final GlobalKey Function(String name) keyOf;
+
+  // Pierres en route vers la chaîne : leur case reste vide jusqu'à l'arrivée du vol.
+  final Set<String> landing;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +318,8 @@ class _Table extends StatelessWidget {
                           rightOpen: ends?.right ?? false,
                           onEndTap: controller.playSelected,
                           openingId: controller.openingId,
+                          tileKeyOf: (id) => keyOf('tile:$id'),
+                          hiddenIds: landing,
                         ),
                 ),
               ],

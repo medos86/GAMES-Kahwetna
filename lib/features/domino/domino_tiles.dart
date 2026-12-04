@@ -248,6 +248,8 @@ class DominoChain extends StatefulWidget {
     required this.rightOpen,
     required this.onEndTap,
     this.openingId,
+    this.tileKeyOf,
+    this.hiddenIds = const {},
   });
 
   final List<PlacedTile> chain;
@@ -257,6 +259,12 @@ class DominoChain extends StatefulWidget {
 
   /// Id de la première pierre posée. Sans lui (partie rechargée), la pierre du milieu sert de centre.
   final String? openingId;
+
+  /// Repère de chaque pierre posée : le vol d'une pose arrive sur sa place (#1396).
+  final GlobalKey Function(String id)? tileKeyOf;
+
+  /// Pierres encore en vol : leur place reste vide jusqu'à l'arrivée (#1396).
+  final Set<String> hiddenIds;
 
   @override
   State<DominoChain> createState() => _DominoChainState();
@@ -326,6 +334,7 @@ class _DominoChainState extends State<DominoChain> {
             };
           }
           final tile = ChainTile(
+            key: widget.tileKeyOf?.call(chain[i].id),
             tile: chain[i],
             length: length,
             turn: slot.vertical,
@@ -333,6 +342,13 @@ class _DominoChainState extends State<DominoChain> {
             highlight: onTap != null,
             onTap: onTap,
           );
+          final placed = sides.isNotEmpty
+              ? Semantics(
+                  button: true,
+                  label: Strings.dominoPlaceHere,
+                  child: tile,
+                )
+              : tile;
           // Position absolue depuis le centre fixe : la pierre d'ouverture (x=-1..1, y=0..1) est centrée.
           tiles.add(
             Positioned(
@@ -341,13 +357,10 @@ class _DominoChainState extends State<DominoChain> {
               top: contentHeight / 2 + (slot.y - 0.5) * unit,
               width: slot.width * unit,
               height: slot.height * unit,
-              child: sides.isNotEmpty
-                  ? Semantics(
-                      button: true,
-                      label: Strings.dominoPlaceHere,
-                      child: tile,
-                    )
-                  : tile,
+              child: Opacity(
+                opacity: widget.hiddenIds.contains(chain[i].id) ? 0 : 1,
+                child: placed,
+              ),
             ),
           );
         }

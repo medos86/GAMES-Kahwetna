@@ -94,6 +94,43 @@ void main() {
     });
   });
 
+  group('dominoMotions : pose (#1396)', () {
+    test('pose du joueur : la pierre quitte sa main vers la chaîne', () {
+      final before = _round();
+      final tileId = playableTiles(before, Player.player).first.id;
+      final after = playDomino(before, Player.player, tileId, DominoSide.right);
+      final motions = dominoMotions(before, after);
+
+      expect(motions, hasLength(1));
+      final motion = motions.single as DominoPlay;
+      expect(motion.player, Player.player);
+      expect(motion.tileId, tileId);
+      expect(after.chain.map((tile) => tile.id), contains(tileId));
+    });
+
+    test('pose de l\'adversaire : son mouvement est signalé', () {
+      final before = _round(starter: Player.opponent);
+      final tileId = playableTiles(before, Player.opponent).first.id;
+      final after = playDomino(
+        before,
+        Player.opponent,
+        tileId,
+        DominoSide.right,
+      );
+      final motions = dominoMotions(before, after);
+
+      expect(motions, hasLength(1));
+      expect(motions.single, isA<DominoPlay>());
+      expect(motions.single.player, Player.opponent);
+      expect(motions.single.tileId, tileId);
+    });
+
+    test('pose sans changement de main ni de chaîne : rien à animer', () {
+      final state = _round();
+      expect(dominoMotions(state, state), isEmpty);
+    });
+  });
+
   group('écran Domino', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
