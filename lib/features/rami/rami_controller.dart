@@ -429,16 +429,12 @@ class RamiController extends PersistentGameController {
     if (!canPlay || target == null) return false;
     final t = target;
     if (t is RamiDropHand) {
-      return !identical(
-        rules.takeBackFromMeld(_game, cardId, fromMeldId),
-        _game,
-      );
+      final next = rules.takeBackFromMeld(_game, cardId, fromMeldId);
+      return !identical(next, _game);
     }
     if (t is RamiDropMeld) {
-      return !identical(
-        rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id),
-        _game,
-      );
+      final next = rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id);
+      return !identical(next, _game);
     }
     return false;
   }
