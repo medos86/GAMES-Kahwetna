@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../core/theme/comic_palette.dart';
 
 /// Vrai si le paquet affiche ses deux zones gauche/droite : joker sélectionné et pose permise (#1377).
 bool ramiJokerZonesShown({
@@ -26,14 +26,14 @@ class RamiJokerZones extends StatelessWidget {
         Expanded(
           child: _JokerZone(
             zoneKey: const ValueKey('joker-zone-left'),
-            icon: Icons.chevron_left,
+            glyph: '‹',
             onTap: onLeft,
           ),
         ),
         Expanded(
           child: _JokerZone(
             zoneKey: const ValueKey('joker-zone-right'),
-            icon: Icons.chevron_right,
+            glyph: '›',
             onTap: onRight,
           ),
         ),
@@ -45,12 +45,12 @@ class RamiJokerZones extends StatelessWidget {
 class _JokerZone extends StatelessWidget {
   const _JokerZone({
     required this.zoneKey,
-    required this.icon,
+    required this.glyph,
     required this.onTap,
   });
 
   final Key zoneKey;
-  final IconData icon;
+  final String glyph;
   final VoidCallback onTap;
 
   @override
@@ -67,7 +67,14 @@ class _JokerZone extends StatelessWidget {
           border: Border.all(color: ComicPalette.gold, width: 2),
         ),
         child: Center(
-          child: Icon(icon, color: ComicPalette.gold, size: 28),
+          child: Text(
+            glyph,
+            style: const TextStyle(
+              color: ComicPalette.gold,
+              fontSize: 32,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ),
       ),
     );
