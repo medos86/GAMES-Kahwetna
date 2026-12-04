@@ -390,6 +390,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         SizedBox(height: sm ? 16 : 12),
+        const SizedBox(height: 8),
+        // Mode en ligne (#1349) : pseudo, puis créer ou rejoindre une salle.
+        ElevatedButton(
+          key: const Key('online-play-button'),
+          onPressed: _openOnlinePlay,
+          child: const Text('Jouer en ligne'),
+        ),
         Expanded(
           child: GameCarousel(
             // Au retour d'un jeu, le carrousel reprend le dernier jeu ouvert (#946).
@@ -404,13 +411,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           sm: sm,
           secondsLeft: _adFreeLeft,
           onTap: _onAdFreeTap,
-        ),
-        const SizedBox(height: 8),
-        // Mode en ligne (#1349) : pseudo, puis créer ou rejoindre une salle.
-        ElevatedButton(
-          key: const Key('online-play-button'),
-          onPressed: _openOnlinePlay,
-          child: const Text('Jouer en ligne'),
         ),
       ],
     );
