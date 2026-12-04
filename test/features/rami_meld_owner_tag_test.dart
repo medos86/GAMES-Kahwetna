@@ -24,8 +24,8 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
-  test('la taille du médaillon reste très petite', () {
-    expect(RamiMeldOwnerTag.size, lessThanOrEqualTo(16));
+  test('la taille du médaillon est doublée (32 px, #1384)', () {
+    expect(RamiMeldOwnerTag.size, 32);
   });
 
   testWidgets("l'état de l'avatar est transmis au médaillon", (tester) async {

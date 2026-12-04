@@ -229,7 +229,7 @@ class _MeldView extends StatelessWidget {
           // Avatar miniature posé sur le bord : ne prend aucune place dans le tapis (#942).
           if (avatarId != null)
             Positioned(
-              top: -7,
+              bottom: -7,
               left: 6,
               child: RamiMeldOwnerTag(
                 avatarId: avatarId!,

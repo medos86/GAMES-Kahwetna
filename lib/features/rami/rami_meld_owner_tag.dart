@@ -14,7 +14,7 @@ class RamiMeldOwnerTag extends StatelessWidget {
   });
 
   /// Taille du médaillon, en pixels logiques.
-  static const double size = 16;
+  static const double size = 32;
 
   final String avatarId;
   final Color color;
