@@ -68,8 +68,8 @@ void main() {
     }),
   );
 
-  group('Menu : bouton « Jouer en ligne » (#1349)', () {
-    testWidgets('le bouton est présent et ouvre le pseudo', (tester) async {
+  group('Menu : bouton « Jouer en ligne » (#1349, masqué #1397)', () {
+    testWidgets('le bouton n\'est pas affiché pour le moment', (tester) async {
       tester.view.physicalSize = const Size(390, 844) * 3;
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.resetPhysicalSize);
@@ -77,16 +77,8 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: MainMenuScreen()));
       await tester.pump(const Duration(seconds: 1));
 
-      final button = find.byKey(const Key('online-play-button'));
-      expect(button, findsOneWidget);
-      await tester.ensureVisible(button);
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(button);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull);
-      expect(find.byType(OnlinePlayScreen), findsOneWidget);
-      expect(find.byKey(const Key('pseudo-field')), findsOneWidget);
+      expect(find.byKey(const Key('online-play-button')), findsNothing);
+      expect(find.text('Jouer en ligne'), findsNothing);
     });
   });
 

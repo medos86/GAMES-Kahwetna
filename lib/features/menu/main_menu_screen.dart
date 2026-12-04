@@ -20,7 +20,6 @@ import '../../core/services/first_launch_profile.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/profile_chip.dart';
 import 'profile_setup_screen.dart';
-import 'online/online_play_screen.dart';
 import 'welcome_banner.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
@@ -390,13 +389,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         SizedBox(height: sm ? 16 : 12),
-        const SizedBox(height: 8),
-        // Mode en ligne (#1349) : pseudo, puis créer ou rejoindre une salle.
-        ElevatedButton(
-          key: const Key('online-play-button'),
-          onPressed: _openOnlinePlay,
-          child: const Text('Jouer en ligne'),
-        ),
         Expanded(
           child: GameCarousel(
             // Au retour d'un jeu, le carrousel reprend le dernier jeu ouvert (#946).
@@ -413,12 +405,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           onTap: _onAdFreeTap,
         ),
       ],
-    );
-  }
-
-  void _openOnlinePlay() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const OnlinePlayScreen()),
     );
   }
 
