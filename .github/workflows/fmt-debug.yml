@@ -1,0 +1,17 @@
+name: fmt-debug
+on:
+  push:
+    branches: [tmp/format-debug]
+permissions:
+  contents: read
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: dart format lib/features/rami/rami_controller.dart && git --no-pager diff
