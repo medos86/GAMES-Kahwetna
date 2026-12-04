@@ -40,6 +40,15 @@ service cloud.firestore {
 
       allow delete: if isMember(resource.data);
 
+      // Donne équitable (#1345) : chaque joueur écrit son engagement et sa graine.
+      match /deal/{uid} {
+        allow read: if signedIn()
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow write: if signedIn()
+          && request.auth.uid == uid
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+      }
+
       match /hands/{uid} {
         allow read, write: if signedIn()
           && request.auth.uid == uid
