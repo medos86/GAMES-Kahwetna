@@ -1,6 +1,7 @@
 name: zz format probe
 on:
-  workflow_dispatch:
+  push:
+    branches: [probe/domino-fmt-1386]
 permissions:
   contents: read
 jobs:
