@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app/app_identity.dart';
 import '../../core/strings.dart';
 import '../../core/theme/comic_palette.dart';
-import '../menu/menu_models.dart';
 import '../../widgets/game_safe_area.dart';
+import 'splash_scene.dart';
 
 /// Écran d'ouverture : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
-/// La table (image de fond) zoome doucement pendant l'ouverture et le titre rebondit à l'entrée.
+/// La table (image de fond) zoome doucement, des cartes sont distribuées et le titre rebondit à l'entrée.
 /// Un appui sur l'écran passe directement à la suite.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -70,43 +70,8 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  /// Image de la table, zoomée lentement et décalée pendant l'ouverture.
-  Widget _animatedTable() {
-    return AnimatedBuilder(
-      animation: _tableCtrl,
-      builder: (context, child) {
-        final t = Curves.easeInOut.transform(_tableCtrl.value);
-        return Transform.scale(
-          scale: 1.0 + 0.08 * t,
-          alignment: Alignment(-0.15 + 0.3 * t, 0),
-          child: child,
-        );
-      },
-      child: _tableImage(),
-    );
-  }
-
-  Widget _tableImage() {
-    return Image.asset(
-      kSplashBackgroundAsset,
-      fit: BoxFit.cover,
-      alignment: Alignment.center,
-      errorBuilder: (_, error, __) => ColoredBox(
-        color: const Color(0xFF2BB8EA),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            // Diagnostic temporaire : affiche la raison exacte si l'image ne se charge pas.
-            child: Text(
-              'Fond introuvable : $error',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  /// Table : fond, carte distribuée et réactions des iguanes (voir splash_scene.dart).
+  Widget _animatedTable() => SplashTableScene(zoom: _tableCtrl);
 
   /// Titre BD, même style que le menu principal : Bangers jaune à contour d'encre.
   Widget _comicTitle(double size) {

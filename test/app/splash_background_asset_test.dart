@@ -40,7 +40,7 @@ void main() {
 
   test('le splash utilise le fond aux iguanes', () {
     final source =
-        File('lib/features/splash/splash_screen.dart').readAsStringSync();
+        File('lib/features/splash/splash_scene.dart').readAsStringSync();
     expect(source.contains('kSplashBackgroundAsset'), isTrue);
     expect(source.contains("'assets/images/splash_background.webp'"), isFalse);
   });
