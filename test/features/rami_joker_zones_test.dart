@@ -17,11 +17,11 @@ void main() {
       expect(_shown(e: true, j: true), isTrue);
     });
 
-    test('masqué si la pose n\'est pas permise', () {
+    test("masqué si la pose n'est pas permise", () {
       expect(_shown(e: false, j: true), isFalse);
     });
 
-    test('masqué si la carte sélectionnée n\'est pas un joker', () {
+    test("masqué si la carte sélectionnée n'est pas un joker", () {
       expect(_shown(e: true, j: false), isFalse);
     });
   });
