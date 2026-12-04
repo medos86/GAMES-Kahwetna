@@ -33,6 +33,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'rooms/ROOM1/hands/alice'), { cards: ['7-deniers'] });
     await setDoc(doc(db, 'rooms/ROOM1/hands/bob'), { cards: ['1-coupes'] });
     await setDoc(doc(db, 'rooms/OPEN'), { players: ['alice'], status: 'waiting' });
+    await setDoc(doc(db, 'rooms/ROOM1/deal/alice'), { commitment: 'abc' });
+    await setDoc(doc(db, 'rooms/ROOM1/deal/bob'), { commitment: 'def' });
   });
 });
 
@@ -129,5 +131,27 @@ describe('Mains privées', () => {
 
   it('un étranger n\'écrit pas de main, même dans une salle à une place', async () => {
     await assertFails(setDoc(doc(as('carol'), 'rooms/OPEN/hands/carol'), { cards: [] }));
+  });
+});
+
+describe('Donne (engagements et graines, #1345)', () => {
+  it('un joueur lit les engagements de sa salle', async () => {
+    await assertSucceeds(getDoc(doc(as('alice'), 'rooms/ROOM1/deal/bob')));
+  });
+
+  it('un étranger ne lit pas les engagements', async () => {
+    await assertFails(getDoc(doc(as('carol'), 'rooms/ROOM1/deal/alice')));
+  });
+
+  it('un joueur écrit sa propre graine', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/deal/alice'), { seed: '00ff' }, { merge: true }));
+  });
+
+  it('un joueur n\'écrit pas la graine de l\'adversaire', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/deal/bob'), { seed: '00ff' }, { merge: true }));
+  });
+
+  it('un étranger n\'écrit rien dans la donne', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/deal/carol'), { commitment: 'x' }, { merge: true }));
   });
 });
