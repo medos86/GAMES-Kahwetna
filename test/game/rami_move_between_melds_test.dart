@@ -87,14 +87,18 @@ void main() {
           isTrue);
     });
 
-    test('avant ouverture : pas de dépôt sur un paquet non posé ce tour', () {
+    test('rami directe : dépôt sur un paquet adverse avant ouverture', () {
       final state = scene(
         handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
         meldA: meldA,
         opened: false,
       );
-      expect(identical(moveBetweenMelds(state, 'epees-7', 'A', 'B'), state),
-          isTrue);
+      final moved = moveBetweenMelds(state, 'epees-7', 'A', 'B');
+      expect(identical(moved, state), isFalse);
+      expect(moved.table.firstWhere((m) => m.id == 'B').cards.length, 4);
+      expect(moved.table.firstWhere((m) => m.id == 'A').cards.length, 3);
+      expect(moved.hands[0].length, 2);
+      expect(moved.opened[0], isFalse);
     });
   });
 }
