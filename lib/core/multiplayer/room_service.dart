@@ -1,0 +1,60 @@
+import 'dart:math';
+
+import 'room_code.dart';
+
+/// Nombre de joueurs par salle en ligne (Chkobba : 2 joueurs).
+const int kRoomPlayerCount = 2;
+
+/// Issue d'une tentative pour rejoindre une salle.
+enum JoinOutcome { joined, rejoined, full, notFound, invalidCode }
+
+/// Décision pure : que se passe-t-il si [uid] rejoint une salle avec ces [players] ?
+/// [players] vaut null si la salle n'existe pas. Un joueur déjà présent revient dans sa salle.
+JoinOutcome decideJoin(List<String>? players, String uid) {
+  if (players == null) return JoinOutcome.notFound;
+  if (players.contains(uid)) return JoinOutcome.rejoined;
+  if (players.length >= kRoomPlayerCount) return JoinOutcome.full;
+  return JoinOutcome.joined;
+}
+
+/// Accès aux salles. L'implémentation réelle est dans firestore_roomgateway.dart.
+abstract interface class RoomGateway {
+  /// Crée la salle si ce code est libre. Renvoie false si le code est déjà pris.
+  Future<bool> createRoom(String code, String uid);
+
+  /// Fait rejoindre la salle si elle a une place libre.
+  Future<JoinOutcome> joinRoom(String code, String uid);
+}
+
+/// Aucun code libre trouvé après plusieurs tirages.
+class RoomCodeUnavailableException implements Exception {
+  const RoomCodeUnavailableException();
+}
+
+class RoomService {
+  RoomService({
+    required this.gateway,
+    this.random,
+    this.maxAttempts = 5,
+  });
+
+  final RoomGateway gateway;
+  final Random? random;
+  final int maxAttempts;
+
+  /// Crée une salle et renvoie son code.
+  Future<String> createRoom(String uid) async {
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      final code = generateRoomCode(random: random);
+      if (await gateway.createRoom(code, uid)) return code;
+    }
+    throw const RoomCodeUnavailableException();
+  }
+
+  /// Rejoint une salle par son code, tel que le joueur l'a tapé.
+  /// Un code mal formé n'atteint jamais la base.
+  Future<JoinOutcome> joinRoom(String rawCode, String uid) async {
+    if (!isValidRoomCode(rawCode)) return JoinOutcome.invalidCode;
+    return gateway.joinRoom(normalizeRoomCode(rawCode), uid);
+  }
+}
