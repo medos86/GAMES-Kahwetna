@@ -207,10 +207,15 @@ class _MeldView extends StatelessWidget {
                             key: slotKey?.call(cards[i].id),
                             width: cardWidth,
                             height: cardWidth * 1.4,
-                            child: RamiCardView(
-                              card: cards[i],
-                              width: cardWidth,
-                            ),
+                            child: ramiMeldShowsCorner(cardWidth)
+                                ? RamiCardCorner(
+                                    card: cards[i],
+                                    cardWidth: cardWidth,
+                                  )
+                                : RamiCardView(
+                                    card: cards[i],
+                                    width: cardWidth,
+                                  ),
                           ),
                         ),
                       ),

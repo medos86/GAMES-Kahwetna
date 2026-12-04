@@ -11,6 +11,7 @@ import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
 import '../menu/menu_models.dart';
 import 'rami_card_view.dart';
+import 'rami_card_corner.dart';
 import 'rami_discard_shown.dart';
 import 'rami_meld_owner_tag.dart';
 import 'rami_pose_slot.dart';
