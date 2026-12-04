@@ -2,7 +2,13 @@ import '../../../game/chkobba.dart';
 import '../../../game/common.dart';
 
 /// Ce que l'écran de jeu en ligne affiche (issue #1348).
-enum OnlinePhase { waitingOpponent, yourTurn, opponentTurn, finished }
+enum OnlinePhase {
+  connecting,
+  waitingOpponent,
+  yourTurn,
+  opponentTurn,
+  finished,
+}
 
 /// Phase déduite de l'état de la partie. Sans adversaire, ou sans état, on attend.
 OnlinePhase onlinePhaseOf({
