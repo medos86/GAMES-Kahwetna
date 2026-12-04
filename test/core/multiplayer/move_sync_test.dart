@@ -1,0 +1,245 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/move_sync.dart';
+import 'package:kahwetne/game/chkobba.dart';
+import 'package:kahwetne/game/common.dart';
+
+/// Salle en mémoire : les coups écrits sont renvoyés à tous les écouteurs.
+class _MemoryMoveStore implements MoveStore {
+  final List<MoveRecord> sent = [];
+  final StreamController<List<MoveRecord>> _controller =
+      StreamController<List<MoveRecord>>.broadcast();
+
+  @override
+  Future<void> append(MoveRecord move) async {
+    sent.add(move);
+    _controller.add(List.of(sent));
+  }
+
+  @override
+  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+
+  void push(List<MoveRecord> moves) => _controller.add(moves);
+}
+
+const _seats = {'alice': Player.player, 'bob': Player.opponent};
+
+/// Donne fixe : Alice a 7 d'épées, 10 de bâtons, 9 de coupes ; c'est son tour.
+/// Table : 3 d'épées, 4 de bâtons, 2 de coupes, 5 de deniers, 1 d'épées, 6 de coupes.
+OnlineMatch _match(_MemoryMoveStore store) => OnlineMatch(
+      store: store,
+      myUid: 'alice',
+      seats: _seats,
+      state: chkobbaDemoChoiceState(),
+    );
+
+void main() {
+  group('Coup local : vérifié avant envoi (#1346)', () {
+    test('coup légal : accepté, envoyé, tour passé', () async {
+      final store = _MemoryMoveStore();
+      final match = _match(store);
+      final rejection = await match.play('epees-7', ['epees-3', 'batons-4']);
+      expect(rejection, isNull);
+      expect(store.sent.single.cardId, 'epees-7');
+      expect(match.state.turn, Player.opponent);
+      expect(match.applied, 1);
+    });
+
+    test('mauvaise somme : refusé, rien n\'est envoyé', () async {
+      final store = _MemoryMoveStore();
+      final match = _match(store);
+      final rejection = await match.play('epees-7', ['epees-3', 'coupes-2']);
+      expect(rejection, MoveRejection.illegalCapture);
+      expect(store.sent, isEmpty);
+      expect(match.state.turn, Player.player);
+    });
+
+    test('pose sans prendre alors qu\'une prise existe : refusé', () async {
+      final store = _MemoryMoveStore();
+      final match = _match(store);
+      final rejection = await match.play('epees-7', []);
+      expect(rejection, MoveRejection.illegalCapture);
+      expect(store.sent, isEmpty);
+    });
+
+    test('carte absente de la main : refusé', () async {
+      final store = _MemoryMoveStore();
+      final match = _match(store);
+      final rejection = await match.play('deniers-3', ['epees-3']);
+      expect(rejection, MoveRejection.cardNotInHand);
+    });
+
+    test('hors de son tour : refusé', () async {
+      final store = _MemoryMoveStore();
+      final match = OnlineMatch(
+        store: store,
+        myUid: 'bob',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+      );
+      final rejection = await match.play('deniers-1', ['epees-1']);
+      expect(rejection, MoveRejection.notYourTurn);
+      expect(store.sent, isEmpty);
+    });
+
+    test('échec d\'envoi : retour à l\'état précédent', () async {
+      final failing = _FailingStore();
+      final match = OnlineMatch(
+        store: failing,
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+      );
+      await expectLater(
+        match.play('epees-7', ['epees-3', 'batons-4']),
+        throwsA(isA<StateError>()),
+      );
+      expect(match.state.turn, Player.player);
+      expect(match.applied, 0);
+    });
+  });
+
+  group('Coups reçus : ordre et légalité (#1346)', () {
+    test('coup adverse légal : appliqué', () {
+      final store = _MemoryMoveStore();
+      final match = _match(store)
+        ..state = applyMove(
+          chkobbaDemoChoiceState(),
+          Player.player,
+          'epees-7',
+          ['epees-3', 'batons-4'],
+        )
+        ..applied = 1;
+      match.receive([
+        const MoveRecord(
+          index: 1,
+          playerId: 'bob',
+          cardId: 'deniers-1',
+          tableIds: ['epees-1'],
+        ),
+      ]);
+      expect(match.applied, 2);
+      expect(match.state.turn, Player.player);
+    });
+
+    test('coup adverse illégal : signalé, non appliqué', () {
+      Object? reported;
+      final store = _MemoryMoveStore();
+      final match = OnlineMatch(
+        store: store,
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+        onIllegal: (error) => reported = error,
+      )
+        ..state = applyMove(
+          chkobbaDemoChoiceState(),
+          Player.player,
+          'epees-7',
+          ['epees-3', 'batons-4'],
+        )
+        ..applied = 1;
+      match.receive([
+        const MoveRecord(
+          index: 1,
+          playerId: 'bob',
+          cardId: 'deniers-8',
+          tableIds: ['deniers-5'],
+        ),
+      ]);
+      expect(reported, isA<StateError>());
+      expect(match.applied, 1);
+    });
+
+    test('coups hors ordre : attente, puis application dans l\'ordre', () {
+      final store = _MemoryMoveStore();
+      final match = _match(store)
+        ..state = applyMove(
+          chkobbaDemoChoiceState(),
+          Player.player,
+          'epees-7',
+          ['epees-3', 'batons-4'],
+        )
+        ..applied = 1;
+      // Le coup 2 (Alice, 9 de coupes, aucune prise possible) arrive avant le coup 1 de Bob.
+      match.receive([
+        const MoveRecord(
+          index: 2,
+          playerId: 'alice',
+          cardId: 'coupes-9',
+          tableIds: [],
+        ),
+      ]);
+      expect(match.applied, 1);
+
+      match.receive([
+        const MoveRecord(
+          index: 1,
+          playerId: 'bob',
+          cardId: 'deniers-1',
+          tableIds: ['epees-1'],
+        ),
+        const MoveRecord(
+          index: 2,
+          playerId: 'alice',
+          cardId: 'coupes-9',
+          tableIds: [],
+        ),
+      ]);
+      expect(match.applied, 3);
+    });
+
+    test('coup d\'un identifiant inconnu : signalé', () {
+      Object? reported;
+      final store = _MemoryMoveStore();
+      final match = OnlineMatch(
+        store: store,
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+        onIllegal: (error) => reported = error,
+      );
+      match.receive([
+        const MoveRecord(
+          index: 0,
+          playerId: 'mallory',
+          cardId: 'epees-7',
+          tableIds: [],
+        ),
+      ]);
+      expect(reported, isA<StateError>());
+      expect(match.applied, 0);
+    });
+  });
+
+  group('Format d\'un coup (#1346)', () {
+    test('aller-retour JSON', () {
+      const move = MoveRecord(
+        index: 3,
+        playerId: 'alice',
+        cardId: 'epees-7',
+        tableIds: ['epees-3', 'batons-4'],
+      );
+      final back = MoveRecord.fromJson(move.toJson());
+      expect(back.index, 3);
+      expect(back.tableIds, ['epees-3', 'batons-4']);
+    });
+
+    test('donnée mal formée : refusée', () {
+      expect(
+        () => MoveRecord.fromJson({'index': 'un', 'playerId': 'alice'}),
+        throwsFormatException,
+      );
+    });
+  });
+}
+
+/// Magasin qui échoue à l'envoi.
+class _FailingStore implements MoveStore {
+  @override
+  Future<void> append(MoveRecord move) async => throw StateError('réseau');
+
+  @override
+  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+}

@@ -40,6 +40,16 @@ service cloud.firestore {
 
       allow delete: if isMember(resource.data);
 
+      // Coups de la partie (#1346) : lus par les membres, un coup est écrit une fois, par son auteur.
+      match /moves/{moveId} {
+        allow read: if signedIn()
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow create: if signedIn()
+          && request.resource.data.playerId == request.auth.uid
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow update, delete: if false;
+      }
+
       // Donne équitable (#1345) : chaque joueur écrit son engagement et sa graine.
       match /deal/{uid} {
         allow read: if signedIn()
