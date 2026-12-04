@@ -42,6 +42,9 @@ jobs:
       - name: Test script IDs AdMob (grep portable, #619)
         run: bash tool/test_patch_ad_app_ids.sh
 
+      - name: Test patch Gradle Firebase (#1350)
+        run: bash tool/test_apply_firebase_gradle.sh
+
       - name: Test fusion de couverture (#724)
         run: bash tool/test_merge_coverage.sh
 

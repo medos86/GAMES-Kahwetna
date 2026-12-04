@@ -30,6 +30,18 @@ jobs:
         # apply_app_identity.sh utilise `identify` et `convert` (absents de macos-latest).
         run: brew install imagemagick
 
+      # Configuration Firebase (#1350) : fichier depuis le secret GOOGLE_SERVICE_INFO_PLIST_B64.
+      # Sans secret, le build reste sans Firebase. Le contenu n'est jamais affiché.
+      - name: Configuration Firebase iOS
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            echo "Secret GOOGLE_SERVICE_INFO_PLIST_B64 absent : build sans Firebase."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 -d > ios/Runner/GoogleService-Info.plist
+
       - name: Nom et icône « Igua Fans »
         run: bash tool/apply_app_identity.sh ios
 
