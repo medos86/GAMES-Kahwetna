@@ -9,6 +9,7 @@ import '../menu/menu_models.dart';
 import '../../widgets/game_safe_area.dart';
 
 /// Écran d'ouverture : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
+/// La table (image de fond) zoome doucement pendant l'ouverture et le titre rebondit à l'entrée.
 /// Un appui sur l'écran passe directement à la suite.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -24,19 +25,34 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   Timer? _timer;
   bool _leaving = false;
+
+  /// Table : zoom lent et dérive du cadrage pendant toute l'ouverture.
+  late final AnimationController _tableCtrl;
+
+  /// Titre : entrée en rebond (zoom élastique et fondu), une seule fois.
+  late final AnimationController _titleCtrl;
 
   @override
   void initState() {
     super.initState();
+    _tableCtrl = AnimationController(vsync: this, duration: widget.duration)
+      ..forward();
+    _titleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
     _timer = Timer(widget.duration, _goNext);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _tableCtrl.dispose();
+    _titleCtrl.dispose();
     super.dispose();
   }
 
@@ -50,6 +66,44 @@ class _SplashScreenState extends State<SplashScreen> {
         pageBuilder: (_, __, ___) => widget.next,
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
+      ),
+    );
+  }
+
+  /// Image de la table, zoomée lentement et décalée pendant l'ouverture.
+  Widget _animatedTable() {
+    return AnimatedBuilder(
+      animation: _tableCtrl,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_tableCtrl.value);
+        return Transform.scale(
+          scale: 1.0 + 0.08 * t,
+          alignment: Alignment(-0.15 + 0.3 * t, 0),
+          child: child,
+        );
+      },
+      child: _tableImage(),
+    );
+  }
+
+  Widget _tableImage() {
+    return Image.asset(
+      kSplashBackgroundAsset,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+      errorBuilder: (_, error, __) => ColoredBox(
+        color: const Color(0xFF2BB8EA),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            // Diagnostic temporaire : affiche la raison exacte si l'image ne se charge pas.
+            child: Text(
+              'Fond introuvable : $error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -85,6 +139,25 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
+  /// Titre qui rebondit à l'entrée (élastique) puis reste fixe.
+  Widget _animatedTitle(double size) {
+    final scale = CurvedAnimation(
+      parent: _titleCtrl,
+      curve: Curves.elasticOut,
+    );
+    final fade = CurvedAnimation(
+      parent: _titleCtrl,
+      curve: const Interval(0, 0.4, curve: Curves.easeOut),
+    );
+    return FadeTransition(
+      opacity: fade,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.4, end: 1).animate(scale),
+        child: _comicTitle(size),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -97,28 +170,7 @@ class _SplashScreenState extends State<SplashScreen> {
           body: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                kSplashBackgroundAsset,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                errorBuilder: (_, error, __) => ColoredBox(
-                  color: const Color(0xFF2BB8EA),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      // Diagnostic temporaire : affiche la raison exacte si l'image ne se charge pas.
-                      child: Text(
-                        'Fond introuvable : $error',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _animatedTable(),
               // Voile léger pour lire le titre sur le fond.
               const DecoratedBox(
                 decoration: BoxDecoration(
@@ -137,7 +189,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _comicTitle(64),
+                    _animatedTitle(64),
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
