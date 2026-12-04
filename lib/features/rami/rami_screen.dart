@@ -20,6 +20,7 @@ import 'rami_hand_layout.dart';
 import 'rami_round_summary.dart';
 import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
+import 'rami_joker_zones.dart';
 import '../../core/strings.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
@@ -1167,6 +1168,10 @@ class _RamiScreenState extends State<RamiScreen>
           avatarState: _ownerAvatarState(meld.owner, g),
           hot: _isHotMeld(target, meld.id),
           eligible: c.layEligible,
+          jokerZones: ramiJokerZonesShown(
+            eligible: c.layEligible,
+            jokerSelected: c.selectedIsJoker,
+          ),
           arriving: landing,
           onTap: c.layEligible
               ? (right) => c.layOffSelected(meld.id, right: right)
