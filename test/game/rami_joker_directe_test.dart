@@ -8,7 +8,12 @@ RamiCard c(RamiSuit suit, int rank, String id) =>
 
 RamiCard joker(String id) => RamiCard(id: id, suit: null, rank: 0);
 
-RamiState scene({required List<RamiCard> hand, required List<RamiCard> group}) {
+List<String> ids(List<RamiCard> cards) => [for (final card in cards) card.id];
+
+RamiState scene({
+  required List<RamiCard> hand,
+  required List<RamiCard> group,
+}) {
   final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
   return base.copyWith(
     phase: RamiPhase.play,
@@ -38,9 +43,8 @@ void main() {
     final state = scene(hand: hand, group: group);
     final after = layOff(state, '8h', 'S1');
 
-    expect(after.table.single.cards.map((card) => card.id),
-        ['8s', '8h', '8c']);
-    expect(after.hands[0].map((card) => card.id), ['x', 'y']);
+    expect(ids(after.table.single.cards), ['8s', '8h', '8c']);
+    expect(ids(after.hands[0]), ['x', 'y']);
     expect(after.hiddenJokers.containsKey('S1'), isTrue);
     expect(canDiscard(after), isFalse);
   });
@@ -50,9 +54,8 @@ void main() {
     final replaced = layOff(state, '8h', 'S1');
     final cancelled = cancelStaged(replaced);
 
-    expect(cancelled.table.single.cards.map((card) => card.id),
-        ['8s', 'jk', '8c']);
-    expect(cancelled.hands[0].map((card) => card.id), ['x', 'y', '8h']);
+    expect(ids(cancelled.table.single.cards), ['8s', 'jk', '8c']);
+    expect(ids(cancelled.hands[0]), ['x', 'y', '8h']);
     expect(cancelled.hiddenJokers, isEmpty);
     expect(cancelled.staged, isEmpty);
   });
