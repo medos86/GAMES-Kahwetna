@@ -33,6 +33,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'rooms/ROOM1/hands/alice'), { cards: ['7-deniers'] });
     await setDoc(doc(db, 'rooms/ROOM1/hands/bob'), { cards: ['1-coupes'] });
     await setDoc(doc(db, 'rooms/OPEN'), { players: ['alice'], status: 'waiting' });
+    await setDoc(doc(db, 'rooms/ROOM1/moves/000000'), { index: 0, playerId: 'alice', cardId: 'epees-7', tableIds: [] });
     await setDoc(doc(db, 'rooms/ROOM1/deal/alice'), { commitment: 'abc' });
     await setDoc(doc(db, 'rooms/ROOM1/deal/bob'), { commitment: 'def' });
   });
@@ -153,5 +154,33 @@ describe('Donne (engagements et graines, #1345)', () => {
 
   it('un étranger n\'écrit rien dans la donne', async () => {
     await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/deal/carol'), { commitment: 'x' }, { merge: true }));
+  });
+});
+
+describe('Coups (#1346)', () => {
+  const move = (playerId) => ({ index: 1, playerId, cardId: 'coupes-9', tableIds: [] });
+
+  it('un joueur lit les coups de sa salle', async () => {
+    await assertSucceeds(getDoc(doc(as('bob'), 'rooms/ROOM1/moves/000000')));
+  });
+
+  it('un étranger ne lit pas les coups', async () => {
+    await assertFails(getDoc(doc(as('carol'), 'rooms/ROOM1/moves/000000')));
+  });
+
+  it('un joueur envoie son propre coup', async () => {
+    await assertSucceeds(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000001'), move('bob')));
+  });
+
+  it('un joueur ne peut pas envoyer un coup au nom de l\'autre', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/moves/000001'), move('bob')));
+  });
+
+  it('un coup déjà écrit ne peut pas être remplacé', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/moves/000000'), move('alice')));
+  });
+
+  it('un étranger n\'envoie aucun coup', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/moves/000001'), move('carol')));
   });
 });
