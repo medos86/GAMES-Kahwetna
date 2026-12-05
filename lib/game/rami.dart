@@ -969,8 +969,10 @@ int _turnPoints(RamiState state) {
 /// Le paquet restant doit rester valide (3 cartes au moins). Un joker ne se reprend pas ici.
 RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
   final seat = state.turn;
+  // Joker caché (#1392) : on ne reprend rien tant qu'il n'est pas remis à sa place par l'annulation.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return state;
@@ -1030,8 +1032,10 @@ RamiState moveBetweenMelds(
 /// Reprend un paquet entier posé pendant le tour, avec toutes ses cartes (#661).
 RamiState takeBackMeld(RamiState state, String meldId) {
   final seat = state.turn;
+  // Joker caché (#1392) : reprendre le paquet entier ferait perdre le joker.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return state;
