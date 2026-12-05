@@ -135,6 +135,7 @@ class RamiState {
     this.turnOpenMin = 0,
     this.turnFrozen = 0,
     this.hiddenJokers = const {},
+    this.layOffs = const {},
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
@@ -176,6 +177,12 @@ class RamiState {
                 for (final e in (json['hiddenJokers'] as Map).entries)
                   e.key as String:
                       JokerSlot.fromJson(e.value as Map<String, dynamic>),
+              },
+        layOffs: json['layOffs'] == null
+            ? const {}
+            : {
+                for (final e in (json['layOffs'] as Map).entries)
+                  e.key as String: _cardsFromJson(e.value),
               },
       );
 
@@ -223,6 +230,10 @@ class RamiState {
   /// Tant qu'il y en a, on ne peut ni défausser ni poser ailleurs : il faut annuler.
   final Map<String, JokerSlot> hiddenJokers;
 
+  /// Cartes posées avant ouverture sur un paquet qui n'a pas été posé ce tour (rami directe),
+  /// par id de paquet. Annuler la remise les reprend en main et retire le paquet de ces cartes.
+  final Map<String, List<RamiCard>> layOffs;
+
   /// Les champs nullables (takenId, roundResult, matchWinner) se remettent à null avec une valeur explicite.
   RamiState copyWith({
     RamiPhase? phase,
@@ -245,6 +256,7 @@ class RamiState {
     int? turnOpenMin,
     int? turnFrozen,
     Map<String, JokerSlot>? hiddenJokers,
+    Map<String, List<RamiCard>>? layOffs,
   }) {
     return RamiState(
       targetScore: targetScore,
@@ -274,6 +286,7 @@ class RamiState {
       turnOpenMin: turnOpenMin ?? this.turnOpenMin,
       turnFrozen: turnFrozen ?? this.turnFrozen,
       hiddenJokers: hiddenJokers ?? this.hiddenJokers,
+      layOffs: layOffs ?? this.layOffs,
     );
   }
 
@@ -306,6 +319,10 @@ class RamiState {
         'turnFrozen': turnFrozen,
         'hiddenJokers': {
           for (final e in hiddenJokers.entries) e.key: e.value.toJson(),
+        },
+        'layOffs': {
+          for (final e in layOffs.entries)
+            e.key: [for (final c in e.value) c.toJson()],
         },
       };
 }
@@ -716,6 +733,7 @@ RamiState poseMeld(RamiState state, List<String> cardIds) {
 /// Ouvre le joueur : ses points d'ouverture sont enregistrés et le compte du tour est remis à zéro.
 RamiState _open(RamiState state, int seat, int points) => state.copyWith(
       staged: const [],
+      layOffs: const {},
       turnOpenMin: minOpening(state),
       lastOpening: points,
       openings: [
@@ -743,7 +761,7 @@ RamiState _closeOpening(RamiState state, int seat, int points) {
 RamiState cancelStaged(RamiState state) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play ||
-      state.staged.isEmpty ||
+      (state.staged.isEmpty && state.layOffs.isEmpty) ||
       state.opened[seat]) return state;
   final posed = {
     for (final group in state.staged)
@@ -760,19 +778,36 @@ RamiState cancelStaged(RamiState state) {
       restoredIds.addAll(cards.map((card) => card.id));
       table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
     } else if (!meld.cards.every((card) => posed.contains(card.id))) {
-      table.add(meld);
+      // Paquet existant sur lequel des cartes ont été posées avant ouverture : elles repartent.
+      final laid = {
+        for (final card in state.layOffs[meld.id] ?? const <RamiCard>[])
+          card.id,
+      };
+      if (laid.isEmpty) {
+        table.add(meld);
+      } else {
+        final remaining = [
+          for (final card in meld.cards)
+            if (!laid.contains(card.id)) card,
+        ];
+        table.add(
+          Meld(id: meld.id, cards: arrangeMeld(remaining), owner: meld.owner),
+        );
+      }
     }
   }
   final returned = [
     for (final group in state.staged)
       for (final card in group)
         if (!restoredIds.contains(card.id)) card,
+    for (final cards in state.layOffs.values) ...cards,
   ];
   return _setHand(
     state.copyWith(
       table: table,
       staged: const [],
       hiddenJokers: const {},
+      layOffs: const {},
       turnMeldIds: [
         for (final id in state.turnMeldIds)
           if (table.any((meld) => meld.id == id)) id,
@@ -893,7 +928,13 @@ RamiState layOff(RamiState state, String cardId, String meldId,
     hand.where((item) => item.id != cardId).toList(),
   );
   if (stagedIndex < 0) {
-    return meld.owner == seat ? next : _freezeTurn(state, next);
+    final layOffs = {
+      ...state.layOffs,
+      meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
+    };
+    var recorded = next;
+    if (!state.opened[seat]) recorded = next.copyWith(layOffs: layOffs);
+    return meld.owner == seat ? recorded : _freezeTurn(state, recorded);
   }
 
   // Avant ouverture : le paquet compte pour l'ouverture avec sa nouvelle carte.
@@ -1109,6 +1150,7 @@ RamiState discardCard(RamiState state, String cardId) {
     phase: RamiPhase.draw,
     firstTour: state.firstTour && seat != state.dealer,
     staged: const [],
+    layOffs: const {},
     turnMeldIds: const [],
     turnOpenMin: 0,
     turnFrozen: 0,
