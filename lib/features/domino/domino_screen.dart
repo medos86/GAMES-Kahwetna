@@ -175,9 +175,8 @@ class _DominoScreenState extends State<DominoScreen>
   /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
   CardFlight? _placeFlight(DominoPlace motion) {
     final id = motion.tileId;
-    final from = motion.player == Player.player
-        ? _handRect(id)
-        : _oppTileRect();
+    final from =
+        motion.player == Player.player ? _handRect(id) : _oppTileRect();
     if (from == null) return null;
     return CardFlight(
       from: from,
