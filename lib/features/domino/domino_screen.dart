@@ -146,6 +146,13 @@ class _DominoScreenState extends State<DominoScreen>
     if (flights.isNotEmpty) flyAfterRender(flights);
   }
 
+  /// Rect d'une pierre adverse (taille d'une pierre, pas de toute la zone) ; null si la zone n'est pas affichée.
+  Rect? _oppTileRect() {
+    final zone = rectOfKey(_key('opp'));
+    if (zone == null) return null;
+    return dominoOpponentFlightRect(zone, rectOfKey(_key('pile')));
+  }
+
   /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la zone adverse.
   CardFlight? _drawFlight(DominoDraw motion) {
     final from = rectOfKey(_key('pile'));
@@ -154,7 +161,7 @@ class _DominoScreenState extends State<DominoScreen>
     final id = motion.tileId;
     return CardFlight(
       from: from,
-      to: () => isPlayer ? _handRect(id) : rectOfKey(_key('opp')),
+      to: () => isPlayer ? _handRect(id) : _oppTileRect(),
       child: KeyedSubtree(
         key: ValueKey('fly-$id'),
         child: const _FlyingBack(),
@@ -168,8 +175,9 @@ class _DominoScreenState extends State<DominoScreen>
   /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
   CardFlight? _placeFlight(DominoPlace motion) {
     final id = motion.tileId;
-    final from =
-        motion.player == Player.player ? _handRect(id) : rectOfKey(_key('opp'));
+    final from = motion.player == Player.player
+        ? _handRect(id)
+        : _oppTileRect();
     if (from == null) return null;
     return CardFlight(
       from: from,

@@ -69,6 +69,16 @@ List<DominoMotion> _placeMotions(DominoState prev, DominoState next) {
   return const [];
 }
 
+/// Rect d'une pierre adverse en vol : une pierre centrée dans la zone adverse.
+/// La zone entière (bande avec le score) n'est pas une pierre : la pierre y serait étirée.
+/// [tileRect] (la pioche, de la taille d'une pierre) donne la taille ; à défaut, une
+/// proportion de la hauteur de la zone.
+Rect dominoOpponentFlightRect(Rect zone, Rect? tileRect) {
+  final width = tileRect?.width ?? zone.height * 0.6;
+  final height = tileRect?.height ?? zone.height * 0.9;
+  return Rect.fromCenter(center: zone.center, width: width, height: height);
+}
+
 /// Pierre posée en vol : sa face reste visible pendant le trajet vers la chaîne.
 class _FlyingTile extends StatelessWidget {
   const _FlyingTile({required this.tile});
