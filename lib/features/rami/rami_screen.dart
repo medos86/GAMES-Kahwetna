@@ -165,7 +165,15 @@ class _RamiScreenState extends State<RamiScreen>
   Rect? _rectOf(GlobalKey key) {
     final box = key.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+    // Les cartes de la main sont inclinées : seul le coin haut-gauche ne suffit pas (#1408).
+    final size = box.size;
+    final corners = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    return ramiBoundingRect(corners.map((p) => box.localToGlobal(p)));
   }
 
   RamiDropTarget? _targetAt(Offset point, {String? dragId}) {
@@ -1358,8 +1366,8 @@ class _RamiScreenState extends State<RamiScreen>
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
         final lift = width * ramiSelectLift;
         final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
-        // Main toujours centrée dans la largeur disponible (#922).
-        final pad = inset + math.max(0.0, (avail - total) / 2);
+        // Main collée au bord droit du tapis, elle s'étend vers la gauche (#1408).
+        final pad = ramiHandRightPad(inset, avail, total);
 
         // Glisser au-dessus de la main : la carte quitte sa place, les autres s'écartent
         // à l'endroit où elle va atterrir.
@@ -1384,7 +1392,7 @@ class _RamiScreenState extends State<RamiScreen>
         final gap = gapAt >= 0 ? width * ramiGapRatio : 0.0;
         final spreadStep = ramiHandStep(m, width, avail - gap);
         final spreadTotal = m == 0 ? 0.0 : width + spreadStep * (m - 1) + gap;
-        final spreadPad = inset + math.max(0.0, (avail - spreadTotal) / 2);
+        final spreadPad = ramiHandRightPad(inset, avail, spreadTotal);
 
         // Ordre de dessin : de gauche à droite, la carte déplacée en dernier.
         final dragAt = shown.indexWhere((card) => card.id == dragId);
