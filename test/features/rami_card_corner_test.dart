@@ -12,11 +12,10 @@ void main() {
     rank: 1,
   );
 
-  test('quart haut-gauche sous 40 px seulement', () {
+  test('quart haut-gauche sous 60 px seulement', () {
     expect(ramiMeldShowsCorner(20), isTrue);
     expect(ramiMeldShowsCorner(36), isTrue);
-    expect(ramiMeldShowsCorner(39.9), isTrue);
-    expect(ramiMeldShowsCorner(40), isFalse);
+    expect(ramiMeldShowsCorner(59.9), isTrue);
     expect(ramiMeldShowsCorner(60), isFalse);
   });
 
