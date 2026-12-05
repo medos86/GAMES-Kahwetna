@@ -429,6 +429,27 @@ double ramiHandSideInset(int n, double cardWidth) {
 double ramiHandAvailableWidth(double maxW, double inset) =>
     math.max(0.0, maxW - inset);
 
+/// Décalage à gauche de la main (#1408) : la main est collée au bord droit du tapis et
+/// s'étend vers le bord gauche. Les cartes se chevauchent, mais ne dépassent jamais.
+double ramiHandRightPad(double inset, double avail, double total) =>
+    inset + math.max(0.0, avail - total);
+
+/// Boîte englobante de points à l'écran (#1408) : une carte tournée n'occupe pas sa case
+/// d'origine, il faut donc prendre les quatre coins transformés pour la détection du glisser.
+Rect ramiBoundingRect(Iterable<Offset> points) {
+  var left = double.infinity;
+  var top = double.infinity;
+  var right = double.negativeInfinity;
+  var bottom = double.negativeInfinity;
+  for (final p in points) {
+    left = math.min(left, p.dx);
+    top = math.min(top, p.dy);
+    right = math.max(right, p.dx);
+    bottom = math.max(bottom, p.dy);
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
+}
+
 /// Pioche et défausse toujours fixes (#1200) : repères stables pendant toute la partie.
 bool ramiPilesVisible({
   required bool canDraw,
