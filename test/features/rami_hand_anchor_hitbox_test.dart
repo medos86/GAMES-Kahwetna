@@ -1,5 +1,4 @@
-// Main Rami (#1408) : collée au bord droit du tapis, et détection du glisser sur les cartes
-// inclinées.
+// Main Rami (#1416) : centrée dans le tapis, et détection du glisser sur les cartes inclinées.
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect;
 
@@ -7,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_hand_layout.dart';
 
 void main() {
-  group('main alignée à droite', () {
-    test('la dernière carte touche toujours le bord droit du tapis', () {
+  group('main centrée dans le tapis', () {
+    test('marges gauche et droite égales (#1416)', () {
       const maxW = 400.0;
       const width = 100.0;
       for (var n = 1; n <= 25; n++) {
@@ -16,21 +15,24 @@ void main() {
         final avail = ramiHandAvailableWidth(maxW, inset);
         final step = ramiHandStep(n, width, avail);
         final total = n == 0 ? 0.0 : width + step * (n - 1);
-        final pad = ramiHandRightPad(inset, avail, total);
-        expect(pad, greaterThanOrEqualTo(0), reason: '$n cartes');
-        expect(pad + total, closeTo(maxW, 1e-9), reason: '$n cartes');
+        final pad = ramiHandCenterPad(inset, avail, total);
+        final leftGap = pad - inset;
+        final rightGap = maxW - (pad + total + inset);
+        expect(leftGap, greaterThanOrEqualTo(-1e-9), reason: '$n cartes');
+        expect(rightGap, greaterThanOrEqualTo(-1e-9), reason: '$n cartes');
+        expect(leftGap, closeTo(rightGap, 1e-6), reason: '$n cartes');
       }
     });
 
-    test('la main reste dans le tapis, décalage positif', () {
+    test('une main pleine occupe toute la largeur utile, sans décalage', () {
       const maxW = 300.0;
       const width = 80.0;
       final inset = ramiHandSideInset(3, width);
       final avail = ramiHandAvailableWidth(maxW, inset);
       final total = width + ramiHandStep(3, width, avail) * 2;
-      final pad = ramiHandRightPad(inset, avail, total);
+      final pad = ramiHandCenterPad(inset, avail, total);
       expect(pad, greaterThanOrEqualTo(inset));
-      expect(pad + total, closeTo(maxW, 1e-9));
+      expect(pad + total + inset, lessThanOrEqualTo(maxW + 1e-9));
     });
   });
 

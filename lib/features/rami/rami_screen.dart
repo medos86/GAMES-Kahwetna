@@ -1366,8 +1366,8 @@ class _RamiScreenState extends State<RamiScreen>
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
         final lift = width * ramiSelectLift;
         final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
-        // Main collée au bord droit du tapis, elle s'étend vers la gauche (#1408).
-        final pad = ramiHandRightPad(inset, avail, total);
+        // Main centrée dans le tapis (#1416).
+        final pad = ramiHandCenterPad(inset, avail, total);
 
         // Glisser au-dessus de la main : la carte quitte sa place, les autres s'écartent
         // à l'endroit où elle va atterrir.
@@ -1392,7 +1392,7 @@ class _RamiScreenState extends State<RamiScreen>
         final gap = gapAt >= 0 ? width * ramiGapRatio : 0.0;
         final spreadStep = ramiHandStep(m, width, avail - gap);
         final spreadTotal = m == 0 ? 0.0 : width + spreadStep * (m - 1) + gap;
-        final spreadPad = ramiHandRightPad(inset, avail, spreadTotal);
+        final spreadPad = ramiHandCenterPad(inset, avail, spreadTotal);
 
         // Ordre de dessin : de gauche à droite, la carte déplacée en dernier.
         final dragAt = shown.indexWhere((card) => card.id == dragId);
