@@ -28,6 +28,7 @@ RamiState scene({
 }
 
 void main() {
+  takeBackGuards();
   final group = [
     c(RamiSuit.epees, 8, '8s'),
     joker('jk'),
@@ -58,5 +59,35 @@ void main() {
     expect(ids(cancelled.hands[0]), ['x', 'y', '8h']);
     expect(cancelled.hiddenJokers, isEmpty);
     expect(cancelled.staged, isEmpty);
+  });
+}
+
+// Joker caché : aucune reprise de carte ni de paquet tant que l'annulation n'a pas eu lieu.
+void takeBackGuards() {
+  final fourGroup = [
+    c(RamiSuit.epees, 8, '8s'),
+    joker('jk'),
+    c(RamiSuit.batons, 8, '8c'),
+    c(RamiSuit.deniers, 8, '8d'),
+  ];
+  final hand4 = [
+    c(RamiSuit.coupes, 8, '8h'),
+    c(RamiSuit.deniers, 2, 'x'),
+    c(RamiSuit.deniers, 5, 'y'),
+  ];
+
+  test('reprise d\'une carte refusée pendant un joker caché (#1392)', () {
+    final replaced = layOff(scene(hand: hand4, group: fourGroup), '8h', 'S1');
+    expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
+    final attempt = takeBackFromMeld(replaced, '8d', 'S1');
+    expect(identical(attempt, replaced), isTrue);
+  });
+
+  test('reprise du paquet entier refusée pendant un joker caché (#1392)', () {
+    final replaced = layOff(scene(hand: hand4, group: fourGroup), '8h', 'S1');
+    final attempt = takeBackMeld(replaced, 'S1');
+    expect(identical(attempt, replaced), isTrue);
+    final cancelled = cancelStaged(replaced);
+    expect(ids(cancelled.table.single.cards), ['8s', 'jk', '8c', '8d']);
   });
 }
