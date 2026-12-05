@@ -12,14 +12,20 @@ void main() {
     rank: 1,
   );
 
-  test('le quart haut-gauche est affiché sous 36 px de large seulement', () {
+  test('quart haut-gauche sous 40 px seulement', () {
     expect(ramiMeldShowsCorner(20), isTrue);
-    expect(ramiMeldShowsCorner(35.9), isTrue);
-    expect(ramiMeldShowsCorner(36), isFalse);
+    expect(ramiMeldShowsCorner(36), isTrue);
+    expect(ramiMeldShowsCorner(39.9), isTrue);
+    expect(ramiMeldShowsCorner(40), isFalse);
     expect(ramiMeldShowsCorner(60), isFalse);
   });
 
-  testWidgets('la carte garde la taille du slot et est découpée', (
+  test('plusieurs paquets : le minimum 36 px passe en quart', () {
+    // Le tapis ne descend jamais sous 36 px quand plusieurs paquets remplissent la table (#1401).
+    expect(ramiMeldShowsCorner(36), isTrue);
+  });
+
+  testWidgets('la carte garde la taille du slot', (
     tester,
   ) async {
     await tester.pumpWidget(

@@ -5,7 +5,9 @@ import 'rami_card_view.dart';
 
 /// Sous cette largeur de carte (zoom arrière du tapis), un paquet n'affiche que
 /// le quart haut-gauche de chaque carte : valeur et couleur restent lisibles (#1385).
-const double ramiMeldCornerMaxWidth = 36;
+/// Le tapis ne descend jamais sous 36 px : le seuil est donc au-dessus, pour que
+/// le cas « plusieurs paquets » (largeur bloquée au minimum) passe aussi en quart (#1401).
+const double ramiMeldCornerMaxWidth = 40;
 
 /// Vrai quand le tapis est assez zoomé-arrière pour passer en quart haut-gauche.
 bool ramiMeldShowsCorner(double cardWidth) =>
