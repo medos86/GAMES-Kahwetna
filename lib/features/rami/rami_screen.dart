@@ -1167,6 +1167,10 @@ class _RamiScreenState extends State<RamiScreen>
     final c = _c;
     final target = _drag?.target;
     final hover = c.canPlay && target is RamiDropTable;
+    final jokerShown = ramiJokerZonesShown(
+      eligible: c.layEligible,
+      jokerSelected: c.selectedIsJoker,
+    );
     // Paquets posés puis en cours de pose ; rangés pour remplir les trous du haut.
     final melds = [
       for (final meld in g.table)
@@ -1180,10 +1184,8 @@ class _RamiScreenState extends State<RamiScreen>
           avatarState: _ownerAvatarState(meld.owner, g),
           hot: _isHotMeld(target, meld.id),
           eligible: c.layEligible,
-          jokerZones: ramiJokerZonesShown(
-            eligible: c.layEligible,
-            jokerSelected: c.selectedIsJoker,
-          ),
+          // Deux boutons seulement pour une suite sans as (#1394).
+          jokerZones: jokerShown && ramiMeldAllowsJokerZones(meld.cards),
           arriving: landing,
           draggingId: _drag?.id,
           onTap: c.layEligible
