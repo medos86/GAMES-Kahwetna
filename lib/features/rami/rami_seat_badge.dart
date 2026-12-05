@@ -9,6 +9,37 @@ import '../../widgets/turn_avatar.dart';
 /// Les indices sont ceux des sièges (0 = moi, 1 = Ali à gauche, 2 = Karim en haut, 3 = Sami à droite).
 const ramiDealSeatOrder = [1, 2, 3, 0];
 
+/// Position de départ d'un siège adverse sur son bord, de -1 (haut ou gauche) à 1 (bas ou droite).
+/// Gauche et droite sont remontés d'un quart de la hauteur du tapis (-0,5) ; le haut est au centre.
+const ramiSeatEdgeDefault = {1: -0.5, 2: 0.0, 3: -0.5};
+
+/// Alignement d'un siège adverse sur son bord, à la position [t] (glisser le long du bord).
+Alignment ramiSeatEdgeAlignment(int seat, double t) {
+  switch (seat) {
+    case 1:
+      return Alignment(-1, t);
+    case 2:
+      return Alignment(t, -1);
+    case 3:
+      return Alignment(1, t);
+    default:
+      throw ArgumentError.value(
+        seat,
+        'seat',
+        'siège adverse attendu (1 à 3)',
+      );
+  }
+}
+
+/// Nouvelle position d'un siège adverse après un glissé de [delta] sur un tapis de taille [table].
+/// Gauche et droite glissent verticalement, le haut horizontalement ; bornée au bord.
+double ramiSeatEdgeMove(int seat, double t, Offset delta, Size table) {
+  final half = seat == 2 ? table.width / 2 : table.height / 2;
+  if (half <= 0) return t;
+  final along = seat == 2 ? delta.dx : delta.dy;
+  return (t + along / half).clamp(-1.0, 1.0);
+}
+
 /// Côté du tapis où s'affiche le badge d'un siège (#589, #838).
 /// Sens horaire depuis moi : le joueur suivant est à ma gauche. Mon badge est en bas, à droite de la défausse (#861).
 Alignment ramiSeatAlignment(int seat) {
@@ -16,11 +47,9 @@ Alignment ramiSeatAlignment(int seat) {
     case 0:
       return Alignment.bottomRight;
     case 1:
-      return Alignment.centerLeft;
     case 2:
-      return Alignment.topCenter;
     case 3:
-      return Alignment.centerRight;
+      return ramiSeatEdgeAlignment(seat, ramiSeatEdgeDefault[seat]!);
     default:
       throw ArgumentError.value(seat, 'seat', 'siège attendu (0 à 3)');
   }

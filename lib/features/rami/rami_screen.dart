@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../../core/avatars/avatar_catalog.dart';
@@ -439,6 +440,19 @@ class _RamiScreenState extends State<RamiScreen>
   /// Le tapis garde toute sa taille quand le panneau est ouvert.
   bool _scoresOpen = false;
 
+  /// Position de chaque avatar adverse sur son bord, modifiable en glissant (-1 à 1).
+  final Map<int, double> _seatEdge = {...ramiSeatEdgeDefault};
+
+  /// Glisse l'avatar d'un adversaire le long de son bord, mesuré sur la taille du tapis.
+  void _dragSeat(int seat, Offset delta, BuildContext ctx) {
+    final stack = ctx.findAncestorRenderObjectOfType<RenderStack>();
+    if (stack == null) return;
+    final cur = _seatEdge[seat]!;
+    setState(() {
+      _seatEdge[seat] = ramiSeatEdgeMove(seat, cur, delta, stack.size);
+    });
+  }
+
   Widget _tableWithScores(double handWidth, rules.RamiState g) {
     return Stack(
       clipBehavior: Clip.none,
@@ -447,22 +461,29 @@ class _RamiScreenState extends State<RamiScreen>
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final seat in const [1, 2, 3])
           Align(
-            alignment: ramiSeatAlignment(seat),
+            alignment: ramiSeatEdgeAlignment(seat, _seatEdge[seat]!),
             child: Padding(
               padding: EdgeInsets.only(
                 left: seat == 1 ? 4 : 0,
                 top: seat == 2 ? 4 : 0,
                 right: seat == 3 ? 4 : 0,
               ),
-              child: RamiSeatBadge(
-                key: _key('dest:$seat'),
-                name: _nameOf(seat),
-                cards: g.hands[seat].length,
-                avatarId: _avatarIds[seat],
-                avatarState: _avatarStateOf(seat, g),
-                quarterTurns: ramiSeatQuarterTurns(seat),
-                active: g.turn == seat && g.phase != rules.RamiPhase.end,
-                onTap: () => _showSeatInfo(seat),
+              // Glisser le long du bord : vertical à gauche et à droite, horizontal en haut.
+              child: Builder(
+                builder: (ctx) => GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onPanUpdate: (d) => _dragSeat(seat, d.delta, ctx),
+                  child: RamiSeatBadge(
+                    key: _key('dest:$seat'),
+                    name: _nameOf(seat),
+                    cards: g.hands[seat].length,
+                    avatarId: _avatarIds[seat],
+                    avatarState: _avatarStateOf(seat, g),
+                    quarterTurns: ramiSeatQuarterTurns(seat),
+                    active: g.turn == seat && g.phase != rules.RamiPhase.end,
+                    onTap: () => _showSeatInfo(seat),
+                  ),
+                ),
               ),
             ),
           ),
