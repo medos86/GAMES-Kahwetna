@@ -2,11 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_hand_layout.dart';
 
 void main() {
-  test('main Rami : alignée à droite, décalée seulement vers le bas', () {
+  test('main Rami : aucun décalage, elle reste dans le tapis (#1416)', () {
     final offset = ramiHandOffset();
     expect(offset.dx, 0);
-    expect(offset.dx, -ramiHandLeftShift);
-    expect(offset.dy, ramiHandOverflow + ramiHandDownShift);
+    expect(offset.dy, 0);
+    expect(ramiHandOverflow, 0);
+    expect(ramiHandDownShift, 0);
   });
 
   test('avatar du joueur : bas seulement (#1286)', () {

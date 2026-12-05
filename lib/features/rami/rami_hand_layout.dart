@@ -13,20 +13,19 @@ const double ramiFeltPadding = 8;
 const double ramiFrameWidth = 6;
 const double ramiHandRowBottomGap = 8;
 
-/// Débordement vertical de la main sous le tapis (#1076) : les cartes passent sur la bordure
-/// noire sans jamais atteindre le bord extérieur (donc jamais la zone de la publicité).
-const double ramiHandOverflow = 20;
+/// Débordement vertical de la main sous le tapis : nul (#1416), la main reste dans le tapis.
+const double ramiHandOverflow = 0;
 
 /// Décalage horizontal de la main, en dp : 0, la main est centrée dans le tapis (#922, #1286).
 const double ramiHandLeftShift = 0;
 
-/// Décalage de la main vers le bas, en dp, en plus du débordement (#1286).
-const double ramiHandDownShift = 6;
+/// Décalage de la main vers le bas, en dp : nul (#1416).
+const double ramiHandDownShift = 0;
 
 /// Décalage de mon avatar vers le bas, en dp (#1286), pour le poser sur la bordure du tapis.
 const double ramiMySeatDownShift = 8;
 
-/// Décalage visuel de la main Rami : gauche et bas (#1286).
+/// Décalage visuel de la main Rami : nul (#1416), la main ne dépasse jamais le tapis.
 Offset ramiHandOffset() =>
     const Offset(-ramiHandLeftShift, ramiHandOverflow + ramiHandDownShift);
 
@@ -424,15 +423,15 @@ double ramiHandSideInset(int n, double cardWidth) {
   return inset < 0 ? 0 : inset;
 }
 
-/// Largeur utile de la main (#1297) : toute la largeur intérieure du tapis, hors bordure.
-/// Seul le débordement d'une carte inclinée est retiré, une fois (et non de chaque côté).
+/// Largeur utile de la main (#1416) : la largeur du tapis moins le débordement d'une carte
+/// inclinée de chaque côté, pour que la main, centrée, ne dépasse jamais le tapis.
 double ramiHandAvailableWidth(double maxW, double inset) =>
-    math.max(0.0, maxW - inset);
+    math.max(0.0, maxW - 2 * inset);
 
-/// Décalage à gauche de la main (#1408) : la main est collée au bord droit du tapis et
-/// s'étend vers le bord gauche. Les cartes se chevauchent, mais ne dépassent jamais.
-double ramiHandRightPad(double inset, double avail, double total) =>
-    inset + math.max(0.0, avail - total);
+/// Décalage à gauche de la main (#1416) : la main est centrée dans le tapis, marges égales
+/// à gauche et à droite. Les cartes se chevauchent, mais ne dépassent jamais.
+double ramiHandCenterPad(double inset, double avail, double total) =>
+    inset + math.max(0.0, (avail - total) / 2);
 
 /// Boîte englobante de points à l'écran (#1408) : une carte tournée n'occupe pas sa case
 /// d'origine, il faut donc prendre les quatre coins transformés pour la détection du glisser.
