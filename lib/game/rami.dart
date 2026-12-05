@@ -779,7 +779,10 @@ RamiState cancelStaged(RamiState state) {
       table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
     } else if (!meld.cards.every((card) => posed.contains(card.id))) {
       // Paquet existant sur lequel des cartes ont été posées avant ouverture : elles repartent.
-      final laid = {for (final card in state.layOffs[meld.id] ?? const <RamiCard>[]) card.id};
+      final laid = {
+        for (final card in state.layOffs[meld.id] ?? const <RamiCard>[])
+          card.id,
+      };
       table.add(laid.isEmpty
           ? meld
           : Meld(
@@ -924,12 +927,13 @@ RamiState layOff(RamiState state, String cardId, String meldId,
     hand.where((item) => item.id != cardId).toList(),
   );
   if (stagedIndex < 0) {
+    final layOffs = {
+      ...state.layOffs,
+      meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
+    };
     final recorded = state.opened[seat]
         ? next
-        : next.copyWith(layOffs: {
-            ...state.layOffs,
-            meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
-          });
+        : next.copyWith(layOffs: layOffs);
     return meld.owner == seat ? recorded : _freezeTurn(state, recorded);
   }
 
