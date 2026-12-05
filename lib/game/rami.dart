@@ -94,6 +94,22 @@ class RamiRoundResult {
 
 const Object _unset = Object();
 
+/// Joker retiré de son paquet pendant le tour (rami directe, #1392) : une carte l'a remplacé
+/// sans le prendre. Il reste caché et reviendra à [index] si le tour est annulé.
+class JokerSlot {
+  const JokerSlot({required this.card, required this.index});
+
+  factory JokerSlot.fromJson(Map<String, dynamic> json) => JokerSlot(
+        card: RamiCard.fromJson(json['card'] as Map<String, dynamic>),
+        index: json['index'] as int,
+      );
+
+  final RamiCard card;
+  final int index;
+
+  Map<String, dynamic> toJson() => {'card': card.toJson(), 'index': index};
+}
+
 class RamiState {
   const RamiState({
     required this.targetScore,
@@ -118,6 +134,7 @@ class RamiState {
     this.turnMeldIds = const [],
     this.turnOpenMin = 0,
     this.turnFrozen = 0,
+    this.hiddenJokers = const {},
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
@@ -153,6 +170,13 @@ class RamiState {
             : [for (final id in json['turnMeldIds'] as List) id as String],
         turnOpenMin: (json['turnOpenMin'] as int?) ?? 0,
         turnFrozen: (json['turnFrozen'] as int?) ?? 0,
+        hiddenJokers: json['hiddenJokers'] == null
+            ? const {}
+            : {
+                for (final e in (json['hiddenJokers'] as Map).entries)
+                  e.key as String:
+                      JokerSlot.fromJson(e.value as Map<String, dynamic>),
+              },
       );
 
   final int targetScore;
@@ -195,6 +219,10 @@ class RamiState {
   /// Les poses suivantes ne comptent plus dans la mise min du tour.
   final int turnFrozen;
 
+  /// Jokers cachés pendant le tour, par id de paquet (rami directe, #1392).
+  /// Tant qu'il y en a, on ne peut ni défausser ni poser ailleurs : il faut annuler.
+  final Map<String, JokerSlot> hiddenJokers;
+
   /// Les champs nullables (takenId, roundResult, matchWinner) se remettent à null avec une valeur explicite.
   RamiState copyWith({
     RamiPhase? phase,
@@ -216,6 +244,7 @@ class RamiState {
     List<String>? turnMeldIds,
     int? turnOpenMin,
     int? turnFrozen,
+    Map<String, JokerSlot>? hiddenJokers,
   }) {
     return RamiState(
       targetScore: targetScore,
@@ -244,6 +273,7 @@ class RamiState {
       turnMeldIds: turnMeldIds ?? this.turnMeldIds,
       turnOpenMin: turnOpenMin ?? this.turnOpenMin,
       turnFrozen: turnFrozen ?? this.turnFrozen,
+      hiddenJokers: hiddenJokers ?? this.hiddenJokers,
     );
   }
 
@@ -274,6 +304,9 @@ class RamiState {
         'turnMeldIds': turnMeldIds,
         'turnOpenMin': turnOpenMin,
         'turnFrozen': turnFrozen,
+        'hiddenJokers': {
+          for (final e in hiddenJokers.entries) e.key: e.value.toJson(),
+        },
       };
 }
 
@@ -647,6 +680,7 @@ RamiState returnTaken(RamiState state) {
 RamiState poseMeld(RamiState state, List<String> cardIds) {
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      state.hiddenJokers.isNotEmpty ||
       cardIds.toSet().length != cardIds.length) {
     return state;
   }
@@ -715,15 +749,30 @@ RamiState cancelStaged(RamiState state) {
     for (final group in state.staged)
       for (final card in group) card.id,
   };
-  final table = [
-    for (final meld in state.table)
-      if (!meld.cards.every((card) => posed.contains(card.id))) meld,
+  // Paquet dont un joker a été remplacé (#1392) : le joker reprend sa place, la carte
+  // remplaçante revient en main, les autres cartes du paquet restent sur la table.
+  final restoredIds = <String>{};
+  final table = <Meld>[];
+  for (final meld in state.table) {
+    final slot = state.hiddenJokers[meld.id];
+    if (slot != null) {
+      final cards = [...meld.cards]..[slot.index] = slot.card;
+      restoredIds.addAll(cards.map((card) => card.id));
+      table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
+    } else if (!meld.cards.every((card) => posed.contains(card.id))) {
+      table.add(meld);
+    }
+  }
+  final returned = [
+    for (final group in state.staged)
+      for (final card in group)
+        if (!restoredIds.contains(card.id)) card,
   ];
-  final returned = [for (final group in state.staged) ...group];
   return _setHand(
     state.copyWith(
       table: table,
       staged: const [],
+      hiddenJokers: const {},
       turnMeldIds: [
         for (final id in state.turnMeldIds)
           if (table.any((meld) => meld.id == id)) id,
@@ -757,6 +806,47 @@ bool isTurnMeld(RamiState state, String meldId) =>
 bool isStagedMeld(RamiState state, String meldId) =>
     _stagedGroupIndex(state, meldId) >= 0;
 
+/// Rami directe (#1392) : avant ouverture, une carte posée sur un paquet posé ce tour prend la
+/// place du joker, sans le prendre : le joker est caché jusqu'à l'annulation. Null si impossible.
+RamiState? _replaceStagedJoker(
+    RamiState state, RamiCard card, String meldId, int stagedIndex) {
+  final seat = state.turn;
+  if (state.opened[seat] || stagedIndex < 0 || card.isJoker) return null;
+  if (state.hiddenJokers.containsKey(meldId)) return null;
+  final meldIndex = state.table.indexWhere((item) => item.id == meldId);
+  if (meldIndex < 0) return null;
+  final meld = state.table[meldIndex];
+  final jokerIndex = meld.cards.indexWhere((item) => item.isJoker);
+  if (jokerIndex < 0) return null;
+  final joker = meld.cards[jokerIndex];
+  final replaced = [...meld.cards]..[jokerIndex] = card;
+  if (!isValidMeld(replaced)) return null;
+
+  final table = [
+    for (final item in state.table)
+      item.id == meldId
+          ? Meld(id: item.id, cards: replaced, owner: item.owner)
+          : item,
+  ];
+  final turnCards = [
+    for (var i = 0; i < state.staged.length; i++)
+      i == stagedIndex ? replaced : state.staged[i],
+  ];
+  final hand = state.hands[seat].where((item) => item.id != card.id).toList();
+  return _setHand(
+    state.copyWith(
+      table: table,
+      staged: turnCards,
+      hiddenJokers: {
+        ...state.hiddenJokers,
+        meldId: JokerSlot(card: joker, index: jokerIndex),
+      },
+    ),
+    seat,
+    hand,
+  );
+}
+
 /// Pose une carte sur un paquet du tapis. Un joker va à gauche si [left], sinon à droite (#1092).
 /// Refusé si le joker ne peut pas tenir du côté demandé (ex. avant l'As bas).
 RamiState layOff(RamiState state, String cardId, String meldId,
@@ -776,6 +866,12 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   if (hand.length <= 1) return state; // jamais vider sa main en posant (#496)
   final card = hand[cardIndex];
   final meld = state.table[meldIndex];
+
+  // Rami directe (#1392) : une carte remplace le joker du paquet posé ce tour, sans le prendre.
+  final swapped = _replaceStagedJoker(state, card, meldId, stagedIndex);
+  if (swapped != null) return swapped;
+  // Pendant un remplacement caché, seule l'annulation est possible.
+  if (state.hiddenJokers.isNotEmpty) return state;
 
   // D'abord reprendre un joker du paquet, s'il peut être remplacé (#390).
   final taken = takeJoker(state, cardId, meldId);
@@ -966,6 +1062,8 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
 /// reste qu'une carte en main (rami directe). Sinon, il ne lui reste qu'à annuler (cancelStaged).
 bool canDiscard(RamiState state) {
   if (state.phase != RamiPhase.play) return false;
+  // Un joker caché doit revenir dans son paquet : annuler d'abord (#1392).
+  if (state.hiddenJokers.isNotEmpty) return false;
   final seat = state.turn;
   if (state.opened[seat] || state.firstTour || state.staged.isEmpty) {
     return true;
