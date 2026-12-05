@@ -1,4 +1,5 @@
-// Joker en bout de suite : une carte posée du côté opposé étend la suite, le joker reste (issue #1421).
+// Joker en bout de suite : une carte posée du côté opposé étend la suite,
+// le joker reste à sa place (issue #1421).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
@@ -22,7 +23,7 @@ RamiState _withMeld(List<RamiCard> meld, List<RamiCard> hand) {
 }
 
 void main() {
-  test('10-V-D-[joker] + 9 à gauche : le 9 étend la suite, le joker reste roi', () {
+  test('9 à gauche de 10-V-D-[joker] : le joker reste roi', () {
     final s = _withMeld(
       [
         _c(RamiSuit.batons, 10, 'b10'),
@@ -37,14 +38,13 @@ void main() {
     final cards = next.table.single.cards;
     expect(cards.length, 5);
     expect(cards.first.id, 'b9');
-    expect(cards.last.isJoker, isTrue, reason: 'le joker doit rester en bout');
-    expect(next.hands[0].any((card) => card.isJoker), isFalse,
-        reason: 'le joker ne revient pas en main');
+    expect(cards.last.isJoker, isTrue);
+    expect(next.hands[0].any((card) => card.isJoker), isFalse);
     // 9 + 10 + V + D + joker-roi (10) = 49
     expect(pointsOf(cards), 9 + 10 + 10 + 10 + 10);
   });
 
-  test('[joker]-4-5-6 + 7 à droite : le 7 étend la suite, le joker reste en tête', () {
+  test('7 à droite de [joker]-4-5-6 : le joker reste en tête', () {
     final s = _withMeld(
       [
         _joker,
@@ -58,7 +58,7 @@ void main() {
 
     final cards = next.table.single.cards;
     expect(cards.length, 5);
-    expect(cards.first.isJoker, isTrue, reason: 'le joker doit rester en tête');
+    expect(cards.first.isJoker, isTrue);
     expect(cards.last.id, 'c7');
     expect(next.hands[0].any((card) => card.isJoker), isFalse);
     // joker-3 + 4 + 5 + 6 + 7 = 25
