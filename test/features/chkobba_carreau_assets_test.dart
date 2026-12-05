@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 
 void main() {
-  test('les cartes carreau 01, 02, 03, 08, 09 et pique 10 existent en webp', () {
+  test('cartes carreau et pique 10 présentes en webp', () {
     for (final name in [
       'Chkobba_carreau_01.webp',
       'Chkobba_carreau_02.webp',
@@ -19,7 +19,7 @@ void main() {
     }
   });
 
-  test('chaque carte chkobba a un chemin webp présent dans le dépôt', () {
+  test('chaque chemin chkobba webp existe', () {
     for (final path in chkobbaCardAssets()) {
       expect(path.endsWith('.webp'), isTrue, reason: path);
       expect(File(path).existsSync(), isTrue, reason: path);
