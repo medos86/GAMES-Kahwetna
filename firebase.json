@@ -1,10 +1,38 @@
 {
-  "firestore": {
-    "rules": "firestore/firestore.rules"
-  },
-  "emulators": {
     "firestore": {
-      "port": 8080
+        "rules": "firestore/firestore.rules"
+    },
+    "emulators": {
+        "firestore": {
+            "port": 8080
+        }
+    },
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "igua-fans",
+                    "appId": "1:28128883399:android:64515a9ab20c118cce04e2",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "ios": {
+                "default": {
+                    "projectId": "igua-fans",
+                    "appId": "1:28128883399:ios:0893eaaacdbdaa94ce04e2",
+                    "uploadDebugSymbols": false,
+                    "fileOutput": "ios/Runner/GoogleService-Info.plist"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "igua-fans",
+                    "configurations": {
+                        "android": "1:28128883399:android:64515a9ab20c118cce04e2",
+                        "ios": "1:28128883399:ios:0893eaaacdbdaa94ce04e2"
+                    }
+                }
+            }
+        }
     }
-  }
 }
