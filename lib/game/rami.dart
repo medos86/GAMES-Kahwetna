@@ -783,16 +783,17 @@ RamiState cancelStaged(RamiState state) {
         for (final card in state.layOffs[meld.id] ?? const <RamiCard>[])
           card.id,
       };
-      table.add(laid.isEmpty
-          ? meld
-          : Meld(
-              id: meld.id,
-              cards: arrangeMeld([
-                for (final card in meld.cards)
-                  if (!laid.contains(card.id)) card,
-              ]),
-              owner: meld.owner,
-            ));
+      if (laid.isEmpty) {
+        table.add(meld);
+      } else {
+        final remaining = [
+          for (final card in meld.cards)
+            if (!laid.contains(card.id)) card,
+        ];
+        table.add(
+          Meld(id: meld.id, cards: arrangeMeld(remaining), owner: meld.owner),
+        );
+      }
     }
   }
   final returned = [
@@ -931,9 +932,8 @@ RamiState layOff(RamiState state, String cardId, String meldId,
       ...state.layOffs,
       meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
     };
-    final recorded = state.opened[seat]
-        ? next
-        : next.copyWith(layOffs: layOffs);
+    var recorded = next;
+    if (!state.opened[seat]) recorded = next.copyWith(layOffs: layOffs);
     return meld.owner == seat ? recorded : _freezeTurn(state, recorded);
   }
 
