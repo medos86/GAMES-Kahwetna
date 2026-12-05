@@ -140,8 +140,11 @@ void main() {
         ),
       ),
     );
-    expect(find.bySemanticsLabel('Joker à gauche'), findsOneWidget);
-    expect(find.bySemanticsLabel('Joker à droite'), findsOneWidget);
+    Finder labelled(String label) => find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == label,
+        );
+    expect(labelled('Joker à gauche'), findsOneWidget);
+    expect(labelled('Joker à droite'), findsOneWidget);
 
     Color borderColorOf(Key key) {
       final container = tester.widget<Container>(
