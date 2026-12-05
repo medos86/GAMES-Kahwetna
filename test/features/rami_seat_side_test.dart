@@ -5,13 +5,13 @@ import 'package:kahwetne/game/rami.dart';
 
 void main() {
   test('#589 : le joueur suivant de moi est à ma gauche', () {
-    expect(ramiSeatAlignment(nextSeat(0)), Alignment.centerLeft);
+    expect(ramiSeatAlignment(nextSeat(0)), const Alignment(-1, -0.5));
   });
 
   test('#589 : ordre horaire, gauche puis haut puis droite', () {
-    expect(ramiSeatAlignment(1), Alignment.centerLeft);
+    expect(ramiSeatAlignment(1), const Alignment(-1, -0.5));
     expect(ramiSeatAlignment(2), Alignment.topCenter);
-    expect(ramiSeatAlignment(3), Alignment.centerRight);
+    expect(ramiSeatAlignment(3), const Alignment(1, -0.5));
   });
 
   test('#861 : mon badge est en bas à droite, près de la défausse', () {
