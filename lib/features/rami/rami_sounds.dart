@@ -10,23 +10,23 @@ List<Sfx> ramiTransitionSounds(rules.RamiState before, rules.RamiState after) {
   if (identical(before, after)) return const [];
   if (after.round != before.round) return const [];
 
-  final sounds = <Sfx>[];
-  final drew = [
-    for (var s = 0; s < after.hands.length; s++)
-      after.hands[s].length > before.hands[s].length,
-  ].any((d) => d);
-  final played = [
-    for (var s = 0; s < after.hands.length; s++)
-      after.hands[s].length < before.hands[s].length,
-  ].any((p) => p) ||
-      after.table.length > before.table.length;
+  var drew = false;
+  var played = after.table.length > before.table.length;
+  for (var s = 0; s < after.hands.length; s++) {
+    final now = after.hands[s].length;
+    final was = before.hands[s].length;
+    if (now > was) drew = true;
+    if (now < was) played = true;
+  }
 
+  final sounds = <Sfx>[];
   if (drew) sounds.add(Sfx.draw);
   if (played) sounds.add(Sfx.place);
 
-  final ended = before.roundResult == null && after.roundResult != null;
-  if (ended && after.roundResult!.winner != null) {
-    sounds.add(after.roundResult!.winner == 0 ? Sfx.win : Sfx.lose);
+  final result = after.roundResult;
+  final ended = before.roundResult == null && result != null;
+  if (ended && result.winner != null) {
+    sounds.add(result.winner == 0 ? Sfx.win : Sfx.lose);
   }
   return sounds;
 }
