@@ -6,11 +6,9 @@ import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
-
-/// Fond clair de l'écran, défini en explicite pour éviter tout fond gris par défaut (#1426).
-const Color kOnlinePlayBackground = Color(0xFFFFF8FF);
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
@@ -184,13 +182,8 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('online-play-screen'),
-      backgroundColor: kOnlinePlayBackground,
-      appBar: AppBar(
-        title: const Text('Jouer en ligne'),
-        backgroundColor: kOnlinePlayBackground,
-        foregroundColor: Colors.black87,
-        elevation: 0,
-      ),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text('Jouer en ligne')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -258,7 +251,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         _error!,
         key: const Key('online-error'),
         textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.redAccent),
+        style: const TextStyle(color: AppColors.accent),
       ),
     );
   }
