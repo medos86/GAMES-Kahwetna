@@ -47,6 +47,10 @@ OnlineDeps _deps() {
 Future<void> _pumpPlay(WidgetTester tester) {
   return tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
       home: OnlinePlayScreen(
         deps: _deps,
         pseudoStore: _MemoryPseudoStore(),
