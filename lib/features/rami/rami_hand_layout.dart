@@ -107,6 +107,23 @@ List<Duration> ramiPackDelays(
   return delays;
 }
 
+/// Instant où le dernier paquet posé est entièrement déposé (#1434) : la dernière carte a fini
+/// son vol. Le jet à la défausse ne part qu'à partir de cet instant. Zéro si aucun paquet.
+Duration ramiPacksEndDelay(
+  List<int> packSizes, {
+  Duration flight = const Duration(milliseconds: 800),
+}) {
+  var start = Duration.zero;
+  var landed = Duration.zero;
+  for (final size in packSizes) {
+    if (size <= 0) continue;
+    final lastStart = start + ramiPoseStagger * (size - 1);
+    landed = lastStart + flight;
+    start = lastStart + flight * ramiPackOverlap;
+  }
+  return landed;
+}
+
 /// Marge réelle d'un paquet sur le tapis : 4 px de padding + bordure de 2 px, de chaque côté (#453).
 const double _meldPadding = 12;
 const double _meldGap = 3;

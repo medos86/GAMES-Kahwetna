@@ -52,6 +52,20 @@ void main() {
     }
   });
 
+  test('le jet à la défausse part après la fin du dernier paquet (#1434)', () {
+    final packs = [3, 2];
+    final delays = ramiPackDelays(packs, flight: flight);
+    final end = ramiPacksEndDelay(packs, flight: flight);
+    // Dernière carte du dernier paquet : départ à 1040 ms, arrivée à 1840 ms.
+    expect(end, const Duration(milliseconds: 1840));
+    expect(end >= delays.last + flight, isTrue);
+  });
+
+  test('sans paquet posé, le délai de fin est nul (#1434)', () {
+    expect(ramiPacksEndDelay(const []), Duration.zero);
+    expect(ramiPacksEndDelay([0, 0]), Duration.zero);
+  });
+
   test('un vol adverse utilise une décélération à l’arrivée (#1057)', () {
     const flight = CardFlight(
       from: Rect.zero,

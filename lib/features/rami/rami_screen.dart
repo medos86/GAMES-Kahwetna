@@ -890,7 +890,10 @@ class _RamiScreenState extends State<RamiScreen>
       _c.game,
       {for (final card in leaving) card.id},
     );
-    final delays = ramiPackDelays([for (final pack in packs) pack.length]);
+    final packSizes = [for (final pack in packs) pack.length];
+    final delays = ramiPackDelays(packSizes);
+    // Le jet à la défausse (#1434) attend que le dernier paquet soit entièrement déposé.
+    final afterPacks = ramiPacksEndDelay(packSizes);
     final delayOf = <String, Duration>{};
     var posed = 0;
     for (final pack in packs) {
@@ -898,6 +901,7 @@ class _RamiScreenState extends State<RamiScreen>
         delayOf[card.id] = delays[posed++];
       }
     }
+    var loose = 0;
     for (final card in leaving) {
       final from = _rectOf(_key('hand:${card.id}'));
       if (from == null) continue;
@@ -907,7 +911,7 @@ class _RamiScreenState extends State<RamiScreen>
           from: from,
           to: () => _targetFor(card.id, from),
           child: RamiCardView(card: card, width: from.width),
-          delay: posedDelay ?? _flightStagger * flights.length,
+          delay: posedDelay ?? afterPacks + _flightStagger * loose++,
           landingId: card.id,
         ),
       );
