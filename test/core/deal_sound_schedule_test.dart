@@ -26,4 +26,10 @@ void main() {
       expect(delays[i] - delays[i - 1], dealGap);
     }
   });
+
+  testWidgets('cancelDeal retire les sons encore programmés', (tester) async {
+    Sounds.playDealAt(const [Duration(seconds: 5), Duration(seconds: 6)]);
+    Sounds.cancelDeal();
+    // Sans annulation, les minuteurs resteraient en attente en fin de test.
+  });
 }

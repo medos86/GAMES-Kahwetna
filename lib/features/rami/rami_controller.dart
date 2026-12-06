@@ -460,7 +460,6 @@ class RamiController extends PersistentGameController {
 
   void nextRound() {
     _game = rules.nextRound(_game, _random);
-    Sounds.playDeal(_game.hands[0].length);
     _selected.clear();
     _order = [];
     _reschedule();
@@ -469,7 +468,6 @@ class RamiController extends PersistentGameController {
 
   void restart() {
     _game = rules.newMatch(targetScore, _random);
-    Sounds.playDeal(_game.hands[0].length);
     _selected.clear();
     _order = [];
     _reschedule();

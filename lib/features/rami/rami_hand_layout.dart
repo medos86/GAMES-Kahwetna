@@ -327,6 +327,19 @@ const Duration ramiDealStep = Duration(milliseconds: 220);
 const Duration ramiDealSeatStagger = Duration(milliseconds: 70);
 const Duration ramiDealFlight = Duration(milliseconds: 420);
 
+/// Instant de départ de chaque carte distribuée, depuis le début de la distribution, dans l'ordre du tour de table.
+/// [handSizes] : nombre de cartes de chaque siège (indexé par siège) ; [seatOrder] : ordre de distribution.
+/// Même calcul que l'animation, pour que le son d'une carte parte exactement quand elle vole (#1446).
+List<Duration> ramiDealDelays(List<int> handSizes, List<int> seatOrder) {
+  final rounds = handSizes.fold<int>(0, math.max);
+  return [
+    for (var k = 0; k < rounds; k++)
+      for (var i = 0; i < seatOrder.length; i++)
+        if (k < handSizes[seatOrder[i]])
+          ramiDealStep * k + ramiDealSeatStagger * i,
+  ];
+}
+
 /// Décalage entre deux cartes qui reviennent de la défausse vers la pioche.
 const Duration ramiRecycleStagger = Duration(milliseconds: 70);
 

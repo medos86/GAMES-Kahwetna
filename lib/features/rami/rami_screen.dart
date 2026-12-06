@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
+import '../../core/audio/sounds.dart';
 import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
 import '../menu/menu_models.dart';
@@ -135,6 +136,7 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
+    Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _c.removeListener(_endWatcher.check);
@@ -965,6 +967,10 @@ class _RamiScreenState extends State<RamiScreen>
     for (var seat = 1; seat < 4; seat++) {
       rounds = math.max(rounds, g.hands[seat].length);
     }
+    final handSizes = [
+      mine.length,
+      for (var seat = 1; seat < 4; seat++) g.hands[seat].length,
+    ];
     final flights = <CardFlight>[];
     for (var k = 0; k < rounds; k++) {
       for (var i = 0; i < ramiDealSeatOrder.length; i++) {
@@ -1001,6 +1007,8 @@ class _RamiScreenState extends State<RamiScreen>
         }
       }
     }
+    // Un son par carte qui vole, sur toute la durée de la distribution (#1446).
+    Sounds.playDealAt(ramiDealDelays(handSizes, ramiDealSeatOrder));
     flyAfterRender(flights);
   }
 
