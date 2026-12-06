@@ -96,7 +96,7 @@ void main() {
     );
   }
 
-  test('pré-ouverture : la dame remplace le joker sur place, il reste caché (#1432)', () {
+  test('pré-ouverture : la dame prend la place du joker (#1432)', () {
     final after = layOff(existingScene(), 'dq', 'E1');
 
     expect(ids(after.table.last.cards), ['d10', 'dj', 'dq', 'dk']);
@@ -104,7 +104,7 @@ void main() {
     expect(ids(after.hands[0]), ['x']);
   });
 
-  test('pré-ouverture : annulation rend la dame en main et le joker à sa place (#1432)', () {
+  test('pré-ouverture : annulation, joker à sa place (#1432)', () {
     final replaced = layOff(existingScene(), 'dq', 'E1');
     final cancelled = cancelStaged(replaced);
 
