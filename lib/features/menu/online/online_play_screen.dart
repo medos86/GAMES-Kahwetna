@@ -9,6 +9,9 @@ import '../../../core/multiplayer/room_service.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
 
+/// Fond clair de l'écran, défini en explicite pour éviter tout fond gris par défaut (#1426).
+const Color kOnlinePlayBackground = Color(0xFFFFF8FF);
+
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
   const OnlineDeps({required this.roomService, required this.signIn});
@@ -27,7 +30,7 @@ OnlineDeps liveOnlineDeps() {
   );
 }
 
-/// Accès au mode en ligne : pseudo, puis créer ou rejoindre une salle (issue #1349).
+/// Accès au mode en ligne : pseudo, puis créer ou rejoindre une salle (issue #1349, réécrit #1426).
 class OnlinePlayScreen extends StatefulWidget {
   const OnlinePlayScreen({
     super.key,
@@ -180,7 +183,14 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jouer en ligne')),
+      key: const Key('online-play-screen'),
+      backgroundColor: kOnlinePlayBackground,
+      appBar: AppBar(
+        title: const Text('Jouer en ligne'),
+        backgroundColor: kOnlinePlayBackground,
+        foregroundColor: Colors.black87,
+        elevation: 0,
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),

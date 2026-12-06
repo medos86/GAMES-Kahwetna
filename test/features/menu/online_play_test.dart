@@ -83,6 +83,15 @@ void main() {
   });
 
   group('Mode en ligne : pseudo puis salle (#1349)', () {
+    testWidgets('l\'écran a un fond clair, pas gris (#1426)', (tester) async {
+      await _pumpPlay(tester);
+      final scaffold = tester.widget<Scaffold>(
+        find.byKey(const Key('online-play-screen')),
+      );
+      expect(scaffold.backgroundColor, kOnlinePlayBackground);
+      expect(find.text('Jouer en ligne'), findsOneWidget);
+    });
+
     testWidgets('pseudo trop court : message seulement', (tester) async {
       await _pumpPlay(tester);
       await _enterPseudo(tester, 'a');
