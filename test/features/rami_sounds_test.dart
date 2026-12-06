@@ -6,7 +6,11 @@ import 'package:kahwetne/game/rami.dart' as rules;
 
 void main() {
   final base = rules.newMatch(100, () => 0.5);
-  const card = rules.RamiCard(id: 'x', suit: rules.RamiSuit.epees, rank: 3);
+  const card = rules.RamiCard(
+    id: 'x',
+    suit: rules.RamiSuit.epees,
+    rank: 3,
+  );
 
   test('pioche joueur ou adversaire : son de pioche', () {
     final hands = [for (final h in base.hands) [...h]];
