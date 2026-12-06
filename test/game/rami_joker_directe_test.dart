@@ -112,6 +112,32 @@ void main() {
     expect(ids(cancelled.hands[0]), containsAll(['x', 'dq']));
     expect(cancelled.hiddenJokers, isEmpty);
   });
+
+  test('poser un autre paquet : le joker caché rentre en main (#1440)', () {
+    final replaced = layOff(scene(hand: hand, group: group), '8h', 'S1');
+    expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
+
+    final cp = [
+      for (final n in [4, 5, 6]) c(RamiSuit.coupes, n, 'c\$n')
+    ];
+    final mine = [...replaced.hands[0], ...cp];
+    final next = replaced.copyWith(hands: [mine, [], [], []]);
+    final posed = poseMeld(next, ['c4', 'c5', 'c6']);
+
+    expect(posed.hiddenJokers, isEmpty);
+    expect(posed.table.length, next.table.length + 1);
+    expect(ids(posed.table.single.cards), ['8s', '8h', '8c']);
+    expect(ids(posed.hands[0]), containsAll(['x', 'y', 'jk']));
+    expect(posed.hands[0].any((card) => card.id == 'c4'), isFalse);
+  });
+
+  test('pose refusée sans effet si la combinaison est invalide (#1440)', () {
+    final replaced = layOff(scene(hand: hand, group: group), '8h', 'S1');
+    final posed = poseMeld(replaced, ['x', 'y']);
+
+    expect(identical(posed, replaced), isTrue);
+    expect(posed.hiddenJokers.containsKey('S1'), isTrue);
+  });
 }
 
 // Joker caché : aucune reprise de carte ni de paquet tant que l'annulation n'a pas eu lieu.

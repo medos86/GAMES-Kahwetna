@@ -695,9 +695,29 @@ RamiState returnTaken(RamiState state) {
 /// pendant le tour s'additionnent : dès que le seuil est atteint, le joueur est ouvert.
 /// Une pose ne peut jamais vider la main : il faut toujours défausser sa dernière carte.
 RamiState poseMeld(RamiState state, List<String> cardIds) {
+  // Sortie de la rami directe (#1440) : poser un autre paquet remet le joker caché en main.
+  // Si la pose est refusée, rien ne change et le joker reste caché.
+  final released = _releaseHiddenJokers(state);
+  final posed = _poseMeld(released, cardIds);
+  return identical(posed, released) ? state : posed;
+}
+
+/// Remet dans la main du joueur les jokers cachés par la rami directe (#1440). La carte qui
+/// les remplace reste sur le paquet.
+RamiState _releaseHiddenJokers(RamiState state) {
+  if (state.hiddenJokers.isEmpty) return state;
+  final seat = state.turn;
+  final jokers = [for (final slot in state.hiddenJokers.values) slot.card];
+  return _setHand(
+    state.copyWith(hiddenJokers: const {}),
+    seat,
+    [...state.hands[seat], ...jokers],
+  );
+}
+
+RamiState _poseMeld(RamiState state, List<String> cardIds) {
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
-      state.hiddenJokers.isNotEmpty ||
       cardIds.toSet().length != cardIds.length) {
     return state;
   }
