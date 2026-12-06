@@ -60,6 +60,58 @@ void main() {
     expect(cancelled.hiddenJokers, isEmpty);
     expect(cancelled.staged, isEmpty);
   });
+
+  // Régression : paquet déjà sur le tapis (non posé ce tour), joker au milieu 10-J-[joker]-K.
+  // La dame remplace le joker à sa place : le joker reste caché et ne passe pas en tête.
+  RamiState existingScene() {
+    final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
+    final staged = [
+      c(RamiSuit.deniers, 2, 'd2'),
+      c(RamiSuit.deniers, 3, 'd3'),
+      c(RamiSuit.deniers, 4, 'd4'),
+    ];
+    final existing = [
+      c(RamiSuit.deniers, 10, 'd10'),
+      c(RamiSuit.deniers, 11, 'dj'),
+      joker('jk'),
+      c(RamiSuit.deniers, 13, 'dk'),
+    ];
+    return base.copyWith(
+      phase: RamiPhase.play,
+      turn: 0,
+      firstTour: false,
+      opened: [false, false, false, false],
+      staged: [staged],
+      table: [
+        Meld(id: 'S1', cards: staged, owner: 0),
+        Meld(id: 'E1', cards: existing, owner: 1),
+      ],
+      hands: [
+        [c(RamiSuit.deniers, 12, 'dq'), c(RamiSuit.coupes, 7, 'x')],
+        [],
+        [],
+        [],
+      ],
+      turnMeldIds: const ['S1'],
+    );
+  }
+
+  test('pré-ouverture : la dame remplace le joker sur place, il reste caché (#1432)', () {
+    final after = layOff(existingScene(), 'dq', 'E1');
+
+    expect(ids(after.table.last.cards), ['d10', 'dj', 'dq', 'dk']);
+    expect(after.hiddenJokers.containsKey('E1'), isTrue);
+    expect(ids(after.hands[0]), ['x']);
+  });
+
+  test('pré-ouverture : annulation rend la dame en main et le joker à sa place (#1432)', () {
+    final replaced = layOff(existingScene(), 'dq', 'E1');
+    final cancelled = cancelStaged(replaced);
+
+    expect(ids(cancelled.table.last.cards), ['d10', 'dj', 'jk', 'dk']);
+    expect(ids(cancelled.hands[0]), containsAll(['x', 'dq']));
+    expect(cancelled.hiddenJokers, isEmpty);
+  });
 }
 
 // Joker caché : aucune reprise de carte ni de paquet tant que l'annulation n'a pas eu lieu.
