@@ -16,6 +16,7 @@ import 'core/services/firebase_bootstrap.dart';
 import 'core/services/reaction_stickers.dart';
 import 'core/services/toast.dart';
 import 'core/i18n/app_language.dart';
+import 'core/i18n/app_localizations.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/comic_theme.dart';
 import 'core/theme/game_style.dart';
@@ -80,6 +81,8 @@ class KahwetneApp extends StatelessWidget {
       valueListenable: appLanguage,
       builder: (context, language, _) => MaterialApp(
         locale: localeOf(language),
+        // Sans ces délégués, tout TextField plante (écran « Jouer en ligne », issue #1436).
+        localizationsDelegates: kAppLocalizationsDelegates,
         // Mise en page toujours en LTR, même en arabe : les boutons gardent leur place (#241).
         // Les textes arabes gardent leur sens propre (bidi du moteur de texte).
         builder: (context, child) => Directionality(
