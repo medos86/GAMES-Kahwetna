@@ -9,6 +9,7 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Créer, rejoindre, relire et supprimer une salle de test
         run: |
           # Clé lue depuis le code de l'app (publique par conception) : pas de secret en dur ici.
