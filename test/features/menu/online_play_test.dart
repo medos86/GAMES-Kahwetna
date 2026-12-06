@@ -84,7 +84,7 @@ void main() {
   });
 
   group('Mode en ligne : pseudo puis salle (#1349)', () {
-    testWidgets('fond de l\'écran : style comic des autres écrans (#1430)', (tester) async {
+    testWidgets('fond : style comic (#1430)', (tester) async {
       await _pumpPlay(tester);
       final scaffold = tester.widget<Scaffold>(
         find.byKey(const Key('online-play-screen')),
