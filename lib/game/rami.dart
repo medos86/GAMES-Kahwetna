@@ -846,7 +846,7 @@ bool isStagedMeld(RamiState state, String meldId) =>
 RamiState? _replaceStagedJoker(
     RamiState state, RamiCard card, String meldId, int stagedIndex) {
   final seat = state.turn;
-  if (state.opened[seat] || stagedIndex < 0 || card.isJoker) return null;
+  if (state.opened[seat] || card.isJoker) return null;
   if (state.hiddenJokers.containsKey(meldId)) return null;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return null;
@@ -856,6 +856,10 @@ RamiState? _replaceStagedJoker(
   final joker = meld.cards[jokerIndex];
   final replaced = [...meld.cards]..[jokerIndex] = card;
   if (!isValidMeld(replaced)) return null;
+  // Paquet existant du tapis (non posé ce tour) : la carte doit tomber exactement à la place
+  // du joker, sinon le joker bougerait. Dans ce cas la carte est notée comme pose (layOffs).
+  final onExisting = stagedIndex < 0;
+  if (onExisting && !_sameOrder(arrangeMeld(replaced), replaced)) return null;
 
   final table = [
     for (final item in state.table)
@@ -867,11 +871,18 @@ RamiState? _replaceStagedJoker(
     for (var i = 0; i < state.staged.length; i++)
       i == stagedIndex ? replaced : state.staged[i],
   ];
+  final layOffs = onExisting
+      ? {
+          ...state.layOffs,
+          meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
+        }
+      : state.layOffs;
   final hand = state.hands[seat].where((item) => item.id != card.id).toList();
   return _setHand(
     state.copyWith(
       table: table,
       staged: turnCards,
+      layOffs: layOffs,
       hiddenJokers: {
         ...state.hiddenJokers,
         meldId: JokerSlot(card: joker, index: jokerIndex),
@@ -880,6 +891,15 @@ RamiState? _replaceStagedJoker(
     seat,
     hand,
   );
+}
+
+/// Vrai si les deux listes contiennent les mêmes cartes (ids) dans le même ordre.
+bool _sameOrder(List<RamiCard> a, List<RamiCard> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].id != b[i].id) return false;
+  }
+  return true;
 }
 
 /// Pose une carte sur un paquet du tapis. Un joker va à gauche si [left], sinon à droite (#1092).
