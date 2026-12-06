@@ -13,14 +13,14 @@ void main() {
   );
 
   test('pioche joueur ou adversaire : son de pioche', () {
-    final hands = [for (final h in base.hands) [...h]];
+    final hands = List.of(base.hands);
     hands[1] = [...hands[1], card];
     final after = base.copyWith(hands: hands);
     expect(ramiTransitionSounds(base, after), [Sfx.draw]);
   });
 
   test('pose ou défausse : son de pose', () {
-    final hands = [for (final h in base.hands) [...h]];
+    final hands = List.of(base.hands);
     hands[2] = hands[2].sublist(1);
     final after = base.copyWith(hands: hands);
     expect(ramiTransitionSounds(base, after), [Sfx.place]);
