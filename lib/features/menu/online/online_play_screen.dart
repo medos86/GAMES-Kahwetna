@@ -1,15 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
-
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
@@ -184,12 +183,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     return Scaffold(
       key: const Key('online-play-screen'),
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Jouer en ligne'),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.foreground,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Jouer en ligne')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
