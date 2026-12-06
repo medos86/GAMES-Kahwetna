@@ -117,14 +117,9 @@ void main() {
     final replaced = layOff(scene(hand: hand, group: group), '8h', 'S1');
     expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
 
-    final newPack = [
-      c(RamiSuit.coupes, 4, 'c4'),
-      c(RamiSuit.coupes, 5, 'c5'),
-      c(RamiSuit.coupes, 6, 'c6'),
-    ];
-    final next = replaced.copyWith(
-      hands: [[...replaced.hands[0], ...newPack], [], [], []],
-    );
+    final cp = [for (final n in [4, 5, 6]) c(RamiSuit.coupes, n, 'c$n')];
+    final mine = [...replaced.hands[0], ...cp];
+    final next = replaced.copyWith(hands: [mine, [], [], []]);
     final posed = poseMeld(next, ['c4', 'c5', 'c6']);
 
     expect(posed.hiddenJokers, isEmpty);
