@@ -56,8 +56,8 @@ void main() {
     final packs = [3, 2];
     final delays = ramiPackDelays(packs, flight: flight);
     final end = ramiPacksEndDelay(packs, flight: flight);
-    // Dernière carte du dernier paquet : départ à 1040 ms, arrivée à 1840 ms.
-    expect(end, const Duration(milliseconds: 1840));
+    // Dernière carte du dernier paquet (2e) : départ à 1160 ms, arrivée à 1960 ms.
+    expect(end, const Duration(milliseconds: 1960));
     expect(end >= delays.last + flight, isTrue);
   });
 
