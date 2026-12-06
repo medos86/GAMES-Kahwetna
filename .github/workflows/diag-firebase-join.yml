@@ -12,8 +12,8 @@ jobs:
       - name: Créer, rejoindre, relire et supprimer une salle de test
         run: |
           # Clé lue depuis le code de l'app (publique par conception) : pas de secret en dur ici.
-          K=$(grep -A4 'android' lib/firebase_options.dart | grep -m1 -o "AIza[A-Za-z0-9_-]*")
-          P=$(grep -A8 'android' lib/firebase_options.dart | grep -m1 -o "projectId: '[^']*'" | cut -d"'" -f2)
+          K=$(sed -n '/static const FirebaseOptions android/,/);/p' lib/firebase_options.dart | grep -m1 -o "AIza[A-Za-z0-9_-]*")
+          P=$(sed -n '/static const FirebaseOptions android/,/);/p' lib/firebase_options.dart | grep -m1 -o "projectId: '[^']*'" | cut -d"'" -f2)
           DB="https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents"
           sign() {
             curl -sS -X POST "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$K" \
