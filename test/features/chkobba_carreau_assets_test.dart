@@ -25,4 +25,14 @@ void main() {
       expect(File(path).existsSync(), isTrue, reason: path);
     }
   });
+
+  test('les 10 cartes carreau sont des webp valides (RIFF/WEBP)', () {
+    for (var rank = 1; rank <= 10; rank++) {
+      final name = 'Chkobba_carreau_${rank.toString().padLeft(2, '0')}.webp';
+      final bytes = File('assets/images/cards_cartoon/$name').readAsBytesSync();
+      expect(bytes.length, greaterThan(12), reason: name);
+      expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF', reason: name);
+      expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WEBP', reason: name);
+    }
+  });
 }
