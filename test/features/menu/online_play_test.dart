@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/pseudo.dart';
+import 'package:kahwetne/core/theme/app_colors.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/features/menu/online/online_play_screen.dart';
@@ -83,12 +84,12 @@ void main() {
   });
 
   group('Mode en ligne : pseudo puis salle (#1349)', () {
-    testWidgets('l\'écran a un fond clair, pas gris (#1426)', (tester) async {
+    testWidgets('l\'écran utilise le fond de la palette de l\'app (#1426)', (tester) async {
       await _pumpPlay(tester);
       final scaffold = tester.widget<Scaffold>(
         find.byKey(const Key('online-play-screen')),
       );
-      expect(scaffold.backgroundColor, kOnlinePlayBackground);
+      expect(scaffold.backgroundColor, AppColors.background);
       expect(find.text('Jouer en ligne'), findsOneWidget);
     });
 
