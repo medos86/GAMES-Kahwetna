@@ -6,7 +6,9 @@ import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/comic_palette.dart';
+import '../../../widgets/comic/comic_backdrop.dart';
+import '../../../widgets/comic/comic_panel.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
 
@@ -180,15 +182,61 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const Key('online-play-screen'),
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Jouer en ligne')),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: _askedPseudo ? _pseudoStep() : _roomStep(),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Scaffold(
+        key: const Key('online-play-screen'),
+        backgroundColor: ComicPalette.paper,
+        body: ComicBackdrop(
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ComicPanel(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Jouer en ligne',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 22,
+                          color: ComicPalette.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _askedPseudo ? _pseudoStep() : _roomStep(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+  InputDecoration _fieldDecoration(String label, {String? errorText}) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: ComicPalette.ink),
+      floatingLabelStyle: const TextStyle(
+        color: ComicPalette.ink,
+        fontWeight: FontWeight.w700,
+      ),
+      errorText: errorText,
+      counterText: '',
+      filled: true,
+      fillColor: ComicPalette.white,
+      enabledBorder: const OutlineInputBorder(
+        borderSide: BorderSide(color: ComicPalette.ink, width: 2),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderSide: BorderSide(color: ComicPalette.tunisBlue, width: 3),
       ),
     );
   }
@@ -202,11 +250,17 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           key: const Key('pseudo-field'),
           controller: _pseudo,
           maxLength: kPseudoMaxLength,
-          decoration: const InputDecoration(labelText: 'Ton pseudo'),
+          style: const TextStyle(
+            color: ComicPalette.ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          cursorColor: ComicPalette.ink,
+          decoration: _fieldDecoration('Ton pseudo'),
         ),
         if (_error != null) _errorText(),
-        const SizedBox(height: 12),
-        ElevatedButton(
+        const SizedBox(height: 16),
+        FilledButton(
           key: const Key('pseudo-continue'),
           onPressed: _continueFromPseudo,
           child: const Text('Continuer'),
@@ -220,7 +274,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ElevatedButton(
+        FilledButton(
           key: const Key('create-room'),
           onPressed: _busy ? null : _create,
           child: const Text('Créer une salle'),
@@ -231,7 +285,13 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           controller: _code,
           maxLength: kRoomCodeMaxLength,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Code de la salle'),
+          style: const TextStyle(
+            color: ComicPalette.ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+          cursorColor: ComicPalette.ink,
+          decoration: _fieldDecoration('Code de la salle'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
@@ -251,7 +311,10 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         _error!,
         key: const Key('online-error'),
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.accent),
+        style: const TextStyle(
+          color: ComicPalette.red,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

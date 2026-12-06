@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/pseudo.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
-import 'package:kahwetne/core/theme/app_colors.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/features/menu/online/online_play_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,6 +47,10 @@ OnlineDeps _deps() {
 Future<void> _pumpPlay(WidgetTester tester) {
   return tester.pumpWidget(
     MaterialApp(
+      localizationsDelegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
       home: OnlinePlayScreen(
         deps: _deps,
         pseudoStore: _MemoryPseudoStore(),
@@ -84,12 +88,12 @@ void main() {
   });
 
   group('Mode en ligne : pseudo puis salle (#1349)', () {
-    testWidgets('fond de l\'écran : palette de l\'app (#1426)', (tester) async {
+    testWidgets('fond : style comic (#1430)', (tester) async {
       await _pumpPlay(tester);
       final scaffold = tester.widget<Scaffold>(
         find.byKey(const Key('online-play-screen')),
       );
-      expect(scaffold.backgroundColor, AppColors.background);
+      expect(scaffold.backgroundColor, ComicPalette.paper);
       expect(find.text('Jouer en ligne'), findsOneWidget);
     });
 
