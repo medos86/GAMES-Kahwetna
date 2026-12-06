@@ -127,7 +127,9 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     });
     try {
       await action(_deps());
-    } catch (_) {
+    } catch (error, stack) {
+      // Journal visible dans logcat (filtre « flutter ») pour trouver la vraie cause (issue #1442).
+      debugPrint('Jouer en ligne : échec $error\n$stack');
       if (mounted) setState(() => _error = 'Erreur réseau, réessaie');
     } finally {
       if (mounted) setState(() => _busy = false);
