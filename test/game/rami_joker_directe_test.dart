@@ -118,7 +118,7 @@ void main() {
     expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
 
     final cp = [
-      for (final n in [4, 5, 6]) c(RamiSuit.coupes, n, 'c\$n')
+      for (final n in [4, 5, 6]) c(RamiSuit.coupes, n, 'c$n')
     ];
     final mine = [...replaced.hands[0], ...cp];
     final next = replaced.copyWith(hands: [mine, [], [], []]);
