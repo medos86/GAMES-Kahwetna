@@ -27,7 +27,7 @@ void main() {
   });
 
   test('nouvelle manche : pas de son ici (distribution gérée à part)', () {
-    final after = base.copyWith(round: base.round + 1);
+    final after = rules.nextRound(base, () => 0.5);
     expect(ramiTransitionSounds(base, after), isEmpty);
   });
 }
