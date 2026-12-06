@@ -99,8 +99,11 @@ class Sounds {
   }
 
   /// Distribution de [cards] cartes : un son de carte par carte, espacés de [dealGap].
-  static void playDeal(int cards) {
-    for (final delay in dealSoundDelays(cards)) {
+  static void playDeal(int cards) => playDealAt(dealSoundDelays(cards));
+
+  /// Un son de carte à chaque instant de [delays] (depuis maintenant), sans plafond : le son suit toute la distribution.
+  static void playDealAt(Iterable<Duration> delays) {
+    for (final delay in delays) {
       Timer(delay, () => play(Sfx.cardDeal));
     }
   }
