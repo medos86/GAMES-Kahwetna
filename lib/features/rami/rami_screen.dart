@@ -136,6 +136,7 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
+    Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _c.removeListener(_endWatcher.check);

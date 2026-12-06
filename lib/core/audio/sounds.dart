@@ -101,11 +101,23 @@ class Sounds {
   /// Distribution de [cards] cartes : un son de carte par carte, espacés de [dealGap].
   static void playDeal(int cards) => playDealAt(dealSoundDelays(cards));
 
+  static final List<Timer> _dealTimers = [];
+
   /// Un son de carte à chaque instant de [delays] (depuis maintenant), sans plafond : le son suit toute la distribution.
+  /// Remplace la distribution précédente encore en cours.
   static void playDealAt(Iterable<Duration> delays) {
+    cancelDeal();
     for (final delay in delays) {
-      Timer(delay, () => play(Sfx.cardDeal));
+      _dealTimers.add(Timer(delay, () => play(Sfx.cardDeal)));
     }
+  }
+
+  /// Coupe les sons de distribution encore programmés (écran quitté, nouvelle donne).
+  static void cancelDeal() {
+    for (final timer in _dealTimers) {
+      timer.cancel();
+    }
+    _dealTimers.clear();
   }
 
   static Future<void> play(Sfx sfx) async {
