@@ -1380,8 +1380,8 @@ bool _aiCanUseTop(RamiState state, RamiCard top, RamiAiLevel level) {
 }
 
 /// Difficile (#304) : nombre de défausses candidates évaluées par simulation, et de parties simulées.
-const int ramiMcCandidates = 3;
-const int ramiMcRollouts = 4;
+const int ramiMcCandidates = 6;
+const int ramiMcRollouts = 16;
 const int ramiMcHorizon = 60;
 
 /// Simulation courte de la suite de la manche (coups moyens), puis valeur pour [seat] : plus bas = mieux.
