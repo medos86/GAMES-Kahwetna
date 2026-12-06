@@ -6,6 +6,7 @@ import 'dart:async';
 import '../../game/common.dart';
 import '../../game/rami.dart' as rules;
 import '../../core/audio/sounds.dart';
+import 'rami_sounds.dart';
 import '../../core/strings.dart';
 
 /// Délai d'une action de l'IA (#391 : 950 ms pour suivre les coups adverses).
@@ -256,14 +257,12 @@ class RamiController extends PersistentGameController {
 
   void drawFromStock() {
     if (!canDraw) return;
-    Sounds.play(Sfx.draw);
     _keepOrder();
     _apply(rules.drawStock(_game, _random));
   }
 
   void drawFromDiscard() {
     if (!canDraw) return;
-    Sounds.play(Sfx.draw);
     _keepOrder();
     _apply(rules.drawDiscard(_game), Strings.ramiDiscardNeedsLay);
   }
@@ -461,6 +460,7 @@ class RamiController extends PersistentGameController {
 
   void nextRound() {
     _game = rules.nextRound(_game, _random);
+    Sounds.playDeal(_game.hands[0].length);
     _selected.clear();
     _order = [];
     _reschedule();
@@ -469,6 +469,7 @@ class RamiController extends PersistentGameController {
 
   void restart() {
     _game = rules.newMatch(targetScore, _random);
+    Sounds.playDeal(_game.hands[0].length);
     _selected.clear();
     _order = [];
     _reschedule();
@@ -481,11 +482,20 @@ class RamiController extends PersistentGameController {
       if (failure != null) onMessage?.call(failure);
       return;
     }
-    _game = next;
+    _play(next);
     _draft.clear();
     _selected.clear();
     _reschedule();
     notifyListeners();
+  }
+
+  /// Passe à [next] et joue les sons de l'action (joueur ou adversaire) sans bloquer le tour.
+  void _play(rules.RamiState next) {
+    final sounds = ramiTransitionSounds(_game, next);
+    _game = next;
+    for (final sfx in sounds) {
+      Sounds.play(sfx);
+    }
   }
 
   /// Une seule action IA programmée à la fois, reprogrammée après chaque changement.
@@ -502,7 +512,7 @@ class RamiController extends PersistentGameController {
     final next = rules.aiStep(_game, difficulty, _random);
     // Sans progrès, on s'arrête : le même état relancerait la même action.
     if (identical(next, _game)) return;
-    _game = next;
+    _play(next);
     _reschedule();
     notifyListeners();
   }
