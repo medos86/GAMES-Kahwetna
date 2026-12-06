@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
