@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/pseudo.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
