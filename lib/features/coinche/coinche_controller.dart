@@ -151,9 +151,8 @@ class CoincheController extends PersistentGameController {
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
           final counter = chooseCounterBid(_round, turn, aiLevel);
-          final action = counter is PassBid
-              ? chooseBid(_round, turn, aiLevel)
-              : counter;
+          final action =
+              counter is PassBid ? chooseBid(_round, turn, aiLevel) : counter;
           _setRound(placeBid(_round, turn, action));
         });
         break;
