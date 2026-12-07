@@ -26,7 +26,8 @@ class ChkobbaManualBar extends StatelessWidget {
     } else if (!cardChosen) {
       hint = 'Choisis une carte de ta main';
     } else if (pickCount == 0) {
-      hint = 'Touche des cartes du tapis, ou le feutre vide pour poser ta carte';
+      hint =
+          'Touche des cartes du tapis, ou le feutre vide pour poser ta carte';
     } else {
       hint = 'Somme $sum';
     }
