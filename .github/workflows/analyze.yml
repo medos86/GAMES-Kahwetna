@@ -31,9 +31,6 @@ jobs:
       - name: Dépendances
         run: flutter pub get
 
-      - name: DEBUG fmt
-        run: dart format --output=show lib/game/coinche.dart lib/features/coinche/coinche_controller.dart test/game/coinche_test.dart
-
       - name: Formatage (dart format)
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .

@@ -909,7 +909,10 @@ int annonceValue(List<CoincheCard> hand) {
     best = math.max(best, value);
   }
   for (final suit in _suits) {
-    final ranks = {for (final c in hand) if (c.suit == suit) c.rank};
+    final ranks = {
+      for (final c in hand)
+        if (c.suit == suit) c.rank
+    };
     var run = 0;
     var longest = 0;
     int? previous;
