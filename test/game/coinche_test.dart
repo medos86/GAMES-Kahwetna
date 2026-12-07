@@ -593,7 +593,7 @@ void main() {
       multiplier: 1,
     );
 
-    test('difficile joue le roi quand l\'as n\'est ni joué ni en main', () {
+    test("difficile joue le roi quand l'as n'est ni joué ni en main", () {
       final roi = card(CoincheSuit.epees, CoincheRank.roi);
       final hand = [roi, card(CoincheSuit.batons, CoincheRank.ten)];
       final round = makeRound(
@@ -625,7 +625,7 @@ void main() {
       expect(move, card(CoincheSuit.batons, CoincheRank.dame).id);
     });
 
-    test('moyen garde l\'heuristique habituelle (pas d\'impasse)', () {
+    test("moyen garde l'heuristique habituelle (pas d'impasse)", () {
       final roi = card(CoincheSuit.epees, CoincheRank.roi);
       final ten = card(CoincheSuit.batons, CoincheRank.ten);
       final round = makeRound(
