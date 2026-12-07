@@ -863,4 +863,51 @@ void main() {
       expect(scoreRound(done(20))!.made, isTrue);
     });
   });
+
+  group('appels au partenaire (#1457)', () {
+    final contract = Contract(
+      seat: Seat.west,
+      value: 100,
+      mode: CoincheSuit.coupes,
+      multiplier: 1,
+    );
+    final level = CoincheAiLevel.moyen;
+    final ace = card(CoincheSuit.epees, CoincheRank.ace);
+    final sevenEpees = card(CoincheSuit.epees, CoincheRank.seven);
+
+    test('appel direct : défausse la carte la plus chère hors atout', () {
+      final dix = card(CoincheSuit.batons, CoincheRank.ten);
+      final hand = [
+        dix,
+        card(CoincheSuit.batons, CoincheRank.dame),
+        card(CoincheSuit.coupes, CoincheRank.seven),
+      ];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+        trick: [
+          Play(seat: Seat.north, card: ace),
+          Play(seat: Seat.east, card: sevenEpees),
+        ],
+      );
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, dix.id);
+    });
+
+    test('pas de défausse de signal si le plus cher vaut moins de 10', () {
+      final dame = card(CoincheSuit.batons, CoincheRank.dame);
+      final seven = card(CoincheSuit.coupes, CoincheRank.seven);
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: [dame, seven]},
+        contract: contract,
+        trick: [Play(seat: Seat.north, card: ace)],
+      );
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, seven.id);
+    });
+  });
 }
