@@ -8,9 +8,8 @@ import '../../core/theme/comic_palette.dart';
 import '../../widgets/game_safe_area.dart';
 import 'splash_scene.dart';
 
-/// Écran d'ouverture : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
-/// La table (image de fond) zoome doucement, des cartes sont distribuées et le titre rebondit à l'entrée.
-/// Un appui sur l'écran passe directement à la suite.
+/// Écran d'ouverture statique : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
+/// Aucune animation sur l'écran. Un appui sur l'écran passe directement à la suite.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
@@ -25,34 +24,19 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> {
   Timer? _timer;
   bool _leaving = false;
-
-  /// Table : zoom lent et dérive du cadrage pendant toute l'ouverture.
-  late final AnimationController _tableCtrl;
-
-  /// Titre : entrée en rebond (zoom élastique et fondu), une seule fois.
-  late final AnimationController _titleCtrl;
 
   @override
   void initState() {
     super.initState();
-    _tableCtrl = AnimationController(vsync: this, duration: widget.duration)
-      ..forward();
-    _titleCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    )..forward();
     _timer = Timer(widget.duration, _goNext);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _tableCtrl.dispose();
-    _titleCtrl.dispose();
     super.dispose();
   }
 
@@ -69,9 +53,6 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
   }
-
-  /// Table : fond, carte distribuée et réactions des iguanes (voir splash_scene.dart).
-  Widget _animatedTable() => SplashTableScene(zoom: _tableCtrl);
 
   /// Titre BD, même style que le menu principal : Bangers jaune à contour d'encre.
   Widget _comicTitle(double size) {
@@ -104,25 +85,6 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  /// Titre qui rebondit à l'entrée (élastique) puis reste fixe.
-  Widget _animatedTitle(double size) {
-    final scale = CurvedAnimation(
-      parent: _titleCtrl,
-      curve: Curves.elasticOut,
-    );
-    final fade = CurvedAnimation(
-      parent: _titleCtrl,
-      curve: const Interval(0, 0.4, curve: Curves.easeOut),
-    );
-    return FadeTransition(
-      opacity: fade,
-      child: ScaleTransition(
-        scale: Tween<double>(begin: 0.4, end: 1).animate(scale),
-        child: _comicTitle(size),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -135,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen>
           body: Stack(
             fit: StackFit.expand,
             children: [
-              _animatedTable(),
+              const SplashTableScene(),
               // Voile léger pour lire le titre sur le fond.
               const DecoratedBox(
                 decoration: BoxDecoration(
@@ -154,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _animatedTitle(64),
+                    _comicTitle(64),
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),

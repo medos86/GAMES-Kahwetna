@@ -1,4 +1,4 @@
-// Scène de la table à l'ouverture : cartes distribuées et réactions (#1389).
+// Scène de la table à l'ouverture : fond fixe, sans animation.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,41 +15,20 @@ void main() {
     expect(kSplashSceneHeight, h.toDouble());
   });
 
-  test('une fenêtre d\'animation est nulle hors de son intervalle', () {
-    expect(splashPulse(0.1, 0.25, 0.55), 0);
-    expect(splashPulse(0.99, 0.25, 0.55), 0);
-  });
-
-  test('une fenêtre d\'animation atteint 1 et redescend', () {
-    expect(splashPulse(0.4, 0.25, 0.55), 1);
-    expect(splashPulse(0.54, 0.25, 0.55), lessThan(1));
-    expect(splashPulse(0.3, 0.25, 0.55), lessThan(1));
-  });
-
-  test('la carte part de la pile et arrive à la main', () {
-    expect(splashCardPosition(0), kTablePileCenter);
-    expect(splashCardPosition(0.35), kDealTarget);
-    expect(splashCardPosition(0.9), kDealTarget);
-  });
-
-  testWidgets('la scène affiche la carte et les deux bulles', (tester) async {
+  testWidgets('la scène affiche le fond sans aucune animation', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(
           body: SizedBox(
             width: 400,
             height: 800,
-            child: SplashTableScene(zoom: AlwaysStoppedAnimation(0)),
+            child: SplashTableScene(),
           ),
         ),
       ),
     );
-    // Une carte et deux bulles de réaction.
-    expect(find.byType(Positioned), findsNWidgets(3));
-
-    await tester.pump(const Duration(milliseconds: 1000));
-    expect(find.byType(Positioned), findsNWidgets(3));
-
-    await tester.pumpWidget(const SizedBox());
+    // Aucune carte ni bulle : seulement le fond.
+    expect(find.byType(Positioned), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
   });
 }
