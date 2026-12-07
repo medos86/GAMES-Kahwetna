@@ -628,10 +628,11 @@ void main() {
     test("moyen garde l'heuristique habituelle (pas d'impasse)", () {
       final roi = card(CoincheSuit.epees, CoincheRank.roi);
       final ten = card(CoincheSuit.batons, CoincheRank.ten);
+      final hand = [roi, ten];
       final round = makeRound(
         phase: CoinchePhase.playing,
         turn: Seat.south,
-        hands: {Seat.south: [roi, ten]},
+        hands: {Seat.south: hand},
         contract: contract,
       );
       final level = CoincheAiLevel.moyen;
