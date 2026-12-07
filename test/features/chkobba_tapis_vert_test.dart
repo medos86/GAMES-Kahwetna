@@ -103,7 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('#745 : cartes avec contour noir épais', (tester) async {
+  testWidgets('#1482 : cartes sans contour (plus de contour noir)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -122,8 +122,7 @@ void main() {
     );
     final box = tester.widget<DecoratedBox>(faceBoxes.first);
     final deco = box.decoration as BoxDecoration;
-    expect(deco.border!.top.color, Colors.black);
-    expect(deco.border!.top.width, greaterThanOrEqualTo(2.5));
-    expect(deco.boxShadow!.first.offset.dy, greaterThanOrEqualTo(4));
+    expect(deco.border, isNull);
+    expect(deco.boxShadow, isNull);
   });
 }
