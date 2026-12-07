@@ -15,6 +15,7 @@ import '../../core/i18n/app_language.dart';
 import '../../core/theme/game_style.dart';
 import '../menu/menu_models.dart';
 import 'coinche_card_view.dart';
+import 'coinche_bid_summary.dart';
 import 'coinche_contract_suit_shield.dart';
 import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
@@ -56,7 +57,6 @@ const _inkColor = Color(0xFF20284B);
 const _goldColor = Color(0xFFFFE16B);
 
 const _teamLabel = {Team.ns: 'Nous', Team.ew: 'Eux'};
-final _suitNames = CoincheSuit.values;
 
 /// Écran de la Coinche (Belote au menu). Logique dans CoincheController et lib/game/coinche.dart.
 class CoincheScreen extends StatefulWidget {

@@ -19,6 +19,22 @@ class _BidPanel extends StatelessWidget {
     final canAnnounce = choiceMode != null &&
         choiceValue != null &&
         choiceValue >= controller.minValue;
+    final preview = coincheBidPreview(choiceMode, choiceValue);
+
+    Widget suitTile(CoincheSuit suit) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: _ChoiceButton(
+            label: coincheSuitSymbol(suit),
+            semanticsLabel: coincheSuitName(suit),
+            selected: choiceMode == suit,
+            textColor: coincheSuitColor(suit),
+            onTap: () => controller.setChoiceMode(suit),
+          ),
+        ),
+      );
+    }
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 420),
@@ -66,20 +82,32 @@ class _BidPanel extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              for (final suit in _suitNames)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: _ChoiceButton(
-                      label: coincheSuitSymbol(suit),
-                      semanticsLabel: coincheSuitName(suit),
-                      selected: choiceMode == suit,
-                      textColor: coincheSuitColor(suit),
-                      onTap: () => controller.setChoiceMode(suit),
-                    ),
-                  ),
+              for (final suit in coincheSuitsRed()) suitTile(suit),
+              Container(
+                key: const Key('coincheSuitDivider'),
+                width: 3,
+                height: 40,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: _frameColor,
+                  borderRadius: BorderRadius.circular(2),
                 ),
+              ),
+              for (final suit in coincheSuitsBlack()) suitTile(suit),
             ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            preview == null
+                ? t('bidPickHint')
+                : tf('bidPreview', {'a': preview}),
+            key: const Key('coincheBidPreview'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _inkColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           GridView.count(
@@ -101,33 +129,50 @@ class _BidPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
+          if (controller.canContre || controller.canSurcoinche)
+            Row(
+              children: [
+                if (controller.canContre)
+                  Expanded(
+                    child: _ActionButton(
+                      label: t('contre'),
+                      danger: true,
+                      onTap: () => controller.callBid(const ContreBid()),
+                    ),
+                  ),
+                if (controller.canContre && controller.canSurcoinche)
+                  const SizedBox(width: 8),
+                if (controller.canSurcoinche)
+                  Expanded(
+                    child: _ActionButton(
+                      label: t('surcoinche'),
+                      danger: true,
+                      onTap: () => controller.callBid(const SurcoincheBid()),
+                    ),
+                  ),
+              ],
+            ),
+          if (controller.canContre || controller.canSurcoinche)
+            const SizedBox(height: 10),
+          Row(
             children: [
-              _ActionButton(
-                label: t('pass'),
-                onTap: () => controller.callBid(const PassBid()),
-              ),
-              _ActionButton(
-                label: t('bid'),
-                primary: true,
-                enabled: canAnnounce,
-                onTap: controller.announce,
-              ),
-              if (controller.canContre)
-                _ActionButton(
-                  label: t('contre'),
-                  danger: true,
-                  onTap: () => controller.callBid(const ContreBid()),
+              Expanded(
+                flex: 2,
+                child: _ActionButton(
+                  label: t('pass'),
+                  onTap: () => controller.callBid(const PassBid()),
                 ),
-              if (controller.canSurcoinche)
-                _ActionButton(
-                  label: t('surcoinche'),
-                  danger: true,
-                  onTap: () => controller.callBid(const SurcoincheBid()),
+              ),
+              const SizedBox(width: 28),
+              Expanded(
+                flex: 3,
+                child: _ActionButton(
+                  label: t('bid'),
+                  primary: true,
+                  enabled: canAnnounce,
+                  onTap: controller.announce,
                 ),
+              ),
             ],
           ),
         ],
