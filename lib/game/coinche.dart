@@ -807,6 +807,49 @@ BidAction chooseBid(
   return ValueBid(strengthValue, bestSuit);
 }
 
+/// Contre et surcoinche des bots (#1455).
+/// Contre : contrat d'au moins [coincheMinValue] et main de l'adversaire pauvre en points.
+/// Surcoinche : notre équipe est coinchée et la main a assez d'atouts pour tenir.
+const coincheMinValue = 100;
+
+BidAction chooseCounterBid(
+  RoundState round,
+  Seat seat, [
+  CoincheAiLevel level = CoincheAiLevel.moyen,
+]) {
+  final contract = round.contract;
+  if (contract == null || round.phase != CoinchePhase.bidding) {
+    return const PassBid();
+  }
+  final hand = round.hands[seat] ?? const <CoincheCard>[];
+  final mode = contract.mode;
+
+  if (teamOf(contract.seat) == teamOf(seat)) {
+    if (contract.multiplier != 2) return const PassBid();
+    final trumpStrength = hand
+        .where((c) => c.suit == mode)
+        .fold<int>(0, (sum, c) => sum + _trumpValue(c.rank));
+    final needed = switch (level) {
+      CoincheAiLevel.facile => 40,
+      CoincheAiLevel.moyen => 40,
+      CoincheAiLevel.difficile => 48,
+    };
+    return trumpStrength >= needed ? const SurcoincheBid() : const PassBid();
+  }
+
+  if (contract.multiplier != 1 || contract.value < coincheMinValue) {
+    return const PassBid();
+  }
+  final handPoints =
+      hand.fold<int>(0, (sum, c) => sum + cardPoints(c, mode));
+  final maxPoints = switch (level) {
+    CoincheAiLevel.facile => 30,
+    CoincheAiLevel.moyen => 30,
+    CoincheAiLevel.difficile => 24,
+  };
+  return handPoints <= maxPoints ? const ContreBid() : const PassBid();
+}
+
 /// Atouts non encore joués et hors de la main de [seat] (#440, compte des atouts tombés).
 /// Les cartes du pli en cours sont considérées comme jouées.
 List<CoincheCard> unseenTrumps(RoundState round, Seat seat, CoincheSuit mode) {

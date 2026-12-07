@@ -491,4 +491,97 @@ void main() {
       expect((action as ValueBid).value, 80);
     });
   });
+
+  group('contre et surcoinche (#1455)', () {
+    final weak = [
+      card(CoincheSuit.coupes, CoincheRank.seven),
+      card(CoincheSuit.coupes, CoincheRank.eight),
+    ];
+    final mid = [
+      card(CoincheSuit.coupes, CoincheRank.nine),
+      card(CoincheSuit.coupes, CoincheRank.ten),
+      card(CoincheSuit.coupes, CoincheRank.roi),
+    ];
+    final rich = [
+      card(CoincheSuit.coupes, CoincheRank.valet),
+      card(CoincheSuit.coupes, CoincheRank.nine),
+      card(CoincheSuit.coupes, CoincheRank.ten),
+    ];
+    Contract contractOf(int value, {int multiplier = 1}) => Contract(
+          seat: Seat.west,
+          value: value,
+          mode: CoincheSuit.coupes,
+          multiplier: multiplier,
+        );
+
+    test('contre un contrat de 100 avec une main pauvre en points', () {
+      final round = makeRound(
+        hands: {Seat.south: weak},
+        contract: contractOf(100),
+      );
+      expect(chooseCounterBid(round, Seat.south), isA<ContreBid>());
+    });
+
+    test('pas de contre sur un contrat sous 100', () {
+      final round = makeRound(
+        hands: {Seat.south: weak},
+        contract: contractOf(90),
+      );
+      expect(chooseCounterBid(round, Seat.south), isA<PassBid>());
+    });
+
+    test('pas de contre avec une main riche en points', () {
+      final round = makeRound(
+        hands: {Seat.south: rich},
+        contract: contractOf(100),
+      );
+      expect(chooseCounterBid(round, Seat.south), isA<PassBid>());
+    });
+
+    test('difficile contre moins souvent que moyen', () {
+      final round = makeRound(
+        hands: {Seat.south: mid},
+        contract: contractOf(100),
+      );
+      expect(
+        chooseCounterBid(round, Seat.south, CoincheAiLevel.moyen),
+        isA<ContreBid>(),
+      );
+      expect(
+        chooseCounterBid(round, Seat.south, CoincheAiLevel.difficile),
+        isA<PassBid>(),
+      );
+    });
+
+    test('pas de contre sans contrat', () {
+      final round = makeRound(hands: {Seat.south: weak});
+      expect(chooseCounterBid(round, Seat.south), isA<PassBid>());
+    });
+
+    test('surcoinche quand notre équipe est coinchée et tient ses atouts', () {
+      final strong = [
+        card(CoincheSuit.coupes, CoincheRank.valet),
+        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(CoincheSuit.coupes, CoincheRank.ace),
+      ];
+      final round = makeRound(
+        hands: {Seat.east: strong},
+        contract: Contract(
+          seat: Seat.west,
+          value: 100,
+          mode: CoincheSuit.coupes,
+          multiplier: 2,
+        ),
+      );
+      expect(chooseCounterBid(round, Seat.east), isA<SurcoincheBid>());
+    });
+
+    test('pas de surcoinche avec une main faible en atouts', () {
+      final round = makeRound(
+        hands: {Seat.east: weak},
+        contract: contractOf(100, multiplier: 2),
+      );
+      expect(chooseCounterBid(round, Seat.east), isA<PassBid>());
+    });
+  });
 }
