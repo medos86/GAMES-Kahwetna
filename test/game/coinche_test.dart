@@ -584,4 +584,62 @@ void main() {
       expect(chooseCounterBid(round, Seat.east), isA<PassBid>());
     });
   });
+
+  group('impasses et entame à carte seule (#1458)', () {
+    final contract = Contract(
+      seat: Seat.west,
+      value: 100,
+      mode: CoincheSuit.coupes,
+      multiplier: 1,
+    );
+
+    test('difficile joue le roi quand l\'as n\'est ni joué ni en main', () {
+      final roi = card(CoincheSuit.epees, CoincheRank.roi);
+      final hand = [roi, card(CoincheSuit.batons, CoincheRank.ten)];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+      );
+      expect(
+        chooseCard(round, Seat.south, false, null, CoincheAiLevel.difficile),
+        roi.id,
+      );
+    });
+
+    test('difficile entame la carte seule d\'une couleur si il a un atout', () {
+      final hand = [
+        card(CoincheSuit.batons, CoincheRank.dame),
+        card(CoincheSuit.epees, CoincheRank.ace),
+        card(CoincheSuit.epees, CoincheRank.ten),
+        card(CoincheSuit.coupes, CoincheRank.seven),
+      ];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+      );
+      expect(
+        chooseCard(round, Seat.south, false, null, CoincheAiLevel.difficile),
+        card(CoincheSuit.batons, CoincheRank.dame).id,
+      );
+    });
+
+    test('moyen garde l\'heuristique habituelle (pas d\'impasse)', () {
+      final roi = card(CoincheSuit.epees, CoincheRank.roi);
+      final ten = card(CoincheSuit.batons, CoincheRank.ten);
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: [roi, ten]},
+        contract: contract,
+      );
+      expect(
+        chooseCard(round, Seat.south, false, null, CoincheAiLevel.moyen),
+        ten.id,
+      );
+    });
+  });
 }
