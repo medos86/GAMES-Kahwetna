@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/chkobba.dart';
-import 'chkobba_parts/chkobba_corner_marker.dart';
 
 /// Symbole de chaque couleur (même correspondance que suitSymbols du source).
 String chkobbaSuitSymbol(ChkobbaSuit suit) => switch (suit) {
@@ -77,7 +76,6 @@ class ChkobbaCardFace extends StatelessWidget {
     this.onTap,
     this.highlight = false,
     this.ringColor,
-    this.marker,
   });
 
   final ChkobbaCard card;
@@ -88,9 +86,6 @@ class ChkobbaCardFace extends StatelessWidget {
 
   /// Couleur de l'anneau (ex. rouge pour une prise ratée) ; prime sur [highlight].
   final Color? ringColor;
-
-  /// Marqueur du coin haut droit (mode manuel, #1209), ou null.
-  final ChkobbaMarkerKind? marker;
 
   @override
   Widget build(BuildContext context) {
@@ -122,20 +117,7 @@ class ChkobbaCardFace extends StatelessWidget {
       ),
     );
 
-    final kind = marker;
-    Widget marked = face;
-    if (kind != null) {
-      marked = Stack(
-        children: [
-          face,
-          Positioned(
-            top: 4,
-            right: 4,
-            child: ChkobbaCornerMarker(kind: kind),
-          ),
-        ],
-      );
-    }
+    final marked = face;
 
     if (onTap == null) return marked;
     return GestureDetector(

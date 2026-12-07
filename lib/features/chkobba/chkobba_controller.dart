@@ -100,14 +100,6 @@ class ChkobbaController extends PersistentGameController {
   static const missedBlinkInterval = Duration(milliseconds: 150);
   static const missedBlinkToggles = 8;
   bool _missedLit = false;
-  // Combinaison valide : check vert pendant un bref instant avant la prise (#1209).
-  bool _validCombo = false;
-  Timer? _validTimer;
-  static const validDuration = Duration(milliseconds: 600);
-
-  /// Vrai pendant le bref instant où la combinaison est valide, avant la prise.
-  bool get validCombo => _validCombo;
-
   /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
   bool get missedFlash => _missedFlash;
 
@@ -218,7 +210,7 @@ class ChkobbaController extends PersistentGameController {
     if (_game.winner != null || _game.turn != Player.player) return;
     _feedback = null;
     if (mode == ChkobbaMode.manuel) {
-      if (_resolvingMiss || _validCombo) return;
+      if (_resolvingMiss) return;
       if (_manualCardId == cardId) {
         // Deuxième tap sur la carte choisie : elle est jetée (#1209).
         if (_manualTableIds.isEmpty) {
@@ -249,7 +241,7 @@ class ChkobbaController extends PersistentGameController {
     if (mode != ChkobbaMode.manuel || _manualCardId == null) return;
     if (_game.winner != null || _game.turn != Player.player) return;
     if (!_game.table.any((c) => c.id == tableId)) return;
-    if (_resolvingMiss || _validCombo) return;
+    if (_resolvingMiss) return;
     if (!_manualTableIds.remove(tableId)) _manualTableIds.add(tableId);
     _feedback = null;
     // Prise légale (SCOBA) : elle part dès que la sélection est complète, sans bouton (#1178).
@@ -262,21 +254,10 @@ class ChkobbaController extends PersistentGameController {
           card.first.rank,
           _manualTableIds.toList(),
         )) {
-      _startValidation();
+      validateManual();
       return;
     }
     notifyListeners();
-  }
-
-  /// Combinaison valide : le check vert s'affiche un bref instant, puis la prise part (#1209).
-  void _startValidation() {
-    _validCombo = true;
-    _validTimer?.cancel();
-    notifyListeners();
-    _validTimer = Timer(validDuration, () {
-      _validCombo = false;
-      validateManual();
-    });
   }
 
   /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
@@ -606,7 +587,6 @@ class ChkobbaController extends PersistentGameController {
     _hayaTimer?.cancel();
     _chkobbaTimer?.cancel();
     _showcaseTimer?.cancel();
-    _validTimer?.cancel();
     super.dispose();
   }
 }

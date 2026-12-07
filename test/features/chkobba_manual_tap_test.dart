@@ -16,6 +16,10 @@ Finder _face(String id) => find.byWidgetPredicate(
       (w) => w is ChkobbaCardFace && w.card.id == id,
     );
 
+Finder _selected(String id) => find.byWidgetPredicate(
+      (w) => w is ChkobbaCardFace && w.card.id == id && w.highlight,
+    );
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -69,23 +73,16 @@ void main() {
     // Choisir la carte de la main : flèche rouge dans le coin (#1209).
     await tester.tap(_face('batons-7').first);
     await tester.pump();
-    expect(
-      find.byKey(const ValueKey('chkobba-marker-choice')),
-      findsOneWidget,
-    );
+    expect(_selected('batons-7'), findsOneWidget);
 
     // Toucher une carte du tapis la sélectionne : croix orange (sans message).
     await tester.tap(_face('deniers-3').first);
     await tester.pump();
-    expect(
-      find.byKey(const ValueKey('chkobba-marker-pending')),
-      findsOneWidget,
-    );
+    expect(_selected('deniers-3'), findsOneWidget);
 
     // 3 + 4 = 7 : check vert, puis la prise part toute seule, sans bouton (#1178).
     await tester.tap(_face('coupes-4').first);
     await tester.pump();
-    expect(find.byKey(const ValueKey('chkobba-marker-valid')), findsWidgets);
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Prendre'), findsNothing);
   });
