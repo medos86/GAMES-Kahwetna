@@ -640,4 +640,94 @@ void main() {
       expect(move, ten.id);
     });
   });
+
+  group('profils de bot (#1459)', () {
+    test('prudent passe là où un bot équilibré annonce', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.valet),
+        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(CoincheSuit.coupes, CoincheRank.roi),
+      ];
+      final round = makeRound(hands: {Seat.south: hand});
+      final equilibre = chooseBid(round, Seat.south, CoincheAiLevel.moyen);
+      final prudent = chooseBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.prudent,
+      );
+      expect(equilibre, isA<ValueBid>());
+      expect(prudent, isA<PassBid>());
+    });
+
+    test('risque annonce là où un bot équilibré passe', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.valet),
+        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(CoincheSuit.coupes, CoincheRank.seven),
+      ];
+      final round = makeRound(hands: {Seat.south: hand});
+      final equilibre = chooseBid(round, Seat.south, CoincheAiLevel.moyen);
+      final risque = chooseBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.risque,
+      );
+      expect(equilibre, isA<PassBid>());
+      expect(risque, isA<ValueBid>());
+    });
+
+    test('risque coinche une main de 34 points, un bot équilibré non', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.valet),
+        card(CoincheSuit.coupes, CoincheRank.roi),
+        card(CoincheSuit.coupes, CoincheRank.ten),
+      ];
+      final round = makeRound(
+        hands: {Seat.south: hand},
+        contract: Contract(
+          seat: Seat.west,
+          value: 100,
+          mode: CoincheSuit.coupes,
+          multiplier: 1,
+        ),
+      );
+      final equilibre = chooseCounterBid(round, Seat.south);
+      final risque = chooseCounterBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.risque,
+      );
+      expect(equilibre, isA<PassBid>());
+      expect(risque, isA<ContreBid>());
+    });
+
+    test('prudent ne coinche pas une main de 28 points', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(CoincheSuit.coupes, CoincheRank.ten),
+        card(CoincheSuit.coupes, CoincheRank.roi),
+      ];
+      final round = makeRound(
+        hands: {Seat.south: hand},
+        contract: Contract(
+          seat: Seat.west,
+          value: 100,
+          mode: CoincheSuit.coupes,
+          multiplier: 1,
+        ),
+      );
+      final equilibre = chooseCounterBid(round, Seat.south);
+      final prudent = chooseCounterBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.prudent,
+      );
+      expect(equilibre, isA<ContreBid>());
+      expect(prudent, isA<PassBid>());
+    });
+  });
 }
