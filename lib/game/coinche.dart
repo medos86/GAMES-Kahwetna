@@ -458,9 +458,22 @@ int _power(CoincheCard card, CoincheSuit mode) =>
 int cardPoints(CoincheCard card, CoincheSuit mode) =>
     isTrump(card, mode) ? _trumpValue(card.rank) : _plainValue(card.rank);
 
+/// Couleurs rouges (carreau, cœur) : jamais deux rouges côte à côte dans la main.
+bool isRedSuit(CoincheSuit suit) =>
+    suit == CoincheSuit.deniers || suit == CoincheSuit.coupes;
+
+/// Ordre d'affichage de la main : rouge et noir alternés (carreau, pique, cœur, trèfle).
+const handSuitOrder = [
+  CoincheSuit.deniers,
+  CoincheSuit.epees,
+  CoincheSuit.coupes,
+  CoincheSuit.batons,
+];
+
 List<CoincheCard> sortHand(List<CoincheCard> cards) =>
     sortedStable(cards, (a, b) {
-      final bySuit = a.suit.index - b.suit.index;
+      final bySuit =
+          handSuitOrder.indexOf(a.suit) - handSuitOrder.indexOf(b.suit);
       return bySuit != 0
           ? bySuit
           : plainOrder.indexOf(a.rank) - plainOrder.indexOf(b.rank);
