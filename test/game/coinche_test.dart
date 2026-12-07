@@ -22,6 +22,7 @@ RoundState makeRound({
   Map<Team, int>? pointsWon,
   Seat? lastWinner,
   Team? belote,
+  List<Play> lastTrick = const [],
 }) {
   return RoundState(
     dealer: dealer,
@@ -37,6 +38,7 @@ RoundState makeRound({
     pointsWon: pointsWon ?? {Team.ns: 0, Team.ew: 0},
     lastWinner: lastWinner,
     belote: belote,
+    lastTrick: lastTrick,
   );
 }
 
@@ -909,6 +911,44 @@ void main() {
       );
       final move = chooseCard(round, Seat.south, false, null, level);
       expect(move, seven.id);
+    });
+  });
+
+  group('réponse aux appels du partenaire (#1472)', () {
+    final contract = Contract(
+      seat: Seat.west,
+      value: 100,
+      mode: CoincheSuit.coupes,
+      multiplier: 1,
+    );
+    final level = CoincheAiLevel.difficile;
+    final roiEpees = card(CoincheSuit.epees, CoincheRank.roi);
+    final sevenBatons = card(CoincheSuit.batons, CoincheRank.seven);
+    final eightEpees = card(CoincheSuit.epees, CoincheRank.eight);
+    final aceEpees = card(CoincheSuit.epees, CoincheRank.ace);
+
+    test('bot qui a gagné : rejoue la couleur défaussée par le partenaire', () {
+      final dix = card(CoincheSuit.batons, CoincheRank.ten);
+      final hand = [
+        card(CoincheSuit.batons, CoincheRank.dame),
+        dix,
+        card(CoincheSuit.epees, CoincheRank.seven),
+      ];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+        lastWinner: Seat.south,
+        lastTrick: [
+          Play(seat: Seat.east, card: roiEpees),
+          Play(seat: Seat.north, card: sevenBatons),
+          Play(seat: Seat.west, card: eightEpees),
+          Play(seat: Seat.south, card: aceEpees),
+        ],
+      );
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, dix.id);
     });
   });
 }

@@ -256,6 +256,7 @@ class RoundState {
     this.played = const <CoincheCard>[],
     this.annonces = const {Team.ns: 0, Team.ew: 0},
     this.annonced = const <Seat>{},
+    this.lastTrick = const <Play>[],
   });
 
   factory RoundState.fromJson(Map<String, dynamic> json) => RoundState(
@@ -292,6 +293,7 @@ class RoundState {
             ? const {Team.ns: 0, Team.ew: 0}
             : _teamCountsFromJson(json['annonces']),
         annonced: _seatSetFromJson(json['annonced']),
+        lastTrick: _playsFromJson(json['lastTrick']),
       );
 
   final Seat dealer;
@@ -317,6 +319,10 @@ class RoundState {
   /// Sièges ayant déjà annoncé (une seule annonce par siège et par manche).
   final Set<Seat> annonced;
 
+  /// Dernier pli terminé, avec les sièges : sert à répondre aux appels du partenaire (#1472).
+  /// Voyage dans l'état de manche déjà envoyé à chaque coup, sans requête réseau en plus.
+  final List<Play> lastTrick;
+
   /// Les champs nullables (turn, contract, lastWinner, belote) se remettent à null
   /// avec une valeur explicite ; omis, ils gardent leur valeur.
   RoundState copyWith({
@@ -335,6 +341,7 @@ class RoundState {
     List<CoincheCard>? played,
     Map<Team, int>? annonces,
     Set<Seat>? annonced,
+    List<Play>? lastTrick,
   }) {
     return RoundState(
       dealer: dealer,
@@ -355,6 +362,7 @@ class RoundState {
       played: played ?? this.played,
       annonces: annonces ?? this.annonces,
       annonced: annonced ?? this.annonced,
+      lastTrick: lastTrick ?? this.lastTrick,
     );
   }
 
@@ -378,6 +386,7 @@ class RoundState {
         'played': [for (final c in played) c.toJson()],
         'annonces': _teamCountsToJson(annonces),
         'annonced': [for (final s in annonced) s.name],
+        'lastTrick': [for (final p in lastTrick) p.toJson()],
       };
 }
 
@@ -445,6 +454,13 @@ class CoincheMatch {
 // ---------------------------------------------------------------------------
 // Helpers JSON
 // ---------------------------------------------------------------------------
+
+List<Play> _playsFromJson(Object? raw) {
+  if (raw == null) return const <Play>[];
+  return [
+    for (final p in raw as List) Play.fromJson(p as Map<String, dynamic>),
+  ];
+}
 
 Set<Seat> _seatSetFromJson(Object? raw) {
   if (raw == null) return const <Seat>{};
@@ -742,6 +758,7 @@ RoundState collectTrick(RoundState round) {
     pointsWon: {...round.pointsWon, team: round.pointsWon[team]! + points},
     lastWinner: winner.seat,
     played: [...round.played, for (final play in round.trick) play.card],
+    lastTrick: round.trick,
   );
 }
 
@@ -1025,6 +1042,31 @@ CoincheCard? masterTrump(RoundState round, Seat seat, CoincheSuit mode) {
   return best;
 }
 
+/// Réponse à l'appel du partenaire (#1472). Le bot a remporté le dernier pli ; son partenaire
+/// n'a pas fourni la couleur demandée (défausse = appel direct), on rejoue cette couleur.
+CoincheCard? _answerCallLead(
+  RoundState round,
+  Seat seat,
+  List<CoincheCard> moves,
+  CoincheSuit mode,
+) {
+  if (round.lastWinner != seat || round.lastTrick.length != 4) return null;
+  final partner = round.lastTrick.where(
+    (p) => p.seat != seat && teamOf(p.seat) == teamOf(seat),
+  );
+  if (partner.isEmpty) return null;
+  final ledSuit = round.lastTrick.first.card.suit;
+  final call = partner.first.card.suit;
+  if (call == ledSuit || call == mode) return null;
+  final cards = moves.where((c) => c.suit == call).toList();
+  if (cards.isEmpty) return null;
+  var best = cards.first;
+  for (final c in cards) {
+    if (cardPoints(c, mode) > cardPoints(best, mode)) best = c;
+  }
+  return best;
+}
+
 /// Impasse (#1458) : roi d'une couleur dont l'as n'est ni joué ni en main.
 CoincheCard? _impasseLead(
   RoundState round,
@@ -1113,6 +1155,8 @@ String chooseCard(
       }
     }
     if (level == CoincheAiLevel.difficile) {
+      final answer = _answerCallLead(round, seat, moves, mode);
+      if (answer != null) return answer.id;
       final impasse = _impasseLead(round, seat, moves, mode);
       if (impasse != null) return impasse.id;
       final single = _singletonLead(round, seat, moves, mode);
