@@ -68,9 +68,8 @@ String chkobbaCardAsset(ChkobbaCard card) {
   return '$_cardsFolder/Chkobba_${_assetSuitName(card.suit)}_$num.webp';
 }
 
-/// Cartes sans bordure (#refonte) : pour l'instant les carreaux ; les autres enseignes gardent le contour BD.
-bool chkobbaCardIsBorderless(ChkobbaCard card) =>
-    card.suit == ChkobbaSuit.deniers;
+/// Cartes sans bordure (#1478) : toutes les enseignes, sans contour BD.
+bool chkobbaCardIsBorderless(ChkobbaCard card) => true;
 
 /// Face d'une carte : image cartoon de la carte.
 class ChkobbaCardFace extends StatelessWidget {
