@@ -602,10 +602,9 @@ void main() {
         hands: {Seat.south: hand},
         contract: contract,
       );
-      expect(
-        chooseCard(round, Seat.south, false, null, CoincheAiLevel.difficile),
-        roi.id,
-      );
+      final level = CoincheAiLevel.difficile;
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, roi.id);
     });
 
     test('difficile entame la carte seule d\'une couleur si il a un atout', () {
@@ -621,10 +620,9 @@ void main() {
         hands: {Seat.south: hand},
         contract: contract,
       );
-      expect(
-        chooseCard(round, Seat.south, false, null, CoincheAiLevel.difficile),
-        card(CoincheSuit.batons, CoincheRank.dame).id,
-      );
+      final level = CoincheAiLevel.difficile;
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, card(CoincheSuit.batons, CoincheRank.dame).id);
     });
 
     test('moyen garde l\'heuristique habituelle (pas d\'impasse)', () {
@@ -636,10 +634,9 @@ void main() {
         hands: {Seat.south: [roi, ten]},
         contract: contract,
       );
-      expect(
-        chooseCard(round, Seat.south, false, null, CoincheAiLevel.moyen),
-        ten.id,
-      );
+      final level = CoincheAiLevel.moyen;
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, ten.id);
     });
   });
 }
