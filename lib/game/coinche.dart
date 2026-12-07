@@ -951,6 +951,16 @@ int annonceValue(List<CoincheCard> hand) {
   return best;
 }
 
+/// Le siège peut-il annoncer maintenant (#1473) : son tour, premier pli, pas encore annoncé,
+/// et une annonce possible dans sa main.
+bool canDeclareAnnonce(RoundState round, Seat seat) {
+  if (round.phase != CoinchePhase.playing || round.tricksPlayed != 0) {
+    return false;
+  }
+  if (round.turn != seat || round.annonced.contains(seat)) return false;
+  return annonceValue(round.hands[seat] ?? const <CoincheCard>[]) > 0;
+}
+
 /// Annonce du siège (#1456) : ajoute la valeur de sa meilleure annonce à son équipe.
 /// Une seule fois par siège, et seulement pendant le premier pli.
 RoundState declareAnnonce(RoundState round, Seat seat) {

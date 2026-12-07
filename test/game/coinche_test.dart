@@ -951,4 +951,50 @@ void main() {
       expect(move, dix.id);
     });
   });
+
+  group('annonce du joueur humain (#1473)', () {
+    final hand = [
+      card(CoincheSuit.coupes, CoincheRank.seven),
+      card(CoincheSuit.coupes, CoincheRank.eight),
+      card(CoincheSuit.coupes, CoincheRank.nine),
+    ];
+    final playing = Contract(
+      seat: Seat.west,
+      value: 80,
+      mode: CoincheSuit.coupes,
+      multiplier: 1,
+    );
+
+    test('le joueur peut annoncer à son tour, au premier pli', () {
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: playing,
+      );
+      expect(canDeclareAnnonce(round, Seat.south), isTrue);
+      final after = declareAnnonce(round, Seat.south);
+      expect(canDeclareAnnonce(after, Seat.south), isFalse);
+      expect(after.annonces[Team.ns], 20);
+    });
+
+    test('pas d\'annonce hors de son tour ou sans annonce possible', () {
+      final notMyTurn = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.west,
+        hands: {Seat.south: hand},
+        contract: playing,
+      );
+      final nothing = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {
+          Seat.south: [card(CoincheSuit.coupes, CoincheRank.seven)],
+        },
+        contract: playing,
+      );
+      expect(canDeclareAnnonce(notMyTurn, Seat.south), isFalse);
+      expect(canDeclareAnnonce(nothing, Seat.south), isFalse);
+    });
+  });
 }
