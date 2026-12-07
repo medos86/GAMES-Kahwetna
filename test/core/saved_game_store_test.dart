@@ -40,4 +40,12 @@ void main() {
     expect(await store.load('rami'), isNull);
     expect(await store.load('rami'), isNull);
   });
+
+  test('un JSON valide qui n\'est pas un objet est ignoré', () async {
+    SharedPreferences.setMockInitialValues({
+      SharedPreferencesSavedGameStore.keyFor('ludo'): '[1, 2, 3]',
+    });
+    const store = SharedPreferencesSavedGameStore();
+    expect(await store.load('ludo'), isNull);
+  });
 }

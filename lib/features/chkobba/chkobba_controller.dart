@@ -556,13 +556,15 @@ class ChkobbaController extends PersistentGameController {
           revealed,
           discardOnly: !_opponentCaptures,
         );
-        final opponentCard =
-            _game.hands[Player.opponent]!.firstWhere((c) => c.id == revealed);
-        _feedback = describeMove(
-          opponentCard,
-          result.captured,
-          byPlayer: false,
-        );
+        final opponentHand = _game.hands[Player.opponent]!;
+        final matches = opponentHand.where((c) => c.id == revealed);
+        if (matches.isNotEmpty) {
+          _feedback = describeMove(
+            matches.first,
+            result.captured,
+            byPlayer: false,
+          );
+        }
         _apply(
           result.state,
           haya: result.haya ? Player.opponent : null,
