@@ -532,6 +532,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       key: _key('table'),
       cards: slots,
       columns: columns,
+      onEmptyTap: widget.mode == ChkobbaMode.manuel
+          ? _controller.discardManual
+          : null,
     );
     // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
     final Widget centre;

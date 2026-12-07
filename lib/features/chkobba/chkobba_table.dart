@@ -17,6 +17,7 @@ class ChkobbaTable extends StatelessWidget {
     required this.cards,
     required this.columns,
     this.emptyLabel,
+    this.onEmptyTap,
   });
 
   final List<Widget?> cards;
@@ -25,63 +26,70 @@ class ChkobbaTable extends StatelessWidget {
   /// Texte affiché au centre quand la table est vide (« Chkobba ! »).
   final String? emptyLabel;
 
+  /// Toucher le feutre vide (hors cartes) ; null = pas de geste.
+  final VoidCallback? onEmptyTap;
+
   @override
   Widget build(BuildContext context) {
     final cardCount = cards.whereType<Widget>().length;
     final tableEmpty = cardCount == 0;
     final zoom = chkobbaTableZoom(cardCount);
 
-    return ClipRRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: ScobaPalette.tapisPremiumDecoration,
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final centre = Offset(
-                constraints.maxWidth / 2,
-                constraints.maxHeight / 2,
-              );
-              final targetWidth = chkobbaTableCardWidth(
-                baseWidth: kChkobbaTableCardWidth,
-                zoom: zoom,
-                columns: columns,
-                maxWidth: constraints.maxWidth,
-              );
-              // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
-              return TweenAnimationBuilder<double>(
-                tween: Tween(begin: targetWidth, end: targetWidth),
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeInOut,
-                builder: (context, width, _) => Stack(
-                  fit: StackFit.expand,
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (var i = 0; i < cards.length; i++)
-                      if (cards[i] != null)
-                        _placed(
-                          centre: centre,
-                          offset: chkobbaCellOffset(i, columns),
-                          width: width,
-                          height: width * 7 / 5,
-                          child: cards[i]!,
-                        ),
-                  ],
-                ),
-              );
-            },
-          ),
-          if (tableEmpty && emptyLabel != null)
-            Center(
-              child: ChkobbaBanner(
-                text: emptyLabel!,
-                colors: GameStyle.current.chkobbaGradient,
-                angle: -0.1,
-              ),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: onEmptyTap,
+      child: ClipRRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: ScobaPalette.tapisPremiumDecoration,
             ),
-        ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final centre = Offset(
+                  constraints.maxWidth / 2,
+                  constraints.maxHeight / 2,
+                );
+                final targetWidth = chkobbaTableCardWidth(
+                  baseWidth: kChkobbaTableCardWidth,
+                  zoom: zoom,
+                  columns: columns,
+                  maxWidth: constraints.maxWidth,
+                );
+                // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: targetWidth, end: targetWidth),
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeInOut,
+                  builder: (context, width, _) => Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var i = 0; i < cards.length; i++)
+                        if (cards[i] != null)
+                          _placed(
+                            centre: centre,
+                            offset: chkobbaCellOffset(i, columns),
+                            width: width,
+                            height: width * 7 / 5,
+                            child: cards[i]!,
+                          ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            if (tableEmpty && emptyLabel != null)
+              Center(
+                child: ChkobbaBanner(
+                  text: emptyLabel!,
+                  colors: GameStyle.current.chkobbaGradient,
+                  angle: -0.1,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

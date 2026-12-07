@@ -261,6 +261,13 @@ class ChkobbaController extends PersistentGameController {
     notifyListeners();
   }
 
+  /// Mode manuel : toucher le tapis vide pose la carte choisie (sans capture).
+  void discardManual() {
+    if (mode != ChkobbaMode.manuel || _manualCardId == null) return;
+    if (_manualTableIds.isNotEmpty) return;
+    validateManual();
+  }
+
   /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
   /// (la carte part à l'adversaire). Sans carte du tapis choisie, c'est une pose.
   void validateManual() {
