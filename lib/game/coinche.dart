@@ -894,6 +894,49 @@ CoincheCard? masterTrump(RoundState round, Seat seat, CoincheSuit mode) {
   return best;
 }
 
+/// Impasse (#1458) : roi d'une couleur dont l'as n'est ni joué ni en main.
+CoincheCard? _impasseLead(
+  RoundState round,
+  Seat seat,
+  List<CoincheCard> moves,
+  CoincheSuit mode,
+) {
+  final hand = round.hands[seat] ?? const <CoincheCard>[];
+  final seen = <(CoincheSuit, CoincheRank)>{
+    for (final c in round.played) (c.suit, c.rank),
+    for (final p in round.trick) (p.card.suit, p.card.rank),
+  };
+  for (final card in moves) {
+    if (isTrump(card, mode) || card.rank != CoincheRank.roi) continue;
+    final aceGone = seen.contains((card.suit, CoincheRank.ace));
+    final aceInHand = hand.any(
+      (c) => c.suit == card.suit && c.rank == CoincheRank.ace,
+    );
+    if (!aceGone && !aceInHand) return card;
+  }
+  return null;
+}
+
+/// Entame d'une carte seule (#1458) : pour pouvoir couper ensuite, si on a au moins un atout.
+CoincheCard? _singletonLead(
+  RoundState round,
+  Seat seat,
+  List<CoincheCard> moves,
+  CoincheSuit mode,
+) {
+  final hand = round.hands[seat] ?? const <CoincheCard>[];
+  if (!hand.any((c) => isTrump(c, mode))) return null;
+  CoincheCard? best;
+  for (final card in moves) {
+    if (isTrump(card, mode)) continue;
+    if (hand.where((c) => c.suit == card.suit).length != 1) continue;
+    if (best == null || cardPoints(card, mode) < cardPoints(best, mode)) {
+      best = card;
+    }
+  }
+  return best;
+}
+
 /// Probabilité, pour le niveau facile, de jouer une carte au hasard au lieu de l'heuristique (#282).
 const double coincheEasyNoise = 0.35;
 
@@ -937,6 +980,12 @@ String chooseCard(
       if (master != null && moves.any((c) => c.id == master.id)) {
         return master.id;
       }
+    }
+    if (level == CoincheAiLevel.difficile) {
+      final impasse = _impasseLead(round, seat, moves, mode);
+      if (impasse != null) return impasse.id;
+      final single = _singletonLead(round, seat, moves, mode);
+      if (single != null) return single.id;
     }
     final plain = moves.where((c) => !isTrump(c, mode)).toList();
     if (plain.isNotEmpty) {
