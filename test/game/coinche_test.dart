@@ -899,10 +899,11 @@ void main() {
     test('pas de défausse de signal si le plus cher vaut moins de 10', () {
       final dame = card(CoincheSuit.batons, CoincheRank.dame);
       final seven = card(CoincheSuit.coupes, CoincheRank.seven);
+      final hand = [dame, seven];
       final round = makeRound(
         phase: CoinchePhase.playing,
         turn: Seat.south,
-        hands: {Seat.south: [dame, seven]},
+        hands: {Seat.south: hand},
         contract: contract,
         trick: [Play(seat: Seat.north, card: ace)],
       );
