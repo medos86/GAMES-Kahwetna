@@ -103,7 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('#1482 : cartes sans contour (plus de contour noir)', (tester) async {
+  testWidgets('#1482 : cartes sans contour', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
