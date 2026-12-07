@@ -1137,6 +1137,16 @@ String chooseCard(
     if (winning.isNotEmpty) return priciest(winning).id;
   }
   if (teamOf(winner.seat) == teamOf(seat)) {
+    // Appel direct (#1457) : sans la couleur demandée, le partenaire tient le pli.
+    // On défausse la carte la plus chère hors atout pour lui indiquer cette couleur.
+    final canFollow = moves.any((c) => c.suit == round.trick.first.card.suit);
+    if (!canFollow) {
+      final plain = moves.where((c) => !isTrump(c, mode)).toList();
+      if (plain.isNotEmpty) {
+        final call = priciest(plain);
+        if (cardPoints(call, mode) >= 10) return call.id;
+      }
+    }
     if (level == CoincheAiLevel.difficile) {
       final gift = priciest(moves);
       if (cardPoints(gift, mode) >= 10) return gift.id;
