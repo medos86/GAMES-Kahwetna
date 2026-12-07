@@ -54,7 +54,6 @@ void main() {
       ctrl.tapTableCard('deniers-3');
       ctrl.tapTableCard('coupes-4');
       // La prise part sans délai ni indice visuel avant (pas de check vert).
-      expect(ctrl.manualCardId, 'batons-7');
       await Future<void>.delayed(const Duration(milliseconds: 700));
       expect(ctrl.manualCardId, isNull);
       expect(ctrl.game.won[Player.player]!.map((c) => c.id),

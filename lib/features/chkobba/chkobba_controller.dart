@@ -100,6 +100,7 @@ class ChkobbaController extends PersistentGameController {
   static const missedBlinkInterval = Duration(milliseconds: 150);
   static const missedBlinkToggles = 8;
   bool _missedLit = false;
+
   /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
   bool get missedFlash => _missedFlash;
 
