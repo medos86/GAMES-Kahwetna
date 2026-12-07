@@ -4,14 +4,10 @@ import 'package:kahwetne/features/chkobba/chkobba_table.dart';
 import 'package:kahwetne/game/chkobba.dart';
 
 void main() {
-  test('seuls les carreaux sont sans bordure', () {
+  test('toutes les enseignes sont sans bordure', () {
     for (final suit in ChkobbaSuit.values) {
       final card = ChkobbaCard(suit: suit, rank: 3, id: '');
-      expect(
-        chkobbaCardIsBorderless(card),
-        suit == ChkobbaSuit.deniers,
-        reason: suit.name,
-      );
+      expect(chkobbaCardIsBorderless(card), isTrue, reason: suit.name);
     }
   });
 
