@@ -911,4 +911,52 @@ void main() {
       expect(move, seven.id);
     });
   });
+
+  group('appel indirect au partenaire (#1457)', () {
+    final contract = Contract(
+      seat: Seat.west,
+      value: 100,
+      mode: CoincheSuit.coupes,
+      multiplier: 1,
+    );
+    final level = CoincheAiLevel.moyen;
+    final ace = card(CoincheSuit.epees, CoincheRank.ace);
+    final sevenEpees = card(CoincheSuit.epees, CoincheRank.seven);
+
+    test('partenaire maître : joue haut dans la couleur demandée', () {
+      final dix = card(CoincheSuit.epees, CoincheRank.ten);
+      final dame = card(CoincheSuit.epees, CoincheRank.dame);
+      final hand = [dix, dame];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+        trick: [
+          Play(seat: Seat.north, card: ace),
+          Play(seat: Seat.east, card: sevenEpees),
+        ],
+      );
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, dix.id);
+    });
+
+    test('partenaire maître mais carte sous 10 points : joue bas', () {
+      final dame = card(CoincheSuit.epees, CoincheRank.dame);
+      final eight = card(CoincheSuit.epees, CoincheRank.eight);
+      final hand = [dame, eight];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: contract,
+        trick: [
+          Play(seat: Seat.north, card: ace),
+          Play(seat: Seat.east, card: sevenEpees),
+        ],
+      );
+      final move = chooseCard(round, Seat.south, false, null, level);
+      expect(move, eight.id);
+    });
+  });
 }

@@ -1147,6 +1147,12 @@ String chooseCard(
         if (cardPoints(call, mode) >= 10) return call.id;
       }
     }
+    // Appel indirect (#1457) : le partenaire tient le pli ; en jouant haut dans la couleur
+    // demandée, on lui montre la force de cette couleur.
+    if (canFollow && level != CoincheAiLevel.facile && moves.length >= 2) {
+      final high = priciest(moves);
+      if (cardPoints(high, mode) >= 10) return high.id;
+    }
     if (level == CoincheAiLevel.difficile) {
       final gift = priciest(moves);
       if (cardPoints(gift, mode) >= 10) return gift.id;
