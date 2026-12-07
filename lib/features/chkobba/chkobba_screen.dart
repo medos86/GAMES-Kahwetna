@@ -528,10 +528,12 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
     // Largeur des coins latéraux (#766) : avatar, score et pile tiennent dans cette bande.
     final corner = _cornerWidth(MediaQuery.sizeOf(context).width);
+    final inManual = widget.mode == ChkobbaMode.manuel;
     final tableWidget = ChkobbaTable(
       key: _key('table'),
       cards: slots,
       columns: columns,
+      onEmptyTap: inManual ? _controller.discardManual : null,
     );
     // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
     final Widget centre;

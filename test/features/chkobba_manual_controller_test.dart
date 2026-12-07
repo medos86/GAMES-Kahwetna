@@ -123,5 +123,23 @@ void main() {
         ctrl.dispose();
       });
     });
+
+    test('toucher le tapis vide pose la carte choisie', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.discardManual();
+      expect(ctrl.manualCardId, isNull);
+    });
+
+    test('tapis vide : rien si des cartes du tapis sont choisies', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.discardManual();
+      expect(ctrl.manualCardId, 'batons-7');
+      expect(ctrl.manualTableIds, {'deniers-3'});
+    });
   });
 }
