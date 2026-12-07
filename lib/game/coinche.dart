@@ -455,10 +455,12 @@ class CoincheMatch {
 // Helpers JSON
 // ---------------------------------------------------------------------------
 
-List<Play> _playsFromJson(Object? raw) => [
-      if (raw != null)
-        for (final p in raw as List) Play.fromJson(p as Map<String, dynamic>),
-    ];
+List<Play> _playsFromJson(Object? raw) {
+  if (raw == null) return const <Play>[];
+  return [
+    for (final p in raw as List) Play.fromJson(p as Map<String, dynamic>),
+  ];
+}
 
 Set<Seat> _seatSetFromJson(Object? raw) {
   if (raw == null) return const <Seat>{};
@@ -1058,8 +1060,11 @@ CoincheCard? _answerCallLead(
   if (call == ledSuit || call == mode) return null;
   final cards = moves.where((c) => c.suit == call).toList();
   if (cards.isEmpty) return null;
-  return sortedStable(cards, (a, b) => cardPoints(a, mode) - cardPoints(b, mode))
-      .last;
+  var best = cards.first;
+  for (final c in cards) {
+    if (cardPoints(c, mode) > cardPoints(best, mode)) best = c;
+  }
+  return best;
 }
 
 /// Impasse (#1458) : roi d'une couleur dont l'as n'est ni joué ni en main.
