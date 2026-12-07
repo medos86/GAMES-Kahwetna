@@ -5,7 +5,7 @@ import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/game/chkobba.dart';
 
 void main() {
-  test('les 10 cartes cœur sont présentes et sont des webp valides (RIFF/WEBP)', () {
+  test('10 cartes cœur présentes en webp valide (RIFF/WEBP)', () {
     for (var rank = 1; rank <= 10; rank++) {
       final name = 'Chkobba_coeur_${rank.toString().padLeft(2, '0')}.webp';
       final file = File('assets/images/cards_cartoon/$name');
