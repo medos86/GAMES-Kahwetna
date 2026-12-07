@@ -69,6 +69,10 @@ String chkobbaCardAsset(ChkobbaCard card) {
   return '$_cardsFolder/Chkobba_${_assetSuitName(card.suit)}_$num.webp';
 }
 
+/// Cartes sans bordure (#refonte) : pour l'instant les carreaux ; les autres enseignes gardent le contour BD.
+bool chkobbaCardIsBorderless(ChkobbaCard card) =>
+    card.suit == ChkobbaSuit.deniers;
+
 /// Face d'une carte : image cartoon de la carte.
 class ChkobbaCardFace extends StatelessWidget {
   const ChkobbaCardFace({
@@ -95,19 +99,23 @@ class ChkobbaCardFace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ring = ringColor ?? (highlight ? const Color(0xFFFACC15) : null);
+    // Carte sans bordure : pas de contour ni d'ombre dure, sauf si elle est sélectionnée.
+    final borderless = chkobbaCardIsBorderless(card) && ring == null;
     final face = AspectRatio(
       aspectRatio: 480 / 707,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(chkobbaCardRadius),
           // Contour BD (#745) : trait noir épais et ombre dure ; anneau coloré si sélection.
-          border: Border.all(
-            color: ring ?? Colors.black,
-            width: ring != null ? 3.5 : 2.5,
-          ),
-          boxShadow: const [
-            BoxShadow(color: Colors.black, offset: Offset(0, 4)),
-          ],
+          border: borderless
+              ? null
+              : Border.all(
+                  color: ring ?? Colors.black,
+                  width: ring != null ? 3.5 : 2.5,
+                ),
+          boxShadow: borderless
+              ? null
+              : const [BoxShadow(color: Colors.black, offset: Offset(0, 4))],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(chkobbaCardRadius),

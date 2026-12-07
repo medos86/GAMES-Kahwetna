@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/game_style.dart';
 import '../../core/theme/scoba_palette.dart';
 import '../../widgets/comic/action_burst.dart';
+import 'chkobba_card_face.dart' show chkobbaCardRadius;
 import 'chkobba_table_layout.dart';
 
 /// Tapis de Chkobba (#745) : feutre vert sans cadre intérieur (#766 retiré).
@@ -117,10 +118,34 @@ class _CardInCell extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      child: AspectRatio(aspectRatio: 5 / 7, child: child),
+      child: AspectRatio(
+        aspectRatio: 5 / 7,
+        child: DecoratedBox(
+          decoration: chkobbaTapisCardDecoration(),
+          child: child,
+        ),
+      ),
     );
   }
 }
+
+/// Effet 3D d'une carte posée sur le tapis : ombre portée en couches (profondeur)
+/// et liseré clair en haut (arête lumineuse), sans contour noir.
+BoxDecoration chkobbaTapisCardDecoration() => const BoxDecoration(
+      borderRadius: BorderRadius.all(Radius.circular(chkobbaCardRadius)),
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x33000000),
+          offset: Offset(0, 6),
+          blurRadius: 10,
+        ),
+        BoxShadow(
+          color: Color(0x80000000),
+          offset: Offset(0, 2),
+          blurRadius: 3,
+        ),
+      ],
+    );
 
 /// Bannière comic (texte contouré, dégradé, légèrement penchée) : « Chkobba ! », « 7AYA ! ».
 class ChkobbaBanner extends StatelessWidget {
