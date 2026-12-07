@@ -38,7 +38,6 @@ import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
-import 'chkobba_parts/chkobba_corner_marker.dart';
 import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
@@ -515,9 +514,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                 onTap: () => _controller.tapTableCard(card.id),
                 child: ChkobbaCardFace(
                   card: card,
-                  highlight: lit,
+                  highlight: _controller.manualTableIds.contains(card.id),
                   ringColor: _missedRing(card.id),
-                  marker: _tableMarker(card.id),
                 ),
               )
             : ChkobbaCardFace(
@@ -734,28 +732,12 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             key: _key('hand:${card.id}'),
             card: card,
             onTap: canPlay ? () => _onPlayerCard(card.id) : null,
+            highlight: _isChosen(card.id),
             ringColor: _missedRing(card.id),
-            marker: _handMarker(card.id),
           ),
         ),
       ),
     );
-  }
-
-  /// Marqueur du coin d'une carte de la main : flèche rouge, check vert si la prise est valide (#1209).
-  ChkobbaMarkerKind? _handMarker(String id) {
-    if (!_isChosen(id)) return null;
-    return _controller.validCombo
-        ? ChkobbaMarkerKind.valid
-        : ChkobbaMarkerKind.choice;
-  }
-
-  /// Marqueur du coin d'une carte du tapis sélectionnée : croix orange, check vert si la prise est valide (#1209).
-  ChkobbaMarkerKind? _tableMarker(String id) {
-    if (!_controller.manualTableIds.contains(id)) return null;
-    return _controller.validCombo
-        ? ChkobbaMarkerKind.valid
-        : ChkobbaMarkerKind.pending;
   }
 
   /// Mode manuel (#1176) : la carte choisie monte un peu au-dessus de la main.
