@@ -730,4 +730,48 @@ void main() {
       expect(prudent, isA<PassBid>());
     });
   });
+
+  group('bluff du bluffeur (#1460)', () {
+    final weak = [
+      card(CoincheSuit.coupes, CoincheRank.valet),
+      card(CoincheSuit.coupes, CoincheRank.ten),
+    ];
+
+    test('le bluffeur ouvre au minimum avec une main un peu faible', () {
+      final round = makeRound(hands: {Seat.south: weak});
+      final action = chooseBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.bluffeur,
+        () => 0.0,
+      );
+      expect(action, isA<ValueBid>());
+      expect((action as ValueBid).value, minBid);
+    });
+
+    test('le bluffeur passe quand le tirage ne tombe pas dans le bluff', () {
+      final round = makeRound(hands: {Seat.south: weak});
+      final action = chooseBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.bluffeur,
+        () => 0.99,
+      );
+      expect(action, isA<PassBid>());
+    });
+
+    test('un bot équilibré ne bluffe jamais', () {
+      final round = makeRound(hands: {Seat.south: weak});
+      final action = chooseBid(
+        round,
+        Seat.south,
+        CoincheAiLevel.moyen,
+        CoincheProfile.equilibre,
+        () => 0.0,
+      );
+      expect(action, isA<PassBid>());
+    });
+  });
 }

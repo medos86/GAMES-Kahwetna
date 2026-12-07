@@ -778,6 +778,10 @@ enum CoincheAiLevel { facile, moyen, difficile }
 /// pour l'instant (le bluff est traité à part, #1460).
 enum CoincheProfile { prudent, equilibre, risque, bluffeur }
 
+/// Bluff du bluffeur (#1460) : marge sous le seuil et probabilité par main.
+const coincheBluffMargin = 12;
+const coincheBluffChance = 0.15;
+
 /// Décalage du seuil d'enchère selon le profil (points de force).
 int _bidThresholdShift(CoincheProfile profile) => switch (profile) {
       CoincheProfile.prudent => 6,
@@ -798,6 +802,7 @@ BidAction chooseBid(
   Seat seat, [
   CoincheAiLevel level = CoincheAiLevel.moyen,
   CoincheProfile profile = CoincheProfile.equilibre,
+  RandomDouble? random,
 ]) {
   final contract = round.contract;
   if (contract != null && teamOf(contract.seat) == teamOf(seat))
@@ -821,6 +826,17 @@ BidAction chooseBid(
     CoincheAiLevel.moyen => bidThreshold,
   };
   final threshold = baseThreshold + _bidThresholdShift(profile);
+  // Bluff (#1460) : le bluffeur ouvre parfois au minimum avec une main un peu faible.
+  if (profile == CoincheProfile.bluffeur &&
+      contract == null &&
+      bestSuit != null &&
+      bestStrength < threshold &&
+      bestStrength >= threshold - coincheBluffMargin) {
+    final draw = random ?? _defaultRandom.nextDouble;
+    if (draw() < coincheBluffChance) {
+      return ValueBid(minBidValue(round), bestSuit);
+    }
+  }
   if (bestSuit == null || bestStrength < threshold) return const PassBid();
   // Difficile : annonce seulement avec au moins trois atouts (maîtrise), pour ne pas surenchérir à tort.
   if (level == CoincheAiLevel.difficile &&
