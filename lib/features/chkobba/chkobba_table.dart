@@ -134,8 +134,16 @@ class _CardInCell extends StatelessWidget {
 BoxDecoration chkobbaTapisCardDecoration() => const BoxDecoration(
       borderRadius: BorderRadius.all(Radius.circular(chkobbaCardRadius)),
       boxShadow: [
-        BoxShadow(color: Color(0x33000000), offset: Offset(0, 6), blurRadius: 10),
-        BoxShadow(color: Color(0x80000000), offset: Offset(0, 2), blurRadius: 3),
+        BoxShadow(
+          color: Color(0x33000000),
+          offset: Offset(0, 6),
+          blurRadius: 10,
+        ),
+        BoxShadow(
+          color: Color(0x80000000),
+          offset: Offset(0, 2),
+          blurRadius: 3,
+        ),
       ],
     );
 
