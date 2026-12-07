@@ -840,8 +840,7 @@ BidAction chooseCounterBid(
   if (contract.multiplier != 1 || contract.value < coincheMinValue) {
     return const PassBid();
   }
-  final handPoints =
-      hand.fold<int>(0, (sum, c) => sum + cardPoints(c, mode));
+  final handPoints = hand.fold<int>(0, (sum, c) => sum + cardPoints(c, mode));
   final maxPoints = switch (level) {
     CoincheAiLevel.facile => 30,
     CoincheAiLevel.moyen => 30,
