@@ -70,7 +70,8 @@ String chkobbaCardAsset(ChkobbaCard card) {
 }
 
 /// Cartes sans bordure (#refonte) : pour l'instant les carreaux ; les autres enseignes gardent le contour BD.
-bool chkobbaCardIsBorderless(ChkobbaCard card) => card.suit == ChkobbaSuit.deniers;
+bool chkobbaCardIsBorderless(ChkobbaCard card) =>
+    card.suit == ChkobbaSuit.deniers;
 
 /// Face d'une carte : image cartoon de la carte.
 class ChkobbaCardFace extends StatelessWidget {
