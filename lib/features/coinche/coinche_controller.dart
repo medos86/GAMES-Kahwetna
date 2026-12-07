@@ -14,6 +14,13 @@ import '../menu/menu_models.dart';
 /// programmer les tours de l'IA et les transitions (ramassage, fin de manche, donne),
 /// avec les mêmes délais que les useEffect du source.
 class CoincheController extends PersistentGameController {
+  /// Profil de chaque bot (#1459) : sud est le joueur humain, sans profil.
+  static const _profiles = {
+    Seat.west: CoincheProfile.prudent,
+    Seat.north: CoincheProfile.risque,
+    Seat.east: CoincheProfile.bluffeur,
+  };
+
   CoincheController({
     required this.target,
     required this.difficulty,
@@ -150,9 +157,11 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
-          final counter = chooseCounterBid(_round, turn, aiLevel);
-          final action =
-              counter is PassBid ? chooseBid(_round, turn, aiLevel) : counter;
+          final profile = _profiles[turn] ?? CoincheProfile.equilibre;
+          final counter = chooseCounterBid(_round, turn, aiLevel, profile);
+          final action = counter is PassBid
+              ? chooseBid(_round, turn, aiLevel, profile)
+              : counter;
           _setRound(placeBid(_round, turn, action));
         });
         break;

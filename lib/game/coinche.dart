@@ -773,11 +773,31 @@ CoincheMatch applyRound(CoincheMatch match, CoincheRoundResult result) {
 /// Niveau de l'IA Coinche (même valeurs que Difficulty côté interface).
 enum CoincheAiLevel { facile, moyen, difficile }
 
+/// Profil de jeu d'un bot (#1459). Décale les seuils d'enchère et de contre.
+/// prudent : annonce et contre moins ; risque : annonce et contre plus ; bluffeur : comme équilibré
+/// pour l'instant (le bluff est traité à part, #1460).
+enum CoincheProfile { prudent, equilibre, risque, bluffeur }
+
+/// Décalage du seuil d'enchère selon le profil (points de force).
+int _bidThresholdShift(CoincheProfile profile) => switch (profile) {
+      CoincheProfile.prudent => 6,
+      CoincheProfile.risque => -4,
+      _ => 0,
+    };
+
+/// Décalage du plafond de points de contre selon le profil.
+int _counterPointsShift(CoincheProfile profile) => switch (profile) {
+      CoincheProfile.prudent => -6,
+      CoincheProfile.risque => 6,
+      _ => 0,
+    };
+
 /// Enchères. Facile : seuil de force relevé (annonce plus rarement). Moyen et difficile : même règle.
 BidAction chooseBid(
   RoundState round,
   Seat seat, [
   CoincheAiLevel level = CoincheAiLevel.moyen,
+  CoincheProfile profile = CoincheProfile.equilibre,
 ]) {
   final contract = round.contract;
   if (contract != null && teamOf(contract.seat) == teamOf(seat))
@@ -795,11 +815,12 @@ BidAction chooseBid(
       bestSuit = suit;
     }
   }
-  final threshold = switch (level) {
+  final baseThreshold = switch (level) {
     CoincheAiLevel.facile => bidThreshold + 10,
     CoincheAiLevel.difficile => difficileBidThreshold,
     CoincheAiLevel.moyen => bidThreshold,
   };
+  final threshold = baseThreshold + _bidThresholdShift(profile);
   if (bestSuit == null || bestStrength < threshold) return const PassBid();
   // Difficile : annonce seulement avec au moins trois atouts (maîtrise), pour ne pas surenchérir à tort.
   if (level == CoincheAiLevel.difficile &&
@@ -829,6 +850,7 @@ BidAction chooseCounterBid(
   RoundState round,
   Seat seat, [
   CoincheAiLevel level = CoincheAiLevel.moyen,
+  CoincheProfile profile = CoincheProfile.equilibre,
 ]) {
   final contract = round.contract;
   if (contract == null || round.phase != CoinchePhase.bidding) {
@@ -854,11 +876,12 @@ BidAction chooseCounterBid(
     return const PassBid();
   }
   final handPoints = hand.fold<int>(0, (sum, c) => sum + cardPoints(c, mode));
-  final maxPoints = switch (level) {
+  final baseMax = switch (level) {
     CoincheAiLevel.facile => 30,
     CoincheAiLevel.moyen => 30,
     CoincheAiLevel.difficile => 24,
   };
+  final maxPoints = baseMax + _counterPointsShift(profile);
   return handPoints <= maxPoints ? const ContreBid() : const PassBid();
 }
 
