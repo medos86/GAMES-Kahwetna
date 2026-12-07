@@ -62,6 +62,18 @@ const trumpOrder = [
   CoincheRank.valet,
 ];
 
+/// Ordre des suites d'annonce (#1456) : 7, 8, 9, 10, valet, dame, roi, as.
+const sequenceOrder = [
+  CoincheRank.seven,
+  CoincheRank.eight,
+  CoincheRank.nine,
+  CoincheRank.ten,
+  CoincheRank.valet,
+  CoincheRank.dame,
+  CoincheRank.roi,
+  CoincheRank.ace,
+];
+
 const plainOrder = [
   CoincheRank.seven,
   CoincheRank.eight,
@@ -242,6 +254,8 @@ class RoundState {
     required this.lastWinner,
     required this.belote,
     this.played = const <CoincheCard>[],
+    this.annonces = const {Team.ns: 0, Team.ew: 0},
+    this.annonced = const <Seat>{},
   });
 
   factory RoundState.fromJson(Map<String, dynamic> json) => RoundState(
@@ -274,6 +288,10 @@ class RoundState {
         played: json['played'] == null
             ? const <CoincheCard>[]
             : _cardsFromJson(json['played']),
+        annonces: json['annonces'] == null
+            ? const {Team.ns: 0, Team.ew: 0}
+            : _teamCountsFromJson(json['annonces']),
+        annonced: _seatSetFromJson(json['annonced']),
       );
 
   final Seat dealer;
@@ -293,6 +311,12 @@ class RoundState {
   /// Cartes des plis terminés (#440 : compte des atouts tombés). Vide si absent du JSON.
   final List<CoincheCard> played;
 
+  /// Points d'annonces (tierce, carrés...) par équipe (#1456). Ils comptent pour le contrat.
+  final Map<Team, int> annonces;
+
+  /// Sièges ayant déjà annoncé (une seule annonce par siège et par manche).
+  final Set<Seat> annonced;
+
   /// Les champs nullables (turn, contract, lastWinner, belote) se remettent à null
   /// avec une valeur explicite ; omis, ils gardent leur valeur.
   RoundState copyWith({
@@ -309,6 +333,8 @@ class RoundState {
     Object? lastWinner = _unset,
     Object? belote = _unset,
     List<CoincheCard>? played,
+    Map<Team, int>? annonces,
+    Set<Seat>? annonced,
   }) {
     return RoundState(
       dealer: dealer,
@@ -327,6 +353,8 @@ class RoundState {
           identical(lastWinner, _unset) ? this.lastWinner : lastWinner as Seat?,
       belote: identical(belote, _unset) ? this.belote : belote as Team?,
       played: played ?? this.played,
+      annonces: annonces ?? this.annonces,
+      annonced: annonced ?? this.annonced,
     );
   }
 
@@ -348,6 +376,8 @@ class RoundState {
         'lastWinner': lastWinner?.name,
         'belote': belote?.name,
         'played': [for (final c in played) c.toJson()],
+        'annonces': _teamCountsToJson(annonces),
+        'annonced': [for (final s in annonced) s.name],
       };
 }
 
@@ -415,6 +445,11 @@ class CoincheMatch {
 // ---------------------------------------------------------------------------
 // Helpers JSON
 // ---------------------------------------------------------------------------
+
+Set<Seat> _seatSetFromJson(Object? raw) {
+  if (raw == null) return const <Seat>{};
+  return {for (final n in raw as List) Seat.values.byName(n as String)};
+}
 
 List<CoincheCard> _cardsFromJson(Object? raw) => [
       for (final c in raw as List)
@@ -733,6 +768,8 @@ CoincheRoundResult? scoreRound(RoundState round) {
   }
   points[Team.ns] = points[Team.ns]! + beloteOf(Team.ns);
   points[Team.ew] = points[Team.ew]! + beloteOf(Team.ew);
+  points[Team.ns] = points[Team.ns]! + round.annonces[Team.ns]!;
+  points[Team.ew] = points[Team.ew]! + round.annonces[Team.ew]!;
 
   final bonus = contract.value * contract.multiplier;
   final made = points[attack]! >= contract.value;
@@ -741,7 +778,8 @@ CoincheRoundResult? scoreRound(RoundState round) {
     awarded[attack] = points[attack]! + bonus;
     awarded[defense] = points[defense]!;
   } else {
-    awarded[defense] = totalCardPoints + beloteOf(defense) + bonus;
+    awarded[defense] =
+        totalCardPoints + beloteOf(defense) + bonus + round.annonces[defense]!;
   }
 
   return CoincheRoundResult(
@@ -855,6 +893,57 @@ BidAction chooseBid(
     return const PassBid();
   }
   return ValueBid(strengthValue, bestSuit);
+}
+
+/// Valeur de l'annonce la plus forte d'une main (#1456) : carrés (valets 200, neuf 150,
+/// autres 100) puis suite de même couleur (3 : 20, 4 : 50, 5 : 100, 6 et plus : 150).
+int annonceValue(List<CoincheCard> hand) {
+  var best = 0;
+  for (final rank in CoincheRank.values) {
+    if (hand.where((c) => c.rank == rank).length != 4) continue;
+    final value = switch (rank) {
+      CoincheRank.valet => 200,
+      CoincheRank.nine => 150,
+      _ => 100,
+    };
+    best = math.max(best, value);
+  }
+  for (final suit in _suits) {
+    final ranks = {for (final c in hand) if (c.suit == suit) c.rank};
+    var run = 0;
+    var longest = 0;
+    int? previous;
+    for (var i = 0; i < sequenceOrder.length; i++) {
+      if (!ranks.contains(sequenceOrder[i])) continue;
+      run = previous != null && i == previous + 1 ? run + 1 : 1;
+      previous = i;
+      longest = math.max(longest, run);
+    }
+    final value = switch (longest) {
+      >= 6 => 150,
+      5 => 100,
+      4 => 50,
+      3 => 20,
+      _ => 0,
+    };
+    best = math.max(best, value);
+  }
+  return best;
+}
+
+/// Annonce du siège (#1456) : ajoute la valeur de sa meilleure annonce à son équipe.
+/// Une seule fois par siège, et seulement pendant le premier pli.
+RoundState declareAnnonce(RoundState round, Seat seat) {
+  if (round.phase != CoinchePhase.playing || round.tricksPlayed != 0) {
+    return round;
+  }
+  if (round.annonced.contains(seat)) return round;
+  final team = teamOf(seat);
+  final value = annonceValue(round.hands[seat] ?? const <CoincheCard>[]);
+  return round.copyWith(
+    annonced: {...round.annonced, seat},
+    annonces: {...round.annonces, team: round.annonces[team]! + value},
+  );
 }
 
 /// Contre et surcoinche des bots (#1455).

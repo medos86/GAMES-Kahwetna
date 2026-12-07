@@ -774,4 +774,93 @@ void main() {
       expect(action, isA<PassBid>());
     });
   });
+
+  group('annonces (#1456)', () {
+    test('suite de trois cartes de même couleur : tierce, 20 points', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(CoincheSuit.coupes, CoincheRank.eight),
+        card(CoincheSuit.coupes, CoincheRank.nine),
+      ];
+      expect(annonceValue(hand), 20);
+    });
+
+    test('suite de quatre et de cinq cartes : 50 puis 100 points', () {
+      final four = [
+        card(CoincheSuit.epees, CoincheRank.ten),
+        card(CoincheSuit.epees, CoincheRank.valet),
+        card(CoincheSuit.epees, CoincheRank.dame),
+        card(CoincheSuit.epees, CoincheRank.roi),
+      ];
+      final five = [...four, card(CoincheSuit.epees, CoincheRank.ace)];
+      expect(annonceValue(four), 50);
+      expect(annonceValue(five), 100);
+    });
+
+    test('carré de valets : 200 points, carré de 9 : 150, autre : 100', () {
+      final valets = [
+        for (final s in CoincheSuit.values) card(s, CoincheRank.valet),
+      ];
+      final neufs = [
+        for (final s in CoincheSuit.values) card(s, CoincheRank.nine),
+      ];
+      final rois = [
+        for (final s in CoincheSuit.values) card(s, CoincheRank.roi),
+      ];
+      expect(annonceValue(valets), 200);
+      expect(annonceValue(neufs), 150);
+      expect(annonceValue(rois), 100);
+    });
+
+    test('main sans suite ni carré : aucune annonce', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(CoincheSuit.epees, CoincheRank.eight),
+      ];
+      expect(annonceValue(hand), 0);
+    });
+
+    test('declareAnnonce ajoute à l\'équipe une seule fois par siège', () {
+      final hand = [
+        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(CoincheSuit.coupes, CoincheRank.eight),
+        card(CoincheSuit.coupes, CoincheRank.nine),
+      ];
+      final round = makeRound(
+        phase: CoinchePhase.playing,
+        turn: Seat.south,
+        hands: {Seat.south: hand},
+        contract: Contract(
+          seat: Seat.west,
+          value: 80,
+          mode: CoincheSuit.coupes,
+          multiplier: 1,
+        ),
+      );
+      final once = declareAnnonce(round, Seat.south);
+      final twice = declareAnnonce(once, Seat.south);
+      expect(once.annonces[Team.ns], 20);
+      expect(identical(twice, once), isTrue);
+    });
+
+    test('une annonce compte pour réussir le contrat', () {
+      RoundState done(int annonce) {
+        final round = makeRound(
+          phase: CoinchePhase.done,
+          contract: Contract(
+            seat: Seat.south,
+            value: 80,
+            mode: CoincheSuit.coupes,
+            multiplier: 1,
+          ),
+          pointsWon: {Team.ns: 60, Team.ew: 102},
+          tricksWon: {Team.ns: 4, Team.ew: 4},
+        );
+        return round.copyWith(annonces: {Team.ns: annonce, Team.ew: 0});
+      }
+
+      expect(scoreRound(done(0))!.made, isFalse);
+      expect(scoreRound(done(20))!.made, isTrue);
+    });
+  });
 }

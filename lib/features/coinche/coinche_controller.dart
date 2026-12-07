@@ -175,6 +175,11 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
+          // Annonce du bot au premier pli, avant sa première carte (#1456).
+          if (_round.tricksPlayed == 0 && !_round.annonced.contains(turn)) {
+            _setRound(declareAnnonce(_round, turn));
+            return;
+          }
           _setRound(
             playCard(
               _round,
