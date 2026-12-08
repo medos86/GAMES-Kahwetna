@@ -1,0 +1,109 @@
+part of 'rami.dart';
+
+// Combinaisons de Rami : validité, rangement et ajout aux combinaisons (partie de rami.dart, #1489).
+
+// ---------------------------------------------------------------------------
+// Combinaisons
+// ---------------------------------------------------------------------------
+
+/// Suite : une seule couleur, rangs distincts qui se suivent (As bas ou haut, sans boucler).
+/// Les jokers comblent les trous. Renvoie l'ordre des cartes, ou null.
+List<RamiCard>? _runOrder(List<RamiCard> cards) => _runSpan(cards)?.order;
+
+/// Ordre d'une suite et position (1 à 14) de sa première carte.
+({List<RamiCard> order, int low})? _runSpan(List<RamiCard> cards) {
+  final naturals = _naturalsOf(cards);
+  final jokers = cards.where((c) => c.isJoker).toList();
+  if (naturals.length < 2 ||
+      naturals.any((card) => card.suit != naturals.first.suit)) return null;
+
+  for (final aceHigh in [false, true]) {
+    final slots = sortedStable([
+      for (final card in naturals)
+        (card: card, pos: card.rank == 1 && aceHigh ? _aceHigh : card.rank),
+    ], (a, b) => a.pos - b.pos);
+    for (var i = 1; i < slots.length; i++) {
+      if (slots[i].pos == slots[i - 1].pos) return null;
+    }
+
+    final len = cards.length;
+    final lowest = math.max(1, slots.last.pos - len + 1);
+    final highest = math.min(slots.first.pos, _aceHigh + 1 - len);
+    if (lowest > highest) continue;
+    // Joker posé à droite de la suite (dernier de la liste) : il prend la place la plus haute (#838).
+    final low = cards.last.isJoker ? highest : lowest;
+
+    final order = <RamiCard>[];
+    var joker = 0;
+    for (var pos = low; pos < low + len; pos++) {
+      RamiCard? slotCard;
+      for (final slot in slots) {
+        if (slot.pos == pos) slotCard = slot.card;
+      }
+      order.add(slotCard ?? jokers[joker++]);
+    }
+    return (order: order, low: low);
+  }
+  return null;
+}
+
+/// Vrai si le joker d'un paquet trié est bien du côté demandé, ou comble un trou au milieu (#1092).
+bool _jokerSideOk(List<RamiCard> arranged, bool left) {
+  final at = arranged.indexWhere((c) => c.isJoker);
+  if (at < 0) return true;
+  if (at == 0) return left;
+  if (at == arranged.length - 1) return !left;
+  return true;
+}
+
+/// Brelan ou carré : même valeur, couleurs différentes.
+bool _isSet(List<RamiCard> cards) {
+  final naturals = _naturalsOf(cards);
+  if (naturals.isEmpty) return true;
+  return naturals.every((card) => card.rank == naturals.first.rank);
+}
+
+bool isValidMeld(List<RamiCard> cards) {
+  final naturals = _naturalsOf(cards);
+  if (cards.length < 3 || cards.length > 13 || naturals.length < 2)
+    return false;
+  if (_isSet(cards)) {
+    return cards.length <= 4 &&
+        naturals.map((c) => c.suit).toSet().length == naturals.length;
+  }
+  return _runOrder(cards) != null;
+}
+
+List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
+    _isSet(cards) ? cards : (_runOrder(cards) ?? cards);
+
+/// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
+/// garde sa place la plus haute, la nouvelle carte se glisse avant lui (#838).
+///
+/// [left] : la carte part en tête, ce qui permet de poser un joker à gauche (#1092).
+List<RamiCard> extendMeld(List<RamiCard> cards, RamiCard card,
+        {bool left = false}) =>
+    left
+        ? [card, ...cards]
+        : cards.isNotEmpty && cards.last.isJoker
+            ? [...cards.sublist(0, cards.length - 1), card, cards.last]
+            : [...cards, card];
+
+/// Paquets valides formés par des cartes voisines dans l'ordre de la main.
+List<List<RamiCard>> meldGroups(List<RamiCard> hand) {
+  final groups = <List<RamiCard>>[];
+  var start = 0;
+  while (start < hand.length) {
+    var end = math.min(hand.length, start + 13);
+    while (end >= start + 3 && !isValidMeld(hand.sublist(start, end))) {
+      end--;
+    }
+    if (end < start + 3) {
+      start++;
+      continue;
+    }
+    groups.add(hand.sublist(start, end));
+    start = end;
+  }
+  return groups;
+}
