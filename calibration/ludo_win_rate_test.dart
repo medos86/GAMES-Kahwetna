@@ -11,9 +11,9 @@ const _games = 2000;
 void main() {
   group('Ludo : taux de victoire des niveaux IA (issue #305)', () {
     final targets = {
-      LudoAiLevel.facile: 0.10,
-      LudoAiLevel.moyen: 0.25,
-      LudoAiLevel.difficile: 0.65,
+      AiLevel.facile: 0.10,
+      AiLevel.moyen: 0.25,
+      AiLevel.difficile: 0.65,
     };
 
     for (final entry in targets.entries) {

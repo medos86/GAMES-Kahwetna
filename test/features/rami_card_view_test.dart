@@ -7,7 +7,7 @@ import 'package:kahwetne/game/rami.dart';
 
 // Images des cartes Rami (#137) : chaque carte du jeu doit avoir son fichier PNG.
 
-const List<RamiSuit> _suits = RamiSuit.values;
+const List<Suit> _suits = Suit.values;
 
 /// Les 54 cartes d'un jeu : 4 couleurs x 13 valeurs, plus 2 jokers.
 List<RamiCard> _fullDeck() => [
@@ -44,19 +44,19 @@ void main() {
 
   test('noms de fichiers des cartes', () {
     expect(
-      ramiCardAsset(const RamiCard(id: 'a', suit: RamiSuit.epees, rank: 1)),
+      ramiCardAsset(const RamiCard(id: 'a', suit: Suit.epees, rank: 1)),
       'assets/images/cards_rami/ace_of_spades.webp',
     );
     expect(
-      ramiCardAsset(const RamiCard(id: 'b', suit: RamiSuit.batons, rank: 10)),
+      ramiCardAsset(const RamiCard(id: 'b', suit: Suit.batons, rank: 10)),
       'assets/images/cards_rami/10_of_clubs.webp',
     );
     expect(
-      ramiCardAsset(const RamiCard(id: 'c', suit: RamiSuit.coupes, rank: 13)),
+      ramiCardAsset(const RamiCard(id: 'c', suit: Suit.coupes, rank: 13)),
       'assets/images/cards_rami/king_of_hearts.webp',
     );
     expect(
-      ramiCardAsset(const RamiCard(id: 'd', suit: RamiSuit.deniers, rank: 12)),
+      ramiCardAsset(const RamiCard(id: 'd', suit: Suit.deniers, rank: 12)),
       'assets/images/cards_rami/queen_of_diamonds.webp',
     );
   });
@@ -76,7 +76,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         const RamiCardView(
-          card: RamiCard(id: 'x', suit: RamiSuit.epees, rank: 1),
+          card: RamiCard(id: 'x', suit: Suit.epees, rank: 1),
           width: 60,
         ),
       ),

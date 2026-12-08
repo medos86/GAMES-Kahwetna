@@ -3,7 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, String id) =>
+RamiCard c(Suit suit, int rank, String id) =>
     RamiCard(id: id, suit: suit, rank: rank);
 
 RamiCard joker(String id) => RamiCard(id: id, suit: null, rank: 0);
@@ -30,14 +30,14 @@ RamiState scene({
 void main() {
   takeBackGuards();
   final group = [
-    c(RamiSuit.epees, 8, '8s'),
+    c(Suit.epees, 8, '8s'),
     joker('jk'),
-    c(RamiSuit.batons, 8, '8c'),
+    c(Suit.batons, 8, '8c'),
   ];
   final hand = [
-    c(RamiSuit.coupes, 8, '8h'),
-    c(RamiSuit.deniers, 2, 'x'),
-    c(RamiSuit.deniers, 5, 'y'),
+    c(Suit.coupes, 8, '8h'),
+    c(Suit.deniers, 2, 'x'),
+    c(Suit.deniers, 5, 'y'),
   ];
 
   test('la carte prend la place du joker, sans le prendre (#1392)', () {
@@ -66,15 +66,15 @@ void main() {
   RamiState existingScene() {
     final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
     final staged = [
-      c(RamiSuit.deniers, 2, 'd2'),
-      c(RamiSuit.deniers, 3, 'd3'),
-      c(RamiSuit.deniers, 4, 'd4'),
+      c(Suit.deniers, 2, 'd2'),
+      c(Suit.deniers, 3, 'd3'),
+      c(Suit.deniers, 4, 'd4'),
     ];
     final existing = [
-      c(RamiSuit.deniers, 10, 'd10'),
-      c(RamiSuit.deniers, 11, 'dj'),
+      c(Suit.deniers, 10, 'd10'),
+      c(Suit.deniers, 11, 'dj'),
       joker('jk'),
-      c(RamiSuit.deniers, 13, 'dk'),
+      c(Suit.deniers, 13, 'dk'),
     ];
     return base.copyWith(
       phase: RamiPhase.play,
@@ -87,7 +87,7 @@ void main() {
         Meld(id: 'E1', cards: existing, owner: 1),
       ],
       hands: [
-        [c(RamiSuit.deniers, 12, 'dq'), c(RamiSuit.coupes, 7, 'x')],
+        [c(Suit.deniers, 12, 'dq'), c(Suit.coupes, 7, 'x')],
         [],
         [],
         [],
@@ -118,7 +118,7 @@ void main() {
     expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
 
     final cp = [
-      for (final n in [4, 5, 6]) c(RamiSuit.coupes, n, 'c$n')
+      for (final n in [4, 5, 6]) c(Suit.coupes, n, 'c$n')
     ];
     final mine = [...replaced.hands[0], ...cp];
     final next = replaced.copyWith(hands: [mine, [], [], []]);
@@ -143,15 +143,15 @@ void main() {
 // Joker caché : aucune reprise de carte ni de paquet tant que l'annulation n'a pas eu lieu.
 void takeBackGuards() {
   final fourGroup = [
-    c(RamiSuit.epees, 8, '8s'),
+    c(Suit.epees, 8, '8s'),
     joker('jk'),
-    c(RamiSuit.batons, 8, '8c'),
-    c(RamiSuit.deniers, 8, '8d'),
+    c(Suit.batons, 8, '8c'),
+    c(Suit.deniers, 8, '8d'),
   ];
   final hand4 = [
-    c(RamiSuit.coupes, 8, '8h'),
-    c(RamiSuit.deniers, 2, 'x'),
-    c(RamiSuit.deniers, 5, 'y'),
+    c(Suit.coupes, 8, '8h'),
+    c(Suit.deniers, 2, 'x'),
+    c(Suit.deniers, 5, 'y'),
   ];
 
   test('reprise d\'une carte refusée pendant un joker caché (#1392)', () {

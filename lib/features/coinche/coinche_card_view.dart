@@ -5,27 +5,27 @@ import '../../core/strings.dart';
 import '../rami/rami_card_view.dart' show ramiCardBackAsset, ramiCardsFolder;
 
 /// Symbole de chaque couleur (suitSymbols du source).
-String coincheSuitSymbol(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => '♦',
-      CoincheSuit.coupes => '♥',
-      CoincheSuit.epees => '♠',
-      CoincheSuit.batons => '♣',
+String coincheSuitSymbol(Suit suit) => switch (suit) {
+      Suit.deniers => '♦',
+      Suit.coupes => '♥',
+      Suit.epees => '♠',
+      Suit.batons => '♣',
     };
 
 /// Couleur de chaque couleur (suitColors du source : yellow-600, red-600, gray-800, amber-800).
-Color coincheSuitColor(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => const Color(0xFFCA8A04),
-      CoincheSuit.coupes => const Color(0xFFDC2626),
-      CoincheSuit.epees => const Color(0xFF1F2937),
-      CoincheSuit.batons => const Color(0xFF92400E),
+Color coincheSuitColor(Suit suit) => switch (suit) {
+      Suit.deniers => const Color(0xFFCA8A04),
+      Suit.coupes => const Color(0xFFDC2626),
+      Suit.epees => const Color(0xFF1F2937),
+      Suit.batons => const Color(0xFF92400E),
     };
 
 /// Nom de couleur en français (suitNames du source, utilisé pour les accessibilités).
-String coincheSuitName(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => Strings.suitCarreau,
-      CoincheSuit.coupes => Strings.suitCoeur,
-      CoincheSuit.epees => Strings.suitPique,
-      CoincheSuit.batons => Strings.suitTrefle,
+String coincheSuitName(Suit suit) => switch (suit) {
+      Suit.deniers => Strings.suitCarreau,
+      Suit.coupes => Strings.suitCoeur,
+      Suit.epees => Strings.suitPique,
+      Suit.batons => Strings.suitTrefle,
     };
 
 /// Matrice couleur : luminosité 0.75 et saturation 0.5 (style « jouée / illégale » du source).
@@ -65,10 +65,10 @@ String coincheCardAsset(CoincheCard card) {
     CoincheRank.ace => 'ace',
   };
   final suit = switch (card.suit) {
-    CoincheSuit.deniers => 'diamonds',
-    CoincheSuit.coupes => 'hearts',
-    CoincheSuit.epees => 'spades',
-    CoincheSuit.batons => 'clubs',
+    Suit.deniers => 'diamonds',
+    Suit.coupes => 'hearts',
+    Suit.epees => 'spades',
+    Suit.batons => 'clubs',
   };
   return '$ramiCardsFolder/${rank}_of_$suit.webp';
 }

@@ -8,8 +8,8 @@ import 'ludo_sim.dart';
 void main() {
   group('Ludo : ordre des niveaux IA (garde-fou, issue #305)', () {
     test('difficile fait mieux que facile', () {
-      final facile = ludoWinRate(LudoAiLevel.facile, games: 200);
-      final difficile = ludoWinRate(LudoAiLevel.difficile, games: 200);
+      final facile = ludoWinRate(AiLevel.facile, games: 200);
+      final difficile = ludoWinRate(AiLevel.difficile, games: 200);
       expect(difficile, greaterThan(facile));
     });
   });

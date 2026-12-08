@@ -11,19 +11,19 @@ import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 ChkobbaState _state() => ChkobbaState(
       targetScore: 11,
-      deck: [_card(ChkobbaSuit.epees, 3)],
+      deck: [_card(Suit.epees, 3)],
       hands: {
-        Player.player: [_card(ChkobbaSuit.batons, 5)],
-        Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+        Player.player: [_card(Suit.batons, 5)],
+        Player.opponent: [_card(Suit.deniers, 2)],
       },
       table: [
-        _card(ChkobbaSuit.coupes, 5),
-        _card(ChkobbaSuit.coupes, 7),
+        _card(Suit.coupes, 5),
+        _card(Suit.coupes, 7),
       ],
       won: {Player.player: [], Player.opponent: []},
       chkobbas: {Player.player: 0, Player.opponent: 0},

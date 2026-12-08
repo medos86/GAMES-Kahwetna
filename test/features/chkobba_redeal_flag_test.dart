@@ -4,7 +4,7 @@ import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Redonne en cours de manche : son joué ET drapeau levé pour que l'écran anime (#redonne).
@@ -14,19 +14,19 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: ChkobbaState(
             targetScore: 11,
             deck: [
-              card(ChkobbaSuit.coupes, 1),
-              card(ChkobbaSuit.coupes, 2),
-              card(ChkobbaSuit.coupes, 3),
-              card(ChkobbaSuit.coupes, 4),
-              card(ChkobbaSuit.coupes, 6),
-              card(ChkobbaSuit.coupes, 7),
+              card(Suit.coupes, 1),
+              card(Suit.coupes, 2),
+              card(Suit.coupes, 3),
+              card(Suit.coupes, 4),
+              card(Suit.coupes, 6),
+              card(Suit.coupes, 7),
             ],
             hands: {Player.player: [], Player.opponent: []},
-            table: [card(ChkobbaSuit.coupes, 5)],
+            table: [card(Suit.coupes, 5)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},

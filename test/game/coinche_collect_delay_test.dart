@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/coinche.dart';
 
-CoincheCard _card(CoincheSuit suit, CoincheRank rank) =>
+CoincheCard _card(Suit suit, CoincheRank rank) =>
     CoincheCard(suit: suit, rank: rank, id: '${suit.name}-${rank.label}');
 
 RoundState _round(Map<Seat, List<CoincheCard>> hands) => RoundState(
@@ -24,8 +24,7 @@ RoundState _round(Map<Seat, List<CoincheCard>> hands) => RoundState(
 void main() {
   test('pli intermédiaire : ramassage à 1400 ms', () {
     final round = _round({
-      for (final s in Seat.values)
-        s: [_card(CoincheSuit.coupes, CoincheRank.roi)],
+      for (final s in Seat.values) s: [_card(Suit.coupes, CoincheRank.roi)],
     });
     expect(collectDelayFor(round), const Duration(milliseconds: 1400));
   });

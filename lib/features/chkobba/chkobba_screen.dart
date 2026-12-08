@@ -56,7 +56,7 @@ const _fallbackPlayerName = 'Joueur';
 /// Écran de jeu de la Chkobba, fidèle à GameScreen.tsx : scores, pioche, tapis, mains,
 /// bannière de tour, Haya, choix de prise et récapitulatif de manche.
 /// L'IA joue toujours au niveau difficile (#1175) : le choix du joueur est le mode (automatique / manuel).
-ChkobbaAiLevel chkobbaLevelFor(Difficulty d) => ChkobbaAiLevel.difficile;
+AiLevel chkobbaLevelFor(Difficulty d) => AiLevel.difficile;
 
 class ChkobbaScreen extends StatefulWidget {
   const ChkobbaScreen({
@@ -431,7 +431,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     flyAfterRender(flights, onSettled: _controller.endMotion);
   }
 
-  static ChkobbaAiLevel _levelFor(Difficulty d) => chkobbaLevelFor(d);
+  static AiLevel _levelFor(Difficulty d) => chkobbaLevelFor(d);
 
   Future<void> _onPlayerCard(String cardId) async {
     _controller.tapPlayerCard(cardId);

@@ -5,19 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../game/chkobba.dart';
 
 /// Symbole de chaque couleur (même correspondance que suitSymbols du source).
-String chkobbaSuitSymbol(ChkobbaSuit suit) => switch (suit) {
-      ChkobbaSuit.deniers => '♦',
-      ChkobbaSuit.coupes => '♥',
-      ChkobbaSuit.epees => '♠',
-      ChkobbaSuit.batons => '♣',
+String chkobbaSuitSymbol(Suit suit) => switch (suit) {
+      Suit.deniers => '♦',
+      Suit.coupes => '♥',
+      Suit.epees => '♠',
+      Suit.batons => '♣',
     };
 
 /// Couleur de chaque couleur (suitColors du source : yellow-600, red-600, gray-800, amber-800).
-Color chkobbaSuitColor(ChkobbaSuit suit) => switch (suit) {
-      ChkobbaSuit.deniers => const Color(0xFFCA8A04),
-      ChkobbaSuit.coupes => const Color(0xFFDC2626),
-      ChkobbaSuit.epees => const Color(0xFF1F2937),
-      ChkobbaSuit.batons => const Color(0xFF92400E),
+Color chkobbaSuitColor(Suit suit) => switch (suit) {
+      Suit.deniers => const Color(0xFFCA8A04),
+      Suit.coupes => const Color(0xFFDC2626),
+      Suit.epees => const Color(0xFF1F2937),
+      Suit.batons => const Color(0xFF92400E),
     };
 
 /// Libellé de valeur : 1 = A, 8 = D (dame), 9 = V (valet), 10 = R (roi).
@@ -30,11 +30,11 @@ String chkobbaRankLabel(int rank) => switch (rank) {
     };
 
 /// Nom de fichier de l'enseigne dans assets/images/cards_cartoon/.
-String _assetSuitName(ChkobbaSuit suit) => switch (suit) {
-      ChkobbaSuit.deniers => 'carreau',
-      ChkobbaSuit.coupes => 'coeur',
-      ChkobbaSuit.epees => 'pique',
-      ChkobbaSuit.batons => 'trèfle',
+String _assetSuitName(Suit suit) => switch (suit) {
+      Suit.deniers => 'carreau',
+      Suit.coupes => 'coeur',
+      Suit.epees => 'pique',
+      Suit.batons => 'trèfle',
     };
 
 const String _cardsFolder = 'assets/images/cards_cartoon';
@@ -47,7 +47,7 @@ const String cardBackAsset = '$_cardsFolder/Chkobba_back.webp';
 /// Chemins des 40 faces et du dos du jeu Chkobba.
 List<String> chkobbaCardAssets() => <String>[
       cardBackAsset,
-      for (final suit in ChkobbaSuit.values)
+      for (final suit in Suit.values)
         for (var rank = 1; rank <= 10; rank++)
           chkobbaCardAsset(ChkobbaCard(suit: suit, rank: rank, id: '')),
     ];

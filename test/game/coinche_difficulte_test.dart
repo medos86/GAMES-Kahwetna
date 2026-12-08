@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/coinche.dart';
 
-CoincheCard _card(CoincheSuit suit, CoincheRank rank) =>
+CoincheCard _card(Suit suit, CoincheRank rank) =>
     CoincheCard(suit: suit, rank: rank, id: '${suit.name}-${rank.label}');
 
 Play _play(Seat seat, CoincheCard card) => Play(seat: seat, card: card);
@@ -29,7 +29,7 @@ RoundState _playing({
     contract: const Contract(
       seat: Seat.east,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     ),
     passes: 0,
@@ -44,19 +44,19 @@ RoundState _playing({
 }
 
 void main() {
-  final valet = _card(CoincheSuit.coupes, CoincheRank.valet);
-  final nine = _card(CoincheSuit.coupes, CoincheRank.nine);
-  final ace = _card(CoincheSuit.coupes, CoincheRank.ace);
-  final seven = _card(CoincheSuit.coupes, CoincheRank.seven);
-  final aceDeniers = _card(CoincheSuit.deniers, CoincheRank.ace);
+  final valet = _card(Suit.coupes, CoincheRank.valet);
+  final nine = _card(Suit.coupes, CoincheRank.nine);
+  final ace = _card(Suit.coupes, CoincheRank.ace);
+  final seven = _card(Suit.coupes, CoincheRank.seven);
+  final aceDeniers = _card(Suit.deniers, CoincheRank.ace);
 
   group('atouts tombés (#440)', () {
     test('collectTrick enregistre les cartes du pli dans played', () {
       final trick = [
         _play(Seat.south, ace),
-        _play(Seat.west, _card(CoincheSuit.deniers, CoincheRank.seven)),
-        _play(Seat.north, _card(CoincheSuit.epees, CoincheRank.eight)),
-        _play(Seat.east, _card(CoincheSuit.batons, CoincheRank.nine)),
+        _play(Seat.west, _card(Suit.deniers, CoincheRank.seven)),
+        _play(Seat.north, _card(Suit.epees, CoincheRank.eight)),
+        _play(Seat.east, _card(Suit.batons, CoincheRank.nine)),
       ];
       final round = _playing(hands: _hands(const []), trick: trick);
       final after = collectTrick(round);
@@ -79,26 +79,26 @@ void main() {
         played: [nine],
         trick: [_play(Seat.west, ace)],
       );
-      final unseen = unseenTrumps(round, Seat.south, CoincheSuit.coupes);
+      final unseen = unseenTrumps(round, Seat.south, Suit.coupes);
       expect(unseen.length, 5);
       final ranks = unseen.map((c) => c.rank).toSet();
       expect(ranks.contains(CoincheRank.valet), isFalse);
       expect(ranks.contains(CoincheRank.nine), isFalse);
       expect(ranks.contains(CoincheRank.ace), isFalse);
-      expect(unseen.every((c) => c.suit == CoincheSuit.coupes), isTrue);
+      expect(unseen.every((c) => c.suit == Suit.coupes), isTrue);
     });
   });
 
   group('atout maître (#440)', () {
     test('valet d\'atout en main sans atout plus fort dehors = maître', () {
       final round = _playing(hands: _hands([valet]));
-      final master = masterTrump(round, Seat.south, CoincheSuit.coupes);
+      final master = masterTrump(round, Seat.south, Suit.coupes);
       expect(master?.rank, CoincheRank.valet);
     });
 
     test('un atout plus fort encore dehors empêche le maître', () {
       final round = _playing(hands: _hands([seven]));
-      expect(masterTrump(round, Seat.south, CoincheSuit.coupes), isNull);
+      expect(masterTrump(round, Seat.south, Suit.coupes), isNull);
     });
 
     test('difficile mène le maître quand des atouts sont encore dehors', () {
@@ -108,7 +108,7 @@ void main() {
         Seat.south,
         false,
         () => 0.99,
-        CoincheAiLevel.difficile,
+        AiLevel.difficile,
       );
       expect(id, valet.id);
     });
@@ -120,7 +120,7 @@ void main() {
         Seat.south,
         false,
         () => 0.99,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
       );
       expect(id, isNot(valet.id));
     });

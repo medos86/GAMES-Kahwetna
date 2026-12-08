@@ -14,14 +14,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 ChkobbaState _state({required Player starter}) => ChkobbaState(
       targetScore: 11,
       deck: const [
-        ChkobbaCard(suit: ChkobbaSuit.epees, rank: 3, id: 'e3'),
+        ChkobbaCard(suit: Suit.epees, rank: 3, id: 'e3'),
       ],
       hands: {
         Player.player: const [
-          ChkobbaCard(suit: ChkobbaSuit.batons, rank: 5, id: 'b5'),
+          ChkobbaCard(suit: Suit.batons, rank: 5, id: 'b5'),
         ],
         Player.opponent: const [
-          ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 2, id: 'd2'),
+          ChkobbaCard(suit: Suit.deniers, rank: 2, id: 'd2'),
         ],
       },
       table: const [],

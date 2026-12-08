@@ -6,12 +6,12 @@ import 'package:kahwetne/game/coinche.dart';
 /// Issue #734 : les cartes de la couleur d'atout sont dorées.
 void main() {
   const heart = CoincheCard(
-    suit: CoincheSuit.coupes,
+    suit: Suit.coupes,
     rank: CoincheRank.ace,
     id: 'as-coupe',
   );
   const spade = CoincheCard(
-    suit: CoincheSuit.epees,
+    suit: Suit.epees,
     rank: CoincheRank.ace,
     id: 'as-pique',
   );
@@ -20,7 +20,7 @@ void main() {
     const contract = Contract(
       seat: Seat.south,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
     expect(coincheIsTrump(heart, contract), isTrue);

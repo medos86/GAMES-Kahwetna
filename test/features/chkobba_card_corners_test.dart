@@ -16,7 +16,7 @@ void main() {
               children: [
                 ChkobbaCardFace(
                   card: const ChkobbaCard(
-                    suit: ChkobbaSuit.batons,
+                    suit: Suit.batons,
                     rank: 5,
                     id: 'b5',
                   ),

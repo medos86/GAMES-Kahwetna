@@ -27,7 +27,7 @@ void main() {
   test('Reprendre change la révision de saut des pions', () async {
     final seed = LudoController(
       playerCount: 2,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       store: _Store(null),
     );
     await seed.restore();
@@ -37,7 +37,7 @@ void main() {
 
     final c = LudoController(
       playerCount: 2,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       store: _Store(json),
     );
     await c.restore();

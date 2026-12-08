@@ -22,7 +22,7 @@ Player _other(Player p) => p == Player.player ? Player.opponent : Player.player;
 ChkobbaAiMove _aiMove(
   ChkobbaState s,
   Player seat,
-  ChkobbaAiLevel level,
+  AiLevel level,
   RandomDouble rnd,
 ) {
   if (seat == Player.opponent) {
@@ -43,7 +43,7 @@ ChkobbaAiMove _aiMove(
 
 /// Joue une partie complète. [levelSeat] joue au niveau [level], l'autre siège au niveau moyen.
 /// Retourne le vainqueur.
-Player playChkobbaGame(ChkobbaAiLevel level, Player levelSeat, int seed) {
+Player playChkobbaGame(AiLevel level, Player levelSeat, int seed) {
   final rnd = _seeded(seed);
   var state = newMatch(targetScore: chkobbaSimTargetScore, random: rnd);
   var steps = 0;
@@ -70,7 +70,7 @@ Player playChkobbaGame(ChkobbaAiLevel level, Player levelSeat, int seed) {
     }
 
     final who = state.turn;
-    final seatLevel = who == levelSeat ? level : ChkobbaAiLevel.moyen;
+    final seatLevel = who == levelSeat ? level : AiLevel.moyen;
     final move = _aiMove(state, who, seatLevel, rnd);
     state = playCard(
       state,
@@ -83,7 +83,7 @@ Player playChkobbaGame(ChkobbaAiLevel level, Player levelSeat, int seed) {
 }
 
 /// Taux de victoire de [level] contre le niveau moyen, places alternées une partie sur deux.
-double chkobbaWinRate(ChkobbaAiLevel level, {required int games}) {
+double chkobbaWinRate(AiLevel level, {required int games}) {
   var wins = 0;
   for (var i = 0; i < games; i++) {
     final levelSeat = i.isEven ? Player.opponent : Player.player;

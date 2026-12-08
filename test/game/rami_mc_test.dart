@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank) =>
+RamiCard c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 void main() {
@@ -14,10 +14,10 @@ void main() {
         turn: 0,
         hands: [
           [
-            c(RamiSuit.epees, 2),
-            c(RamiSuit.coupes, 9),
-            c(RamiSuit.batons, 12),
-            c(RamiSuit.deniers, 5),
+            c(Suit.epees, 2),
+            c(Suit.coupes, 9),
+            c(Suit.batons, 12),
+            c(Suit.deniers, 5),
           ],
           base.hands[1],
           base.hands[2],
@@ -29,7 +29,7 @@ void main() {
         firstTour: false,
       );
 
-      final next = aiStep(state, RamiAiLevel.difficile, () => 0.5);
+      final next = aiStep(state, AiLevel.difficile, () => 0.5);
 
       expect(identical(next, state), isFalse);
     });

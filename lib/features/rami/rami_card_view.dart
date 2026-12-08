@@ -38,19 +38,19 @@ String ramiRankLabel(int rank) => switch (rank) {
     };
 
 /// Symbole de chaque couleur (valeurs de Card.tsx).
-String ramiSuitSymbol(rules.RamiSuit suit) => switch (suit) {
-      rules.RamiSuit.deniers => '♦',
-      rules.RamiSuit.coupes => '♥',
-      rules.RamiSuit.epees => '♠',
-      rules.RamiSuit.batons => '♣',
+String ramiSuitSymbol(rules.Suit suit) => switch (suit) {
+      rules.Suit.deniers => '♦',
+      rules.Suit.coupes => '♥',
+      rules.Suit.epees => '♠',
+      rules.Suit.batons => '♣',
     };
 
 /// Nom anglais de la couleur, tel qu'il figure dans les fichiers CC0.
-String _ramiSuitFileName(rules.RamiSuit suit) => switch (suit) {
-      rules.RamiSuit.deniers => 'diamonds',
-      rules.RamiSuit.coupes => 'hearts',
-      rules.RamiSuit.epees => 'spades',
-      rules.RamiSuit.batons => 'clubs',
+String _ramiSuitFileName(rules.Suit suit) => switch (suit) {
+      rules.Suit.deniers => 'diamonds',
+      rules.Suit.coupes => 'hearts',
+      rules.Suit.epees => 'spades',
+      rules.Suit.batons => 'clubs',
     };
 
 /// Nom anglais de la valeur : ace, jack, queen, king, ou le chiffre.
@@ -79,7 +79,7 @@ List<String> ramiCardAssets() => <String>[
       ramiCardBackBlueAsset,
       '$ramiCardsFolder/black_joker.webp',
       '$ramiCardsFolder/red_joker.webp',
-      for (final suit in rules.RamiSuit.values)
+      for (final suit in rules.Suit.values)
         for (var rank = 1; rank <= 13; rank++)
           '$ramiCardsFolder/${_ramiRankFileName(rank)}_of_${_ramiSuitFileName(suit)}.webp',
     ];

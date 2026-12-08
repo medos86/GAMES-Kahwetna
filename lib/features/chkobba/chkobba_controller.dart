@@ -12,10 +12,10 @@ import '../../game/common.dart';
 /// Nom d'une carte en français : « 7 de bâtons ».
 String chkobbaCardLabel(ChkobbaCard c) {
   const suits = {
-    ChkobbaSuit.deniers: 'deniers',
-    ChkobbaSuit.coupes: 'coupes',
-    ChkobbaSuit.epees: 'épées',
-    ChkobbaSuit.batons: 'bâtons',
+    Suit.deniers: 'deniers',
+    Suit.coupes: 'coupes',
+    Suit.epees: 'épées',
+    Suit.batons: 'bâtons',
   };
   return '${c.rank} de ${suits[c.suit]}';
 }
@@ -83,7 +83,7 @@ class ChkobbaController extends PersistentGameController {
         super(gameKey: 'chkobba');
 
   final int targetScore;
-  final ChkobbaAiLevel level;
+  final AiLevel level;
   final ChkobbaMode mode;
   final RandomDouble? _random;
 

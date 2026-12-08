@@ -20,7 +20,7 @@ void main() {
   test('le chemin des cœurs pointe vers les fichiers remplacés', () {
     for (var rank = 1; rank <= 10; rank++) {
       final path = chkobbaCardAsset(
-        ChkobbaCard(suit: ChkobbaSuit.coupes, rank: rank, id: ''),
+        ChkobbaCard(suit: Suit.coupes, rank: rank, id: ''),
       );
       expect(File(path).existsSync(), isTrue, reason: path);
     }

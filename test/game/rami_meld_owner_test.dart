@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart' show ramiOwnerName;
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank) =>
+RamiCard c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 RamiState playing({required int turn, required List<RamiCard> hand}) {
   final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
-  final filler = [c(RamiSuit.coupes, 13), c(RamiSuit.batons, 13)];
+  final filler = [c(Suit.coupes, 13), c(Suit.batons, 13)];
   return base.copyWith(
     phase: RamiPhase.play,
     turn: turn,
@@ -29,10 +29,10 @@ void main() {
       final state = playing(
         turn: 2,
         hand: [
-          c(RamiSuit.epees, 7),
-          c(RamiSuit.epees, 8),
-          c(RamiSuit.epees, 9),
-          c(RamiSuit.coupes, 2),
+          c(Suit.epees, 7),
+          c(Suit.epees, 8),
+          c(Suit.epees, 9),
+          c(Suit.coupes, 2),
         ],
       );
 
@@ -45,7 +45,7 @@ void main() {
     test('poser une carte sur le paquet d\'un autre garde le créateur', () {
       final base = playing(
         turn: 0,
-        hand: [c(RamiSuit.epees, 7), c(RamiSuit.coupes, 2)],
+        hand: [c(Suit.epees, 7), c(Suit.coupes, 2)],
       );
       final withMeld = base.copyWith(
         table: [
@@ -53,14 +53,14 @@ void main() {
             id: 'meld-1',
             owner: 2,
             cards: [
-              c(RamiSuit.coupes, 3),
-              c(RamiSuit.coupes, 4),
-              c(RamiSuit.coupes, 5),
+              c(Suit.coupes, 3),
+              c(Suit.coupes, 4),
+              c(Suit.coupes, 5),
             ],
           ),
         ],
       );
-      final hand = [c(RamiSuit.coupes, 6), c(RamiSuit.coupes, 2)];
+      final hand = [c(Suit.coupes, 6), c(Suit.coupes, 2)];
       final state = withMeld.copyWith(
         turn: 1,
         hands: [

@@ -21,7 +21,7 @@ int cardCount(ChkobbaState s) =>
     s.deck.length +
     s.won.values.fold(0, (a, w) => a + w.length);
 
-ChkobbaState playMatch(ChkobbaAiLevel level, int seed) {
+ChkobbaState playMatch(AiLevel level, int seed) {
   final rnd = seeded(seed);
   var state = newMatch(targetScore: 11, random: rnd);
   var steps = 0;
@@ -73,7 +73,7 @@ ChkobbaState playMatch(ChkobbaAiLevel level, int seed) {
 
 void main() {
   group('Chkobba : parties IA contre joueur, sans exception (issue #20)', () {
-    for (final level in ChkobbaAiLevel.values) {
+    for (final level in AiLevel.values) {
       test(
         'niveau ${level.name} : cinq parties complètes, sans carte perdue',
         () {

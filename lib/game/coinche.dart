@@ -8,12 +8,11 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
 
 enum Seat { south, west, north, east }
 
 enum Team { ns, ew }
-
-enum CoincheSuit { deniers, coupes, epees, batons }
 
 enum CoinchePhase { bidding, playing, done, redeal }
 
@@ -115,12 +114,12 @@ class CoincheCard {
   const CoincheCard({required this.suit, required this.rank, required this.id});
 
   factory CoincheCard.fromJson(Map<String, dynamic> json) => CoincheCard(
-        suit: CoincheSuit.values.byName(json['suit'] as String),
+        suit: Suit.values.byName(json['suit'] as String),
         rank: rankFromLabel(json['rank'] as String),
         id: json['id'] as String,
       );
 
-  final CoincheSuit suit;
+  final Suit suit;
   final CoincheRank rank;
   final String id;
 
@@ -162,13 +161,13 @@ class Contract {
   factory Contract.fromJson(Map<String, dynamic> json) => Contract(
         seat: Seat.values.byName(json['seat'] as String),
         value: json['value'] as int,
-        mode: CoincheSuit.values.byName(json['mode'] as String),
+        mode: Suit.values.byName(json['mode'] as String),
         multiplier: json['multiplier'] as int,
       );
 
   final Seat seat;
   final int value;
-  final CoincheSuit mode;
+  final Suit mode;
 
   /// 1 = normal, 2 = contré, 4 = surcoinché.
   final int multiplier;
@@ -193,7 +192,7 @@ sealed class BidAction {
         'pass' => const PassBid(),
         'bid' => ValueBid(
             json['value'] as int,
-            CoincheSuit.values.byName(json['mode'] as String),
+            Suit.values.byName(json['mode'] as String),
           ),
         'contre' => const ContreBid(),
         'surcoinche' => const SurcoincheBid(),
@@ -214,7 +213,7 @@ final class ValueBid extends BidAction {
   const ValueBid(this.value, this.mode);
 
   final int value;
-  final CoincheSuit mode;
+  final Suit mode;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -491,7 +490,7 @@ Map<Team, int> _teamCountsFromJson(Object? raw) {
 // Règles de base
 // ---------------------------------------------------------------------------
 
-final _suits = CoincheSuit.values;
+final _suits = Suit.values;
 final _ranks = CoincheRank.values;
 
 Seat nextSeat(Seat seat) => Seat.values[(seat.index + 1) % Seat.values.length];
@@ -501,24 +500,23 @@ Team teamOf(Seat seat) =>
 
 Team _otherTeam(Team team) => team == Team.ns ? Team.ew : Team.ns;
 
-bool isTrump(CoincheCard card, CoincheSuit mode) => card.suit == mode;
+bool isTrump(CoincheCard card, Suit mode) => card.suit == mode;
 
-int _power(CoincheCard card, CoincheSuit mode) =>
+int _power(CoincheCard card, Suit mode) =>
     (isTrump(card, mode) ? trumpOrder : plainOrder).indexOf(card.rank);
 
-int cardPoints(CoincheCard card, CoincheSuit mode) =>
+int cardPoints(CoincheCard card, Suit mode) =>
     isTrump(card, mode) ? _trumpValue(card.rank) : _plainValue(card.rank);
 
 /// Couleurs rouges (carreau, cœur) : jamais deux rouges côte à côte dans la main.
-bool isRedSuit(CoincheSuit suit) =>
-    suit == CoincheSuit.deniers || suit == CoincheSuit.coupes;
+bool isRedSuit(Suit suit) => suit == Suit.deniers || suit == Suit.coupes;
 
 /// Ordre d'affichage de la main : rouge et noir alternés (carreau, pique, cœur, trèfle).
 const handSuitOrder = [
-  CoincheSuit.deniers,
-  CoincheSuit.epees,
-  CoincheSuit.coupes,
-  CoincheSuit.batons,
+  Suit.deniers,
+  Suit.epees,
+  Suit.coupes,
+  Suit.batons,
 ];
 
 List<CoincheCard> sortHand(List<CoincheCard> cards) =>
@@ -545,10 +543,8 @@ List<CoincheCard> _createDeck(RandomDouble random) {
   return deck;
 }
 
-final _defaultRandom = math.Random();
-
 RoundState dealRound(Seat dealer, [RandomDouble? random]) {
-  final deck = _createDeck(random ?? _defaultRandom.nextDouble);
+  final deck = _createDeck(random ?? defaultRandomDouble);
   return RoundState(
     dealer: dealer,
     phase: CoinchePhase.bidding,
@@ -648,8 +644,8 @@ RoundState placeBid(RoundState round, Seat seat, BidAction action) {
 bool beats(
   CoincheCard card,
   CoincheCard current,
-  CoincheSuit ledSuit,
-  CoincheSuit mode,
+  Suit ledSuit,
+  Suit mode,
 ) {
   final cardTrump = isTrump(card, mode);
   if (cardTrump != isTrump(current, mode)) return cardTrump;
@@ -657,7 +653,7 @@ bool beats(
   return card.suit == ledSuit && _power(card, mode) > _power(current, mode);
 }
 
-Play winningPlay(List<Play> trick, CoincheSuit mode) {
+Play winningPlay(List<Play> trick, Suit mode) {
   final ledSuit = trick.first.card.suit;
   var best = trick.first;
   for (final play in trick.skip(1)) {
@@ -826,7 +822,6 @@ CoincheMatch applyRound(CoincheMatch match, CoincheRoundResult result) {
 // ---------------------------------------------------------------------------
 
 /// Niveau de l'IA Coinche (même valeurs que Difficulty côté interface).
-enum CoincheAiLevel { facile, moyen, difficile }
 
 /// Profil de jeu d'un bot (#1459). Décale les seuils d'enchère et de contre.
 /// prudent : annonce et contre moins ; risque : annonce et contre plus ; bluffeur : comme équilibré
@@ -855,7 +850,7 @@ int _counterPointsShift(CoincheProfile profile) => switch (profile) {
 BidAction chooseBid(
   RoundState round,
   Seat seat, [
-  CoincheAiLevel level = CoincheAiLevel.moyen,
+  AiLevel level = AiLevel.moyen,
   CoincheProfile profile = CoincheProfile.equilibre,
   RandomDouble? random,
 ]) {
@@ -864,7 +859,7 @@ BidAction chooseBid(
     return const PassBid();
 
   final hand = round.hands[seat]!;
-  CoincheSuit? bestSuit;
+  Suit? bestSuit;
   var bestStrength = 0;
   for (final suit in _suits) {
     final strength = hand
@@ -876,9 +871,9 @@ BidAction chooseBid(
     }
   }
   final baseThreshold = switch (level) {
-    CoincheAiLevel.facile => bidThreshold + 10,
-    CoincheAiLevel.difficile => difficileBidThreshold,
-    CoincheAiLevel.moyen => bidThreshold,
+    AiLevel.facile => bidThreshold + 10,
+    AiLevel.difficile => difficileBidThreshold,
+    AiLevel.moyen => bidThreshold,
   };
   final threshold = baseThreshold + _bidThresholdShift(profile);
   // Bluff (#1460) : le bluffeur ouvre parfois au minimum avec une main un peu faible.
@@ -887,14 +882,14 @@ BidAction chooseBid(
       bestSuit != null &&
       bestStrength < threshold &&
       bestStrength >= threshold - coincheBluffMargin) {
-    final draw = random ?? _defaultRandom.nextDouble;
+    final draw = random ?? defaultRandomDouble;
     if (draw() < coincheBluffChance) {
       return ValueBid(minBidValue(round), bestSuit);
     }
   }
   if (bestSuit == null || bestStrength < threshold) return const PassBid();
   // Difficile : annonce seulement avec au moins trois atouts (maîtrise), pour ne pas surenchérir à tort.
-  if (level == CoincheAiLevel.difficile &&
+  if (level == AiLevel.difficile &&
       hand.where((c) => c.suit == bestSuit).length < 3) {
     return const PassBid();
   }
@@ -984,7 +979,7 @@ const coincheMinValue = 100;
 BidAction chooseCounterBid(
   RoundState round,
   Seat seat, [
-  CoincheAiLevel level = CoincheAiLevel.moyen,
+  AiLevel level = AiLevel.moyen,
   CoincheProfile profile = CoincheProfile.equilibre,
 ]) {
   final contract = round.contract;
@@ -1000,9 +995,9 @@ BidAction chooseCounterBid(
         .where((c) => c.suit == mode)
         .fold<int>(0, (sum, c) => sum + _trumpValue(c.rank));
     final needed = switch (level) {
-      CoincheAiLevel.facile => 40,
-      CoincheAiLevel.moyen => 40,
-      CoincheAiLevel.difficile => 48,
+      AiLevel.facile => 40,
+      AiLevel.moyen => 40,
+      AiLevel.difficile => 48,
     };
     return trumpStrength >= needed ? const SurcoincheBid() : const PassBid();
   }
@@ -1012,9 +1007,9 @@ BidAction chooseCounterBid(
   }
   final handPoints = hand.fold<int>(0, (sum, c) => sum + cardPoints(c, mode));
   final baseMax = switch (level) {
-    CoincheAiLevel.facile => 30,
-    CoincheAiLevel.moyen => 30,
-    CoincheAiLevel.difficile => 24,
+    AiLevel.facile => 30,
+    AiLevel.moyen => 30,
+    AiLevel.difficile => 24,
   };
   final maxPoints = baseMax + _counterPointsShift(profile);
   return handPoints <= maxPoints ? const ContreBid() : const PassBid();
@@ -1022,8 +1017,8 @@ BidAction chooseCounterBid(
 
 /// Atouts non encore joués et hors de la main de [seat] (#440, compte des atouts tombés).
 /// Les cartes du pli en cours sont considérées comme jouées.
-List<CoincheCard> unseenTrumps(RoundState round, Seat seat, CoincheSuit mode) {
-  final seen = <(CoincheSuit, CoincheRank)>{
+List<CoincheCard> unseenTrumps(RoundState round, Seat seat, Suit mode) {
+  final seen = <(Suit, CoincheRank)>{
     for (final c in round.played) (c.suit, c.rank),
     for (final p in round.trick) (p.card.suit, p.card.rank),
     for (final c in round.hands[seat] ?? const <CoincheCard>[])
@@ -1038,7 +1033,7 @@ List<CoincheCard> unseenTrumps(RoundState round, Seat seat, CoincheSuit mode) {
 
 /// Atout maître de [seat] (#440) : carte d'atout de la main qu'aucun atout plus fort
 /// ne peut battre (tous les atouts supérieurs sont tombés ou dans la main).
-CoincheCard? masterTrump(RoundState round, Seat seat, CoincheSuit mode) {
+CoincheCard? masterTrump(RoundState round, Seat seat, Suit mode) {
   final hand = round.hands[seat] ?? const <CoincheCard>[];
   final unseen = unseenTrumps(round, seat, mode);
   CoincheCard? best;
@@ -1058,7 +1053,7 @@ CoincheCard? _answerCallLead(
   RoundState round,
   Seat seat,
   List<CoincheCard> moves,
-  CoincheSuit mode,
+  Suit mode,
 ) {
   if (round.lastWinner != seat || round.lastTrick.length != 4) return null;
   final partner = round.lastTrick.where(
@@ -1082,10 +1077,10 @@ CoincheCard? _impasseLead(
   RoundState round,
   Seat seat,
   List<CoincheCard> moves,
-  CoincheSuit mode,
+  Suit mode,
 ) {
   final hand = round.hands[seat] ?? const <CoincheCard>[];
-  final seen = <(CoincheSuit, CoincheRank)>{
+  final seen = <(Suit, CoincheRank)>{
     for (final c in round.played) (c.suit, c.rank),
     for (final p in round.trick) (p.card.suit, p.card.rank),
   };
@@ -1105,7 +1100,7 @@ CoincheCard? _singletonLead(
   RoundState round,
   Seat seat,
   List<CoincheCard> moves,
-  CoincheSuit mode,
+  Suit mode,
 ) {
   final hand = round.hands[seat] ?? const <CoincheCard>[];
   if (!hand.any((c) => isTrump(c, mode))) return null;
@@ -1130,11 +1125,11 @@ String chooseCard(
   Seat seat, [
   bool randomPlay = false,
   RandomDouble? random,
-  CoincheAiLevel level = CoincheAiLevel.moyen,
+  AiLevel level = AiLevel.moyen,
 ]) {
   final moves = legalCards(round, seat);
   final contract = round.contract;
-  final draw = random ?? _defaultRandom.nextDouble;
+  final draw = random ?? defaultRandomDouble;
   if (contract == null) {
     return moves[(draw() * moves.length).floor()].id;
   }
@@ -1157,14 +1152,14 @@ String chooseCard(
   if (round.trick.isEmpty) {
     // Difficile (#440) : atout maître en main, avec des atouts encore dehors : on joue le maître
     // pour les faire tomber et prendre le pli.
-    if (level == CoincheAiLevel.difficile &&
+    if (level == AiLevel.difficile &&
         unseenTrumps(round, seat, mode).isNotEmpty) {
       final master = masterTrump(round, seat, mode);
       if (master != null && moves.any((c) => c.id == master.id)) {
         return master.id;
       }
     }
-    if (level == CoincheAiLevel.difficile) {
+    if (level == AiLevel.difficile) {
       final answer = _answerCallLead(round, seat, moves, mode);
       if (answer != null) return answer.id;
       final impasse = _impasseLead(round, seat, moves, mode);
@@ -1182,7 +1177,7 @@ String chooseCard(
 
   final winner = winningPlay(round.trick, mode);
   // Difficile : dernier pli (dix de der, 10 points) : prendre avec la carte la plus chère qui gagne.
-  if (level == CoincheAiLevel.difficile &&
+  if (level == AiLevel.difficile &&
       round.tricksPlayed == 7 &&
       teamOf(winner.seat) != teamOf(seat)) {
     final ledSuit = round.trick.first.card.suit;
@@ -1201,7 +1196,7 @@ String chooseCard(
         if (cardPoints(call, mode) >= 10) return call.id;
       }
     }
-    if (level == CoincheAiLevel.difficile) {
+    if (level == AiLevel.difficile) {
       final gift = priciest(moves);
       if (cardPoints(gift, mode) >= 10) return gift.id;
     }

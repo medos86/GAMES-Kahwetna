@@ -5,7 +5,7 @@ import 'package:kahwetne/game/chkobba.dart';
 
 void main() {
   test('toutes les enseignes sont sans bordure', () {
-    for (final suit in ChkobbaSuit.values) {
+    for (final suit in Suit.values) {
       final card = ChkobbaCard(suit: suit, rank: 3, id: '');
       expect(chkobbaCardIsBorderless(card), isTrue, reason: suit.name);
     }

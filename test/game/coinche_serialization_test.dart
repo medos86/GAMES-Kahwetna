@@ -5,12 +5,12 @@ import 'package:kahwetne/game/coinche.dart';
 void main() {
   test('carte : toJson puis fromJson redonne la même carte', () {
     const card = CoincheCard(
-      suit: CoincheSuit.coupes,
+      suit: Suit.coupes,
       rank: CoincheRank.roi,
       id: 'c-roi',
     );
     final back = CoincheCard.fromJson(card.toJson());
-    expect(back.suit, CoincheSuit.coupes);
+    expect(back.suit, Suit.coupes);
     expect(back.rank, CoincheRank.roi);
     expect(back.id, 'c-roi');
   });
@@ -19,7 +19,7 @@ void main() {
     const play = Play(
       seat: Seat.west,
       card: CoincheCard(
-        suit: CoincheSuit.epees,
+        suit: Suit.epees,
         rank: CoincheRank.ace,
         id: 'e-as',
       ),
@@ -34,14 +34,14 @@ void main() {
     const contract = Contract(
       seat: Seat.north,
       value: 90,
-      mode: CoincheSuit.batons,
+      mode: Suit.batons,
       multiplier: 1,
     );
     final doubled = contract.withMultiplier(2);
     expect(doubled.multiplier, 2);
     final back = Contract.fromJson(doubled.toJson());
     expect(back.value, 90);
-    expect(back.mode, CoincheSuit.batons);
+    expect(back.mode, Suit.batons);
     expect(back.multiplier, 2);
   });
 
@@ -67,7 +67,7 @@ void main() {
       contract: Contract(
         seat: Seat.south,
         value: 80,
-        mode: CoincheSuit.coupes,
+        mode: Suit.coupes,
         multiplier: 1,
       ),
       made: true,

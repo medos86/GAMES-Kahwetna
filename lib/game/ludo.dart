@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
 
 /// Couleurs dans l'ordre des tours (sens horaire autour du plateau).
 enum LudoColor { red, green, yellow, blue }
@@ -13,7 +14,6 @@ enum LudoColor { red, green, yellow, blue }
 enum LudoPhase { roll, move, end }
 
 /// Niveau de l'IA (mêmes valeurs que Difficulty côté interface).
-enum LudoAiLevel { facile, moyen, difficile }
 
 /// Progression : 0 = base, 1..51 = piste, 52..56 = colonne d'arrivée, 57 = centre.
 const ludoFinish = 57;
@@ -140,8 +140,6 @@ List<Cell> ludoHomeColumn(LudoColor color) => switch (color) {
           Cell(9, 7),
         ],
     };
-
-final _defaultRandom = math.Random();
 
 // ---------------------------------------------------------------------------
 // Types
@@ -439,11 +437,11 @@ bool _isUsefulRoll(LudoState state, int dice) =>
 LudoState rollDice(
   LudoState state, [
   RandomDouble? random,
-  LudoAiLevel? level,
+  AiLevel? level,
 ]) {
   if (state.phase != LudoPhase.roll) return state;
-  final draw = random ?? _defaultRandom.nextDouble;
-  final hard = level == LudoAiLevel.difficile;
+  final draw = random ?? defaultRandomDouble;
+  final hard = level == AiLevel.difficile;
   var dice = _dieValue(draw);
   var sixes = dice == 6 ? state.sixes + 1 : 0;
   var rerolls = 0;
@@ -664,11 +662,11 @@ const double ludoEasyNoise = 0.35;
 
 /// Id du pion à déplacer (null si aucun coup). Facile : meilleur coup du moyen, avec bruit contrôlé
 /// (#279) ; moyen : scores ; difficile : scores anticipés.
-String? chooseMove(LudoState state, LudoAiLevel level, [RandomDouble? random]) {
+String? chooseMove(LudoState state, AiLevel level, [RandomDouble? random]) {
   final options = legalTokenIds(state);
   if (options.isEmpty) return null;
-  if (level == LudoAiLevel.facile) {
-    final draw = random ?? _defaultRandom.nextDouble;
+  if (level == AiLevel.facile) {
+    final draw = random ?? defaultRandomDouble;
     if (draw() < ludoEasyNoise) {
       return options[(draw() * options.length).floor()];
     }
@@ -679,7 +677,7 @@ String? chooseMove(LudoState state, LudoAiLevel level, [RandomDouble? random]) {
   var bestScore = double.negativeInfinity;
   for (final id in options) {
     final token = state.tokens.firstWhere((item) => item.id == id);
-    final score = level == LudoAiLevel.difficile
+    final score = level == AiLevel.difficile
         ? _scoreHard(state, token, dice)
         : _scoreMove(state, token, dice);
     if (score > bestScore) {

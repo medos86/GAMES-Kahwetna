@@ -21,7 +21,7 @@ class _BidPanel extends StatelessWidget {
         choiceValue >= controller.minValue;
     final preview = coincheBidPreview(choiceMode, choiceValue);
 
-    Widget suitTile(CoincheSuit suit) {
+    Widget suitTile(Suit suit) {
       return Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),

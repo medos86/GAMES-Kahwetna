@@ -18,7 +18,7 @@ RandomDouble _seeded(int seed) {
 
 /// Joue un match complet à quatre. [levelSeat] joue au niveau [level], les trois autres au moyen.
 /// Retourne le siège vainqueur. Lève une erreur détaillée si l'IA se bloque.
-int playRamiMatch(RamiAiLevel level, int levelSeat, int seed) {
+int playRamiMatch(AiLevel level, int levelSeat, int seed) {
   final rnd = _seeded(seed);
   var state = newMatch(ramiSimTargetScore, rnd);
   var steps = 0;
@@ -30,7 +30,7 @@ int playRamiMatch(RamiAiLevel level, int levelSeat, int seed) {
       state = nextRound(state, rnd);
       continue;
     }
-    final lvl = state.turn == levelSeat ? level : RamiAiLevel.moyen;
+    final lvl = state.turn == levelSeat ? level : AiLevel.moyen;
     final before = state;
     state = aiStep(state, lvl, rnd);
     if (identical(state, before)) {
@@ -51,7 +51,7 @@ int playRamiMatch(RamiAiLevel level, int levelSeat, int seed) {
 }
 
 /// Part des matchs gagnés par le niveau [level], sièges alternés pour éviter le biais de donne.
-double ramiWinRate(RamiAiLevel level, {required int games}) {
+double ramiWinRate(AiLevel level, {required int games}) {
   var wins = 0;
   for (var seed = 0; seed < games; seed++) {
     final levelSeat = seed % ramiSeats.length;

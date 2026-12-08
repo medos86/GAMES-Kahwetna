@@ -31,7 +31,7 @@ void main() {
     final store = _Store();
     final seed = LudoController(
       playerCount: 2,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       store: store,
     );
     await seed.restore();
@@ -40,7 +40,7 @@ void main() {
 
     final controller = LudoController(
       playerCount: 2,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       store: store,
     );
     await controller.restore();

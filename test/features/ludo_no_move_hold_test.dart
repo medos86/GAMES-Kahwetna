@@ -9,7 +9,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       c.roll();
@@ -25,7 +25,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       c.roll();
@@ -41,7 +41,7 @@ void main() {
       // Tirage 0.99 : dé = 6, un pion sort de la base.
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.99,
       );
       c.roll();

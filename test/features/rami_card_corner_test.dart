@@ -8,7 +8,7 @@ import 'package:kahwetne/game/rami.dart' as rules;
 void main() {
   const card = rules.RamiCard(
     id: 'deniers-1-0',
-    suit: rules.RamiSuit.deniers,
+    suit: rules.Suit.deniers,
     rank: 1,
   );
 

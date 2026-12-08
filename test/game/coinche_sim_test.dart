@@ -11,7 +11,7 @@ void main() {
     test('une partie complète se termine, sans boucle infinie', () {
       for (var seed = 1; seed <= 20; seed++) {
         final winner = playCoincheMatch(
-          CoincheAiLevel.difficile,
+          AiLevel.difficile,
           Team.ns,
           seed,
         );
@@ -21,7 +21,7 @@ void main() {
 
     test("une donne jouée jusqu'au bout couvre les 32 cartes", () {
       final everyCard = {
-        for (final suit in CoincheSuit.values)
+        for (final suit in Suit.values)
           for (final rank in CoincheRank.values) '${suit.name}-${rank.label}',
       };
       expect(everyCard, hasLength(32));
@@ -32,7 +32,7 @@ void main() {
         final round = simPlayRound(
           dealt,
           Team.ns,
-          CoincheAiLevel.moyen,
+          AiLevel.moyen,
           math.Random(seed).nextDouble,
         );
         if (round.phase != CoinchePhase.done) continue;

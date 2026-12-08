@@ -7,7 +7,7 @@ import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/features/chkobba/chkobba_table.dart';
 import 'package:kahwetne/game/chkobba.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 Future<void> _pumpTable(WidgetTester tester, List<Widget?> cards) async {
@@ -45,8 +45,8 @@ void main() {
   testWidgets('cartes posées au centre du tapis, la première au milieu', (
     tester,
   ) async {
-    final a = _card(ChkobbaSuit.coupes, 5);
-    final b = _card(ChkobbaSuit.epees, 7);
+    final a = _card(Suit.coupes, 5);
+    final b = _card(Suit.epees, 7);
     await _pumpTable(tester, [
       ChkobbaCardFace(card: a),
       ChkobbaCardFace(card: b),
@@ -65,7 +65,7 @@ void main() {
     tester,
   ) async {
     await _pumpTable(tester, [
-      ChkobbaCardFace(card: _card(ChkobbaSuit.batons, 3)),
+      ChkobbaCardFace(card: _card(Suit.batons, 3)),
     ]);
     final size = tester.getSize(find.byType(ChkobbaCardFace));
     expect(size.width, greaterThanOrEqualTo(kChkobbaTableCardWidth - 0.5));

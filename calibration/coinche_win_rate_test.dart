@@ -11,9 +11,9 @@ const _games = 2000;
 void main() {
   group('Coinche : taux de victoire des niveaux IA (issue #720)', () {
     final targets = {
-      CoincheAiLevel.facile: 0.30,
-      CoincheAiLevel.moyen: 0.50,
-      CoincheAiLevel.difficile: 0.85,
+      AiLevel.facile: 0.30,
+      AiLevel.moyen: 0.50,
+      AiLevel.difficile: 0.85,
     };
 
     for (final entry in targets.entries) {
