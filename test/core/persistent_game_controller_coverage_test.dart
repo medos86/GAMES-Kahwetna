@@ -107,4 +107,17 @@ void main() {
     expect(game.value, 6);
     expect(game.awaitingResume, isFalse);
   });
+
+  test('reprise d\'une sauvegarde illisible : repart à zéro sans planter', () async {
+    final store = MemoryStore()..data['test'] = {'value': 'abîmé'};
+    final game = CounterGame(store: store);
+    await game.restore();
+    expect(game.awaitingResume, isTrue);
+    game.resume();
+    expect(game.newGames, 1);
+    expect(game.freshStarts, 0);
+    expect(game.awaitingResume, isFalse);
+    await Future<void>.delayed(Duration.zero);
+    expect(store.data.containsKey('test'), isFalse);
+  });
 }

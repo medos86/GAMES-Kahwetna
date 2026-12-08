@@ -78,7 +78,16 @@ abstract class PersistentGameController extends ChangeNotifier {
     if (json == null) return;
     _saved = null;
     _jumpRevision++;
-    applySnapshot(json);
+    try {
+      applySnapshot(json);
+    } on Object {
+      // Sauvegarde illisible (version, données abîmées) : on repart à zéro
+      // plutôt que de planter au « Reprendre ».
+      unawaited(store?.clear(gameKey));
+      newGame();
+      notifyListeners();
+      return;
+    }
     startFresh();
     notifyListeners();
   }
