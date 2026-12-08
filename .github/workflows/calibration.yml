@@ -1,0 +1,44 @@
+# Calibration nocturne des niveaux IA (Chkobba, Coinche, Ludo, Rami ; issues #92, #305, #720).
+# Une seule workflow à matrice : une entrée par jeu. Mesure seule : les taux sont écrits
+# dans le résumé du job, le workflow ne bloque rien. Le cron ne s'exécute que depuis la branche par défaut.
+name: Calibration IA
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [Chkobba, Coinche, Ludo, Rami]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Mesure des taux de victoire
+        run: flutter test calibration/$(echo "${{ matrix.game }}" | tr '[:upper:]' '[:lower:]')_win_rate_test.dart | tee calibration.log
+
+      - name: Résumé
+        if: always()
+        env:
+          GAME: ${{ matrix.game }}
+        run: |
+          {
+            echo "## Calibration IA $GAME"
+            grep "^$GAME " calibration.log || echo "Aucun résultat."
+          } >> "$GITHUB_STEP_SUMMARY"
