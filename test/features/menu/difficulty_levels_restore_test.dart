@@ -29,13 +29,15 @@ Future<LaunchRequest?> _openAndLaunch(WidgetTester tester, String game,
     ),
   );
   await tester.pump(const Duration(milliseconds: 300));
-  // Le carrousel fait défiler vers le jeu au premier tap, le second le choisit.
+  // Domino n'est pas le jeu du centre : la flèche « Jeu suivant » l'amène au centre, puis on le choisit.
+  if (game != 'Chkobba') {
+    await tester.tap(find.byWidgetPredicate(
+      (w) => w is Pressable && w.semanticLabel == 'Jeu suivant',
+    ).first);
+    await tester.pump(const Duration(milliseconds: 600));
+  }
   await tester.tap(find.text(game).first);
   await tester.pump(const Duration(milliseconds: 500));
-  if (game != 'Chkobba') {
-    await tester.tap(find.text(game).first);
-    await tester.pump(const Duration(milliseconds: 500));
-  }
   tester.takeException();
   if (level != null) {
     await tester.ensureVisible(find.text(level).first);
