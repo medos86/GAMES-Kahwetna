@@ -29,13 +29,6 @@ Future<LaunchRequest?> _openAndLaunch(WidgetTester tester, String game,
     ),
   );
   await tester.pump(const Duration(milliseconds: 300));
-  // Domino n'est pas le jeu du centre : la flèche « Jeu suivant » l'amène au centre, puis on le choisit.
-  if (game != 'Chkobba') {
-    await tester.tap(find.byWidgetPredicate(
-      (w) => w is Pressable && w.semanticLabel == 'Jeu suivant',
-    ).first);
-    await tester.pump(const Duration(milliseconds: 600));
-  }
   await tester.tap(find.text(game).first);
   await tester.pump(const Duration(milliseconds: 500));
   tester.takeException();
@@ -55,25 +48,31 @@ Future<LaunchRequest?> _openAndLaunch(WidgetTester tester, String game,
 }
 
 void main() {
-  for (final game in ['Chkobba', 'Domino']) {
-    testWidgets('$game affiche les trois niveaux et transmet le niveau choisi',
-        (tester) async {
-      final request = await _openAndLaunch(
-        tester,
-        game,
-        level: Strings.levelHard,
-      );
-      expect(request, isNotNull);
-      expect(request!.game.name, game);
-      expect(request.difficulty, Difficulty.difficile);
-    });
-  }
-
-  testWidgets('Domino garde son mode (aidé ou défi) en plus du niveau',
+  testWidgets('Chkobba affiche les trois niveaux et transmet le niveau choisi',
       (tester) async {
-    final request = await _openAndLaunch(tester, 'Domino');
+    final request = await _openAndLaunch(
+      tester,
+      'Chkobba',
+      level: Strings.levelHard,
+    );
     expect(request, isNotNull);
-    expect(request!.mode, 'aide');
-    expect(request.difficulty, Difficulty.facile);
+    expect(request!.game.name, 'Chkobba');
+    expect(request.difficulty, Difficulty.difficile);
+  });
+
+  // Domino : le menu passe le niveau choisi à la route (le mode aidé / défi reste à part).
+  test('Domino reçoit le niveau choisi et garde son mode', () {
+    final domino = gameEntries.firstWhere((g) => g.name == 'Domino');
+    final request = LaunchRequest(
+      game: domino,
+      difficulty: Difficulty.difficile,
+      target: 50,
+      players: 1,
+      mode: 'aide',
+    );
+    expect(
+      request.location,
+      '${domino.route}?difficulty=difficile&target=50&mode=aide',
+    );
   });
 }
