@@ -48,6 +48,9 @@ jobs:
       - name: Test fusion de couverture (#724)
         run: bash tool/test_merge_coverage.sh
 
+      - name: Test générateur de sons (#1493)
+        run: python3 tool/test_gen_placeholder_sounds.py
+
   test:
     runs-on: ubuntu-latest
     strategy:
