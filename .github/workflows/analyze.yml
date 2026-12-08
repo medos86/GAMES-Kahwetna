@@ -51,6 +51,9 @@ jobs:
       - name: Test générateur de sons (#1493)
         run: python3 tool/test_gen_placeholder_sounds.py
 
+      - name: Test vérification tag de version (#1513)
+        run: bash tool/test_check_version_tag.sh
+
   test:
     runs-on: ubuntu-latest
     strategy:
