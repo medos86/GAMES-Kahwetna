@@ -33,9 +33,13 @@ Future<LaunchRequest?> _openAndLaunch(WidgetTester tester, String game,
   await tester.pump(const Duration(milliseconds: 500));
   tester.takeException();
   if (level != null) {
+    await tester.ensureVisible(find.text(level).first);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text(level).first);
     await tester.pump(const Duration(milliseconds: 300));
   }
+  await tester.ensureVisible(_launchButton().first);
+  await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(_launchButton().first);
   await tester.pump(const Duration(milliseconds: 500));
   await tester.pumpWidget(const SizedBox());
