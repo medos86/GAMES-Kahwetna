@@ -6,20 +6,32 @@ import 'package:flutter_test/flutter_test.dart';
 /// rattaché à sa bibliothèque. Ce test garde le lien cohérent.
 void main() {
   const splits = {
-    'lib/game/rami.dart': 'lib/game/rami_ai.dart',
-    'lib/game/coinche.dart': 'lib/game/coinche_ai.dart',
+    'lib/game/rami.dart': [
+      'lib/game/rami_ai.dart',
+      'lib/game/rami_melds.dart',
+      'lib/game/rami_round.dart',
+    ],
+    'lib/game/coinche.dart': [
+      'lib/game/coinche_ai.dart',
+      'lib/game/coinche_rules.dart',
+    ],
   };
 
-  splits.forEach((library, part) {
-    final partName = part.split('/').last;
+  splits.forEach((library, parts) {
     final libraryName = library.split('/').last;
+    for (final part in parts) {
+      final partName = part.split('/').last;
 
-    test('$part est rattaché à $libraryName', () {
-      expect(File(library).readAsStringSync(), contains("part '$partName';"));
-      expect(
-        File(part).readAsStringSync().trimLeft(),
-        startsWith("part of '$libraryName';"),
-      );
-    });
+      test('$part est rattaché à $libraryName', () {
+        expect(
+          File(library).readAsStringSync(),
+          contains("part '$partName';"),
+        );
+        expect(
+          File(part).readAsStringSync().trimLeft(),
+          startsWith("part of '$libraryName';"),
+        );
+      });
+    }
   });
 }
