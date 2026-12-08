@@ -108,7 +108,7 @@ void main() {
     expect(game.awaitingResume, isFalse);
   });
 
-  test('reprise d\'une sauvegarde illisible : repart à zéro sans planter',
+  test('reprise sauvegarde illisible : repart à zéro sans planter',
       () async {
     final store = MemoryStore()..data['test'] = {'value': 'abîmé'};
     final game = CounterGame(store: store);
@@ -119,6 +119,7 @@ void main() {
     expect(game.freshStarts, 0);
     expect(game.awaitingResume, isFalse);
     await Future<void>.delayed(Duration.zero);
-    expect(store.data.containsKey('test'), isFalse);
+    // La partie fraîche remplace l'ancienne sauvegarde.
+    expect(store.data['test'], {'value': 0});
   });
 }
