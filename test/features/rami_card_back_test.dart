@@ -21,11 +21,11 @@ void main() {
     expect(ramiBackAssetOf(null), ramiCardBackAsset);
   });
 
-  test('la pioche garde le même dos (#1219)', () {
-    // #1219 : la pioche garde un dos unique, quelle que soit la carte du dessus.
-    expect(ramiStockBackAsset([red, blue]), ramiCardBackAsset);
+  test('la pioche affiche le dos de la carte du dessus (#1516)', () {
+    // La carte du dessus est la dernière de la liste (stock.last).
+    expect(ramiStockBackAsset([red, blue]), ramiCardBackBlueAsset);
     expect(ramiStockBackAsset([blue, red]), ramiCardBackAsset);
-    expect(ramiStockBackAsset([blue]), ramiCardBackAsset);
+    expect(ramiStockBackAsset([blue]), ramiCardBackBlueAsset);
     expect(ramiStockBackAsset(const []), ramiCardBackAsset);
   });
 
