@@ -14,8 +14,8 @@ void main() {
       expect(ramiHandStep(0, 100, 500), 0);
     });
 
-    test('peu de cartes : pas naturel de 60 %', () {
-      expect(ramiHandStep(3, 100, 500), closeTo(60, 1e-9));
+    test('peu de cartes : pas naturel de 70 %', () {
+      expect(ramiHandStep(3, 100, 500), closeTo(70, 1e-9));
     });
 
     test('main qui s\'allonge : le pas se resserre pour tenir (#1249)', () {
