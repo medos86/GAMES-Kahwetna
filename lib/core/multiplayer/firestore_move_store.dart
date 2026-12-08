@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'move_sync.dart';
 
+/// Identifiant de document d'un coup : son numéro sur 6 chiffres (ordre lexicographique = ordre de jeu).
+String moveDocId(int index) => index.toString().padLeft(6, '0');
+
 /// Coups stockés dans rooms/{code}/moves/{index} (issue #1346).
 /// Le numéro du coup est l'identifiant du document : deux coups ne peuvent pas
 /// occuper le même index. Les règles de firestore/firestore.rules limitent l'écriture.
@@ -17,9 +20,8 @@ class FirestoreMoveStore implements MoveStore {
 
   @override
   Future<void> append(MoveRecord move) async {
-    final id = move.index.toString().padLeft(6, '0');
     // create (et non set) : un index déjà pris fait échouer l'écriture.
-    await _moves.doc(id).set(move.toJson());
+    await _moves.doc(moveDocId(move.index)).set(move.toJson());
   }
 
   @override

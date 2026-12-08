@@ -2,6 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'deal_sync.dart';
 
+/// Lit une donne stockée : champs absents ou nuls donnent null (pas encore engagée / révélée).
+DealRecord dealRecordFrom(Map<String, dynamic> data) {
+  return DealRecord(
+    commitment: data['commitment'] as String?,
+    seed: data['seed'] as String?,
+  );
+}
+
 /// Donne stockée dans rooms/{code}/deal/{uid} (issue #1345).
 /// Les règles de firestore/firestore.rules limitent l'écriture à chaque joueur.
 class FirestoreDealStore implements DealStore {
@@ -31,11 +39,7 @@ class FirestoreDealStore implements DealStore {
     final snap = await _deal.get();
     final records = <String, DealRecord>{};
     for (final doc in snap.docs) {
-      final data = doc.data();
-      records[doc.id] = DealRecord(
-        commitment: data['commitment'] as String?,
-        seed: data['seed'] as String?,
-      );
+      records[doc.id] = dealRecordFrom(doc.data());
     }
     return records;
   }
