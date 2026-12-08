@@ -11,7 +11,7 @@ import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
 import 'package:kahwetne/features/ludo/ludo_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/game/chkobba.dart';

@@ -8,7 +8,7 @@ import 'package:kahwetne/core/theme/scoba_palette.dart';
 import 'package:kahwetne/features/chkobba/chkobba_opponent_name.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/features/chkobba/chkobba_table.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/widgets/turn_avatar.dart';

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/main_menu/game_carousel.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _chkobbaPath = 'assets/images/mascots/chkobba.png';

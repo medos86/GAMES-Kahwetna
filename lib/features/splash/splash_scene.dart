@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 
 /// Taille de l'image de fond en pixels : repère de la scène de la table.
 const double kSplashSceneWidth = 774;

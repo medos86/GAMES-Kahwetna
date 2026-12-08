@@ -23,7 +23,7 @@ import 'profile_setup_screen.dart';
 import 'welcome_banner.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
-import 'menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import '../../core/strings.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/rewarded_video_service.dart';

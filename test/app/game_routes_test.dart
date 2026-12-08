@@ -1,7 +1,7 @@
 // Routage des jeux : chemins connus, repli des paramètres, routes inconnues.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/app/game_routes.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 
 void main() {
   test('un chemin connu renvoie son jeu, un inconnu renvoie null', () {

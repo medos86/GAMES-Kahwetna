@@ -14,7 +14,7 @@ import '../features/coinche/coinche_screen.dart';
 import '../features/domino/domino_controller.dart';
 import '../features/domino/domino_screen.dart';
 import '../features/ludo/ludo_screen.dart';
-import '../features/menu/menu_models.dart';
+import '../core/menu/menu_models.dart';
 import '../features/rami/rami_screen.dart';
 
 /// Nombre de joueurs humains au Ludo (1 à 4).

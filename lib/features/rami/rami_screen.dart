@@ -11,7 +11,7 @@ import '../../core/layout/device_metrics.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'rami_card_view.dart';
 import 'rami_card_corner.dart';
 import 'rami_discard_shown.dart';

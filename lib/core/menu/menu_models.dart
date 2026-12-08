@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/strings.dart';
+import '../strings.dart';
 
 /// Données du menu, reprises de src/app/components/MainMenu.tsx.
 

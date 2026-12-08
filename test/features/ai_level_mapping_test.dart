@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart' as chk;
 import 'package:kahwetne/game/coinche.dart' as coi;
 import 'package:kahwetne/game/domino_ai.dart' as dom;

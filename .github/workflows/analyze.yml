@@ -77,7 +77,7 @@ jobs:
           - name: features-n-z
             paths: "test/features/[n-z]*_test.dart test/features/menu test/features/settings"
           - name: reste
-            paths: test/app test/layout test/parity test/style test/rami_scores_overlay_test.dart test/rami_seat_badge_test.dart
+            paths: test/app test/architecture test/layout test/parity test/style test/rami_scores_overlay_test.dart test/rami_seat_badge_test.dart
     steps:
       - uses: actions/checkout@v4
 
