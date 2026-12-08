@@ -14,7 +14,7 @@ void main() {
   });
 
   test('les cartes trèfle remplacées ne sont pas vides et restent légères', () {
-    for (final rank in [1, 2, 3, 4, 5, 6, 7, 9, 10]) {
+    for (final rank in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       final name = 'Chkobba_trèfle_${rank.toString().padLeft(2, '0')}.webp';
       final size = File('assets/images/cards_cartoon/$name').lengthSync();
       expect(size, greaterThan(500), reason: name);
