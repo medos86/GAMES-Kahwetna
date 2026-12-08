@@ -26,7 +26,7 @@ void main() {
   test('le dé garde la dernière face obtenue par le joueur', () {
     final c = LudoController(
       playerCount: 1,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       random: () => 0.0,
     );
     expect(c.lastFaceOf(LudoColor.red), isNull);

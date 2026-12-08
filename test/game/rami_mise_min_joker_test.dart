@@ -3,28 +3,28 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, String id) =>
+RamiCard c(Suit suit, int rank, String id) =>
     RamiCard(id: id, suit: suit, rank: rank);
 
 RamiCard joker(String id) => RamiCard(id: id, suit: null, rank: 0);
 
 // Mes deux premiers paquets du tour : 3 dames (30) et 4 dix (40).
 final queens = [
-  c(RamiSuit.epees, 12, 'qs'),
-  c(RamiSuit.coupes, 12, 'qh'),
-  c(RamiSuit.deniers, 12, 'qd'),
+  c(Suit.epees, 12, 'qs'),
+  c(Suit.coupes, 12, 'qh'),
+  c(Suit.deniers, 12, 'qd'),
 ];
 final tens = [
-  c(RamiSuit.epees, 10, 'ts'),
-  c(RamiSuit.coupes, 10, 'th'),
-  c(RamiSuit.batons, 10, 'tc'),
-  c(RamiSuit.deniers, 10, 'td'),
+  c(Suit.epees, 10, 'ts'),
+  c(Suit.coupes, 10, 'th'),
+  c(Suit.batons, 10, 'tc'),
+  c(Suit.deniers, 10, 'td'),
 ];
 // Mon troisième paquet : 3 huit (24).
 final eights = [
-  c(RamiSuit.epees, 8, '8s'),
-  c(RamiSuit.coupes, 8, '8h'),
-  c(RamiSuit.batons, 8, '8c'),
+  c(Suit.epees, 8, '8s'),
+  c(Suit.coupes, 8, '8h'),
+  c(Suit.batons, 8, '8c'),
 ];
 
 RamiState scene({required List<RamiCard> hand, required List<Meld> table}) {
@@ -52,9 +52,9 @@ void main() {
   test('mise min figée après pose sur paquet adverse (#1094)', () {
     final state = scene(
       hand: [
-        c(RamiSuit.deniers, 13, 'kd'),
+        c(Suit.deniers, 13, 'kd'),
         ...eights,
-        c(RamiSuit.deniers, 2, 'x'),
+        c(Suit.deniers, 2, 'x'),
       ],
       table: [
         ...mine,
@@ -62,9 +62,9 @@ void main() {
         Meld(
           id: 'J',
           cards: [
-            c(RamiSuit.epees, 13, 'ks'),
-            c(RamiSuit.coupes, 13, 'kh'),
-            c(RamiSuit.batons, 13, 'kc'),
+            c(Suit.epees, 13, 'ks'),
+            c(Suit.coupes, 13, 'kh'),
+            c(Suit.batons, 13, 'kc'),
             joker('joker-0'),
           ],
           owner: 1,
@@ -95,8 +95,8 @@ void main() {
     final state = scene(
       hand: [
         ...eights,
-        c(RamiSuit.deniers, 2, 'x'),
-        c(RamiSuit.deniers, 3, 'y'),
+        c(Suit.deniers, 2, 'x'),
+        c(Suit.deniers, 3, 'y'),
       ],
       table: mine,
     );

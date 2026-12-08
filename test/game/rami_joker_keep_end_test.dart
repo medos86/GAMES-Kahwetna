@@ -3,7 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard _c(RamiSuit suit, int rank, [String? id]) =>
+RamiCard _c(Suit suit, int rank, [String? id]) =>
     RamiCard(id: id ?? '${suit.name}-$rank', suit: suit, rank: rank);
 
 const _joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
@@ -26,12 +26,12 @@ void main() {
   test('9 à gauche de 10-V-D-[joker] : le joker reste roi', () {
     final s = _withMeld(
       [
-        _c(RamiSuit.batons, 10, 'b10'),
-        _c(RamiSuit.batons, 11, 'bv'),
-        _c(RamiSuit.batons, 12, 'bd'),
+        _c(Suit.batons, 10, 'b10'),
+        _c(Suit.batons, 11, 'bv'),
+        _c(Suit.batons, 12, 'bd'),
         _joker,
       ],
-      [_c(RamiSuit.batons, 9, 'b9'), _c(RamiSuit.coupes, 2, 'x')],
+      [_c(Suit.batons, 9, 'b9'), _c(Suit.coupes, 2, 'x')],
     );
     final next = layOff(s, 'b9', 'm1', left: true);
 
@@ -48,11 +48,11 @@ void main() {
     final s = _withMeld(
       [
         _joker,
-        _c(RamiSuit.coupes, 4, 'c4'),
-        _c(RamiSuit.coupes, 5, 'c5'),
-        _c(RamiSuit.coupes, 6, 'c6'),
+        _c(Suit.coupes, 4, 'c4'),
+        _c(Suit.coupes, 5, 'c5'),
+        _c(Suit.coupes, 6, 'c6'),
       ],
-      [_c(RamiSuit.coupes, 7, 'c7'), _c(RamiSuit.epees, 2, 'x')],
+      [_c(Suit.coupes, 7, 'c7'), _c(Suit.epees, 2, 'x')],
     );
     final next = layOff(s, 'c7', 'm1');
 

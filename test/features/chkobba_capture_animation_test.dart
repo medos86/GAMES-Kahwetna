@@ -15,7 +15,7 @@ bool _masked(Widget w, String id) {
   return child is ChkobbaCardFace && child.card.id == id;
 }
 
-ChkobbaCard card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Capture Chkobba : la carte prise du tapis vole vers le tas (#238).
@@ -41,10 +41,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 5)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 5)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 5)],
+            table: [card(Suit.coupes, 5)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},
@@ -111,10 +111,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 3)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 3)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 9)],
+            table: [card(Suit.coupes, 9)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},
@@ -174,10 +174,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 3)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 3)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 9)],
+            table: [card(Suit.coupes, 9)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},

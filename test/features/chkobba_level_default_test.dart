@@ -7,7 +7,7 @@ import 'package:kahwetne/game/chkobba.dart';
 void main() {
   test('chkobbaLevelFor renvoie difficile pour toute difficulté', () {
     for (final d in Difficulty.values) {
-      expect(chkobbaLevelFor(d), ChkobbaAiLevel.difficile);
+      expect(chkobbaLevelFor(d), AiLevel.difficile);
     }
   });
 }

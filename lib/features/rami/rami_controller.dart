@@ -109,7 +109,7 @@ class RamiController extends PersistentGameController {
   }
 
   final int targetScore;
-  final rules.RamiAiLevel difficulty;
+  final rules.AiLevel difficulty;
 
   /// Message d'erreur ou d'information pour l'écran (un coup refusé).
   final void Function(String message)? onMessage;

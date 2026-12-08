@@ -4,7 +4,7 @@ import 'package:kahwetne/game/coinche.dart';
 
 List<CoincheCard> fullSuitsHand() {
   final cards = <CoincheCard>[];
-  for (final suit in CoincheSuit.values) {
+  for (final suit in Suit.values) {
     for (final rank in CoincheRank.values.take(3)) {
       cards.add(
         CoincheCard(
@@ -20,23 +20,23 @@ List<CoincheCard> fullSuitsHand() {
 
 void main() {
   test('les couleurs rouges et noires sont bien identifiées', () {
-    expect(isRedSuit(CoincheSuit.deniers), isTrue);
-    expect(isRedSuit(CoincheSuit.coupes), isTrue);
-    expect(isRedSuit(CoincheSuit.epees), isFalse);
-    expect(isRedSuit(CoincheSuit.batons), isFalse);
+    expect(isRedSuit(Suit.deniers), isTrue);
+    expect(isRedSuit(Suit.coupes), isTrue);
+    expect(isRedSuit(Suit.epees), isFalse);
+    expect(isRedSuit(Suit.batons), isFalse);
   });
 
   test('la main suit l\'ordre carreau, pique, cœur, trèfle', () {
     final sorted = sortHand(fullSuitsHand().reversed.toList());
-    final suits = <CoincheSuit>[];
+    final suits = <Suit>[];
     for (final card in sorted) {
       if (!suits.contains(card.suit)) suits.add(card.suit);
     }
     expect(suits, [
-      CoincheSuit.deniers,
-      CoincheSuit.epees,
-      CoincheSuit.coupes,
-      CoincheSuit.batons,
+      Suit.deniers,
+      Suit.epees,
+      Suit.coupes,
+      Suit.batons,
     ]);
   });
 
@@ -59,7 +59,7 @@ void main() {
     final sorted = sortHand(fullSuitsHand());
     final deniers = <CoincheRank>[
       for (final card in sorted)
-        if (card.suit == CoincheSuit.deniers) card.rank,
+        if (card.suit == Suit.deniers) card.rank,
     ];
     final expected = <CoincheRank>[
       for (final rank in plainOrder)

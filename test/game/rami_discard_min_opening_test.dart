@@ -4,7 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, String id) =>
+RamiCard c(Suit suit, int rank, String id) =>
     RamiCard(id: id, suit: suit, rank: rank);
 
 const RamiCard joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
@@ -14,7 +14,7 @@ RamiState playState(List<RamiCard> hand, {bool opened = false}) =>
       phase: RamiPhase.play,
       turn: 0,
       hands: [hand, [], [], []],
-      discard: [c(RamiSuit.deniers, 2, 'top')],
+      discard: [c(Suit.deniers, 2, 'top')],
       opened: [opened, false, false, false],
       table: const [],
       staged: const [],
@@ -24,21 +24,21 @@ RamiState playState(List<RamiCard> hand, {bool opened = false}) =>
 
 void main() {
   final run = [
-    c(RamiSuit.epees, 3, 'e3'),
-    c(RamiSuit.epees, 4, 'e4'),
-    c(RamiSuit.epees, 5, 'e5'),
+    c(Suit.epees, 3, 'e3'),
+    c(Suit.epees, 4, 'e4'),
+    c(Suit.epees, 5, 'e5'),
   ];
-  final extra = c(RamiSuit.coupes, 9, 'x');
-  final other = c(RamiSuit.deniers, 7, 'y');
+  final extra = c(Suit.coupes, 9, 'x');
+  final other = c(Suit.deniers, 7, 'y');
   final runIds = ['e3', 'e4', 'e5'];
   // Paquet d'un autre joueur sur la table : suite 2-3-4 de coupes.
   final adversary = Meld(
     id: 'adv',
     owner: 1,
     cards: [
-      c(RamiSuit.coupes, 2, 'c2'),
-      c(RamiSuit.coupes, 3, 'c3'),
-      c(RamiSuit.coupes, 4, 'c4'),
+      c(Suit.coupes, 2, 'c2'),
+      c(Suit.coupes, 3, 'c3'),
+      c(Suit.coupes, 4, 'c4'),
     ],
   );
 
@@ -82,7 +82,7 @@ void main() {
   });
 
   test('rami directe : pose sur un paquet adverse sans ouvrir', () {
-    final hand = [...run, c(RamiSuit.coupes, 5, 'c5'), extra];
+    final hand = [...run, c(Suit.coupes, 5, 'c5'), extra];
     final state = playState(hand).copyWith(table: [adversary]);
     final posed = poseMeld(state, runIds);
 
@@ -96,7 +96,7 @@ void main() {
   });
 
   test('rami directe : pas de pose sur le tapis sans pose ce tour', () {
-    final hand = [c(RamiSuit.coupes, 5, 'c5'), extra, other];
+    final hand = [c(Suit.coupes, 5, 'c5'), extra, other];
     final state = playState(hand).copyWith(table: [adversary]);
     expect(identical(layOff(state, 'c5', 'adv'), state), isTrue);
   });
@@ -106,13 +106,13 @@ void main() {
       id: 'adv',
       owner: 1,
       cards: [
-        c(RamiSuit.coupes, 2, 'c2'),
-        c(RamiSuit.coupes, 3, 'c3'),
+        c(Suit.coupes, 2, 'c2'),
+        c(Suit.coupes, 3, 'c3'),
         joker,
-        c(RamiSuit.coupes, 5, 'c5'),
+        c(Suit.coupes, 5, 'c5'),
       ],
     );
-    final hand = [...run, c(RamiSuit.coupes, 6, 'c6'), extra];
+    final hand = [...run, c(Suit.coupes, 6, 'c6'), extra];
     final state = playState(hand).copyWith(table: [withJoker]);
     final posed = poseMeld(state, runIds);
 

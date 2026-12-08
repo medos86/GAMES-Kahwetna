@@ -14,7 +14,7 @@ import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/widgets/turn_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 ChkobbaState _state({
@@ -26,10 +26,10 @@ ChkobbaState _state({
       targetScore: 11,
       deck: const [],
       hands: {
-        Player.player: [_card(ChkobbaSuit.batons, 5)],
-        Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+        Player.player: [_card(Suit.batons, 5)],
+        Player.opponent: [_card(Suit.deniers, 2)],
       },
-      table: [_card(ChkobbaSuit.coupes, 5)],
+      table: [_card(Suit.coupes, 5)],
       won: {Player.player: playerWon, Player.opponent: opponentWon},
       chkobbas: {Player.player: 0, Player.opponent: 0},
       scores: {Player.player: 0, Player.opponent: 0},
@@ -92,9 +92,9 @@ void main() {
     tester,
   ) async {
     final won = [
-      _card(ChkobbaSuit.coupes, 1),
-      _card(ChkobbaSuit.coupes, 2),
-      _card(ChkobbaSuit.coupes, 3),
+      _card(Suit.coupes, 1),
+      _card(Suit.coupes, 2),
+      _card(Suit.coupes, 3),
     ];
     await _pump(tester, _state(playerWon: won));
     expect(_piles(tester), isEmpty);
@@ -106,10 +106,10 @@ void main() {
     tester,
   ) async {
     final won = [
-      _card(ChkobbaSuit.deniers, 1),
-      _card(ChkobbaSuit.deniers, 4),
-      _card(ChkobbaSuit.deniers, 6),
-      _card(ChkobbaSuit.deniers, 7),
+      _card(Suit.deniers, 1),
+      _card(Suit.deniers, 4),
+      _card(Suit.deniers, 6),
+      _card(Suit.deniers, 7),
     ];
     await _pump(tester, _state(opponentWon: won));
     expect(_piles(tester), isEmpty);

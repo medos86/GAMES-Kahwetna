@@ -9,8 +9,8 @@ import 'coinche_sim.dart';
 void main() {
   group('Coinche : ordre des niveaux IA (garde-fou, issue #720)', () {
     test('facile reste nettement sous le moyen, difficile au-dessus', () {
-      final facile = coincheWinRate(CoincheAiLevel.facile, games: 200);
-      final difficile = coincheWinRate(CoincheAiLevel.difficile, games: 200);
+      final facile = coincheWinRate(AiLevel.facile, games: 200);
+      final difficile = coincheWinRate(AiLevel.difficile, games: 200);
       // Cible du facile : 30 %. Marge ±7 points à 200 parties : seuil 0,40.
       expect(facile, lessThan(0.40));
       expect(difficile, greaterThan(0.5));

@@ -32,7 +32,7 @@ void main() {
     const contract = Contract(
       seat: Seat.north,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
     expect(coincheCornerTitle(contract), '80 ♥');

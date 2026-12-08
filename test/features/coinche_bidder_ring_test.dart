@@ -28,12 +28,12 @@ void main() {
     const contract = Contract(
       seat: Seat.west,
       value: 100,
-      mode: CoincheSuit.deniers,
+      mode: Suit.deniers,
       multiplier: 1,
     );
     expect(
       coincheContractValueLabel(contract),
-      'Actuel : 100 ${coincheSuitSymbol(CoincheSuit.deniers)}',
+      'Actuel : 100 ${coincheSuitSymbol(Suit.deniers)}',
     );
   });
 

@@ -5,20 +5,20 @@ import 'package:kahwetne/game/coinche.dart';
 
 void main() {
   test('couleurs rouges et noires séparées', () {
-    expect(coincheSuitsRed(), [CoincheSuit.deniers, CoincheSuit.coupes]);
-    expect(coincheSuitsBlack(), [CoincheSuit.epees, CoincheSuit.batons]);
+    expect(coincheSuitsRed(), [Suit.deniers, Suit.coupes]);
+    expect(coincheSuitsBlack(), [Suit.epees, Suit.batons]);
   });
 
   test('aucun aperçu tant que le choix est incomplet', () {
     expect(coincheBidPreview(null, null), isNull);
     expect(coincheBidPreview(null, 90), isNull);
-    expect(coincheBidPreview(CoincheSuit.coupes, null), isNull);
+    expect(coincheBidPreview(Suit.coupes, null), isNull);
   });
 
   test('aperçu : valeur suivie du symbole de la couleur', () {
-    expect(coincheBidPreview(CoincheSuit.coupes, 110), '110 ♥');
-    expect(coincheBidPreview(CoincheSuit.epees, 80), '80 ♠');
-    expect(coincheBidPreview(CoincheSuit.deniers, 90), '90 ♦');
-    expect(coincheBidPreview(CoincheSuit.batons, 160), '160 ♣');
+    expect(coincheBidPreview(Suit.coupes, 110), '110 ♥');
+    expect(coincheBidPreview(Suit.epees, 80), '80 ♠');
+    expect(coincheBidPreview(Suit.deniers, 90), '90 ♦');
+    expect(coincheBidPreview(Suit.batons, 160), '160 ♣');
   });
 }

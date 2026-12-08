@@ -10,7 +10,7 @@ import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Issue #986 : la main du joueur est disposée en arc, cartes agrandies sans
@@ -38,11 +38,11 @@ void main() {
             deck: const [],
             hands: {
               Player.player: [
-                _card(ChkobbaSuit.batons, 5),
-                _card(ChkobbaSuit.coupes, 3),
-                _card(ChkobbaSuit.epees, 9),
+                _card(Suit.batons, 5),
+                _card(Suit.coupes, 3),
+                _card(Suit.epees, 9),
               ],
-              Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+              Player.opponent: [_card(Suit.deniers, 2)],
             },
             table: const [],
             won: {Player.player: const [], Player.opponent: const []},

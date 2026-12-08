@@ -8,7 +8,7 @@ void main() {
   final base = rules.newMatch(100, () => 0.5);
   const card = rules.RamiCard(
     id: 'x',
-    suit: rules.RamiSuit.epees,
+    suit: rules.Suit.epees,
     rank: 3,
   );
 

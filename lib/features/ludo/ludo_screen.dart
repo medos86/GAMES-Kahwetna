@@ -148,8 +148,8 @@ class _LudoScreenState extends State<LudoScreen> {
     },
   );
 
-  static LudoAiLevel _aiLevel(Difficulty d) =>
-      aiLevelFor(LudoAiLevel.values, d);
+  static AiLevel _aiLevel(Difficulty d) =>
+      aiLevelFor(AiLevel.values, d);
 
   @override
   void initState() {

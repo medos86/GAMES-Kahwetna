@@ -8,8 +8,8 @@ import 'rami_sim.dart';
 void main() {
   group('Rami : ordre des niveaux IA (garde-fou, issue #305)', () {
     test('difficile fait mieux que facile', () {
-      final facile = ramiWinRate(RamiAiLevel.facile, games: 200);
-      final difficile = ramiWinRate(RamiAiLevel.difficile, games: 200);
+      final facile = ramiWinRate(AiLevel.facile, games: 200);
+      final difficile = ramiWinRate(AiLevel.difficile, games: 200);
       expect(difficile, greaterThan(facile));
     });
   });

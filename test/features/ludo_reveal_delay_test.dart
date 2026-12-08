@@ -24,7 +24,7 @@ LudoController _lastArrival() {
   );
   final c = LudoController(
     playerCount: 1,
-    difficulty: LudoAiLevel.facile,
+    difficulty: AiLevel.facile,
     random: () => 0.0,
   );
   c.applySnapshot(state.toJson());

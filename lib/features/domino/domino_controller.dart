@@ -242,7 +242,7 @@ class DominoController extends PersistentGameController {
   void _aiStep() {
     final move = chooseOpponentMove(
       _game,
-      level: aiLevelFor(DominoAiLevel.values, difficulty),
+      level: aiLevelFor(AiLevel.values, difficulty),
     );
     switch (move.action) {
       case DominoAction.play:

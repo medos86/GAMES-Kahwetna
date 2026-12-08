@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
 
-rules.RamiCard card(rules.RamiSuit suit, int rank, String id) =>
+rules.RamiCard card(rules.Suit suit, int rank, String id) =>
     rules.RamiCard(id: id, suit: suit, rank: rank);
 
 RamiController controllerWith(List<rules.RamiCard> hand) {
@@ -23,7 +23,7 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
   );
   final c = RamiController(
     targetScore: 100,
-    difficulty: rules.RamiAiLevel.facile,
+    difficulty: rules.AiLevel.facile,
     random: () => 0.0,
   );
   c.applySnapshot(state.toJson());
@@ -32,12 +32,12 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
 
 void main() {
   final kings = [
-    card(rules.RamiSuit.epees, 13, 'ks'),
-    card(rules.RamiSuit.coupes, 13, 'kh'),
-    card(rules.RamiSuit.batons, 13, 'kc'),
+    card(rules.Suit.epees, 13, 'ks'),
+    card(rules.Suit.coupes, 13, 'kh'),
+    card(rules.Suit.batons, 13, 'kc'),
   ];
-  final extra = card(rules.RamiSuit.deniers, 2, 'x');
-  final filler = card(rules.RamiSuit.deniers, 9, 'f');
+  final extra = card(rules.Suit.deniers, 2, 'x');
+  final filler = card(rules.Suit.deniers, 9, 'f');
 
   test('un groupe valide sélectionné active l\'aperçu sur le tapis', () {
     fakeAsync((async) {

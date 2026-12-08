@@ -12,7 +12,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       final before = ids(c);
@@ -31,7 +31,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       final before = ids(c);
@@ -50,7 +50,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       final before = ids(c);
@@ -66,7 +66,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       c.dropCard(

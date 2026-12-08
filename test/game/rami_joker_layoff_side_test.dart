@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard _c(RamiSuit suit, int rank, [String? id]) =>
+RamiCard _c(Suit suit, int rank, [String? id]) =>
     RamiCard(id: id ?? '${suit.name}-$rank', suit: suit, rank: rank);
 
 const _joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
@@ -10,8 +10,8 @@ const _joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
 /// Main de seat 0 : le joker à poser et deux cartes sans rapport avec le paquet.
 List<RamiCard> _hand() => [
       _joker,
-      _c(RamiSuit.epees, 9, 'x'),
-      _c(RamiSuit.epees, 3, 'y'),
+      _c(Suit.epees, 9, 'x'),
+      _c(Suit.epees, 3, 'y'),
     ];
 
 /// Partie en cours : seat 0 ouvert, un seul paquet m1 sur le tapis.
@@ -29,15 +29,15 @@ RamiState _withMeld(List<RamiCard> meld, List<RamiCard> hand) {
 }
 
 final _fiveSixSeven = [
-  _c(RamiSuit.coupes, 5),
-  _c(RamiSuit.coupes, 6),
-  _c(RamiSuit.coupes, 7),
+  _c(Suit.coupes, 5),
+  _c(Suit.coupes, 6),
+  _c(Suit.coupes, 7),
 ];
 
 final _aceTwoThree = [
-  _c(RamiSuit.coupes, 1),
-  _c(RamiSuit.coupes, 2),
-  _c(RamiSuit.coupes, 3),
+  _c(Suit.coupes, 1),
+  _c(Suit.coupes, 2),
+  _c(Suit.coupes, 3),
 ];
 
 void main() {
@@ -61,7 +61,7 @@ void main() {
   test('joker à gauche, carte à droite : le joker reste à gauche', () {
     final s = _withMeld(
       [_joker, ..._fiveSixSeven],
-      [_c(RamiSuit.coupes, 8, 'h8'), _c(RamiSuit.epees, 3, 'y')],
+      [_c(Suit.coupes, 8, 'h8'), _c(Suit.epees, 3, 'y')],
     );
     final next = layOff(s, 'h8', 'm1');
     expect(next.table.single.cards.first.isJoker, isTrue);

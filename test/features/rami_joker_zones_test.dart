@@ -6,7 +6,7 @@ import 'package:kahwetne/features/rami/rami_joker_zones.dart';
 import 'package:kahwetne/game/rami.dart';
 
 const _joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
-const _five = RamiCard(id: 'coupes-5', suit: RamiSuit.coupes, rank: 5);
+const _five = RamiCard(id: 'coupes-5', suit: Suit.coupes, rank: 5);
 
 bool _shown({required bool e, required bool j}) =>
     ramiJokerZonesShown(eligible: e, jokerSelected: j);
@@ -88,28 +88,28 @@ void main() {
   });
 
   group('ramiMeldAllowsJokerZones (#1394)', () {
-    RamiCard c(RamiSuit s, int r) =>
+    RamiCard c(Suit s, int r) =>
         RamiCard(id: '${s.name}-$r', suit: s, rank: r);
 
     test('suite sans as : deux boutons', () {
       final run = [
-        c(RamiSuit.coupes, 3),
-        c(RamiSuit.coupes, 4),
-        c(RamiSuit.coupes, 5),
+        c(Suit.coupes, 3),
+        c(Suit.coupes, 4),
+        c(Suit.coupes, 5),
       ];
       expect(ramiMeldAllowsJokerZones(run), isTrue);
     });
 
     test('suite avec un as sur un côté : pas de deux boutons', () {
       final low = [
-        c(RamiSuit.epees, 1),
-        c(RamiSuit.epees, 2),
-        c(RamiSuit.epees, 3),
+        c(Suit.epees, 1),
+        c(Suit.epees, 2),
+        c(Suit.epees, 3),
       ];
       final high = [
-        c(RamiSuit.epees, 12),
-        c(RamiSuit.epees, 13),
-        c(RamiSuit.epees, 1),
+        c(Suit.epees, 12),
+        c(Suit.epees, 13),
+        c(Suit.epees, 1),
       ];
       expect(ramiMeldAllowsJokerZones(low), isFalse);
       expect(ramiMeldAllowsJokerZones(high), isFalse);
@@ -117,14 +117,14 @@ void main() {
 
     test('brelan, y compris as-as-as : pas de deux boutons', () {
       final fives = [
-        c(RamiSuit.deniers, 5),
-        c(RamiSuit.coupes, 5),
-        c(RamiSuit.epees, 5),
+        c(Suit.deniers, 5),
+        c(Suit.coupes, 5),
+        c(Suit.epees, 5),
       ];
       final aces = [
-        c(RamiSuit.deniers, 1),
-        c(RamiSuit.coupes, 1),
-        c(RamiSuit.epees, 1),
+        c(Suit.deniers, 1),
+        c(Suit.coupes, 1),
+        c(Suit.epees, 1),
       ];
       expect(ramiMeldAllowsJokerZones(fives), isFalse);
       expect(ramiMeldAllowsJokerZones(aces), isFalse);

@@ -18,7 +18,7 @@ void main() {
     const contract = Contract(
       seat: Seat.west,
       value: 90,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
     final label = coincheBidderContractLabel(contract, names);
@@ -30,7 +30,7 @@ void main() {
     const contract = Contract(
       seat: Seat.south,
       value: 80,
-      mode: CoincheSuit.epees,
+      mode: Suit.epees,
       multiplier: 1,
     );
     expect(coincheBidderContractLabel(contract, names), endsWith('· Toi'));

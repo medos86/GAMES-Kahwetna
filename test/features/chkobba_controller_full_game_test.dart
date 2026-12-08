@@ -7,7 +7,7 @@ import 'package:kahwetne/game/common.dart';
 /// Partie complète du contrôleur (issue #20) : le joueur humain joue automatiquement
 /// (première carte, première capture proposée, récapitulatifs validés) jusqu'à la fin.
 void main() {
-  for (final level in ChkobbaAiLevel.values) {
+  for (final level in AiLevel.values) {
     test(
       'partie complète contre l\'IA ${level.name} : se termine sans exception, sans minuteur restant',
       () {

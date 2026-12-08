@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/coinche.dart';
 
-CoincheCard card(CoincheSuit suit, CoincheRank rank) =>
+CoincheCard card(Suit suit, CoincheRank rank) =>
     CoincheCard(suit: suit, rank: rank, id: '${suit.name}-${rank.label}');
 
 /// Construit une manche précise, sans tirage aléatoire.
@@ -70,21 +70,21 @@ void main() {
       final round = makeRound(); // donneur est : premier annonceur sud
       expect(
         identical(
-          placeBid(round, Seat.south, const ValueBid(70, CoincheSuit.deniers)),
+          placeBid(round, Seat.south, const ValueBid(70, Suit.deniers)),
           round,
         ),
         isTrue,
       );
       expect(
         identical(
-          placeBid(round, Seat.south, const ValueBid(85, CoincheSuit.deniers)),
+          placeBid(round, Seat.south, const ValueBid(85, Suit.deniers)),
           round,
         ),
         isTrue,
       );
       expect(
         identical(
-          placeBid(round, Seat.south, const ValueBid(170, CoincheSuit.deniers)),
+          placeBid(round, Seat.south, const ValueBid(170, Suit.deniers)),
           round,
         ),
         isTrue,
@@ -117,7 +117,7 @@ void main() {
       round = placeBid(
         round,
         Seat.south,
-        const ValueBid(80, CoincheSuit.deniers),
+        const ValueBid(80, Suit.deniers),
       );
       round = placeBid(round, Seat.west, const PassBid());
       round = placeBid(round, Seat.north, const PassBid());
@@ -134,7 +134,7 @@ void main() {
         round = placeBid(
           round,
           Seat.south,
-          const ValueBid(80, CoincheSuit.deniers),
+          const ValueBid(80, Suit.deniers),
         );
         round = placeBid(round, Seat.west, const PassBid());
         // Nord est dans l'équipe du preneur : contre refusé.
@@ -153,7 +153,7 @@ void main() {
     test('chooseBid passe avec une main sans force', () {
       final weak = [
         for (final r in [CoincheRank.seven, CoincheRank.eight])
-          card(CoincheSuit.epees, r),
+          card(Suit.epees, r),
       ];
       final round = makeRound(hands: {Seat.south: weak});
       expect(chooseBid(round, Seat.south), isA<PassBid>());
@@ -164,15 +164,15 @@ void main() {
     final playingContract = const Contract(
       seat: Seat.north,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
 
     test('il faut fournir la couleur demandée', () {
       final south = [
-        card(CoincheSuit.epees, CoincheRank.seven),
-        card(CoincheSuit.batons, CoincheRank.ace),
-        card(CoincheSuit.coupes, CoincheRank.eight),
+        card(Suit.epees, CoincheRank.seven),
+        card(Suit.batons, CoincheRank.ace),
+        card(Suit.coupes, CoincheRank.eight),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -180,7 +180,7 @@ void main() {
         contract: playingContract,
         hands: {Seat.south: south},
         trick: [
-          Play(seat: Seat.west, card: card(CoincheSuit.epees, CoincheRank.ten)),
+          Play(seat: Seat.west, card: card(Suit.epees, CoincheRank.ten)),
         ],
       );
       expect(legalCards(round, Seat.south).map((c) => c.id).toList(), [
@@ -190,8 +190,8 @@ void main() {
 
     test('sans la couleur, il faut couper avec un atout', () {
       final south = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.batons, CoincheRank.ace),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.batons, CoincheRank.ace),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -199,7 +199,7 @@ void main() {
         contract: playingContract,
         hands: {Seat.south: south},
         trick: [
-          Play(seat: Seat.west, card: card(CoincheSuit.epees, CoincheRank.ace)),
+          Play(seat: Seat.west, card: card(Suit.epees, CoincheRank.ace)),
         ],
       );
       expect(legalCards(round, Seat.south).map((c) => c.id).toList(), [
@@ -209,8 +209,8 @@ void main() {
 
     test('si le partenaire est maître, aucune obligation de couper', () {
       final south = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.batons, CoincheRank.ace),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.batons, CoincheRank.ace),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -220,11 +220,11 @@ void main() {
         trick: [
           Play(
             seat: Seat.west,
-            card: card(CoincheSuit.epees, CoincheRank.seven),
+            card: card(Suit.epees, CoincheRank.seven),
           ),
           Play(
             seat: Seat.north,
-            card: card(CoincheSuit.epees, CoincheRank.ace),
+            card: card(Suit.epees, CoincheRank.ace),
           ),
         ],
       );
@@ -236,8 +236,8 @@ void main() {
 
     test('à l\'atout, il faut monter si possible', () {
       final south = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.coupes, CoincheRank.nine),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -247,11 +247,11 @@ void main() {
         trick: [
           Play(
             seat: Seat.west,
-            card: card(CoincheSuit.coupes, CoincheRank.eight),
+            card: card(Suit.coupes, CoincheRank.eight),
           ),
           Play(
             seat: Seat.east,
-            card: card(CoincheSuit.coupes, CoincheRank.seven),
+            card: card(Suit.coupes, CoincheRank.seven),
           ),
         ],
       );
@@ -262,9 +262,9 @@ void main() {
 
     test('roi et dame d\'atout dans la même main : belote pour l\'équipe', () {
       final south = [
-        card(CoincheSuit.coupes, CoincheRank.roi),
-        card(CoincheSuit.coupes, CoincheRank.dame),
-        card(CoincheSuit.batons, CoincheRank.ace),
+        card(Suit.coupes, CoincheRank.roi),
+        card(Suit.coupes, CoincheRank.dame),
+        card(Suit.batons, CoincheRank.ace),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -272,7 +272,7 @@ void main() {
         contract: const Contract(
           seat: Seat.west,
           value: 80,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
         hands: {Seat.south: south},
@@ -293,7 +293,7 @@ void main() {
         contract: const Contract(
           seat: Seat.south,
           value: 80,
-          mode: CoincheSuit.deniers,
+          mode: Suit.deniers,
           multiplier: 1,
         ),
         tricksPlayed: handSize,
@@ -316,7 +316,7 @@ void main() {
           contract: const Contract(
             seat: Seat.south,
             value: 100,
-            mode: CoincheSuit.deniers,
+            mode: Suit.deniers,
             multiplier: 2,
           ),
           tricksPlayed: handSize,
@@ -339,7 +339,7 @@ void main() {
         contract: const Contract(
           seat: Seat.south,
           value: 80,
-          mode: CoincheSuit.deniers,
+          mode: Suit.deniers,
           multiplier: 1,
         ),
       );
@@ -352,7 +352,7 @@ void main() {
         contract: const Contract(
           seat: Seat.south,
           value: 80,
-          mode: CoincheSuit.deniers,
+          mode: Suit.deniers,
           multiplier: 1,
         ),
         made: true,
@@ -381,18 +381,18 @@ void main() {
     final contract = const Contract(
       seat: Seat.north,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
     // Le partenaire (nord) tient le pli avec l'as de bâton, sud doit jouer.
     final partnerWinning = [
-      Play(seat: Seat.west, card: card(CoincheSuit.batons, CoincheRank.seven)),
-      Play(seat: Seat.north, card: card(CoincheSuit.batons, CoincheRank.ace)),
-      Play(seat: Seat.east, card: card(CoincheSuit.batons, CoincheRank.roi)),
+      Play(seat: Seat.west, card: card(Suit.batons, CoincheRank.seven)),
+      Play(seat: Seat.north, card: card(Suit.batons, CoincheRank.ace)),
+      Play(seat: Seat.east, card: card(Suit.batons, CoincheRank.roi)),
     ];
     final south = [
-      card(CoincheSuit.batons, CoincheRank.ten),
-      card(CoincheSuit.batons, CoincheRank.nine),
+      card(Suit.batons, CoincheRank.ten),
+      card(Suit.batons, CoincheRank.nine),
     ];
 
     test('difficile donne la carte la plus chère à son partenaire', () {
@@ -404,29 +404,29 @@ void main() {
         trick: partnerWinning,
       );
       expect(
-        chooseCard(round, Seat.south, false, null, CoincheAiLevel.difficile),
-        card(CoincheSuit.batons, CoincheRank.ten).id,
+        chooseCard(round, Seat.south, false, null, AiLevel.difficile),
+        card(Suit.batons, CoincheRank.ten).id,
       );
       expect(
-        chooseCard(round, Seat.south, false, null, CoincheAiLevel.moyen),
-        card(CoincheSuit.batons, CoincheRank.nine).id,
+        chooseCard(round, Seat.south, false, null, AiLevel.moyen),
+        card(Suit.batons, CoincheRank.nine).id,
       );
     });
 
     test('facile passe une annonce que le moyen accepte', () {
       // Valet 20 + neuf 14 + dix 10 = 44 : entre le seuil moyen (36) et le seuil facile (46).
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.ten),
       ];
       final round = makeRound(hands: {Seat.south: hand});
       expect(
-        chooseBid(round, Seat.south, CoincheAiLevel.moyen),
+        chooseBid(round, Seat.south, AiLevel.moyen),
         isA<ValueBid>(),
       );
       expect(
-        chooseBid(round, Seat.south, CoincheAiLevel.facile),
+        chooseBid(round, Seat.south, AiLevel.facile),
         isA<PassBid>(),
       );
     });
@@ -435,21 +435,21 @@ void main() {
       // Force 44 : valeur justifiée 90. Adversaire à 150 : minimum requis 160.
       // Avant le correctif, l'IA annonçait 160 sans les moyens.
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.ten),
       ];
       final round = makeRound(
         hands: {Seat.south: hand},
         contract: Contract(
           seat: Seat.west,
           value: 150,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
       );
       expect(
-        chooseBid(round, Seat.south, CoincheAiLevel.moyen),
+        chooseBid(round, Seat.south, AiLevel.moyen),
         isA<PassBid>(),
       );
     });
@@ -457,20 +457,20 @@ void main() {
     test('surenchère quand la force de la main justifie le minimum (#730)', () {
       // Même main face à un contrat de 80 : minimum 90, valeur justifiée 90.
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.ten),
       ];
       final round = makeRound(
         hands: {Seat.south: hand},
         contract: Contract(
           seat: Seat.west,
           value: 80,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
       );
-      final action = chooseBid(round, Seat.south, CoincheAiLevel.moyen);
+      final action = chooseBid(round, Seat.south, AiLevel.moyen);
       expect(action, isA<ValueBid>());
       expect((action as ValueBid).value, 90);
     });
@@ -479,16 +479,16 @@ void main() {
       // Valet 20 + neuf 14 + sept 0 = 34 à trois atouts : entre le seuil difficile (32)
       // et le seuil moyen (36). Pas de contrat : la valeur justifiée est 80.
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.seven),
       ];
       final round = makeRound(hands: {Seat.south: hand});
       expect(
-        chooseBid(round, Seat.south, CoincheAiLevel.moyen),
+        chooseBid(round, Seat.south, AiLevel.moyen),
         isA<PassBid>(),
       );
-      final action = chooseBid(round, Seat.south, CoincheAiLevel.difficile);
+      final action = chooseBid(round, Seat.south, AiLevel.difficile);
       expect(action, isA<ValueBid>());
       expect((action as ValueBid).value, 80);
     });
@@ -496,23 +496,23 @@ void main() {
 
   group('contre et surcoinche (#1455)', () {
     final weak = [
-      card(CoincheSuit.coupes, CoincheRank.seven),
-      card(CoincheSuit.coupes, CoincheRank.eight),
+      card(Suit.coupes, CoincheRank.seven),
+      card(Suit.coupes, CoincheRank.eight),
     ];
     final mid = [
-      card(CoincheSuit.coupes, CoincheRank.nine),
-      card(CoincheSuit.coupes, CoincheRank.ten),
-      card(CoincheSuit.coupes, CoincheRank.roi),
+      card(Suit.coupes, CoincheRank.nine),
+      card(Suit.coupes, CoincheRank.ten),
+      card(Suit.coupes, CoincheRank.roi),
     ];
     final rich = [
-      card(CoincheSuit.coupes, CoincheRank.valet),
-      card(CoincheSuit.coupes, CoincheRank.nine),
-      card(CoincheSuit.coupes, CoincheRank.ten),
+      card(Suit.coupes, CoincheRank.valet),
+      card(Suit.coupes, CoincheRank.nine),
+      card(Suit.coupes, CoincheRank.ten),
     ];
     Contract contractOf(int value, {int multiplier = 1}) => Contract(
           seat: Seat.west,
           value: value,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: multiplier,
         );
 
@@ -546,11 +546,11 @@ void main() {
         contract: contractOf(100),
       );
       expect(
-        chooseCounterBid(round, Seat.south, CoincheAiLevel.moyen),
+        chooseCounterBid(round, Seat.south, AiLevel.moyen),
         isA<ContreBid>(),
       );
       expect(
-        chooseCounterBid(round, Seat.south, CoincheAiLevel.difficile),
+        chooseCounterBid(round, Seat.south, AiLevel.difficile),
         isA<PassBid>(),
       );
     });
@@ -562,16 +562,16 @@ void main() {
 
     test('surcoinche quand notre équipe est coinchée et tient ses atouts', () {
       final strong = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.ace),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.ace),
       ];
       final round = makeRound(
         hands: {Seat.east: strong},
         contract: Contract(
           seat: Seat.west,
           value: 100,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 2,
         ),
       );
@@ -591,30 +591,30 @@ void main() {
     final contract = Contract(
       seat: Seat.west,
       value: 100,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
 
     test("difficile joue le roi quand l'as n'est ni joué ni en main", () {
-      final roi = card(CoincheSuit.epees, CoincheRank.roi);
-      final hand = [roi, card(CoincheSuit.batons, CoincheRank.ten)];
+      final roi = card(Suit.epees, CoincheRank.roi);
+      final hand = [roi, card(Suit.batons, CoincheRank.ten)];
       final round = makeRound(
         phase: CoinchePhase.playing,
         turn: Seat.south,
         hands: {Seat.south: hand},
         contract: contract,
       );
-      final level = CoincheAiLevel.difficile;
+      final level = AiLevel.difficile;
       final move = chooseCard(round, Seat.south, false, null, level);
       expect(move, roi.id);
     });
 
     test('difficile entame la carte seule d\'une couleur si il a un atout', () {
       final hand = [
-        card(CoincheSuit.batons, CoincheRank.dame),
-        card(CoincheSuit.epees, CoincheRank.ace),
-        card(CoincheSuit.epees, CoincheRank.ten),
-        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(Suit.batons, CoincheRank.dame),
+        card(Suit.epees, CoincheRank.ace),
+        card(Suit.epees, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.seven),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -622,14 +622,14 @@ void main() {
         hands: {Seat.south: hand},
         contract: contract,
       );
-      final level = CoincheAiLevel.difficile;
+      final level = AiLevel.difficile;
       final move = chooseCard(round, Seat.south, false, null, level);
-      expect(move, card(CoincheSuit.batons, CoincheRank.dame).id);
+      expect(move, card(Suit.batons, CoincheRank.dame).id);
     });
 
     test("moyen garde l'heuristique habituelle (pas d'impasse)", () {
-      final roi = card(CoincheSuit.epees, CoincheRank.roi);
-      final ten = card(CoincheSuit.batons, CoincheRank.ten);
+      final roi = card(Suit.epees, CoincheRank.roi);
+      final ten = card(Suit.batons, CoincheRank.ten);
       final hand = [roi, ten];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -637,7 +637,7 @@ void main() {
         hands: {Seat.south: hand},
         contract: contract,
       );
-      final level = CoincheAiLevel.moyen;
+      final level = AiLevel.moyen;
       final move = chooseCard(round, Seat.south, false, null, level);
       expect(move, ten.id);
     });
@@ -646,16 +646,16 @@ void main() {
   group('profils de bot (#1459)', () {
     test('prudent passe là où un bot équilibré annonce', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.roi),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.roi),
       ];
       final round = makeRound(hands: {Seat.south: hand});
-      final equilibre = chooseBid(round, Seat.south, CoincheAiLevel.moyen);
+      final equilibre = chooseBid(round, Seat.south, AiLevel.moyen);
       final prudent = chooseBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.prudent,
       );
       expect(equilibre, isA<ValueBid>());
@@ -664,16 +664,16 @@ void main() {
 
     test('risque annonce là où un bot équilibré passe', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.seven),
       ];
       final round = makeRound(hands: {Seat.south: hand});
-      final equilibre = chooseBid(round, Seat.south, CoincheAiLevel.moyen);
+      final equilibre = chooseBid(round, Seat.south, AiLevel.moyen);
       final risque = chooseBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.risque,
       );
       expect(equilibre, isA<PassBid>());
@@ -682,16 +682,16 @@ void main() {
 
     test('risque coinche une main de 34 points, un bot équilibré non', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.valet),
-        card(CoincheSuit.coupes, CoincheRank.roi),
-        card(CoincheSuit.coupes, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.valet),
+        card(Suit.coupes, CoincheRank.roi),
+        card(Suit.coupes, CoincheRank.ten),
       ];
       final round = makeRound(
         hands: {Seat.south: hand},
         contract: Contract(
           seat: Seat.west,
           value: 100,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
       );
@@ -699,7 +699,7 @@ void main() {
       final risque = chooseCounterBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.risque,
       );
       expect(equilibre, isA<PassBid>());
@@ -708,16 +708,16 @@ void main() {
 
     test('prudent ne coinche pas une main de 28 points', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.nine),
-        card(CoincheSuit.coupes, CoincheRank.ten),
-        card(CoincheSuit.coupes, CoincheRank.roi),
+        card(Suit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.ten),
+        card(Suit.coupes, CoincheRank.roi),
       ];
       final round = makeRound(
         hands: {Seat.south: hand},
         contract: Contract(
           seat: Seat.west,
           value: 100,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
       );
@@ -725,7 +725,7 @@ void main() {
       final prudent = chooseCounterBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.prudent,
       );
       expect(equilibre, isA<ContreBid>());
@@ -735,8 +735,8 @@ void main() {
 
   group('bluff du bluffeur (#1460)', () {
     final weak = [
-      card(CoincheSuit.coupes, CoincheRank.valet),
-      card(CoincheSuit.coupes, CoincheRank.ten),
+      card(Suit.coupes, CoincheRank.valet),
+      card(Suit.coupes, CoincheRank.ten),
     ];
 
     test('le bluffeur ouvre au minimum avec une main un peu faible', () {
@@ -744,7 +744,7 @@ void main() {
       final action = chooseBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.bluffeur,
         () => 0.0,
       );
@@ -757,7 +757,7 @@ void main() {
       final action = chooseBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.bluffeur,
         () => 0.99,
       );
@@ -769,7 +769,7 @@ void main() {
       final action = chooseBid(
         round,
         Seat.south,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
         CoincheProfile.equilibre,
         () => 0.0,
       );
@@ -780,34 +780,34 @@ void main() {
   group('annonces (#1456)', () {
     test('suite de trois cartes de même couleur : tierce, 20 points', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.coupes, CoincheRank.eight),
-        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.coupes, CoincheRank.eight),
+        card(Suit.coupes, CoincheRank.nine),
       ];
       expect(annonceValue(hand), 20);
     });
 
     test('suite de quatre et de cinq cartes : 50 puis 100 points', () {
       final four = [
-        card(CoincheSuit.epees, CoincheRank.ten),
-        card(CoincheSuit.epees, CoincheRank.valet),
-        card(CoincheSuit.epees, CoincheRank.dame),
-        card(CoincheSuit.epees, CoincheRank.roi),
+        card(Suit.epees, CoincheRank.ten),
+        card(Suit.epees, CoincheRank.valet),
+        card(Suit.epees, CoincheRank.dame),
+        card(Suit.epees, CoincheRank.roi),
       ];
-      final five = [...four, card(CoincheSuit.epees, CoincheRank.ace)];
+      final five = [...four, card(Suit.epees, CoincheRank.ace)];
       expect(annonceValue(four), 50);
       expect(annonceValue(five), 100);
     });
 
     test('carré de valets : 200 points, carré de 9 : 150, autre : 100', () {
       final valets = [
-        for (final s in CoincheSuit.values) card(s, CoincheRank.valet),
+        for (final s in Suit.values) card(s, CoincheRank.valet),
       ];
       final neufs = [
-        for (final s in CoincheSuit.values) card(s, CoincheRank.nine),
+        for (final s in Suit.values) card(s, CoincheRank.nine),
       ];
       final rois = [
-        for (final s in CoincheSuit.values) card(s, CoincheRank.roi),
+        for (final s in Suit.values) card(s, CoincheRank.roi),
       ];
       expect(annonceValue(valets), 200);
       expect(annonceValue(neufs), 150);
@@ -816,17 +816,17 @@ void main() {
 
     test('main sans suite ni carré : aucune annonce', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.epees, CoincheRank.eight),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.epees, CoincheRank.eight),
       ];
       expect(annonceValue(hand), 0);
     });
 
     test('declareAnnonce ajoute à l\'équipe une seule fois par siège', () {
       final hand = [
-        card(CoincheSuit.coupes, CoincheRank.seven),
-        card(CoincheSuit.coupes, CoincheRank.eight),
-        card(CoincheSuit.coupes, CoincheRank.nine),
+        card(Suit.coupes, CoincheRank.seven),
+        card(Suit.coupes, CoincheRank.eight),
+        card(Suit.coupes, CoincheRank.nine),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -835,7 +835,7 @@ void main() {
         contract: Contract(
           seat: Seat.west,
           value: 80,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
       );
@@ -852,7 +852,7 @@ void main() {
           contract: Contract(
             seat: Seat.south,
             value: 80,
-            mode: CoincheSuit.coupes,
+            mode: Suit.coupes,
             multiplier: 1,
           ),
           pointsWon: {Team.ns: 60, Team.ew: 102},
@@ -870,19 +870,19 @@ void main() {
     final contract = Contract(
       seat: Seat.west,
       value: 100,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
-    final level = CoincheAiLevel.moyen;
-    final ace = card(CoincheSuit.epees, CoincheRank.ace);
-    final sevenEpees = card(CoincheSuit.epees, CoincheRank.seven);
+    final level = AiLevel.moyen;
+    final ace = card(Suit.epees, CoincheRank.ace);
+    final sevenEpees = card(Suit.epees, CoincheRank.seven);
 
     test('appel direct : défausse la carte la plus chère hors atout', () {
-      final dix = card(CoincheSuit.batons, CoincheRank.ten);
+      final dix = card(Suit.batons, CoincheRank.ten);
       final hand = [
         dix,
-        card(CoincheSuit.batons, CoincheRank.dame),
-        card(CoincheSuit.coupes, CoincheRank.seven),
+        card(Suit.batons, CoincheRank.dame),
+        card(Suit.coupes, CoincheRank.seven),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -899,8 +899,8 @@ void main() {
     });
 
     test('pas de défausse de signal si le plus cher vaut moins de 10', () {
-      final dame = card(CoincheSuit.batons, CoincheRank.dame);
-      final seven = card(CoincheSuit.coupes, CoincheRank.seven);
+      final dame = card(Suit.batons, CoincheRank.dame);
+      final seven = card(Suit.coupes, CoincheRank.seven);
       final hand = [dame, seven];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -918,21 +918,21 @@ void main() {
     final contract = Contract(
       seat: Seat.west,
       value: 100,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
-    final level = CoincheAiLevel.difficile;
-    final roiEpees = card(CoincheSuit.epees, CoincheRank.roi);
-    final sevenBatons = card(CoincheSuit.batons, CoincheRank.seven);
-    final eightEpees = card(CoincheSuit.epees, CoincheRank.eight);
-    final aceEpees = card(CoincheSuit.epees, CoincheRank.ace);
+    final level = AiLevel.difficile;
+    final roiEpees = card(Suit.epees, CoincheRank.roi);
+    final sevenBatons = card(Suit.batons, CoincheRank.seven);
+    final eightEpees = card(Suit.epees, CoincheRank.eight);
+    final aceEpees = card(Suit.epees, CoincheRank.ace);
 
     test('bot qui a gagné : rejoue la couleur défaussée par le partenaire', () {
-      final dix = card(CoincheSuit.batons, CoincheRank.ten);
+      final dix = card(Suit.batons, CoincheRank.ten);
       final hand = [
-        card(CoincheSuit.batons, CoincheRank.dame),
+        card(Suit.batons, CoincheRank.dame),
         dix,
-        card(CoincheSuit.epees, CoincheRank.seven),
+        card(Suit.epees, CoincheRank.seven),
       ];
       final round = makeRound(
         phase: CoinchePhase.playing,
@@ -954,14 +954,14 @@ void main() {
 
   group('annonce du joueur humain (#1473)', () {
     final hand = [
-      card(CoincheSuit.coupes, CoincheRank.seven),
-      card(CoincheSuit.coupes, CoincheRank.eight),
-      card(CoincheSuit.coupes, CoincheRank.nine),
+      card(Suit.coupes, CoincheRank.seven),
+      card(Suit.coupes, CoincheRank.eight),
+      card(Suit.coupes, CoincheRank.nine),
     ];
     final playing = Contract(
       seat: Seat.west,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
 
@@ -989,7 +989,7 @@ void main() {
         phase: CoinchePhase.playing,
         turn: Seat.south,
         hands: {
-          Seat.south: [card(CoincheSuit.coupes, CoincheRank.seven)],
+          Seat.south: [card(Suit.coupes, CoincheRank.seven)],
         },
         contract: playing,
       );

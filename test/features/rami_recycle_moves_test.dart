@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_hand_layout.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank) =>
+RamiCard c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 RamiState aiTurn({
@@ -21,9 +21,9 @@ RamiState aiTurn({
 
 void main() {
   final pile = [
-    c(RamiSuit.epees, 2),
-    c(RamiSuit.coupes, 3),
-    c(RamiSuit.batons, 4),
+    c(Suit.epees, 2),
+    c(Suit.coupes, 3),
+    c(Suit.batons, 4),
   ];
 
   group('Rami : animation du recyclage', () {
@@ -38,7 +38,7 @@ void main() {
     });
 
     test('pioche normale : aucun recyclage détecté', () {
-      final prev = aiTurn(stock: [c(RamiSuit.epees, 9)], discard: pile);
+      final prev = aiTurn(stock: [c(Suit.epees, 9)], discard: pile);
       final next = drawStock(prev, () => 0.0);
 
       expect(ramiAiMoves(prev, next), [RamiAiMove.drawStock]);

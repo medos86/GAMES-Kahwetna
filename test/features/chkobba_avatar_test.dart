@@ -14,10 +14,10 @@ ChkobbaState _state({Player? winner}) => ChkobbaState(
       deck: const [],
       hands: {
         Player.player: [
-          const ChkobbaCard(suit: ChkobbaSuit.batons, rank: 5, id: 'b5'),
+          const ChkobbaCard(suit: Suit.batons, rank: 5, id: 'b5'),
         ],
         Player.opponent: [
-          const ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 2, id: 'd2'),
+          const ChkobbaCard(suit: Suit.deniers, rank: 2, id: 'd2'),
         ],
       },
       table: const [],

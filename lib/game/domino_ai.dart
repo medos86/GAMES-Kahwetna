@@ -1,10 +1,10 @@
 // Décision de l'IA du Domino, reprise de DominoGameScreen.tsx (effet « IA »).
 // Dart pur. Le délai entre deux coups est géré par le contrôleur, pas ici.
 
-import 'dart:math' as math;
 
 import 'domino.dart';
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
 
 enum DominoAction { play, draw, pass }
 
@@ -24,7 +24,6 @@ class DominoAiMove {
 int _pips(DominoTile tile) => tile.a + tile.b;
 
 /// Niveau de l'IA (même valeurs que Difficulty côté interface).
-enum DominoAiLevel { facile, moyen, difficile }
 
 /// Côté d'un coup : le droit si la tuile s'y pose, sinon le gauche (comportement du source).
 DominoSide _preferredSide(DominoTile tile, DominoState state) =>
@@ -40,13 +39,13 @@ DominoSide _preferredSide(DominoTile tile, DominoState state) =>
 /// À défaut de tuile jouable : piocher, puis passer.
 DominoAiMove chooseOpponentMove(
   DominoState state, {
-  DominoAiLevel level = DominoAiLevel.moyen,
+  AiLevel level = AiLevel.moyen,
   RandomDouble? random,
 }) {
   final moves = playableTiles(state, Player.opponent);
   if (moves.isNotEmpty) {
-    if (level == DominoAiLevel.facile) {
-      final r = random ?? _defaultRandom.nextDouble;
+    if (level == AiLevel.facile) {
+      final r = random ?? defaultRandomDouble;
       // Bruit contrôlé (#280) : avec probabilité dominoEasyNoise, tuile et côté au hasard ; sinon heuristique du moyen.
       if (r() < dominoEasyNoise) {
         final tile = moves[(r() * moves.length).floor()];
@@ -62,7 +61,7 @@ DominoAiMove chooseOpponentMove(
       }
     }
 
-    if (level == DominoAiLevel.difficile) return _difficileMove(state, moves);
+    if (level == AiLevel.difficile) return _difficileMove(state, moves);
 
     var best = moves.first;
     for (final tile in moves.skip(1)) {
@@ -77,7 +76,7 @@ DominoAiMove chooseOpponentMove(
 /// Probabilité, pour le niveau facile, de jouer au hasard au lieu du meilleur coup (#280).
 const double dominoEasyNoise = 0.35;
 
-int _score(DominoTile tile, DominoAiLevel level) => _pips(tile);
+int _score(DominoTile tile, AiLevel level) => _pips(tile);
 
 /// Toutes les tuiles du jeu (28), sans doublon.
 List<DominoTile> _allTiles() => [
@@ -139,4 +138,3 @@ DominoAiMove _difficileMove(DominoState state, List<DominoTile> moves) {
   return DominoAiMove.play(bestTile ?? moves.first, bestSide);
 }
 
-final _defaultRandom = math.Random();

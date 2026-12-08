@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard _card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
+ChkobbaCard _card(int rank, [Suit suit = Suit.batons]) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
-final _epees1 = ChkobbaCard(suit: ChkobbaSuit.epees, rank: 1, id: 'epees-1');
+final _epees1 = ChkobbaCard(suit: Suit.epees, rank: 1, id: 'epees-1');
 
 ChkobbaState _state({
   required List<ChkobbaCard> playerHand,
@@ -32,10 +32,10 @@ ChkobbaState _state({
 List<String> _ids(List<ChkobbaCard> cards) => [for (final c in cards) c.id];
 
 void main() {
-  final deniers3 = _card(3, ChkobbaSuit.deniers);
-  final coupes4 = _card(4, ChkobbaSuit.coupes);
-  final coupes9 = _card(9, ChkobbaSuit.coupes);
-  final coupes5 = _card(5, ChkobbaSuit.coupes);
+  final deniers3 = _card(3, Suit.deniers);
+  final coupes4 = _card(4, Suit.coupes);
+  final coupes9 = _card(9, Suit.coupes);
+  final coupes5 = _card(5, Suit.coupes);
 
   group('playManual', () {
     test('pose sans prise possible : la carte reste sur le tapis', () {

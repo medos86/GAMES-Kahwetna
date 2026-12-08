@@ -4,7 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, String id) =>
+RamiCard c(Suit suit, int rank, String id) =>
     RamiCard(id: id, suit: suit, rank: rank);
 
 RamiState withDiscard(
@@ -28,20 +28,20 @@ RamiState withDiscard(
 void main() {
   // Hors ouverture : 4 dames (40 pts) + 3 rois (30 pts) = 70 pts, dont la dame du dessus.
   final openHand = [
-    c(RamiSuit.epees, 12, 'qs'),
-    c(RamiSuit.coupes, 12, 'qh'),
-    c(RamiSuit.batons, 12, 'qc'),
-    c(RamiSuit.epees, 13, 'ks'),
-    c(RamiSuit.coupes, 13, 'kh'),
-    c(RamiSuit.batons, 13, 'kc'),
+    c(Suit.epees, 12, 'qs'),
+    c(Suit.coupes, 12, 'qh'),
+    c(Suit.batons, 12, 'qc'),
+    c(Suit.epees, 13, 'ks'),
+    c(Suit.coupes, 13, 'kh'),
+    c(Suit.batons, 13, 'kc'),
   ];
-  final queenTop = c(RamiSuit.deniers, 12, 'qd');
+  final queenTop = c(Suit.deniers, 12, 'qd');
 
   final table = [
     Meld(id: 'm1', cards: [
-      c(RamiSuit.epees, 5, 'e5'),
-      c(RamiSuit.epees, 6, 'e6'),
-      c(RamiSuit.epees, 7, 'e7'),
+      c(Suit.epees, 5, 'e5'),
+      c(Suit.epees, 6, 'e6'),
+      c(Suit.epees, 7, 'e7'),
     ]),
   ];
 
@@ -49,12 +49,12 @@ void main() {
     test('acceptée même si la carte ne sert à rien (#315)', () {
       final state = withDiscard(
         [
-          [c(RamiSuit.epees, 3, 'a'), c(RamiSuit.coupes, 5, 'b')],
+          [c(Suit.epees, 3, 'a'), c(Suit.coupes, 5, 'b')],
           [],
           [],
           [],
         ],
-        c(RamiSuit.deniers, 2, 'top'),
+        c(Suit.deniers, 2, 'top'),
       );
       final drawn = drawDiscard(state);
       expect(drawn.phase, RamiPhase.play);
@@ -65,7 +65,7 @@ void main() {
       // Une carte doit rester en main pour défausser (#496).
       final state = withDiscard(
         [
-          [...openHand, c(RamiSuit.deniers, 2, 'x')],
+          [...openHand, c(Suit.deniers, 2, 'x')],
           [],
           [],
           [],
@@ -83,12 +83,12 @@ void main() {
     test('après ouverture, acceptée même si elle ne se pose nulle part', () {
       final state = withDiscard(
         [
-          [c(RamiSuit.coupes, 2, 'h2'), c(RamiSuit.batons, 9, 'c9')],
+          [c(Suit.coupes, 2, 'h2'), c(Suit.batons, 9, 'c9')],
           [],
           [],
           [],
         ],
-        c(RamiSuit.deniers, 2, 'd2'),
+        c(Suit.deniers, 2, 'd2'),
         opened: [true, false, false, false],
         table: table,
       );
@@ -120,7 +120,7 @@ void main() {
       final drawn = drawDiscard(withDiscard([openHand, [], [], []], queenTop));
       final staged = drawn.copyWith(
         staged: [
-          [c(RamiSuit.epees, 3, 'x')],
+          [c(Suit.epees, 3, 'x')],
         ],
       );
       expect(returnTaken(staged), same(staged));
@@ -131,12 +131,12 @@ void main() {
     test('hors ouverture, défausser une autre carte est refusé', () {
       final drawn = drawDiscard(withDiscard(
         [
-          [c(RamiSuit.epees, 3, 'a'), c(RamiSuit.coupes, 5, 'b')],
+          [c(Suit.epees, 3, 'a'), c(Suit.coupes, 5, 'b')],
           [],
           [],
           [],
         ],
-        c(RamiSuit.deniers, 2, 'top'),
+        c(Suit.deniers, 2, 'top'),
       ));
       expect(discardCard(drawn, 'a'), same(drawn));
     });
@@ -149,12 +149,12 @@ void main() {
     test('après ouverture, défausser une autre carte reste permis', () {
       final drawn = drawDiscard(withDiscard(
         [
-          [c(RamiSuit.coupes, 2, 'h2'), c(RamiSuit.batons, 9, 'c9')],
+          [c(Suit.coupes, 2, 'h2'), c(Suit.batons, 9, 'c9')],
           [],
           [],
           [],
         ],
-        c(RamiSuit.deniers, 2, 'd2'),
+        c(Suit.deniers, 2, 'd2'),
         opened: [true, false, false, false],
         table: table,
       ));
@@ -169,32 +169,32 @@ void main() {
     test("l'IA ne prend pas une défausse inutile", () {
       final state = withDiscard(
         [
-          [c(RamiSuit.epees, 3, 'a'), c(RamiSuit.coupes, 5, 'b')],
-          [c(RamiSuit.epees, 9, 'x')],
-          [c(RamiSuit.epees, 10, 'y')],
-          [c(RamiSuit.epees, 11, 'z')],
+          [c(Suit.epees, 3, 'a'), c(Suit.coupes, 5, 'b')],
+          [c(Suit.epees, 9, 'x')],
+          [c(Suit.epees, 10, 'y')],
+          [c(Suit.epees, 11, 'z')],
         ],
-        c(RamiSuit.deniers, 2, 'top'),
+        c(Suit.deniers, 2, 'top'),
       );
-      final next = aiStep(state, RamiAiLevel.difficile, () => 0.0);
+      final next = aiStep(state, AiLevel.difficile, () => 0.0);
       expect(next.takenId, isNull);
     });
 
     test("l'IA prend une défausse posable et la pose sur la table", () {
       final state = withDiscard(
         [
-          [c(RamiSuit.coupes, 2, 'h2'), c(RamiSuit.batons, 9, 'c9')],
+          [c(Suit.coupes, 2, 'h2'), c(Suit.batons, 9, 'c9')],
           [],
           [],
           [],
         ],
-        c(RamiSuit.epees, 8, 'e8'),
+        c(Suit.epees, 8, 'e8'),
         opened: [true, false, false, false],
         table: table,
       );
-      final drawn = aiStep(state, RamiAiLevel.difficile, () => 0.0);
+      final drawn = aiStep(state, AiLevel.difficile, () => 0.0);
       expect(drawn.takenId, 'e8');
-      final played = aiStep(drawn, RamiAiLevel.difficile, () => 0.0);
+      final played = aiStep(drawn, AiLevel.difficile, () => 0.0);
       expect(played.table.first.cards.any((card) => card.id == 'e8'), isTrue);
       expect(played.hands[0].any((card) => card.id == 'e8'), isFalse);
     });

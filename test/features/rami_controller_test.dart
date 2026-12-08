@@ -7,10 +7,10 @@ import 'package:kahwetne/game/rami.dart' as rules;
 void main() {
   test('tri par couleur puis par valeur, jokers à la fin', () {
     const hand = [
-      rules.RamiCard(id: 'e7', suit: rules.RamiSuit.epees, rank: 7),
+      rules.RamiCard(id: 'e7', suit: rules.Suit.epees, rank: 7),
       rules.RamiCard(id: 'joker', suit: null, rank: 0),
-      rules.RamiCard(id: 'd12', suit: rules.RamiSuit.deniers, rank: 12),
-      rules.RamiCard(id: 'd2', suit: rules.RamiSuit.deniers, rank: 2),
+      rules.RamiCard(id: 'd12', suit: rules.Suit.deniers, rank: 12),
+      rules.RamiCard(id: 'd2', suit: rules.Suit.deniers, rank: 2),
     ];
     expect(
       [for (final card in sortRamiHand(hand, RamiSortMode.suit)) card.id],
@@ -27,7 +27,7 @@ void main() {
       // Tirage constant 0.0 : l'IA prend la défausse au premier tour.
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       expect(c.canDraw, isTrue);
@@ -50,7 +50,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.moyen,
+        difficulty: rules.AiLevel.moyen,
         random: () => 0.0,
       );
       c.drawFromStock();
@@ -65,7 +65,7 @@ void main() {
     final messages = <String>[];
     final c = RamiController(
       targetScore: 100,
-      difficulty: rules.RamiAiLevel.facile,
+      difficulty: rules.AiLevel.facile,
       random: () => 0.0,
       onMessage: messages.add,
     );
@@ -79,7 +79,7 @@ void main() {
   test('la carte piochée arrive à la fin de la main', () {
     final c = RamiController(
       targetScore: 100,
-      difficulty: rules.RamiAiLevel.facile,
+      difficulty: rules.AiLevel.facile,
       random: () => 0.0,
     );
     final before = [for (final card in c.displayed) card.id];

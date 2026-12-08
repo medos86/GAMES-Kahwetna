@@ -40,7 +40,7 @@ class CoincheController extends PersistentGameController {
   CoincheMatch _match;
   RoundState _round;
   CoincheRoundResult? _summary;
-  CoincheSuit? _choiceMode;
+  Suit? _choiceMode;
   int? _choiceValue;
   Timer? _timer;
   bool _disposed = false;
@@ -51,13 +51,13 @@ class CoincheController extends PersistentGameController {
   /// Récapitulatif de la manche terminée, affiché tant qu'il n'est pas fermé.
   CoincheRoundResult? get summary => _summary;
 
-  CoincheSuit? get choiceMode => _choiceMode;
+  Suit? get choiceMode => _choiceMode;
   int? get choiceValue => _choiceValue;
 
   /// Le jeu aléatoire est réservé au niveau facile (même règle que le source).
   bool get randomPlay => difficulty == Difficulty.facile;
 
-  CoincheAiLevel get aiLevel => aiLevelFor(CoincheAiLevel.values, difficulty);
+  AiLevel get aiLevel => aiLevelFor(AiLevel.values, difficulty);
 
   bool get isBiddingTurn =>
       _round.phase == CoinchePhase.bidding && _round.turn == Seat.south;
@@ -89,7 +89,7 @@ class CoincheController extends PersistentGameController {
         teamOf(contract.seat) == Team.ns;
   }
 
-  void setChoiceMode(CoincheSuit mode) {
+  void setChoiceMode(Suit mode) {
     _choiceMode = mode;
     notifyListeners();
   }

@@ -6,7 +6,7 @@ import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/chkobba_showcase.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 ChkobbaState setup({
@@ -18,7 +18,7 @@ ChkobbaState setup({
       deck: const [],
       hands: {
         Player.player: hand,
-        Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+        Player.opponent: [card(Suit.deniers, 2)],
       },
       table: table,
       won: {Player.player: [], Player.opponent: []},
@@ -41,10 +41,10 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: setup(
-            hand: [card(ChkobbaSuit.batons, 9)],
-            table: [card(ChkobbaSuit.coupes, 9)],
+            hand: [card(Suit.batons, 9)],
+            table: [card(Suit.coupes, 9)],
           ),
         );
 
@@ -62,12 +62,12 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: setup(
-            hand: [card(ChkobbaSuit.deniers, 7)],
+            hand: [card(Suit.deniers, 7)],
             table: [
-              card(ChkobbaSuit.coupes, 7),
-              card(ChkobbaSuit.deniers, 2),
+              card(Suit.coupes, 7),
+              card(Suit.deniers, 2),
             ],
           ),
         );
@@ -83,10 +83,10 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: setup(
-            hand: [card(ChkobbaSuit.batons, 9)],
-            table: [card(ChkobbaSuit.coupes, 9), card(ChkobbaSuit.deniers, 4)],
+            hand: [card(Suit.batons, 9)],
+            table: [card(Suit.coupes, 9), card(Suit.deniers, 4)],
           ),
         );
 
@@ -102,10 +102,10 @@ void main() {
         reactionStickers.value = false;
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: setup(
-            hand: [card(ChkobbaSuit.batons, 9)],
-            table: [card(ChkobbaSuit.coupes, 9)],
+            hand: [card(Suit.batons, 9)],
+            table: [card(Suit.coupes, 9)],
           ),
         );
 

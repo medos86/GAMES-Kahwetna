@@ -292,7 +292,7 @@ class _TrickArea extends StatelessWidget {
   final List<Play> trick;
 
   /// Couleur d'atout du contrat (#734), null tant qu'il n'y en a pas.
-  final CoincheSuit? trumpMode;
+  final Suit? trumpMode;
   final double cardWidth;
   final GlobalKey Function(String name) keyOf;
   final Set<String> landing;

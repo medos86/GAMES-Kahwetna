@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, [String? id]) =>
+RamiCard c(Suit suit, int rank, [String? id]) =>
     RamiCard(id: id ?? '${suit.name}-$rank', suit: suit, rank: rank);
 
 const joker = RamiCard(id: 'joker', suit: null, rank: 0);
@@ -26,10 +26,10 @@ RamiState inPlay(List<List<RamiCard>> hands) => dealRound(
 RamiState withRun(RamiState s, {required bool opened}) => s.copyWith(
       table: [
         Meld(id: 'm1', cards: [
-          c(RamiSuit.batons, 4, 'b4'),
-          c(RamiSuit.batons, 5, 'b5'),
+          c(Suit.batons, 4, 'b4'),
+          c(Suit.batons, 5, 'b5'),
           joker,
-          c(RamiSuit.batons, 7, 'b7'),
+          c(Suit.batons, 7, 'b7'),
         ]),
       ],
       opened: [opened, false, false, false],
@@ -37,18 +37,18 @@ RamiState withRun(RamiState s, {required bool opened}) => s.copyWith(
 
 void main() {
   final kings = [
-    c(RamiSuit.epees, 13, 'ks'),
-    c(RamiSuit.coupes, 13, 'kh'),
-    c(RamiSuit.batons, 13, 'kc'),
+    c(Suit.epees, 13, 'ks'),
+    c(Suit.coupes, 13, 'kh'),
+    c(Suit.batons, 13, 'kc'),
   ];
 
   test('pose sous le seuil : reprise de joker refusée', () {
     final s = withRun(
       inPlay([
-        [c(RamiSuit.batons, 6, 'b6'), c(RamiSuit.deniers, 2, 'x')],
-        [c(RamiSuit.coupes, 2)],
-        [c(RamiSuit.coupes, 3)],
-        [c(RamiSuit.coupes, 4)],
+        [c(Suit.batons, 6, 'b6'), c(Suit.deniers, 2, 'x')],
+        [c(Suit.coupes, 2)],
+        [c(Suit.coupes, 3)],
+        [c(Suit.coupes, 4)],
       ]),
       opened: false,
     );
@@ -58,10 +58,10 @@ void main() {
   test('seuil dépassé : reprise de joker autorisée, y compris posé avant', () {
     final s = withRun(
       inPlay([
-        [c(RamiSuit.batons, 6, 'b6'), c(RamiSuit.deniers, 2, 'x')],
-        [c(RamiSuit.coupes, 2)],
-        [c(RamiSuit.coupes, 3)],
-        [c(RamiSuit.coupes, 4)],
+        [c(Suit.batons, 6, 'b6'), c(Suit.deniers, 2, 'x')],
+        [c(Suit.coupes, 2)],
+        [c(Suit.coupes, 3)],
+        [c(Suit.coupes, 4)],
       ]),
       opened: true,
     );
@@ -73,19 +73,19 @@ void main() {
   test('impossible de poser sa dernière carte', () {
     final s = inPlay([
       kings,
-      [c(RamiSuit.coupes, 2)],
-      [c(RamiSuit.coupes, 3)],
-      [c(RamiSuit.coupes, 4)],
+      [c(Suit.coupes, 2)],
+      [c(Suit.coupes, 3)],
+      [c(Suit.coupes, 4)],
     ]).copyWith(opened: [true, false, false, false]);
     expect(poseMeld(s, ['ks', 'kh', 'kc']), same(s));
   });
 
   test('victoire seulement par défausse de la dernière carte', () {
     final s = inPlay([
-      [...kings, c(RamiSuit.deniers, 2, 'x')],
-      [c(RamiSuit.coupes, 2)],
-      [c(RamiSuit.coupes, 3)],
-      [c(RamiSuit.coupes, 4)],
+      [...kings, c(Suit.deniers, 2, 'x')],
+      [c(Suit.coupes, 2)],
+      [c(Suit.coupes, 3)],
+      [c(Suit.coupes, 4)],
     ]).copyWith(opened: [true, false, false, false]);
     final posed = poseMeld(s, ['ks', 'kh', 'kc']);
     expect(posed.phase, RamiPhase.play);
@@ -99,14 +99,14 @@ void main() {
   test('annuler : les poses du tour reviennent en main', () {
     final s = inPlay([
       [
-        c(RamiSuit.epees, 7, 'a'),
-        c(RamiSuit.epees, 8, 'b'),
-        c(RamiSuit.epees, 9, 'c'),
-        c(RamiSuit.deniers, 2, 'x'),
+        c(Suit.epees, 7, 'a'),
+        c(Suit.epees, 8, 'b'),
+        c(Suit.epees, 9, 'c'),
+        c(Suit.deniers, 2, 'x'),
       ],
-      [c(RamiSuit.coupes, 2)],
-      [c(RamiSuit.coupes, 3)],
-      [c(RamiSuit.coupes, 4)],
+      [c(Suit.coupes, 2)],
+      [c(Suit.coupes, 3)],
+      [c(Suit.coupes, 4)],
     ]);
     final posed = poseMeld(s, ['a', 'b', 'c']);
     expect(posed.table.length, 1);

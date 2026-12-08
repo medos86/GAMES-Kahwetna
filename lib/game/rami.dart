@@ -8,14 +8,13 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
 
 /// Couleurs ; un joker a suit == null.
-enum RamiSuit { deniers, coupes, epees, batons }
 
 enum RamiPhase { draw, play, end }
 
 /// Niveau de l'IA (mêmes valeurs que Difficulty côté interface).
-enum RamiAiLevel { facile, moyen, difficile }
 
 const ramiSeats = [0, 1, 2, 3];
 const ramiOpenMin = 51;
@@ -34,12 +33,12 @@ class RamiCard {
         id: json['id'] as String,
         suit: json['suit'] == null
             ? null
-            : RamiSuit.values.byName(json['suit'] as String),
+            : Suit.values.byName(json['suit'] as String),
         rank: json['rank'] as int,
       );
 
   final String id;
-  final RamiSuit? suit;
+  final Suit? suit;
   final int rank;
 
   bool get isJoker => suit == null;
@@ -331,8 +330,6 @@ List<RamiCard> _cardsFromJson(Object? raw) => [
       for (final c in raw as List) RamiCard.fromJson(c as Map<String, dynamic>),
     ];
 
-final _defaultRandom = math.Random();
-
 // ---------------------------------------------------------------------------
 // Utilitaires
 // ---------------------------------------------------------------------------
@@ -375,7 +372,7 @@ int pointsOf(List<RamiCard> cards) {
 List<RamiCard> _createDeck(RandomDouble random) {
   final cards = <RamiCard>[];
   for (var copy = 0; copy < 2; copy++) {
-    for (final suit in RamiSuit.values) {
+    for (final suit in Suit.values) {
       for (var rank = 1; rank <= 13; rank++) {
         cards.add(
           RamiCard(id: '${suit.name}-$rank-$copy', suit: suit, rank: rank),
@@ -515,7 +512,7 @@ RamiState dealRound(
   int targetScore, [
   RandomDouble? random,
 ]) {
-  final deck = _createDeck(random ?? _defaultRandom.nextDouble);
+  final deck = _createDeck(random ?? defaultRandomDouble);
   final stock = deck.sublist(ramiSeats.length * _handSize);
   final discardCard = stock.removeLast();
   return RamiState(
@@ -604,7 +601,7 @@ RamiState drawStock(RamiState state, [RandomDouble? random]) {
     if (current.discard.length < 2 || current.recycles >= ramiMaxRecycles) {
       return _finish(state, null);
     }
-    current = _recycleDiscard(current, random ?? _defaultRandom.nextDouble);
+    current = _recycleDiscard(current, random ?? defaultRandomDouble);
   }
   final stock = current.stock;
   final card = stock.last;
@@ -1227,7 +1224,7 @@ List<List<RamiCard>> _setCandidates(List<RamiCard> hand) {
   final candidates = <List<RamiCard>>[];
   for (var rank = 1; rank <= 13; rank++) {
     final ofRank = <RamiCard>[
-      for (final suit in RamiSuit.values)
+      for (final suit in Suit.values)
         if (_firstWhereOrNull(
           hand,
           (item) => item.suit == suit && item.rank == rank,
@@ -1247,7 +1244,7 @@ List<List<RamiCard>> _setCandidates(List<RamiCard> hand) {
 List<List<RamiCard>> _runCandidates(List<RamiCard> hand) {
   final jokers = hand.where((c) => c.isJoker).toList();
   final candidates = <List<RamiCard>>[];
-  for (final suit in RamiSuit.values) {
+  for (final suit in Suit.values) {
     RamiCard? cardAt(int pos) => _firstWhereOrNull(
           hand,
           (card) =>
@@ -1368,7 +1365,7 @@ int _keepValue(RamiCard card, List<RamiCard> hand) {
 }
 
 /// Défausses classées de la meilleure à la moins bonne (score croissant, ordre stable).
-List<String> _rankDiscards(RamiState state, int seat, RamiAiLevel level) {
+List<String> _rankDiscards(RamiState state, int seat, AiLevel level) {
   final hand = state.hands[seat];
   final pool = hand.where((card) => card.id != state.takenId).toList();
   final candidates = pool.isNotEmpty ? pool : hand;
@@ -1378,13 +1375,13 @@ List<String> _rankDiscards(RamiState state, int seat, RamiAiLevel level) {
 
   double score(RamiCard card) {
     // Facile : évaluation simple, sans défausse ni notion de cartes utiles à la table (#281).
-    if (level == RamiAiLevel.facile) return _keepValue(card, hand).toDouble();
+    if (level == AiLevel.facile) return _keepValue(card, hand).toDouble();
     // Difficile : évite de jeter une carte que les autres peuvent poser sur la table.
-    final useful = level == RamiAiLevel.difficile &&
+    final useful = level == AiLevel.difficile &&
         state.table.any((meld) => isValidMeld([...meld.cards, card]));
     // Difficile : une carte qui se combine avec la défausse (que le joueur a pu laisser passer) est gardée.
     final pile =
-        level == RamiAiLevel.difficile ? _keepValue(card, state.discard) : 0;
+        level == AiLevel.difficile ? _keepValue(card, state.discard) : 0;
     return _keepValue(card, hand) * 2 +
         pile -
         cardValue(card) * 0.5 +
@@ -1401,17 +1398,17 @@ List<String> _rankDiscards(RamiState state, int seat, RamiAiLevel level) {
   return [for (final i in order) options[i].id];
 }
 
-String _chooseDiscard(RamiState state, int seat, RamiAiLevel level) {
+String _chooseDiscard(RamiState state, int seat, AiLevel level) {
   return _rankDiscards(state, seat, level).first;
 }
 
 /// Seuil d'ouverture de l'IA : le facile ouvre plus tard que la règle (#281).
-int _aiOpenMin(RamiState state, RamiAiLevel level) =>
-    minOpening(state) + (level == RamiAiLevel.facile ? 15 : 0);
+int _aiOpenMin(RamiState state, AiLevel level) =>
+    minOpening(state) + (level == AiLevel.facile ? 15 : 0);
 
 /// L'IA ne prend la carte de la défausse que si elle peut la poser ce tour, au seuil de son niveau.
 /// Sinon elle resterait en main sans pouvoir être défaussée (blocage).
-bool _aiCanUseTop(RamiState state, RamiCard top, RamiAiLevel level) {
+bool _aiCanUseTop(RamiState state, RamiCard top, AiLevel level) {
   if (state.opened[state.turn]) return true;
   final hand = state.hands[state.turn];
   final plan = _usablePlan([...hand, top], top.id);
@@ -1433,7 +1430,7 @@ double _rolloutValue(RamiState start, int seat, int seed) {
     return x / 0x80000000;
   };
   for (var i = 0; i < ramiMcHorizon && s.phase != RamiPhase.end; i++) {
-    final next = aiStep(s, RamiAiLevel.moyen, rnd);
+    final next = aiStep(s, AiLevel.moyen, rnd);
     if (identical(next, s)) break;
     s = next;
   }
@@ -1446,7 +1443,7 @@ double _rolloutValue(RamiState start, int seat, int seed) {
 
 /// Défausse du difficile : parmi les meilleures candidates, celle qui laisse la meilleure moyenne de simulations.
 String _mcDiscard(RamiState state, int seat) {
-  final ranked = _rankDiscards(state, seat, RamiAiLevel.difficile);
+  final ranked = _rankDiscards(state, seat, AiLevel.difficile);
   final candidates = ranked.take(ramiMcCandidates);
   var best = candidates.first;
   var bestValue = double.infinity;
@@ -1469,8 +1466,8 @@ String _mcDiscard(RamiState state, int seat) {
 
 /// Défausse de l'IA. Ne doit jamais rester bloquée : si la carte choisie est refusée,
 /// on remet d'abord la carte prise, puis on tente une autre carte légale.
-RamiState _aiDiscard(RamiState state, int seat, RamiAiLevel level) {
-  final pick = level == RamiAiLevel.difficile
+RamiState _aiDiscard(RamiState state, int seat, AiLevel level) {
+  final pick = level == AiLevel.difficile
       ? _mcDiscard(state, seat)
       : _chooseDiscard(state, seat, level);
   final chosen = discardCard(state, pick);
@@ -1489,7 +1486,7 @@ RamiState _aiDiscard(RamiState state, int seat, RamiAiLevel level) {
 /// Probabilité, pour le facile, de prendre la défausse quand elle est utile (#439).
 const double ramiEasyDrawAccuracy = 0.8;
 
-RamiState _aiDraw(RamiState state, RamiAiLevel level, RandomDouble random) {
+RamiState _aiDraw(RamiState state, AiLevel level, RandomDouble random) {
   final seat = state.turn;
   if (state.discard.isEmpty) return drawStock(state, random);
   final top = state.discard.last;
@@ -1499,7 +1496,7 @@ RamiState _aiDraw(RamiState state, RamiAiLevel level, RandomDouble random) {
       state.table.any((meld) => isValidMeld([...meld.cards, top]));
   final useful = isJoker(top) || improves || layable;
   // Facile : prend une carte utile seulement dans la proportion ci-dessous, sans piocher au hasard (#439).
-  final take = level == RamiAiLevel.facile
+  final take = level == AiLevel.facile
       ? useful && random() < ramiEasyDrawAccuracy
       : useful;
   if (take && canUseDiscardTop(state) && _aiCanUseTop(state, top, level)) {
@@ -1525,8 +1522,8 @@ RamiState _firstChange(RamiState state, List<RamiState Function()> moves) {
 
 /// Une action atomique de l'IA (pioche, pose, ajout, défausse). Le contrôleur la rappelle tant que ce n'est pas son tour.
 /// Ne se bloque jamais : si une action est refusée, l'IA tente la suivante, la défausse étant le dernier recours.
-RamiState aiStep(RamiState state, RamiAiLevel level, [RandomDouble? random]) {
-  final draw = random ?? _defaultRandom.nextDouble;
+RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
+  final draw = random ?? defaultRandomDouble;
   if (state.phase == RamiPhase.draw) return _aiDraw(state, level, draw);
   if (state.phase != RamiPhase.play) return state;
 

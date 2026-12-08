@@ -3,22 +3,22 @@ import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard _card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
+ChkobbaCard _card(int rank, [Suit suit = Suit.batons]) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Tapis sans prise possible pour un 7 : jeter est une pose (#1179).
 ChkobbaController _ctrl() => ChkobbaController(
       targetScore: 11,
-      level: ChkobbaAiLevel.difficile,
+      level: AiLevel.difficile,
       mode: ChkobbaMode.manuel,
       initialState: ChkobbaState(
         targetScore: 11,
         deck: const [],
         hands: {
-          Player.player: [_card(7), _card(2, ChkobbaSuit.coupes)],
-          Player.opponent: [_card(1, ChkobbaSuit.epees)],
+          Player.player: [_card(7), _card(2, Suit.coupes)],
+          Player.opponent: [_card(1, Suit.epees)],
         },
-        table: [_card(9, ChkobbaSuit.coupes)],
+        table: [_card(9, Suit.coupes)],
         won: {Player.player: const [], Player.opponent: const []},
         chkobbas: {Player.player: 0, Player.opponent: 0},
         scores: {Player.player: 0, Player.opponent: 0},

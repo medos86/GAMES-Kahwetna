@@ -17,7 +17,7 @@ RoundState _round({
     contract: Contract(
       seat: contractSeat,
       value: 80,
-      mode: CoincheSuit.deniers,
+      mode: Suit.deniers,
       multiplier: 1,
     ),
     passes: 0,

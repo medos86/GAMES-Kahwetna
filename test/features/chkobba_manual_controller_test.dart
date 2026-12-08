@@ -5,24 +5,24 @@ import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/chkobba_showcase.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard _card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
+ChkobbaCard _card(int rank, [Suit suit = Suit.batons]) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 ChkobbaController _manualController() => ChkobbaController(
       targetScore: 11,
-      level: ChkobbaAiLevel.facile,
+      level: AiLevel.facile,
       mode: ChkobbaMode.manuel,
       initialState: ChkobbaState(
         targetScore: 11,
         deck: const [],
         hands: {
           Player.player: [_card(7)],
-          Player.opponent: [_card(1, ChkobbaSuit.epees)],
+          Player.opponent: [_card(1, Suit.epees)],
         },
         table: [
-          _card(3, ChkobbaSuit.deniers),
-          _card(4, ChkobbaSuit.coupes),
-          _card(9, ChkobbaSuit.coupes),
+          _card(3, Suit.deniers),
+          _card(4, Suit.coupes),
+          _card(9, Suit.coupes),
         ],
         won: {Player.player: const [], Player.opponent: const []},
         chkobbas: {Player.player: 0, Player.opponent: 0},

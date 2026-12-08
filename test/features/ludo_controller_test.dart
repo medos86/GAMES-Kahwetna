@@ -12,7 +12,7 @@ void main() {
       // Tirage constant 0.0 : dé = 1, aucun pion ne sort : le bleu passe.
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       expect(c.humanTurn, isTrue);
@@ -47,7 +47,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.moyen,
+        difficulty: AiLevel.moyen,
         random: () => 0.0,
       );
       c.roll();
@@ -58,14 +58,14 @@ void main() {
   });
 
   test('les humains sont les N premières couleurs du source', () {
-    final c = LudoController(playerCount: 2, difficulty: LudoAiLevel.facile);
+    final c = LudoController(playerCount: 2, difficulty: AiLevel.facile);
     expect(c.humans, [LudoColor.blue, LudoColor.red]);
     expect(c.solo, isFalse);
     c.dispose();
   });
 
   test('ludoRollDelay : même tempo 1100 ms pour tous les niveaux', () {
-    for (final level in LudoAiLevel.values) {
+    for (final level in AiLevel.values) {
       expect(ludoRollDelay(level), const Duration(milliseconds: 1100));
     }
   });
@@ -74,7 +74,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       final start = newLudoGame(LudoColor.blue);
@@ -103,7 +103,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       final start = newLudoGame(LudoColor.red);

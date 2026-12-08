@@ -8,7 +8,7 @@ void main() {
     const c = Contract(
       seat: Seat.north,
       value: 130,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 1,
     );
     expect(coincheContractLabel(c), '130 ♥ · Nous');
@@ -18,7 +18,7 @@ void main() {
     const c = Contract(
       seat: Seat.west,
       value: 80,
-      mode: CoincheSuit.epees,
+      mode: Suit.epees,
       multiplier: 2,
     );
     expect(coincheContractLabel(c), '80 ♠ ×2 · Eux');

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard card(int rank, [ChkobbaSuit suit = ChkobbaSuit.batons]) =>
+ChkobbaCard card(int rank, [Suit suit = Suit.batons]) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 /// Construit un état de jeu précis, sans tirage aléatoire.
@@ -62,7 +62,7 @@ void main() {
           Player.player: [card(5)],
           Player.opponent: [card(9)],
         },
-        table: [card(5, ChkobbaSuit.coupes), card(2), card(3)],
+        table: [card(5, Suit.coupes), card(2), card(3)],
         deck: [card(1)],
       );
       final r = playCard(s, Player.player, 'batons-5');
@@ -132,10 +132,10 @@ void main() {
     test('le 7 de deniers ramassé déclenche la Haya', () {
       final s = makeState(
         hands: {
-          Player.player: [card(7, ChkobbaSuit.deniers)],
+          Player.player: [card(7, Suit.deniers)],
           Player.opponent: [card(9)],
         },
-        table: [card(7, ChkobbaSuit.coupes)],
+        table: [card(7, Suit.coupes)],
         deck: [card(1)],
       );
       final r = playCard(s, Player.player, 'deniers-7');
@@ -198,7 +198,7 @@ void main() {
       );
       final id = chooseOpponentCard(
         s,
-        ChkobbaAiLevel.facile,
+        AiLevel.facile,
         random: () => 0.99,
       );
       expect(s.hands[Player.opponent]!.map((c) => c.id), contains(id));
@@ -210,9 +210,9 @@ void main() {
           Player.player: [card(1)],
           Player.opponent: [card(2), card(7), card(4)],
         },
-        table: [card(7, ChkobbaSuit.coupes), card(3)],
+        table: [card(7, Suit.coupes), card(3)],
       );
-      for (final level in [ChkobbaAiLevel.moyen, ChkobbaAiLevel.difficile]) {
+      for (final level in [AiLevel.moyen, AiLevel.difficile]) {
         final id = chooseOpponentCard(s, level);
         expect(s.hands[Player.opponent]!.map((c) => c.id), contains(id));
       }
@@ -224,11 +224,11 @@ void main() {
           Player.player: [card(1)],
           Player.opponent: [card(2)],
         },
-        table: [card(9, ChkobbaSuit.coupes)],
+        table: [card(9, Suit.coupes)],
       );
       final move = chooseOpponentMove(
         s,
-        ChkobbaAiLevel.facile,
+        AiLevel.facile,
         random: () => 0.0,
       );
       expect(move.cardId, 'batons-2');
@@ -255,12 +255,12 @@ void main() {
             Player.player: [card(1)],
             Player.opponent: [card(6), card(2)],
           },
-          table: [card(6, ChkobbaSuit.coupes)],
+          table: [card(6, Suit.coupes)],
         );
         for (var i = 0; i < 100; i++) {
           final move = chooseOpponentMove(
             s,
-            ChkobbaAiLevel.facile,
+            AiLevel.facile,
             random: () => i / 100,
           );
           // La seule carte qui capture est le 6 : le facile doit la jouer en capturant.
@@ -276,12 +276,12 @@ void main() {
           Player.player: [card(1)],
           Player.opponent: [card(6), card(2), card(4)],
         },
-        table: [card(6, ChkobbaSuit.coupes), card(4, ChkobbaSuit.deniers)],
+        table: [card(6, Suit.coupes), card(4, Suit.deniers)],
       );
       for (var i = 0; i < 100; i++) {
         final move = chooseOpponentMove(
           s,
-          ChkobbaAiLevel.facile,
+          AiLevel.facile,
           random: () => i / 100,
         );
         expect(move.capture, isTrue);
@@ -293,13 +293,13 @@ void main() {
         hands: {
           Player.player: [card(1)],
           Player.opponent: [
-            card(2, ChkobbaSuit.epees),
-            card(7, ChkobbaSuit.coupes),
+            card(2, Suit.epees),
+            card(7, Suit.coupes),
           ],
         },
-        table: [card(7, ChkobbaSuit.deniers)],
+        table: [card(7, Suit.deniers)],
       );
-      final move = chooseOpponentMove(s, ChkobbaAiLevel.moyen);
+      final move = chooseOpponentMove(s, AiLevel.moyen);
       expect(move.cardId, 'coupes-7');
       expect(move.capture, isTrue);
     });
@@ -311,15 +311,15 @@ void main() {
       // ajouter une carte qui laisse la table à ramasser d'un coup, quand une autre carte est sûre.
       final s = makeState(
         hands: {
-          Player.player: [card(7, ChkobbaSuit.coupes)],
+          Player.player: [card(7, Suit.coupes)],
           Player.opponent: [
-            card(4, ChkobbaSuit.epees),
-            card(9, ChkobbaSuit.batons),
+            card(4, Suit.epees),
+            card(9, Suit.batons),
           ],
         },
-        table: [card(5, ChkobbaSuit.deniers), card(2, ChkobbaSuit.coupes)],
+        table: [card(5, Suit.deniers), card(2, Suit.coupes)],
       );
-      final id = chooseOpponentCard(s, ChkobbaAiLevel.difficile);
+      final id = chooseOpponentCard(s, AiLevel.difficile);
       expect(s.hands[Player.opponent]!.map((c) => c.id), contains(id));
     });
 
@@ -328,28 +328,28 @@ void main() {
         () {
       final base = {
         Player.opponent: [
-          card(4, ChkobbaSuit.epees),
-          card(9, ChkobbaSuit.batons),
+          card(4, Suit.epees),
+          card(9, Suit.batons),
         ],
       };
-      final table = [card(5, ChkobbaSuit.deniers), card(2, ChkobbaSuit.coupes)];
+      final table = [card(5, Suit.deniers), card(2, Suit.coupes)];
       final withSeven = makeState(
         hands: {
           ...base,
-          Player.player: [card(7, ChkobbaSuit.coupes)],
+          Player.player: [card(7, Suit.coupes)],
         },
         table: table,
       );
       final withOne = makeState(
         hands: {
           ...base,
-          Player.player: [card(1, ChkobbaSuit.batons)],
+          Player.player: [card(1, Suit.batons)],
         },
         table: table,
       );
       expect(
-        chooseOpponentCard(withSeven, ChkobbaAiLevel.difficile),
-        chooseOpponentCard(withOne, ChkobbaAiLevel.difficile),
+        chooseOpponentCard(withSeven, AiLevel.difficile),
+        chooseOpponentCard(withOne, AiLevel.difficile),
       );
     });
   });

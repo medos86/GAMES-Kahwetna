@@ -16,7 +16,7 @@ void main() {
     const contract = Contract(
       seat: Seat.north,
       value: 80,
-      mode: CoincheSuit.coupes,
+      mode: Suit.coupes,
       multiplier: 2,
     );
     final detail = coincheAnnounceDetail(contract, names, 'Amine');
@@ -30,7 +30,7 @@ void main() {
     const contract = Contract(
       seat: Seat.south,
       value: 100,
-      mode: CoincheSuit.epees,
+      mode: Suit.epees,
       multiplier: 4,
     );
     final detail = coincheAnnounceDetail(contract, names, 'Amine');
@@ -42,7 +42,7 @@ void main() {
     const contract = Contract(
       seat: Seat.east,
       value: 90,
-      mode: CoincheSuit.batons,
+      mode: Suit.batons,
       multiplier: 1,
     );
     final detail = coincheAnnounceDetail(contract, names, 'Amine');

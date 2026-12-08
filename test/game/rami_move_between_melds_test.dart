@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank) =>
+RamiCard c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 /// Table : paquet A posé pendant le tour (7-8-9-10 de pique), paquet B existant (4-5-6 de pique).
@@ -21,9 +21,9 @@ RamiState scene({
       Meld(
         id: 'B',
         cards: [
-          c(RamiSuit.epees, 4),
-          c(RamiSuit.epees, 5),
-          c(RamiSuit.epees, 6),
+          c(Suit.epees, 4),
+          c(Suit.epees, 5),
+          c(Suit.epees, 6),
         ],
         owner: 1,
       ),
@@ -36,17 +36,17 @@ RamiState scene({
 }
 
 final meldA = [
-  c(RamiSuit.epees, 7),
-  c(RamiSuit.epees, 8),
-  c(RamiSuit.epees, 9),
-  c(RamiSuit.epees, 10),
+  c(Suit.epees, 7),
+  c(Suit.epees, 8),
+  c(Suit.epees, 9),
+  c(Suit.epees, 10),
 ];
 
 void main() {
   group('moveBetweenMelds (#898)', () {
     test('déplace une carte du tour vers un paquet existant valide', () {
       final state = scene(
-        handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
         meldA: meldA,
       );
       final next = moveBetweenMelds(state, 'epees-7', 'A', 'B');
@@ -61,7 +61,7 @@ void main() {
 
     test('refuse si le paquet d\'origine deviendrait invalide', () {
       final state = scene(
-        handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
         meldA: meldA,
       );
       // Retirer le 8 laisse 7-9-10 : invalide.
@@ -71,7 +71,7 @@ void main() {
 
     test('refuse si la carte ne s\'accroche pas au paquet cible', () {
       final state = scene(
-        handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
         meldA: meldA,
       );
       expect(identical(moveBetweenMelds(state, 'epees-10', 'A', 'B'), state),
@@ -80,7 +80,7 @@ void main() {
 
     test('même paquet : sans effet', () {
       final state = scene(
-        handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
         meldA: meldA,
       );
       expect(identical(moveBetweenMelds(state, 'epees-7', 'A', 'A'), state),
@@ -89,7 +89,7 @@ void main() {
 
     test('rami directe : dépôt sur un paquet adverse avant ouverture', () {
       final state = scene(
-        handSeat0: [c(RamiSuit.coupes, 9), c(RamiSuit.deniers, 12)],
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
         meldA: meldA,
         opened: false,
       );

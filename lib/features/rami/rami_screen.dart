@@ -76,7 +76,7 @@ class _RamiScreenState extends State<RamiScreen>
   late final RamiController _c = RamiController(
     store: const SharedPreferencesSavedGameStore(),
     targetScore: widget.targetScore,
-    difficulty: aiLevelFor(rules.RamiAiLevel.values, widget.difficulty),
+    difficulty: aiLevelFor(rules.AiLevel.values, widget.difficulty),
     onMessage: _showMessage,
   );
 

@@ -9,7 +9,7 @@ import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 Finder _face(String id) => find.byWidgetPredicate(
@@ -46,12 +46,12 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [_card(ChkobbaSuit.batons, 7)],
-              Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+              Player.player: [_card(Suit.batons, 7)],
+              Player.opponent: [_card(Suit.deniers, 2)],
             },
             table: [
-              _card(ChkobbaSuit.deniers, 3),
-              _card(ChkobbaSuit.coupes, 4),
+              _card(Suit.deniers, 3),
+              _card(Suit.coupes, 4),
             ],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},

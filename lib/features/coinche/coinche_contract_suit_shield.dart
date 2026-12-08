@@ -14,7 +14,7 @@ class CoincheContractSuitShield extends StatelessWidget {
   });
 
   final int value;
-  final CoincheSuit mode;
+  final Suit mode;
   final String label;
 
   static const double width = 30;

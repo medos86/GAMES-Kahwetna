@@ -4,7 +4,7 @@ import 'package:kahwetne/game/rami.dart';
 
 /// Issue #878 : les cartes posées par un adversaire sont détectées pour les animer une à une.
 void main() {
-  RamiCard c(String id) => RamiCard(id: id, suit: RamiSuit.epees, rank: 3);
+  RamiCard c(String id) => RamiCard(id: id, suit: Suit.epees, rank: 3);
 
   final base = dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0).copyWith(
     phase: RamiPhase.play,

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
 
-rules.RamiCard card(rules.RamiSuit suit, int rank) =>
+rules.RamiCard card(rules.Suit suit, int rank) =>
     rules.RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 /// Paquet A posé pendant le tour (7-8-9-10 de pique), main du joueur 0 avec un 12 de carreau.
@@ -17,7 +17,7 @@ RamiController controllerWith({
     turn: turn,
     firstTour: false,
     hands: [
-      [card(rules.RamiSuit.deniers, 12)],
+      [card(rules.Suit.deniers, 12)],
       for (final seat in [1, 2, 3]) base.hands[seat],
     ],
     table: [rules.Meld(id: 'A', cards: meldCards, owner: 0)],
@@ -28,7 +28,7 @@ RamiController controllerWith({
   );
   final c = RamiController(
     targetScore: 100,
-    difficulty: rules.RamiAiLevel.facile,
+    difficulty: rules.AiLevel.facile,
     random: () => 0.0,
   );
   c.applySnapshot(state.toJson());
@@ -36,10 +36,10 @@ RamiController controllerWith({
 }
 
 final meldA = [
-  card(rules.RamiSuit.epees, 7),
-  card(rules.RamiSuit.epees, 8),
-  card(rules.RamiSuit.epees, 9),
-  card(rules.RamiSuit.epees, 10),
+  card(rules.Suit.epees, 7),
+  card(rules.Suit.epees, 8),
+  card(rules.Suit.epees, 9),
+  card(rules.Suit.epees, 10),
 ];
 
 void main() {

@@ -4,7 +4,7 @@ import 'package:kahwetne/features/coinche/coinche_contract_suit_shield.dart';
 import 'package:kahwetne/game/coinche.dart';
 
 void main() {
-  Widget host(CoincheSuit mode, int value) => Directionality(
+  Widget host(Suit mode, int value) => Directionality(
         textDirection: TextDirection.ltr,
         child: CoincheContractSuitShield(
           value: value,
@@ -16,7 +16,7 @@ void main() {
   testWidgets(
     'affiche la valeur au-dessus du symbole de la couleur',
     (tester) async {
-      await tester.pumpWidget(host(CoincheSuit.coupes, 80));
+      await tester.pumpWidget(host(Suit.coupes, 80));
       expect(find.text('80'), findsOneWidget);
       expect(find.text('♥'), findsWidgets);
       final valueY = tester.getCenter(find.text('80')).dy;
@@ -27,10 +27,10 @@ void main() {
 
   testWidgets('chaque couleur a son symbole', (tester) async {
     const expected = {
-      CoincheSuit.deniers: '♦',
-      CoincheSuit.coupes: '♥',
-      CoincheSuit.epees: '♠',
-      CoincheSuit.batons: '♣',
+      Suit.deniers: '♦',
+      Suit.coupes: '♥',
+      Suit.epees: '♠',
+      Suit.batons: '♣',
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(host(entry.key, 90));
@@ -39,7 +39,7 @@ void main() {
   });
 
   testWidgets('libellé d\'accessibilité porte le taux', (tester) async {
-    await tester.pumpWidget(host(CoincheSuit.epees, 100));
+    await tester.pumpWidget(host(Suit.epees, 100));
     expect(
       find.bySemanticsLabel('Taux de l\'annonce : 100'),
       findsOneWidget,

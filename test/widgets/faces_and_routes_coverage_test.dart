@@ -71,7 +71,7 @@ void main() {
   testWidgets('cartes Chkobba de chaque couleur et de chaque rang', (
     tester,
   ) async {
-    for (final suit in ChkobbaSuit.values) {
+    for (final suit in Suit.values) {
       for (final rank in [1, 7, 8, 9, 10]) {
         await tester.pumpWidget(
           _host(
