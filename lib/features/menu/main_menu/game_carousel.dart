@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/audio/sounds.dart';
 import '../../../widgets/pressable.dart';
 import '../game_icons.dart';
-import '../menu_models.dart';
+import '../../../core/menu/menu_models.dart';
 import 'mascot_outline.dart';
 
 const _carouselInk = Color(0xFF17203F);

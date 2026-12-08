@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/widgets/game_rays_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -19,7 +19,7 @@ import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'domino_controller.dart';
 import 'domino_round_stats.dart';
 import 'domino_tiles.dart';

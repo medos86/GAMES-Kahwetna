@@ -4,7 +4,7 @@ import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/features/coinche/coinche_controller.dart';
 import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';

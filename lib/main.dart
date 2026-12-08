@@ -22,7 +22,7 @@ import 'core/theme/comic_theme.dart';
 import 'core/theme/game_style.dart';
 import 'features/comic_demo/comic_demo_screen.dart';
 import 'features/menu/main_menu_screen.dart';
-import 'features/menu/menu_models.dart';
+import 'core/menu/menu_models.dart';
 import 'features/splash/splash_screen.dart';
 
 /// Lancer avec `flutter run --dart-define=PROBE=true` pour afficher l'écran de contrôle des tailles.

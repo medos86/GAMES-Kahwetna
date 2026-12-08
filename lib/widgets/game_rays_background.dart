@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../features/menu/menu_models.dart';
+import '../core/menu/menu_models.dart';
 import 'texture_patterns.dart';
 
 /// Fond des écrans de jeu (#821) : dégradé aux couleurs du jeu + trame de points.

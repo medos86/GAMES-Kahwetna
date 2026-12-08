@@ -6,7 +6,7 @@ import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../game/domino_ai.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 
 /// Mode de jeu du Domino.
 /// - [aide] (« Aidé ») : la pioche est bloquée tant qu'une pierre est jouable ; après

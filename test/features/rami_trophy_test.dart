@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/strings.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_scores_overlay.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/widgets/trophy_badge.dart';

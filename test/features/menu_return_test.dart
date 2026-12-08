@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/widgets/pressable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -6,7 +6,7 @@ import 'dart:async';
 import '../../game/coinche.dart';
 import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 
 /// État et actions d'une partie de Coinche (logique de CoincheGameScreen.tsx).
 ///

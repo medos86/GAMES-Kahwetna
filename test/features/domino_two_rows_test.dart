@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Domino : la main (pierres) est sur une rangée, avatar/score/pioche sur une autre (#1062).

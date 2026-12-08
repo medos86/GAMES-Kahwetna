@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/app/game_routes.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 
 LaunchRequest _request(String name, {String mode = 'automatique'}) =>
     LaunchRequest(

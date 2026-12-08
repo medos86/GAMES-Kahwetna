@@ -13,7 +13,7 @@ import 'coinche_contract_label.dart';
 import 'coinche_layout.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/theme/game_style.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'coinche_card_view.dart';
 import 'coinche_bid_summary.dart';
 import 'coinche_contract_suit_shield.dart';

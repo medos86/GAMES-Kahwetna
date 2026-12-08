@@ -24,7 +24,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../game/chkobba.dart';
 import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'chkobba_card_face.dart';
 import 'chkobba_controller.dart';
 import 'chkobba_opponent_name.dart';

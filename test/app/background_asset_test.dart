@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 
 /// Lit largeur et hauteur d'un WebP VP8 (avec perte) à partir de son en-tête.
 ({int width, int height}) _webpSize(Uint8List b) {

@@ -4,7 +4,7 @@ import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
 import 'package:kahwetne/game/domino_ai.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 
 DominoState _state({
   required Map<Player, List<DominoTile>> hands,

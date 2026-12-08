@@ -7,7 +7,7 @@ import 'package:kahwetne/core/i18n/app_language.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
 import 'package:kahwetne/widgets/card_motion.dart';

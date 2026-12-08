@@ -1,7 +1,7 @@
 // Fond rayons du Rami (#809) : l'écran de jeu affiche les rayons du Rami.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/widgets/game_rays_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
