@@ -766,6 +766,7 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   final cards = arrangeMeld(extendMeld(meld.cards, card, left: left));
   if (!isValidMeld(cards)) return state;
   if (card.isJoker && !_jokerSideOk(cards, left)) return state;
+  if (!jokerKeepsPlace(meld.cards, cards)) return state;
 
   final table = [
     for (final item in state.table)
