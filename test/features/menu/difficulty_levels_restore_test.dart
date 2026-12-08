@@ -29,8 +29,13 @@ Future<LaunchRequest?> _openAndLaunch(WidgetTester tester, String game,
     ),
   );
   await tester.pump(const Duration(milliseconds: 300));
+  // Le carrousel fait défiler vers le jeu au premier tap, le second le choisit.
   await tester.tap(find.text(game).first);
   await tester.pump(const Duration(milliseconds: 500));
+  if (game != 'Chkobba') {
+    await tester.tap(find.text(game).first);
+    await tester.pump(const Duration(milliseconds: 500));
+  }
   tester.takeException();
   if (level != null) {
     await tester.ensureVisible(find.text(level).first);

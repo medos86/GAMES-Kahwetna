@@ -40,6 +40,8 @@ void main() {
       tester.takeException();
       expect(_launchButton(), findsOneWidget);
 
+      await tester.ensureVisible(_launchButton().first);
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(_launchButton().first);
       await tester.pump(const Duration(milliseconds: 500));
 
