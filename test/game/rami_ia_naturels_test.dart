@@ -38,10 +38,10 @@ void main() {
 
       final after = aiStep(state, level, () => 0.0);
 
-      final jokerOnTable = after.table
-          .any((meld) => meld.cards.any((card) => card.isJoker));
-      expect(jokerOnTable, isFalse,
-          reason: 'le joker ne doit pas être posé alors que des naturels suffisent');
+      final jokerOnTable = after.table.any(
+        (meld) => meld.cards.any((card) => card.isJoker),
+      );
+      expect(jokerOnTable, isFalse, reason: 'joker posé inutilement');
     });
   }
 }
