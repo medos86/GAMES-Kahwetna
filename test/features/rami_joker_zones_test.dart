@@ -88,8 +88,7 @@ void main() {
   });
 
   group('ramiMeldAllowsJokerZones (#1394)', () {
-    RamiCard c(Suit s, int r) =>
-        RamiCard(id: '${s.name}-$r', suit: s, rank: r);
+    RamiCard c(Suit s, int r) => RamiCard(id: '${s.name}-$r', suit: s, rank: r);
 
     test('suite sans as : deux boutons', () {
       final run = [

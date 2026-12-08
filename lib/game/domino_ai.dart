@@ -1,7 +1,6 @@
 // Décision de l'IA du Domino, reprise de DominoGameScreen.tsx (effet « IA »).
 // Dart pur. Le délai entre deux coups est géré par le contrôleur, pas ici.
 
-
 import 'domino.dart';
 import 'common.dart';
 export 'common.dart' show AiLevel, Suit;
@@ -137,4 +136,3 @@ DominoAiMove _difficileMove(DominoState state, List<DominoTile> moves) {
   }
   return DominoAiMove.play(bestTile ?? moves.first, bestSide);
 }
-

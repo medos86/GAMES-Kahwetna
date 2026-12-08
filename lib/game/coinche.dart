@@ -14,7 +14,6 @@ enum Seat { south, west, north, east }
 
 enum Team { ns, ew }
 
-
 enum CoinchePhase { bidding, playing, done, redeal }
 
 enum CoincheRank {
@@ -510,8 +509,7 @@ int cardPoints(CoincheCard card, Suit mode) =>
     isTrump(card, mode) ? _trumpValue(card.rank) : _plainValue(card.rank);
 
 /// Couleurs rouges (carreau, cœur) : jamais deux rouges côte à côte dans la main.
-bool isRedSuit(Suit suit) =>
-    suit == Suit.deniers || suit == Suit.coupes;
+bool isRedSuit(Suit suit) => suit == Suit.deniers || suit == Suit.coupes;
 
 /// Ordre d'affichage de la main : rouge et noir alternés (carreau, pique, cœur, trèfle).
 const handSuitOrder = [

@@ -24,8 +24,7 @@ RoundState _round(Map<Seat, List<CoincheCard>> hands) => RoundState(
 void main() {
   test('pli intermédiaire : ramassage à 1400 ms', () {
     final round = _round({
-      for (final s in Seat.values)
-        s: [_card(Suit.coupes, CoincheRank.roi)],
+      for (final s in Seat.values) s: [_card(Suit.coupes, CoincheRank.roi)],
     });
     expect(collectDelayFor(round), const Duration(milliseconds: 1400));
   });

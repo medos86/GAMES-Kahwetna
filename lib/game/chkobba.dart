@@ -1,10 +1,8 @@
 // Règles de la Chkobba, reprises de src/app/game/chkobba.ts.
 // Dart pur : aucun import Flutter dans lib/game/.
 
-
 import 'common.dart';
 export 'common.dart' show AiLevel, Suit;
-
 
 /// Niveau de l'IA (même valeurs que Difficulty côté interface).
 
