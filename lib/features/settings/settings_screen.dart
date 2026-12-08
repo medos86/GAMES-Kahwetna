@@ -75,6 +75,10 @@ class SettingsScreen extends StatelessWidget {
                               label: Text(t('langFrench')),
                             ),
                             ButtonSegment(
+                              value: AppLanguage.en,
+                              label: Text(t('langEnglish')),
+                            ),
+                            ButtonSegment(
                               value: AppLanguage.ar,
                               label: Text(t('langArabic')),
                             ),
