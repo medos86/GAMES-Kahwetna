@@ -750,8 +750,13 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   // Rami directe (#1392) : une carte remplace le joker du paquet posé ce tour, sans le prendre.
   final swapped = _replaceStagedJoker(state, card, meldId, stagedIndex);
   if (swapped != null) return swapped;
-  // Pendant un remplacement caché, seule l'annulation est possible.
-  if (state.hiddenJokers.isNotEmpty) return state;
+  // Pose normale avec un joker caché : il revient en main d'abord (#1440), puis la pose suit.
+  // Si la pose est refusée, l'état d'origine (joker caché) est conservé.
+  if (state.hiddenJokers.isNotEmpty) {
+    final released = _releaseHiddenJokers(state);
+    final next = layOff(released, cardId, meldId, left: left);
+    return identical(next, released) ? state : next;
+  }
 
   // D'abord reprendre un joker du paquet, s'il peut être remplacé (#390).
   // Carte posée du côté opposé au joker en bout de suite : elle étend la suite, le joker
@@ -959,16 +964,23 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
 /// reste qu'une carte en main (rami directe). Sinon, il ne lui reste qu'à annuler (cancelStaged).
 bool canDiscard(RamiState state) {
   if (state.phase != RamiPhase.play) return false;
-  // Un joker caché doit revenir dans son paquet : annuler d'abord (#1392).
-  if (state.hiddenJokers.isNotEmpty) return false;
-  final seat = state.turn;
-  if (state.opened[seat] || state.firstTour || state.staged.isEmpty) {
+  // Un joker caché revient en main avant de défausser (#1440) : on raisonne sur cet état.
+  final released = _releaseHiddenJokers(state);
+  final seat = released.turn;
+  if (released.opened[seat] || released.firstTour || released.staged.isEmpty) {
     return true;
   }
-  return state.hands[seat].length == 1;
+  return released.hands[seat].length == 1;
 }
 
 RamiState discardCard(RamiState state, String cardId) {
+  // Joker caché (#1392, #1440) : il revient en main puis la défausse suit les règles normales.
+  // Si la défausse est refusée, l'état d'origine (joker caché) est conservé.
+  if (state.hiddenJokers.isNotEmpty) {
+    final released = _releaseHiddenJokers(state);
+    final next = discardCard(released, cardId);
+    return identical(next, released) ? state : next;
+  }
   final seat = state.turn;
   if (state.phase != RamiPhase.play) return state;
   final hand = state.hands[seat];
