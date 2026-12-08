@@ -43,6 +43,7 @@ import '../../widgets/game_rays_background.dart';
 import '../../widgets/pulse_glow.dart';
 import '../../core/stats/game_result_mapping.dart';
 import '../stats/game_stats_entry.dart';
+import '../../widgets/score_pill.dart';
 
 part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';

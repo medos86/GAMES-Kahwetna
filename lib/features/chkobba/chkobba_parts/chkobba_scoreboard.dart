@@ -107,7 +107,7 @@ class _SidePanel extends StatelessWidget {
         children: [
           avatarSlot,
           const SizedBox(height: 4),
-          _ScorePill(score: score, color: color),
+          ScorePill(score: score, color: color),
         ],
       ),
     );
@@ -115,35 +115,6 @@ class _SidePanel extends StatelessWidget {
 }
 
 /// Pastille du score, comme le score d'équipe de la Belote : fond blanc, chiffre à la couleur du joueur.
-class _ScorePill extends StatelessWidget {
-  const _ScorePill({required this.score, required this.color});
-
-  final int score;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: ComicPalette.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color, width: 2),
-      ),
-      child: Text(
-        '$score',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w900,
-          fontSize: 20,
-        ),
-      ),
-    );
-  }
-}
 
 /// Avatar qui se retourne à chaque hausse de [trigger] (#988, #1019, #1137).
 /// Séquence : demi-tour 3D qui révèle un trou sous l'avatar, tenue le temps que les cartes rentrent,
