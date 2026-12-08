@@ -139,7 +139,8 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
     for (final meld in state.table) {
       // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
       if (!identical(_firstWithId(state.table, meld.id), meld)) continue;
-      if (isValidMeld(arrangeMeld(extendMeld(meld.cards, card))))
+      final cards = arrangeMeld(extendMeld(meld.cards, card));
+      if (isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards))
         return (cardId: card.id, meldId: meld.id);
     }
   }
