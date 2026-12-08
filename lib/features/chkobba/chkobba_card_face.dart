@@ -71,6 +71,31 @@ String chkobbaCardAsset(ChkobbaCard card) {
 /// Cartes sans bordure (#1478) : toutes les enseignes, sans contour BD.
 bool chkobbaCardIsBorderless(ChkobbaCard card) => true;
 
+/// Ombres d'une face : halo lumineux autour de la carte sélectionnée (#1525),
+/// ombre dure du contour BD sinon. `null` quand la carte est sans bordure et non sélectionnée.
+List<BoxShadow>? chkobbaCardShadows({required bool borderless, Color? ring}) {
+  final glow = ring == null
+      ? const <BoxShadow>[]
+      : <BoxShadow>[
+          // Cœur lumineux serré, puis halo diffus : effet « encerclée de lumière ».
+          BoxShadow(
+            color: ring.withValues(alpha: 0.95),
+            blurRadius: 14,
+            spreadRadius: 2,
+          ),
+          BoxShadow(
+            color: ring.withValues(alpha: 0.55),
+            blurRadius: 32,
+            spreadRadius: 6,
+          ),
+        ];
+  if (borderless) return glow.isEmpty ? null : glow;
+  return [
+    ...glow,
+    const BoxShadow(color: Colors.black, offset: Offset(0, 4)),
+  ];
+}
+
 /// Face d'une carte : image cartoon de la carte.
 class ChkobbaCardFace extends StatelessWidget {
   const ChkobbaCardFace({
@@ -107,9 +132,7 @@ class ChkobbaCardFace extends StatelessWidget {
                   color: ring ?? Colors.black,
                   width: ring != null ? 3.5 : 2.5,
                 ),
-          boxShadow: borderless
-              ? null
-              : const [BoxShadow(color: Colors.black, offset: Offset(0, 4))],
+          boxShadow: chkobbaCardShadows(borderless: borderless, ring: ring),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(chkobbaCardRadius),
