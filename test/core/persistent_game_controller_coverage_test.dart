@@ -108,8 +108,7 @@ void main() {
     expect(game.awaitingResume, isFalse);
   });
 
-  test('reprise sauvegarde illisible : repart à zéro sans planter',
-      () async {
+  test('reprise sauvegarde illisible : repart à zéro sans planter', () async {
     final store = MemoryStore()..data['test'] = {'value': 'abîmé'};
     final game = CounterGame(store: store);
     await game.restore();
