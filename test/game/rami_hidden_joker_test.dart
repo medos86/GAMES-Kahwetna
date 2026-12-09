@@ -44,36 +44,39 @@ void main() {
   final hiddenSlot = JokerSlot(card: joker('jk'), index: 1);
 
   group('défausse avec joker caché', () {
-    test('la dernière carte peut être défaussée (joker revenu en main)', () {
-      final state = base(
-        hand: [c(Suit.coupes, 10, 'last')],
-        opened: [true, false, false, false],
-        table: [stagedMeld],
-        staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
-      );
-      expect(canDiscard(state), isTrue);
-      final next = discardCard(state, 'last');
-      expect(next, isNot(same(state)));
-      expect(next.hiddenJokers, isEmpty);
-      expect(next.discard.last.id, 'last');
-      expect(next.hands[0].map((card) => card.id), ['jk']);
-    });
+    test(
+      'la dernière carte peut être défaussée (victoire, joker non repris)',
+      () {
+        final state = base(
+          hand: [c(Suit.coupes, 10, 'last')],
+          opened: [true, false, false, false],
+          table: [stagedMeld],
+          staged: [stagedMeld.cards],
+          hidden: {'m1': hiddenSlot},
+        );
+        expect(canDiscard(state), isTrue);
+        final next = discardCard(state, 'last');
+        expect(next, isNot(same(state)));
+        expect(next.hands[0].any((card) => card.id == 'jk'), isFalse);
+      },
+    );
 
-    test('défausse refusée : le joker reste caché', () {
-      // Avant ouverture, la main contient 1 carte mais le joker revenu fait 2 cartes :
-      // la défausse est refusée et l'état d'origine est rendu tel quel.
-      final state = base(
-        hand: [c(Suit.coupes, 10, 'last')],
-        opened: [false, false, false, false],
-        table: [stagedMeld],
-        staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
-      );
-      final next = discardCard(state, 'last');
-      expect(identical(next, state), isTrue);
-      expect(next.hiddenJokers.containsKey('m1'), isTrue);
-    });
+    test(
+      'défausse refusée avec plusieurs cartes : le joker reste caché',
+      () {
+        final state = base(
+          hand: [c(Suit.coupes, 10, 'last'), c(Suit.coupes, 9, 'other')],
+          opened: [true, false, false, false],
+          table: [stagedMeld],
+          staged: [stagedMeld.cards],
+          hidden: {'m1': hiddenSlot},
+        );
+        expect(canDiscard(state), isFalse);
+        final next = discardCard(state, 'last');
+        expect(identical(next, state), isTrue);
+        expect(next.hiddenJokers.containsKey('m1'), isTrue);
+      },
+    );
   });
 
   group('pose avec joker caché', () {
@@ -92,7 +95,9 @@ void main() {
       );
       final next = layOff(state, 'c6', 'm2');
       expect(identical(next, state), isFalse);
-      expect(next.hiddenJokers, isEmpty);
+      // Le joker caché reste sur la table, il ne rentre pas en main (#1551).
+      expect(next.hiddenJokers.containsKey('m1'), isTrue);
+      expect(next.hands[0].any((card) => card.id == 'jk'), isFalse);
       expect(next.hands[0].any((card) => card.id == 'c6'), isFalse);
       expect(next.table.firstWhere((m) => m.id == 'm2').cards.length, 4);
     });
