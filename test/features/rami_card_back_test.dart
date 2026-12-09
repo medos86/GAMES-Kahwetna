@@ -29,7 +29,7 @@ void main() {
     expect(ramiStockBackAsset(const []), ramiCardBackAsset);
   });
 
-  test('la distribution mélange les dos bleus et rouges des adversaires (#1553)', () {
+  test('dos adverses mélangés à la distribution (#1553)', () {
     final state = newMatch();
     final backs = {
       for (var seat = 1; seat < state.hands.length; seat++)
