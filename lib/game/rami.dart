@@ -595,10 +595,14 @@ RamiState cancelStaged(RamiState state) {
   // Paquet dont un joker a été remplacé (#1392) : le joker reprend sa place, la carte
   // remplaçante revient en main, les autres cartes du paquet restent sur la table.
   final restoredIds = <String>{};
+  // Joker d'un paquet posé ce tour (#1549) : le paquet disparaît, le joker revient en main.
+  final returnedJokers = <RamiCard>[];
   final table = <Meld>[];
   for (final meld in state.table) {
     final slot = state.hiddenJokers[meld.id];
-    if (slot != null) {
+    if (slot != null && _stagedGroupIndex(state, meld.id) >= 0) {
+      returnedJokers.add(slot.card);
+    } else if (slot != null) {
       final cards = [...meld.cards]..[slot.index] = slot.card;
       restoredIds.addAll(cards.map((card) => card.id));
       table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
@@ -626,6 +630,7 @@ RamiState cancelStaged(RamiState state) {
       for (final card in group)
         if (!restoredIds.contains(card.id)) card,
     for (final cards in state.layOffs.values) ...cards,
+    ...returnedJokers,
   ];
   return _setHand(
     state.copyWith(
