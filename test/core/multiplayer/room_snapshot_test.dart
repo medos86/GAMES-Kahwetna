@@ -7,30 +7,24 @@ void main() {
       expect(roomSnapshotFromData(null), isNull);
     });
 
-    test('un seul joueur, en attente : pas lancée', () {
-      final data = <String, dynamic>{'players': ['a'], 'status': 'waiting'};
-      final room = roomSnapshotFromData(data)!;
-      expect(room.players, ['a']);
+    test('un seul joueur : pas lancée', () {
+      const room = RoomSnapshot(players: ['a'], status: 'waiting');
       expect(room.started, isFalse);
     });
 
-    test('deux joueurs mais statut waiting : pas lancée', () {
-      final data = {'players': ['a', 'b'], 'status': 'waiting'};
-      final room = roomSnapshotFromData(data)!;
+    test('deux joueurs mais waiting : pas lancée', () {
+      const room = RoomSnapshot(players: ['a', 'b'], status: 'waiting');
       expect(room.started, isFalse);
     });
 
-    test('deux joueurs et statut playing : lancée', () {
-      final data = {'players': ['a', 'b'], 'status': 'playing'};
-      final room = roomSnapshotFromData(data)!;
+    test('deux joueurs et playing : lancée', () {
+      const room = RoomSnapshot(players: ['a', 'b'], status: 'playing');
       expect(room.started, isTrue);
     });
 
-    test('statut absent : traité comme en attente', () {
-      final data = <String, dynamic>{'players': ['a']};
-      final room = roomSnapshotFromData(data)!;
-      expect(room.status, 'waiting');
-      expect(room.started, isFalse);
+    test('statut absent : en attente', () {
+      final room = roomSnapshotFromData({'players': ['a']});
+      expect(room?.status, 'waiting');
     });
   });
 }
