@@ -162,6 +162,11 @@ class ChkobbaController extends PersistentGameController {
   Timer? _showcaseTimer;
   ChkobbaShowcase? _showcase;
 
+  /// Compteur incrémenté à chaque déclenchement (#1542) : même célébration
+  /// relancée = animation repartie depuis le début.
+  int _showcaseSerial = 0;
+  int get showcaseSerial => _showcaseSerial;
+
   /// Célébration affichée en ce moment, ou null.
   ChkobbaShowcase? get showcase => _showcase;
 
@@ -459,6 +464,7 @@ class ChkobbaController extends PersistentGameController {
     final kind = showcaseFor(chkobba: chkobba, haya: haya, missed: missed);
     if (kind == null || !reactionStickers.value) return;
     _showcase = kind;
+    _showcaseSerial++;
     _showcaseTimer?.cancel();
     _showcaseTimer = Timer(kind.lifetime, () {
       _showcase = null;

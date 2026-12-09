@@ -778,6 +778,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               : ChkobbaShowcaseOverlay(
                   key: ValueKey(showcase),
                   showcase: showcase,
+                  trigger: _controller.showcaseSerial,
                   lifetime: showcase.lifetime,
                 ),
         ),
