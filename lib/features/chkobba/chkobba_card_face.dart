@@ -68,8 +68,14 @@ String chkobbaCardAsset(ChkobbaCard card) {
   return '$_cardsFolder/Chkobba_${_assetSuitName(card.suit)}_$num.webp';
 }
 
-/// Cartes sans bordure (#1478) : toutes les enseignes, sans contour BD.
-bool chkobbaCardIsBorderless(ChkobbaCard card) => true;
+/// Épaisseur du petit contour autour des cartes (fin, discret).
+const double chkobbaCardContourWidth = 1.2;
+
+/// Couleur du petit contour : noir atténué pour détacher la carte du tapis.
+const Color chkobbaCardContourColor = Color(0x99000000);
+
+/// Cartes sans contour BD épais (#1478) : toutes les enseignes ont un petit contour fin.
+bool chkobbaCardIsBorderless(ChkobbaCard card) => false;
 
 /// Ombres d'une face : halo lumineux autour de la carte sélectionnée (#1525),
 /// ombre dure du contour BD sinon. `null` quand la carte est sans bordure et non sélectionnée.
@@ -129,8 +135,8 @@ class ChkobbaCardFace extends StatelessWidget {
           border: borderless
               ? null
               : Border.all(
-                  color: ring ?? Colors.black,
-                  width: ring != null ? 3.5 : 2.5,
+                  color: ring ?? chkobbaCardContourColor,
+                  width: ring != null ? 3.5 : chkobbaCardContourWidth,
                 ),
           boxShadow: chkobbaCardShadows(borderless: borderless, ring: ring),
         ),
