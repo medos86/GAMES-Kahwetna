@@ -14,9 +14,14 @@ class ChkobbaShowcaseOverlay extends StatefulWidget {
     required this.showcase,
     this.widthFactor = 0.8,
     this.lifetime = defaultLifetime,
+    this.trigger = 0,
   });
 
   final ChkobbaShowcase showcase;
+
+  /// Compteur de déclenchement (#1542) : tout changement relance l'animation
+  /// depuis le début, même si la célébration est identique.
+  final int trigger;
 
   /// Part de la largeur du tapis occupée par la célébration.
   final double widthFactor;
@@ -60,6 +65,15 @@ class _ChkobbaShowcaseOverlayState extends State<ChkobbaShowcaseOverlay>
     if (_started) return;
     _started = true;
     if (!MediaQuery.disableAnimationsOf(context)) _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(ChkobbaShowcaseOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trigger != widget.trigger &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _controller.forward(from: 0);
+    }
   }
 
   @override
