@@ -1002,7 +1002,7 @@ class _RamiScreenState extends State<RamiScreen>
               to: () => _seatTarget(seat, from),
               child: RamiBackView(
                 width: from.width,
-                asset: ramiStockBackAsset(g.stock),
+                asset: ramiDealBackAsset(g.hands[seat][k]),
               ),
               delay: delay,
               duration: ramiDealFlight,
