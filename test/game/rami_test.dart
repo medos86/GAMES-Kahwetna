@@ -305,6 +305,7 @@ void main() {
             c(Suit.coupes, rank, 'f2'),
             c(Suit.deniers, rank, 'f3'),
             c(Suit.epees, 2, 'x'),
+            c(Suit.batons, 5, 'y'),
           ],
           [c(Suit.coupes, 2)],
           [c(Suit.coupes, 3)],
@@ -536,7 +537,10 @@ void main() {
     });
 
     test('carré dame dame dame joker : une dame posée reprend le joker', () {
-      final s = withSet([c(Suit.epees, 12, 'd3')]).copyWith(
+      final s = withSet([
+        c(Suit.epees, 12, 'd3'),
+        c(Suit.coupes, 5, 'z'),
+      ]).copyWith(
         table: [
           Meld(
             id: 'm1',

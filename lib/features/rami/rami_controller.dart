@@ -204,12 +204,12 @@ class RamiController extends PersistentGameController {
   bool get canPoseSelection => canPlay && selectionIsMeld;
 
   /// Ajout d'une carte à un paquet : après ouverture, ou avant ouverture sur un paquet posé
-  /// pendant ce tour (#838).
+  /// pendant ce tour (#838). Dernière carte en main : seule la défausse reste active (#1565).
   bool get layEligible =>
       canPlay &&
       (opened || _game.staged.isNotEmpty) &&
       _selected.length == 1 &&
-      _game.hands[_game.turn].length > 1; // Dernière carte : seule la défausse (#1565).
+      _game.hands[_game.turn].length > 1;
 
   /// Joker sélectionné : chaque paquet affiche alors ses zones gauche et droite (#1377).
   bool get selectedIsJoker =>
