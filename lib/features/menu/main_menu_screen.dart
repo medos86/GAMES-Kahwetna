@@ -582,112 +582,64 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
+  /// Sélecteur de niveau compact : un segmented control à 3 segments de largeur égale.
   Widget _difficultyRow({required bool wide}) {
-    final buttons = [
-      for (final o in difficultyOptions) _difficultyButton(o, wide),
-    ];
-    if (wide) {
-      return Row(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 16),
-            Expanded(child: buttons[i]),
-          ],
-        ],
-      );
-    }
     return Semantics(
       inMutuallyExclusiveGroup: true,
-      child: Column(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            buttons[i],
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0x66081735),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x26FFFFFF), width: 1.5),
+        ),
+        child: Row(
+          children: [
+            for (final o in difficultyOptions)
+              Expanded(child: _difficultySegment(o)),
           ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _difficultyButton(DifficultyOption o, bool wide) {
+  Widget _difficultySegment(DifficultyOption o) {
     final active = _difficulty == o.difficulty;
-    final fg =
-        active ? o.activeForeground : const Color(0xA6FFFFFF); // blanc 65 %
-    final bg =
-        active ? o.activeBackground : const Color(0x8C081735); // #081735 à 55 %
-    final border = active ? const Color(0xB3FFFFFF) : const Color(0x26FFFFFF);
-
-    final iconBoxSize = wide ? 48.0 : 40.0;
-    final icon = Container(
-      width: iconBoxSize,
-      height: iconBoxSize,
-      decoration: BoxDecoration(
-        color: active ? const Color(0x40FFFFFF) : const Color(0x1AFFFFFF),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(o.icon, size: 20, color: fg),
-    );
-    final texts = Column(
-      crossAxisAlignment:
-          wide ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          o.label,
-          style: TextStyle(
-            fontFamily: 'RobotoSlab',
-            fontSize: wide ? 20 : 18,
-            fontWeight: FontWeight.w900,
-            height: 1,
-            color: fg,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          o.detail.toUpperCase(),
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: fg.withValues(alpha: active ? 0.65 : 0.45),
-          ),
-        ),
-      ],
-    );
-
+    final fg = active ? o.activeForeground : const Color(0xB3FFFFFF);
     return Pressable(
       sound: Sfx.uiClick,
       semanticLabel: active ? '${o.label}, sélectionné' : o.label,
       onTap: () => setState(() => _difficulty = o.difficulty),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        constraints: BoxConstraints(minHeight: wide ? 150 : 76),
-        padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 16, vertical: 12),
+        duration: const Duration(milliseconds: 200),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border, width: 2),
+          color: active ? o.activeBackground : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
           boxShadow: active
-              ? [BoxShadow(color: o.activeShadow, offset: const Offset(0, 3))]
+              ? [BoxShadow(color: o.activeShadow, offset: const Offset(0, 2))]
               : null,
         ),
-        child: Stack(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (active)
-              const Positioned(right: 8, top: 8, child: _Dot(size: 10)),
-            wide
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [icon, const SizedBox(height: 8), texts],
-                  )
-                : Row(
-                    children: [
-                      icon,
-                      const SizedBox(width: 12),
-                      Expanded(child: texts),
-                    ],
-                  ),
+            Icon(o.icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                o.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'RobotoSlab',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
           ],
         ),
       ),
