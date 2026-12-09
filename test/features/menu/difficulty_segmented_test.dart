@@ -50,7 +50,11 @@ void main() {
     await tester.tap(_segment(Strings.levelHard).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-      find.bySemanticsLabel('${Strings.levelHard}, sélectionné'),
+      find.byWidgetPredicate(
+        (w) =>
+            w is Pressable &&
+            w.semanticLabel == '${Strings.levelHard}, sélectionné',
+      ),
       findsOneWidget,
     );
     expect(
