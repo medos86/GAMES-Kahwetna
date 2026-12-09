@@ -19,6 +19,10 @@ const String ramiCardBackBlueAsset = '$ramiCardsFolder/card_back_blue.webp';
 String ramiStockBackAsset(List<rules.RamiCard> stock) =>
     stock.isEmpty ? ramiCardBackAsset : ramiBackAssetOf(stock.last);
 
+/// Dos d'une carte distribuée à un adversaire : celui de son propre jeu, pour que la
+/// distribution mélange les dos bleus et rouges comme le paquet (bug #1553).
+String ramiDealBackAsset(rules.RamiCard card) => ramiBackAssetOf(card);
+
 /// Dos de la carte selon son jeu : jeu 0 bleu, jeu 1 rouge (défaut rouge).
 /// Les jokers et une carte absente gardent le dos rouge.
 String ramiBackAssetOf(rules.RamiCard? card) {
