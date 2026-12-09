@@ -16,4 +16,12 @@ void main() {
     expect(offset.dy, ramiMySeatDownShift);
     expect(offset.dy, greaterThan(0));
   });
+
+  test('slot avatar : hauteur fixe, couvre l\'avatar agrandi (#1541)', () {
+    expect(
+      ramiMySeatSlotHeight,
+      greaterThanOrEqualTo(ramiMySeatActiveAvatarSize + 6),
+    );
+    expect(ramiMySeatActiveAvatarSize, greaterThan(ramiMySeatBaseAvatarSize));
+  });
 }
