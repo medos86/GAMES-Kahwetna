@@ -44,33 +44,39 @@ void main() {
   final hiddenSlot = JokerSlot(card: joker('jk'), index: 1);
 
   group('défausse avec joker caché', () {
-    test('la dernière carte peut être défaussée (victoire, joker non repris)', () {
-      final state = base(
-        hand: [c(Suit.coupes, 10, 'last')],
-        opened: [true, false, false, false],
-        table: [stagedMeld],
-        staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
-      );
-      expect(canDiscard(state), isTrue);
-      final next = discardCard(state, 'last');
-      expect(next, isNot(same(state)));
-      expect(next.hands[0].any((card) => card.id == 'jk'), isFalse);
-    });
+    test(
+      'la dernière carte peut être défaussée (victoire, joker non repris)',
+      () {
+        final state = base(
+          hand: [c(Suit.coupes, 10, 'last')],
+          opened: [true, false, false, false],
+          table: [stagedMeld],
+          staged: [stagedMeld.cards],
+          hidden: {'m1': hiddenSlot},
+        );
+        expect(canDiscard(state), isTrue);
+        final next = discardCard(state, 'last');
+        expect(next, isNot(same(state)));
+        expect(next.hands[0].any((card) => card.id == 'jk'), isFalse);
+      },
+    );
 
-    test('défausse refusée avec plusieurs cartes : le joker reste caché', () {
-      final state = base(
-        hand: [c(Suit.coupes, 10, 'last'), c(Suit.coupes, 9, 'other')],
-        opened: [true, false, false, false],
-        table: [stagedMeld],
-        staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
-      );
-      expect(canDiscard(state), isFalse);
-      final next = discardCard(state, 'last');
-      expect(identical(next, state), isTrue);
-      expect(next.hiddenJokers.containsKey('m1'), isTrue);
-    });
+    test(
+      'défausse refusée avec plusieurs cartes : le joker reste caché',
+      () {
+        final state = base(
+          hand: [c(Suit.coupes, 10, 'last'), c(Suit.coupes, 9, 'other')],
+          opened: [true, false, false, false],
+          table: [stagedMeld],
+          staged: [stagedMeld.cards],
+          hidden: {'m1': hiddenSlot},
+        );
+        expect(canDiscard(state), isFalse);
+        final next = discardCard(state, 'last');
+        expect(identical(next, state), isTrue);
+        expect(next.hiddenJokers.containsKey('m1'), isTrue);
+      },
+    );
   });
 
   group('pose avec joker caché', () {
