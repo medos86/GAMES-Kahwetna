@@ -35,8 +35,7 @@ OnlineDeps liveOnlineDeps() {
       gateway: FirestoreRoomGateway(db: FirebaseFirestore.instance),
     ),
     signIn: firebaseAnonymousSignIn,
-    watchRoom: (code) =>
-        watchRoomInFirestore(FirebaseFirestore.instance, code),
+    watchRoom: (code) => watchRoomInFirestore(FirebaseFirestore.instance, code),
   );
 }
 

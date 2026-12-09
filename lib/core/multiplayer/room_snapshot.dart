@@ -10,8 +10,7 @@ class RoomSnapshot {
   final String status;
 
   /// Vrai quand les deux places sont prises et la salle est passée en `playing`.
-  bool get started =>
-      players.length >= kRoomPlayerCount && status == 'playing';
+  bool get started => players.length >= kRoomPlayerCount && status == 'playing';
 }
 
 /// Lit le document d'une salle. Renvoie null si le document n'existe pas.

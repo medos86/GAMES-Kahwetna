@@ -8,51 +8,45 @@ import 'package:kahwetne/features/chkobba/online/online_phase.dart';
 
 void main() {
   group('Écran en ligne suit la salle (#1557)', () {
-    testWidgets('créateur : reste en attente tant qu\'un seul joueur est là',
-        (tester) async {
+    testWidgets('créateur attend un adversaire', (tester) async {
       final room = StreamController<RoomSnapshot?>();
       addTearDown(room.close);
-      await tester.pumpWidget(MaterialApp(
-        home: OnlineChkobbaView(
-          roomCode: 'AB2C',
-          phase: OnlinePhase.waitingOpponent,
-          room: room.stream,
-        ),
-      ));
+      final view = OnlineChkobbaView(
+        roomCode: 'AB2C',
+        phase: OnlinePhase.waitingOpponent,
+        room: room.stream,
+      );
+      await tester.pumpWidget(MaterialApp(home: view));
       room.add(const RoomSnapshot(players: ['a'], status: 'waiting'));
       await tester.pump();
       expect(find.text('En attente de l\'adversaire…'), findsOneWidget);
       expect(find.byKey(const Key('online-room-code')), findsOneWidget);
     });
 
-    testWidgets('créateur : passe à « Partie lancée » quand l\'adversaire rejoint',
-        (tester) async {
+    testWidgets('créateur : passe à « Partie lancée »', (tester) async {
       final room = StreamController<RoomSnapshot?>();
       addTearDown(room.close);
-      await tester.pumpWidget(MaterialApp(
-        home: OnlineChkobbaView(
-          roomCode: 'AB2C',
-          phase: OnlinePhase.waitingOpponent,
-          room: room.stream,
-        ),
-      ));
+      final view = OnlineChkobbaView(
+        roomCode: 'AB2C',
+        phase: OnlinePhase.waitingOpponent,
+        room: room.stream,
+      );
+      await tester.pumpWidget(MaterialApp(home: view));
       room.add(const RoomSnapshot(players: ['a', 'b'], status: 'playing'));
       await tester.pump();
       expect(find.text('Partie lancée'), findsOneWidget);
       expect(find.byKey(const Key('online-room-code')), findsNothing);
     });
 
-    testWidgets('joueur qui rejoint : passe de « Connexion » à « Partie lancée »',
-        (tester) async {
+    testWidgets('joueur qui rejoint : Connexion → lancée', (tester) async {
       final room = StreamController<RoomSnapshot?>();
       addTearDown(room.close);
-      await tester.pumpWidget(MaterialApp(
-        home: OnlineChkobbaView(
-          roomCode: 'AB2C',
-          phase: OnlinePhase.connecting,
-          room: room.stream,
-        ),
-      ));
+      final view = OnlineChkobbaView(
+        roomCode: 'AB2C',
+        phase: OnlinePhase.connecting,
+        room: room.stream,
+      );
+      await tester.pumpWidget(MaterialApp(home: view));
       expect(find.text('Connexion à la partie…'), findsOneWidget);
       room.add(const RoomSnapshot(players: ['a', 'b'], status: 'playing'));
       await tester.pump();
