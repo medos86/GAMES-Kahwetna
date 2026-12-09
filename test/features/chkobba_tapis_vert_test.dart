@@ -103,7 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('#1482 : cartes sans contour', (tester) async {
+  testWidgets('#1482 puis petit contour fin sur les cartes', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -122,7 +122,8 @@ void main() {
     );
     final box = tester.widget<DecoratedBox>(faceBoxes.first);
     final deco = box.decoration as BoxDecoration;
-    expect(deco.border, isNull);
-    expect(deco.boxShadow, isNull);
+    final border = deco.border! as Border;
+    expect(border.top.width, chkobbaCardContourWidth);
+    expect(border.top.width, lessThanOrEqualTo(1.5));
   });
 }
