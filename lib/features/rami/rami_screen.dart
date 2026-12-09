@@ -1231,6 +1231,7 @@ class _RamiScreenState extends State<RamiScreen>
           eligible: c.layEligible,
           // Deux boutons seulement pour une suite sans as (#1394).
           jokerZones: jokerShown && ramiMeldAllowsJokerZones(meld.cards),
+          hiddenJoker: g.hiddenJokers[meld.id],
           arriving: landing,
           draggingId: _drag?.id,
           onTap: c.layEligible

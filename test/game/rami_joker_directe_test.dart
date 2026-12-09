@@ -113,7 +113,7 @@ void main() {
     expect(cancelled.hiddenJokers, isEmpty);
   });
 
-  test('poser un autre paquet : le joker caché rentre en main (#1440)', () {
+  test('poser un autre paquet : le joker caché reste sur la table (#1551)', () {
     final replaced = layOff(scene(hand: hand, group: group), '8h', 'S1');
     expect(replaced.hiddenJokers.containsKey('S1'), isTrue);
 
@@ -124,10 +124,13 @@ void main() {
     final next = replaced.copyWith(hands: [mine, [], [], []]);
     final posed = poseMeld(next, ['c4', 'c5', 'c6']);
 
-    expect(posed.hiddenJokers, isEmpty);
+    // Le joker reste sur la table, décalé, et ne rentre jamais en main (#1551).
+    expect(posed.hiddenJokers.containsKey('S1'), isTrue);
     expect(posed.table.length, next.table.length + 1);
-    expect(ids(posed.table.single.cards), ['8s', '8h', '8c']);
-    expect(ids(posed.hands[0]), containsAll(['x', 'y', 'jk']));
+    expect(ids(posed.table.firstWhere((m) => m.id == 'S1').cards),
+        ['8s', '8h', '8c']);
+    expect(ids(posed.hands[0]), containsAll(['x', 'y']));
+    expect(posed.hands[0].any((card) => card.id == 'jk'), isFalse);
     expect(posed.hands[0].any((card) => card.id == 'c4'), isFalse);
   });
 

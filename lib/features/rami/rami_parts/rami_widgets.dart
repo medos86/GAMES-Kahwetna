@@ -130,7 +130,15 @@ class _MeldView extends StatelessWidget {
     this.onCardPointerDown,
     this.slotKey,
     this.jokerZones = false,
+    this.hiddenJoker,
   });
+
+  /// Joker sorti du paquet par la rami directe (#1551) : il reste visible, décalé vers le haut,
+  /// derrière la carte qui le remplace.
+  final rules.JokerSlot? hiddenJoker;
+
+  /// Décalage vers le haut du joker caché.
+  static const double hiddenJokerLift = 0.3;
 
   /// Carte de ce paquet en cours de glisser : sa case s'estompe, comme dans la main (#1395).
   final String? draggingId;
@@ -197,6 +205,20 @@ class _MeldView extends StatelessWidget {
               height: height,
               child: Stack(
                 children: [
+                  if (hiddenJoker != null)
+                    Positioned(
+                      key: const ValueKey('hidden-joker'),
+                      left: step * hiddenJoker!.index,
+                      top: -cardWidth * hiddenJokerLift,
+                      child: SizedBox(
+                        width: cardWidth,
+                        height: cardWidth * 1.4,
+                        child: RamiCardView(
+                          card: hiddenJoker!.card,
+                          width: cardWidth,
+                        ),
+                      ),
+                    ),
                   for (var i = 0; i < cards.length; i++)
                     Positioned(
                       left: step * i,
