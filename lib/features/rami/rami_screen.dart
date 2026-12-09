@@ -704,17 +704,21 @@ class _RamiScreenState extends State<RamiScreen>
             ),
           ),
           // Mon avatar sous mes cartes, au milieu (#1166) : libère le coin bas-gauche du tapis.
-          Center(
-            child: Transform.translate(
-              offset: ramiMySeatOffset(),
-              child: RamiSeatBadge(
-                key: _key('dest:0'),
-                name: _nameOf(0),
-                cards: g.hands[0].length,
-                avatarId: _avatarIds[0],
-                avatarState: _avatarStateOf(0, g),
-                active: _c.myTurn,
-                onTap: () => _showSeatInfo(0),
+          // Hauteur fixe (#1541) : l'avatar qui grandit à mon tour ne repousse pas la main.
+          SizedBox(
+            height: ramiMySeatSlotHeight,
+            child: Center(
+              child: Transform.translate(
+                offset: ramiMySeatOffset(),
+                child: RamiSeatBadge(
+                  key: _key('dest:0'),
+                  name: _nameOf(0),
+                  cards: g.hands[0].length,
+                  avatarId: _avatarIds[0],
+                  avatarState: _avatarStateOf(0, g),
+                  active: _c.myTurn,
+                  onTap: () => _showSeatInfo(0),
+                ),
               ),
             ),
           ),

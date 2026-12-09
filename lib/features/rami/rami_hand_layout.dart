@@ -25,6 +25,14 @@ const double ramiHandDownShift = 0;
 /// Décalage de mon avatar vers le bas, en dp (#1286), pour le poser sur la bordure du tapis.
 const double ramiMySeatDownShift = 8;
 
+/// Taille de mon avatar quand c'est mon tour (agrandi) et quand il ne l'est pas (#1541).
+const double ramiMySeatActiveAvatarSize = 40;
+const double ramiMySeatBaseAvatarSize = 28;
+
+/// Hauteur réservée à mon avatar sous la main (#1541) : fixe, quelle que soit sa taille,
+/// pour que la main ne bouge pas quand l'avatar grandit.
+const double ramiMySeatSlotHeight = ramiMySeatActiveAvatarSize + 12;
+
 /// Décalage visuel de la main Rami : nul (#1416), la main ne dépasse jamais le tapis.
 Offset ramiHandOffset() =>
     const Offset(-ramiHandLeftShift, ramiHandOverflow + ramiHandDownShift);
