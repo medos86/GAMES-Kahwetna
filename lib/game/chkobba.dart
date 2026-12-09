@@ -192,6 +192,16 @@ List<ChkobbaCard> _createDeck(RandomDouble random) {
   return deck;
 }
 
+/// Paquet de 40 cartes dans un ordre fixe, non mélangé (mode en ligne, issue #1559).
+List<ChkobbaCard> chkobbaOrderedDeck() {
+  final deck = <ChkobbaCard>[
+    for (final suit in Suit.values)
+      for (var rank = 1; rank <= 10; rank++)
+        ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank'),
+  ];
+  return deck;
+}
+
 ChkobbaState dealRound({
   required Map<Player, int> scores,
   required Player starter,
@@ -199,7 +209,23 @@ ChkobbaState dealRound({
   int targetScore = chkobbaDefaultTarget,
   RandomDouble? random,
 }) {
-  final deck = _createDeck(random ?? defaultRandomDouble);
+  return stateFromDeck(
+    _createDeck(random ?? defaultRandomDouble),
+    scores: scores,
+    starter: starter,
+    round: round,
+    targetScore: targetScore,
+  );
+}
+
+/// Manche construite à partir d'un paquet déjà mélangé : 3 cartes par joueur, 4 sur le tapis.
+ChkobbaState stateFromDeck(
+  List<ChkobbaCard> deck, {
+  required Map<Player, int> scores,
+  required Player starter,
+  required int round,
+  int targetScore = chkobbaDefaultTarget,
+}) {
   return ChkobbaState(
     targetScore: targetScore,
     deck: deck.skip(10).toList(),
