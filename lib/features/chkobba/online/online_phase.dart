@@ -8,6 +8,7 @@ enum OnlinePhase {
   yourTurn,
   opponentTurn,
   finished,
+  started,
 }
 
 /// Phase déduite de l'état de la partie. Sans adversaire, ou sans état, on attend.

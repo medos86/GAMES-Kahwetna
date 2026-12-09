@@ -6,6 +6,7 @@ import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
+import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/theme/comic_palette.dart';
 import '../../../widgets/comic/comic_backdrop.dart';
 import '../../../widgets/comic/comic_panel.dart';
@@ -14,10 +15,17 @@ import '../../chkobba/online/online_phase.dart';
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
-  const OnlineDeps({required this.roomService, required this.signIn});
+  const OnlineDeps({
+    required this.roomService,
+    required this.signIn,
+    this.watchRoom,
+  });
 
   final RoomService roomService;
   final Future<String?> Function() signIn;
+
+  /// Suivi d'une salle en temps réel (issue #1557). Null : pas de suivi.
+  final Stream<RoomSnapshot?> Function(String code)? watchRoom;
 }
 
 /// Dépendances réelles. Créées seulement quand le joueur crée ou rejoint une salle.
@@ -27,6 +35,7 @@ OnlineDeps liveOnlineDeps() {
       gateway: FirestoreRoomGateway(db: FirebaseFirestore.instance),
     ),
     signIn: firebaseAnonymousSignIn,
+    watchRoom: (code) => watchRoomInFirestore(FirebaseFirestore.instance, code),
   );
 }
 
@@ -141,7 +150,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       final uid = await _ensureUid(deps);
       if (uid == null) return;
       final code = await deps.roomService.createRoom(uid);
-      _open(code, OnlinePhase.waitingOpponent);
+      _open(code, OnlinePhase.waitingOpponent, deps);
     });
   }
 
@@ -155,7 +164,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         if (mounted) setState(() => _error = message);
         return;
       }
-      _open(normalizeRoomCode(_code.text), OnlinePhase.connecting);
+      _open(normalizeRoomCode(_code.text), OnlinePhase.connecting, deps);
     });
   }
 
@@ -173,11 +182,15 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     }
   }
 
-  void _open(String code, OnlinePhase phase) {
+  void _open(String code, OnlinePhase phase, OnlineDeps deps) {
     if (!mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => OnlineChkobbaView(roomCode: code, phase: phase),
+        builder: (_) => OnlineChkobbaView(
+          roomCode: code,
+          phase: phase,
+          room: deps.watchRoom?.call(code),
+        ),
       ),
     );
   }
