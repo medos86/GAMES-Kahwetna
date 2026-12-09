@@ -64,4 +64,25 @@ void main() {
       expect(find.text('En attente de l\'adversaire…'), findsOneWidget);
     });
   });
+
+  group('Suivi de salle : état (#1557)', () {
+    test('document absent : pas de salle', () {
+      expect(roomSnapshotFromData(null), isNull);
+    });
+
+    test('un seul joueur : pas lancée', () {
+      const room = RoomSnapshot(players: ['a'], status: 'waiting');
+      expect(room.started, isFalse);
+    });
+
+    test('deux joueurs mais waiting : pas lancée', () {
+      const room = RoomSnapshot(players: ['a', 'b'], status: 'waiting');
+      expect(room.started, isFalse);
+    });
+
+    test('deux joueurs et playing : lancée', () {
+      const room = RoomSnapshot(players: ['a', 'b'], status: 'playing');
+      expect(room.started, isTrue);
+    });
+  });
 }
