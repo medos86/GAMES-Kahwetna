@@ -5,6 +5,7 @@
   "schedule": ["before 6am on monday"],
   "dependencyDashboard": true,
   "labels": ["deps"],
+  "prConcurrentLimit": 5,
   "packageRules": [
     {
       "description": "Dart/Flutter : mises à jour mineures et correctifs regroupées",
@@ -28,6 +29,4 @@
       "labels": ["deps", "major"]
     }
   ]
-  "labels": ["dependencies"],
-  "prConcurrentLimit": 5
 }

@@ -1,0 +1,19 @@
+title = "Configuration gitleaks — games-kahwetna"
+
+[extend]
+# Conserve toutes les règles par défaut de gitleaks.
+useDefault = true
+
+# Les clés API Firebase (préfixe AIza) embarquées dans l'app sont des identifiants
+# client publics, pas des secrets : elles sont attendues dans lib/firebase_options.dart.
+# La sécurité réelle repose sur les règles Firestore/Storage et les restrictions de clé
+# dans la console Google Cloud, pas sur le secret de ces clés.
+[[allowlist]]
+description = "Clés API Firebase publiques dans firebase_options.dart"
+paths = ['''lib/firebase_options\.dart''']
+
+# Ancien workflow de diagnostic (supprimé de l'arbre de travail) qui contenait la même
+# clé Firebase publique ; le commit reste dans l'historique scanné avec fetch-depth: 0.
+[[allowlist]]
+description = "Clé Firebase publique dans diag-firebase-join.yml (historique)"
+commits = ["f09398b2db82eb14ddb15d8192650a1ff82f8545"]
