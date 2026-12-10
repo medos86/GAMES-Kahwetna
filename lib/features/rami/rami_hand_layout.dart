@@ -331,9 +331,9 @@ const int ramiRecycleVisualCards = 6;
 
 /// Distribution (#876) : un tour de table dure [ramiDealStep] par carte ; dans un tour,
 /// chaque siège attend [ramiDealSeatStagger] de plus. Chaque carte vole [ramiDealFlight].
-const Duration ramiDealStep = Duration(milliseconds: 220);
-const Duration ramiDealSeatStagger = Duration(milliseconds: 70);
-const Duration ramiDealFlight = Duration(milliseconds: 420);
+const Duration ramiDealStep = Duration(milliseconds: 340);
+const Duration ramiDealSeatStagger = Duration(milliseconds: 100);
+const Duration ramiDealFlight = Duration(milliseconds: 520);
 
 /// Instant de départ de chaque carte distribuée, depuis le début de la distribution, dans l'ordre du tour de table.
 /// [handSizes] : nombre de cartes de chaque siège (indexé par siège) ; [seatOrder] : ordre de distribution.
