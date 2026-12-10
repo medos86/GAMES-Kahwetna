@@ -9,8 +9,7 @@ void main() {
     expect(ramiHandCardScale, greaterThan(1.35));
   });
 
-  test('remontée de la carte sélectionnée modeste (#906)', () {
-    expect(ramiSelectLift, greaterThan(0));
-    expect(ramiSelectLift, lessThanOrEqualTo(0.3));
+  test('carte sélectionnée sans remontée (#1576)', () {
+    expect(ramiSelectLift, 0);
   });
 }
