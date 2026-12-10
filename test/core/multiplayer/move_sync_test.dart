@@ -214,6 +214,25 @@ void main() {
   });
 
   group('Format d\'un coup (#1346)', () {
+    test('deux joueurs : même état après un coup (#1560)', () async {
+      final store = _MemoryMoveStore();
+      final alice = _match(store);
+      final bob = OnlineMatch(
+        store: store,
+        myUid: 'bob',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+      );
+      final bobListen = bob.listen();
+      addTearDown(bobListen.cancel);
+
+      final rejection = await alice.play('epees-7', ['epees-3', 'batons-4']);
+      expect(rejection, isNull);
+      await Future<void>.delayed(Duration.zero);
+      expect(bob.applied, alice.applied);
+      expect(bob.state.toJson(), alice.state.toJson());
+    });
+
     test('aller-retour JSON', () {
       const move = MoveRecord(
         index: 3,
