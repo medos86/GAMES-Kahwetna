@@ -121,4 +121,24 @@ void main() {
       expect(next.hiddenJokers.containsKey('m1'), isTrue);
     });
   });
+
+  group('annulation avec joker caché (#1549)', () {
+    test('paquet du tour retiré, cartes et joker revenus en main', () {
+      final state = base(
+        hand: [c(Suit.coupes, 10, 'x1'), c(Suit.deniers, 2, 'd2')],
+        opened: [false, false, false, false],
+        table: [stagedMeld],
+        staged: [stagedMeld.cards],
+        hidden: {'m1': hiddenSlot},
+      );
+      final next = cancelStaged(state);
+      expect(next.table, isEmpty);
+      expect(next.staged, isEmpty);
+      expect(next.hiddenJokers, isEmpty);
+      expect(next.turnMeldIds, isEmpty);
+      final ids = next.hands[0].map((card) => card.id).toSet();
+      expect(ids, {'x1', 'd2', 'e5', 'e6', 'e7', 'jk'});
+      expect(next.hands[0].length, 6);
+    });
+  });
 }
