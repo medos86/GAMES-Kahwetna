@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/room_snapshot.dart';
+import 'online_chkobba_board.dart';
+import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
 ///
 /// Quand [room] est fourni, l'écran suit la salle : dès que les deux joueurs
-/// sont présents, il passe en « Partie lancée » (issue #1557).
+/// sont présents, il passe en « Partie lancée » (issue #1557). Si [startGame]
+/// est fourni, il lance alors la partie et affiche le plateau (issue #1570).
 class OnlineChkobbaView extends StatefulWidget {
   const OnlineChkobbaView({
     super.key,
@@ -16,6 +19,7 @@ class OnlineChkobbaView extends StatefulWidget {
     required this.phase,
     this.iWon,
     this.room,
+    this.startGame,
   });
 
   final String roomCode;
@@ -27,6 +31,10 @@ class OnlineChkobbaView extends StatefulWidget {
   /// Suivi en temps réel de la salle. Null : pas de suivi (tests, mode hors ligne).
   final Stream<RoomSnapshot?>? room;
 
+  /// Crée la partie une fois la salle pleine. Null : pas de plateau (tests).
+  final Future<OnlineChkobbaController> Function(List<String> players)?
+      startGame;
+
   @override
   State<OnlineChkobbaView> createState() => _OnlineChkobbaViewState();
 }
@@ -34,6 +42,10 @@ class OnlineChkobbaView extends StatefulWidget {
 class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   StreamSubscription<RoomSnapshot?>? _sub;
   bool _started = false;
+  List<String> _players = const [];
+  bool _starting = false;
+  String? _startError;
+  OnlineChkobbaController? _controller;
 
   @override
   void initState() {
@@ -55,9 +67,13 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     if (room == null) return;
     _sub = room.listen(
       (snapshot) {
-        if (snapshot?.started == true && !_started && mounted) {
-          setState(() => _started = true);
-        }
+        if (_started || snapshot == null || !snapshot.started) return;
+        if (!mounted) return;
+        setState(() {
+          _started = true;
+          _players = snapshot.players;
+        });
+        _maybeStartGame();
       },
       onError: (Object error) {
         // Une erreur de suivi n'arrête pas l'écran : il reste sur sa phase.
@@ -66,9 +82,41 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     );
   }
 
+  /// Lance la partie une seule fois, quand la salle est pleine.
+  void _maybeStartGame() {
+    final start = widget.startGame;
+    if (start == null || _starting || _controller != null) return;
+    _starting = true;
+    unawaited(
+      start(_players).then<void>(
+        (controller) {
+          if (!mounted) {
+            controller.dispose();
+            return;
+          }
+          setState(() {
+            _controller = controller;
+            _starting = false;
+          });
+        },
+        onError: (Object error) {
+          debugPrint(
+            'Salle ${widget.roomCode} : lancement impossible ($error)',
+          );
+          if (!mounted) return;
+          setState(() {
+            _starting = false;
+            _startError = 'Partie impossible à lancer : vérifie le réseau';
+          });
+        },
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _sub?.cancel();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -80,6 +128,8 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   }
 
   String get _message {
+    final error = _startError;
+    if (error != null) return error;
     switch (_effectivePhase) {
       case OnlinePhase.connecting:
         return 'Connexion à la partie…';
@@ -100,6 +150,16 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
 
   @override
   Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Chkobba en ligne')),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: OnlineChkobbaBoard(controller: controller),
+        ),
+      );
+    }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;
     return Scaffold(
       appBar: AppBar(title: const Text('Chkobba en ligne')),
