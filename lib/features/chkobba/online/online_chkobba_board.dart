@@ -108,6 +108,9 @@ class OnlineChkobbaBoard extends StatelessWidget {
   }
 }
 
+/// Largeur d'une carte sur le plateau en ligne ; la hauteur suit le ratio de la carte.
+const double cardWidth = 56;
+
 class _CardRow extends StatelessWidget {
   const _CardRow({required this.keyPrefix, required this.cards});
 
@@ -122,7 +125,11 @@ class _CardRow extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (var i = 0; i < cards.length; i++)
-          KeyedSubtree(key: ValueKey('$keyPrefix-$i'), child: cards[i]),
+          KeyedSubtree(
+            key: ValueKey('$keyPrefix-$i'),
+            // Largeur fixe : sans elle, AspectRatio prend toute la largeur (cartes géantes).
+            child: SizedBox(width: cardWidth, child: cards[i]),
+          ),
       ],
     );
   }

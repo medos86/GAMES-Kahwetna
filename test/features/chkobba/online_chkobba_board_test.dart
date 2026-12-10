@@ -102,5 +102,18 @@ void main() {
       expect(find.byKey(const ValueKey('online-feedback')), findsOneWidget);
       expect(find.text('Coup refusé'), findsOneWidget);
     });
+
+    testWidgets(
+        'cartes du plateau en ligne ont une taille raisonnable (pas géantes)',
+        (tester) async {
+      await tester.pumpWidget(_host(controller));
+
+      final hand = controller.game.hands[Player.player]!;
+      final size = tester.getSize(
+        find.byKey(ValueKey('online-hand-${hand.first.id}')),
+      );
+      expect(size.width, lessThanOrEqualTo(60));
+      expect(size.height, greaterThan(0));
+    });
   });
 }
