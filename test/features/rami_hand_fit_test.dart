@@ -9,7 +9,7 @@ void main() {
     expect(ramiHandCardScale, greaterThan(1.35));
   });
 
-  test('carte sélectionnée sans remontée (#1576)', () {
-    expect(ramiSelectLift, 0);
+  test('carte sélectionnée remonte dans la main (#1584, remplace #1576)', () {
+    expect(ramiSelectLift, greaterThan(0));
   });
 }

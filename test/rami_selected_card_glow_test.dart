@@ -6,8 +6,9 @@ import 'package:kahwetne/game/rami.dart' as rules;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('la carte sélectionnée ne monte plus dans la main', () {
-    expect(ramiSelectLift, 0);
+  test('la carte sélectionnée remonte dans la main (#1584)', () {
+    expect(ramiSelectLift, greaterThan(0));
+    expect(ramiSelectLift, lessThan(0.5));
   });
 
   testWidgets('la carte sélectionnée a un halo lumineux', (tester) async {
