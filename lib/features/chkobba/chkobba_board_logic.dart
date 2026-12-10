@@ -15,7 +15,8 @@ import '../../game/common.dart';
 const Duration chkobbaHayaDuration = Duration(milliseconds: 1000);
 const Duration chkobbaMissedBlinkInterval = Duration(milliseconds: 150);
 const int chkobbaMissedBlinkToggles = 8;
-const String chkobbaMissedText = 'Prise ratée : carte capturée par l\'adversaire';
+const String chkobbaMissedText =
+    'Prise ratée : carte capturée par l\'adversaire';
 
 /// Mode de jeu du joueur : automatique (un clic = meilleure prise) ou manuel (il choisit les cartes).
 enum ChkobbaMode { automatique, manuel }

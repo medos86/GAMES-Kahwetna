@@ -72,15 +72,16 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   @override
   void commitPlayerMove(String cardId, List<String>? chosenIds) {
-    unawaited(
-      match
-          .play(cardId, chosenIds ?? const <String>[])
-          .then<void>((rejection) {
-        if (rejection != null) showFeedback(rejectionText(rejection));
-      }).catchError((Object _) {
-        showFeedback('Coup non envoyé, réessaie');
-      }),
-    );
+    final sent = match.play(cardId, chosenIds ?? const <String>[]);
+    unawaited(sent.then<void>(_onSent, onError: _onSendError));
+  }
+
+  void _onSent(MoveRejection? rejection) {
+    if (rejection != null) showFeedback(rejectionText(rejection));
+  }
+
+  void _onSendError(Object error, StackTrace stack) {
+    showFeedback('Coup non envoyé, réessaie');
   }
 
   /// Un coup vient d'être appliqué à la salle : le nôtre (après envoi) ou celui de l'autre.
