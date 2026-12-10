@@ -131,10 +131,16 @@ class RamiCardView extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: radius,
           border: selected
-              ? Border.all(color: const Color(0xFFFFE16B), width: 3)
+              ? Border.all(color: const Color(0xFFFFF4B0), width: 3)
               : null,
-          boxShadow: const [
-            BoxShadow(color: Colors.black, offset: Offset(0, 2)),
+          boxShadow: [
+            if (selected)
+              BoxShadow(
+                color: const Color(0xFFFFE16B).withValues(alpha: 0.9),
+                blurRadius: width * 0.35,
+                spreadRadius: width * 0.04,
+              ),
+            const BoxShadow(color: Colors.black, offset: Offset(0, 2)),
           ],
         ),
         child: ClipRRect(

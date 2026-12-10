@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/features/rami/rami_card_view.dart';
+import 'package:kahwetne/features/rami/rami_hand_layout.dart';
+import 'package:kahwetne/game/common.dart';
+import 'package:kahwetne/game/rami.dart' as rules;
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test('la carte sélectionnée ne monte plus dans la main', () {
+    expect(ramiSelectLift, 0);
+  });
+
+  testWidgets('la carte sélectionnée a un halo lumineux', (tester) async {
+    const card = rules.RamiCard(id: 'c1', suit: Suit.coupes, rank: 7);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RamiCardView(card: card, width: 80, selected: true),
+      ),
+    ));
+    final container = tester.widget<Container>(find.descendant(
+      of: find.byType(RamiCardView),
+      matching: find.byType(Container),
+    ).first);
+    final decoration = container.decoration as BoxDecoration;
+    expect(decoration.boxShadow!.length, 2);
+    expect(decoration.border, isNotNull);
+  });
+
+  testWidgets('la carte non sélectionnée n\'a pas de halo', (tester) async {
+    const card = rules.RamiCard(id: 'c2', suit: Suit.epees, rank: 3);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RamiCardView(card: card, width: 80),
+      ),
+    ));
+    final container = tester.widget<Container>(find.descendant(
+      of: find.byType(RamiCardView),
+      matching: find.byType(Container),
+    ).first);
+    final decoration = container.decoration as BoxDecoration;
+    expect(decoration.boxShadow!.length, 1);
+    expect(decoration.border, isNull);
+  });
+}
