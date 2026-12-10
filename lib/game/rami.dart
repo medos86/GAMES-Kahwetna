@@ -737,8 +737,9 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   // D'abord reprendre un joker du paquet, s'il peut être remplacé (#390).
   // Carte posée du côté opposé au joker en bout de suite : elle étend la suite, le joker
   // garde sa place (#1421), on ne le reprend pas.
-  final awayFromJoker =
-      (left && meld.cards.last.isJoker) || (!left && meld.cards.first.isJoker);
+  // Un brelan n'a pas de côté : le joker se reprend quel que soit le côté touché.
+  final awayFromJoker = !_isSet(meld.cards) &&
+      ((left && meld.cards.last.isJoker) || (!left && meld.cards.first.isJoker));
   if (!awayFromJoker) {
     final taken = takeJoker(state, cardId, meldId);
     if (!identical(taken, state)) return taken;
