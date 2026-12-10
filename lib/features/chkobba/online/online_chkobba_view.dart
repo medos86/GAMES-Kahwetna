@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import 'online_chkobba_board.dart';
 import 'online_chkobba_controller.dart';
-import 'online_chkobba_session.dart';
 import 'online_phase.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
