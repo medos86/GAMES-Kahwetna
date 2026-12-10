@@ -31,6 +31,13 @@ jobs:
       - name: Dépendances
         run: flutter pub get
 
+      # TEMPORAIRE (#1570) : affiche la version formatée du plateau pour corriger la mise en forme.
+      - name: DEBUG format plateau en ligne (temporaire)
+        run: |
+          echo "=== FORMATTED START ==="
+          dart format --output=show lib/features/chkobba/online/online_chkobba_board.dart || true
+          echo "=== FORMATTED END ==="
+
       - name: Formatage (dart format)
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .
