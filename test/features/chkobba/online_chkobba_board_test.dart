@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/move_sync.dart';
+import 'package:kahwetne/features/chkobba/chkobba_table.dart';
 import 'package:kahwetne/features/chkobba/online/online_chkobba_board.dart';
 import 'package:kahwetne/features/chkobba/online/online_chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';

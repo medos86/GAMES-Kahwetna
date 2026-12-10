@@ -7,7 +7,7 @@ const double _sideAvatarActiveSize = 48;
 
 /// Coin d'un joueur, mis en page comme à la Belote (`_SeatInfo`) : avatar, pastille du pseudo,
 /// puis pastille du score (même style que le score de la Belote). La pile gagnée et la pioche
-/// sont dans l'autre coin de la même rangée (voir `_SeatRow`).
+/// sont dans l'autre coin de la même rangée (voir `ChkobbaSeatRow`).
 class _SidePanel extends StatelessWidget {
   const _SidePanel({
     super.key,
