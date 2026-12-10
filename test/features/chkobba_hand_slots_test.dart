@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
-import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
+import 'package:kahwetne/features/chkobba/chkobba_board_logic.dart';
+import 'package:kahwetne/features/chkobba/chkobba_shared_rows.dart';
 import 'package:kahwetne/game/chkobba.dart';
 
 ChkobbaCard _card(String id) =>

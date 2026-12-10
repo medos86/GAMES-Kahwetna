@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/move_sync.dart';
+import 'package:kahwetne/features/chkobba/chkobba_table.dart';
 import 'package:kahwetne/features/chkobba/online/online_chkobba_board.dart';
 import 'package:kahwetne/features/chkobba/online/online_chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
@@ -101,6 +102,25 @@ void main() {
 
       expect(find.byKey(const ValueKey('online-feedback')), findsOneWidget);
       expect(find.text('Coup refusé'), findsOneWidget);
+    });
+
+    testWidgets(
+        'cartes du plateau en ligne ont une taille raisonnable (pas géantes)',
+        (tester) async {
+      await tester.pumpWidget(_host(controller));
+
+      final hand = controller.game.hands[Player.player]!;
+      final size = tester.getSize(
+        find.byKey(ValueKey('online-hand-${hand.first.id}')),
+      );
+      expect(size.width, lessThan(100));
+      expect(size.height, greaterThan(0));
+    });
+
+    testWidgets('utilise le tapis partagé avec le solo', (tester) async {
+      await tester.pumpWidget(_host(controller));
+
+      expect(find.byType(ChkobbaTable), findsOneWidget);
     });
   });
 }

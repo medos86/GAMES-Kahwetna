@@ -30,6 +30,7 @@ import 'chkobba_controller.dart';
 import 'chkobba_opponent_name.dart';
 import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
+import 'chkobba_shared_rows.dart';
 import 'chkobba_table_layout.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/avatar_view.dart';
@@ -49,7 +50,6 @@ import '../../widgets/score_pill.dart';
 part 'chkobba_parts/chkobba_scoreboard.dart';
 part 'chkobba_parts/chkobba_table_parts.dart';
 part 'chkobba_parts/chkobba_round_cards.dart';
-part 'chkobba_parts/chkobba_seat_row.dart';
 
 /// Nom du joueur tant que le profil n'est pas lu, ou s'il est vide (#766).
 const _fallbackPlayerName = 'Joueur';
@@ -618,12 +618,12 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                       children: [
                         const SizedBox(height: 6),
                         // Rangée de l'adversaire : pile et pioche à gauche, main, avatar à droite (#800).
-                        _SeatRow(
+                        ChkobbaSeatRow(
                           corner: corner,
                           left: const SizedBox.shrink(),
                           hand: KeyedSubtree(
                             key: _key('opp-hand'),
-                            child: _Hand(
+                            child: ChkobbaHand(
                               cards: game.hands[Player.opponent]!,
                               arc: true,
                               mirror: true,
@@ -669,7 +669,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                           ),
                         ),
                         // Rangée du joueur : avatar à gauche, main, pile et pioche à droite (#800).
-                        _SeatRow(
+                        ChkobbaSeatRow(
                           corner: corner,
                           left: _avatarLane(
                             game: game,
@@ -677,7 +677,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                             name: _playerName,
                             color: ScobaPalette.blueText,
                           ),
-                          hand: _Hand(
+                          hand: ChkobbaHand(
                             cards: game.hands[Player.player]!,
                             arc: true,
                             width: playerHandHeight * 0.7 * 1.15,
