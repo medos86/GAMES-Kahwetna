@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/firebase_anonymous.dart';
+import '../../../core/multiplayer/firestore_deal_store.dart';
+import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
@@ -10,6 +12,7 @@ import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/theme/comic_palette.dart';
 import '../../../widgets/comic/comic_backdrop.dart';
 import '../../../widgets/comic/comic_panel.dart';
+import '../../chkobba/online/online_chkobba_session.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
 
@@ -19,6 +22,7 @@ class OnlineDeps {
     required this.roomService,
     required this.signIn,
     this.watchRoom,
+    this.startChkobba,
   });
 
   final RoomService roomService;
@@ -26,6 +30,9 @@ class OnlineDeps {
 
   /// Suivi d'une salle en temps réel (issue #1557). Null : pas de suivi.
   final Stream<RoomSnapshot?> Function(String code)? watchRoom;
+
+  /// Lance la partie de Chkobba une fois la salle pleine (issue #1570). Null : pas de plateau.
+  final OnlineChkobbaStarter? startChkobba;
 }
 
 /// Dépendances réelles. Créées seulement quand le joueur crée ou rejoint une salle.
@@ -36,6 +43,18 @@ OnlineDeps liveOnlineDeps() {
     ),
     signIn: firebaseAnonymousSignIn,
     watchRoom: (code) => watchRoomInFirestore(FirebaseFirestore.instance, code),
+    startChkobba: (code, uid, players) => startOnlineChkobba(
+      dealStore: FirestoreDealStore(
+        db: FirebaseFirestore.instance,
+        roomCode: code,
+      ),
+      moveStore: FirestoreMoveStore(
+        db: FirebaseFirestore.instance,
+        roomCode: code,
+      ),
+      myUid: uid,
+      players: players,
+    ),
   );
 }
 
@@ -184,12 +203,17 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
 
   void _open(String code, OnlinePhase phase, OnlineDeps deps) {
     if (!mounted) return;
+    final uid = _uid;
+    final starter = deps.startChkobba;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => OnlineChkobbaView(
           roomCode: code,
           phase: phase,
           room: deps.watchRoom?.call(code),
+          startGame: uid == null || starter == null
+              ? null
+              : (players) => starter(code, uid, players),
         ),
       ),
     );
