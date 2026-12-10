@@ -71,9 +71,8 @@ class OnlineChkobbaBoard extends StatelessWidget {
                     ChkobbaCardFace(
                       key: ValueKey('online-hand-${c.id}'),
                       card: c,
-                      onTap: myTurn
-                          ? () => controller.tapPlayerCard(c.id)
-                          : null,
+                      onTap:
+                          myTurn ? () => controller.tapPlayerCard(c.id) : null,
                     ),
                 ],
               ),
