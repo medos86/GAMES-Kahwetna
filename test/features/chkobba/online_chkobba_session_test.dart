@@ -49,9 +49,7 @@ List<String> _ids(List<ChkobbaCard> cards) => [for (final c in cards) c.id];
 
 void main() {
   group('lancement de la Chkobba en ligne (#1570)', () {
-    test(
-        'deux appareils : même donne, vues de leur place',
-        () async {
+    test('donne partagée : même main, vue de sa place', () async {
       final deal = _MemoryDeal();
       final moves = _MemoryMoves();
       const players = ['alice', 'bob'];
