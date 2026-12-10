@@ -151,8 +151,7 @@ class RamiCardView extends StatelessWidget {
                 cacheWidth: _ramiCacheWidth,
                 excludeFromSemantics: true,
               ),
-              if (selected)
-                ColoredBox(color: const Color(0x33FFF4B0)),
+              if (selected) ColoredBox(color: const Color(0x33FFF4B0)),
             ],
           ),
         ),

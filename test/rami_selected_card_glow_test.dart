@@ -12,15 +12,17 @@ void main() {
 
   testWidgets('la carte sélectionnée a un halo lumineux', (tester) async {
     const card = rules.RamiCard(id: 'c1', suit: Suit.coupes, rank: 7);
-    await tester.pumpWidget(MaterialApp(
+    final app = MaterialApp(
       home: Scaffold(
         body: RamiCardView(card: card, width: 80, selected: true),
       ),
-    ));
-    final container = tester.widget<Container>(find.descendant(
+    );
+    await tester.pumpWidget(app);
+    final finder = find.descendant(
       of: find.byType(RamiCardView),
       matching: find.byType(Container),
-    ).first);
+    );
+    final container = tester.widget<Container>(finder.first);
     final decoration = container.decoration as BoxDecoration;
     // Pas d'ombre lumineuse débordante : elle masquerait les cartes voisines.
     expect(decoration.boxShadow!.length, 1);
@@ -30,15 +32,17 @@ void main() {
 
   testWidgets('la carte non sélectionnée n\'a pas de halo', (tester) async {
     const card = rules.RamiCard(id: 'c2', suit: Suit.epees, rank: 3);
-    await tester.pumpWidget(MaterialApp(
+    final app = MaterialApp(
       home: Scaffold(
         body: RamiCardView(card: card, width: 80),
       ),
-    ));
-    final container = tester.widget<Container>(find.descendant(
+    );
+    await tester.pumpWidget(app);
+    final finder = find.descendant(
       of: find.byType(RamiCardView),
       matching: find.byType(Container),
-    ).first);
+    );
+    final container = tester.widget<Container>(finder.first);
     final decoration = container.decoration as BoxDecoration;
     expect(decoration.boxShadow!.length, 1);
     expect(decoration.border, isNull);
