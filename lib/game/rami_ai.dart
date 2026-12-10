@@ -81,9 +81,12 @@ List<List<RamiCard>> _usablePlan(List<RamiCard> hand, [String? firstId]) {
 List<List<RamiCard>> _planMelds(List<RamiCard> hand, [String? firstId]) {
   final sorted = sortedStable(
     [..._setCandidates(hand), ..._runCandidates(hand)],
+    // À points égaux, la combinaison avec le moins de jokers passe en premier (#1533).
     (a, b) => pointsOf(b) - pointsOf(a) != 0
         ? pointsOf(b) - pointsOf(a)
-        : b.length - a.length,
+        : _jokerCount(a) - _jokerCount(b) != 0
+            ? _jokerCount(a) - _jokerCount(b)
+            : b.length - a.length,
   );
   // La carte prise à la défausse est placée en premier si elle doit être posée.
   bool carries(List<RamiCard> cards) =>
@@ -103,6 +106,8 @@ List<List<RamiCard>> _planMelds(List<RamiCard> hand, [String? firstId]) {
   }
   return plan;
 }
+
+int _jokerCount(List<RamiCard> cards) => cards.where((c) => c.isJoker).length;
 
 int _planValue(List<RamiCard> cards) =>
     _planMelds(cards).fold<int>(0, (sum, meld) => sum + pointsOf(meld));
