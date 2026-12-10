@@ -17,7 +17,7 @@ RamiController controllerWith({
     turn: turn,
     firstTour: false,
     hands: [
-      [card(rules.Suit.deniers, 12)],
+      [card(rules.Suit.deniers, 12), card(rules.Suit.coupes, 2)],
       for (final seat in [1, 2, 3]) base.hands[seat],
     ],
     table: [rules.Meld(id: 'A', cards: meldCards, owner: 0)],

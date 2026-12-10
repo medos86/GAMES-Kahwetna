@@ -713,10 +713,16 @@ bool _sameOrder(List<RamiCard> a, List<RamiCard> b) {
 
 /// Pose une carte sur un paquet du tapis. Un joker va à gauche si [left], sinon à droite (#1092).
 /// Refusé si le joker ne peut pas tenir du côté demandé (ex. avant l'As bas).
+/// Dernière carte en main (phase de jeu) : seule la défausse reste active, les paquets du tapis
+/// ne se modifient plus (#1565).
+bool _lastCardInHand(RamiState state) =>
+    state.phase == RamiPhase.play && state.hands[state.turn].length == 1;
+
 RamiState layOff(RamiState state, String cardId, String meldId,
     {bool left = false}) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play || state.firstTour) return state;
+  if (_lastCardInHand(state)) return state;
   // Un paquet posé pendant le tour reste modifiable, avant comme après ouverture (#660).
   final stagedIndex = _stagedGroupIndex(state, meldId);
   // Rami directe : avant ouverture, dès qu'un paquet a été posé ce tour, le reste de la main
@@ -805,6 +811,7 @@ RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
   // Joker caché (#1392) : on ne reprend rien tant qu'il n'est pas remis à sa place par l'annulation.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
       state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
@@ -868,6 +875,7 @@ RamiState takeBackMeld(RamiState state, String meldId) {
   // Joker caché (#1392) : reprendre le paquet entier ferait perdre le joker.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
       state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
@@ -901,6 +909,7 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
       !state.opened[seat] ||
       state.staged.isNotEmpty) return state;
   final hand = state.hands[seat];
