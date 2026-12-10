@@ -77,8 +77,8 @@ MoveRejection? checkMove(
   return legal ? null : MoveRejection.illegalCapture;
 }
 
-/// Applique un coup déjà vérifié par [checkMove].
-ChkobbaState applyMove(
+/// Applique un coup déjà vérifié par [checkMove] et renvoie le résultat complet (#1570).
+ChkobbaMoveResult applyMoveResult(
   ChkobbaState state,
   Player who,
   String cardId,
@@ -89,8 +89,17 @@ ChkobbaState applyMove(
     who,
     cardId,
     chosenIds: tableIds.isEmpty ? null : tableIds,
-  ).state;
+  );
 }
+
+/// Applique un coup déjà vérifié par [checkMove].
+ChkobbaState applyMove(
+  ChkobbaState state,
+  Player who,
+  String cardId,
+  List<String> tableIds,
+) =>
+    applyMoveResult(state, who, cardId, tableIds).state;
 
 /// Où les coups sont écrits et lus (implémentation : firestore_move_store.dart).
 abstract interface class MoveStore {
@@ -120,6 +129,9 @@ class OnlineMatch {
 
   ChkobbaState state;
 
+  /// Appelé après chaque coup appliqué, local ou reçu, avec sa place et son résultat (#1570).
+  void Function(Player who, String cardId, ChkobbaMoveResult result)? onMove;
+
   /// Nombre de coups déjà appliqués localement.
   int applied = 0;
 
@@ -133,7 +145,8 @@ class OnlineMatch {
 
     final previous = state;
     final index = applied;
-    state = applyMove(state, me, cardId, tableIds);
+    final result = applyMoveResult(state, me, cardId, tableIds);
+    state = result.state;
     applied++;
     try {
       await store.append(MoveRecord(
@@ -148,6 +161,7 @@ class OnlineMatch {
       applied--;
       rethrow;
     }
+    onMove?.call(me, cardId, result);
     return null;
   }
 
@@ -172,8 +186,10 @@ class OnlineMatch {
         }
         throw error;
       }
-      state = applyMove(state, who, move.cardId, move.tableIds);
+      final result = applyMoveResult(state, who, move.cardId, move.tableIds);
+      state = result.state;
       applied++;
+      onMove?.call(who, move.cardId, result);
     }
   }
 
