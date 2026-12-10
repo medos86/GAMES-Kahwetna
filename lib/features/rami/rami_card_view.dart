@@ -133,24 +133,27 @@ class RamiCardView extends StatelessWidget {
           border: selected
               ? Border.all(color: const Color(0xFFFFF4B0), width: 3)
               : null,
-          boxShadow: [
-            if (selected)
-              BoxShadow(
-                color: const Color(0xFFFFE16B).withValues(alpha: 0.9),
-                blurRadius: width * 0.35,
-                spreadRadius: width * 0.04,
-              ),
-            const BoxShadow(color: Colors.black, offset: Offset(0, 2)),
+          boxShadow: const [
+            BoxShadow(color: Colors.black, offset: Offset(0, 2)),
           ],
         ),
         child: ClipRRect(
           borderRadius: radius,
-          child: Image.asset(
-            ramiCardAsset(card),
-            fit: BoxFit.fill,
-            gaplessPlayback: true,
-            cacheWidth: _ramiCacheWidth,
-            excludeFromSemantics: true,
+          // Mise en évidence à l'intérieur de la carte : pas de halo qui déborde sur les voisines
+          // (la carte sélectionnée ne passe pas au-dessus des autres).
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                ramiCardAsset(card),
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
+                cacheWidth: _ramiCacheWidth,
+                excludeFromSemantics: true,
+              ),
+              if (selected)
+                ColoredBox(color: const Color(0x33FFF4B0)),
+            ],
           ),
         ),
       ),

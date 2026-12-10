@@ -22,8 +22,10 @@ void main() {
       matching: find.byType(Container),
     ).first);
     final decoration = container.decoration as BoxDecoration;
-    expect(decoration.boxShadow!.length, 2);
+    // Pas d'ombre lumineuse débordante : elle masquerait les cartes voisines.
+    expect(decoration.boxShadow!.length, 1);
     expect(decoration.border, isNotNull);
+    expect(find.byType(ColoredBox), findsOneWidget);
   });
 
   testWidgets('la carte non sélectionnée n\'a pas de halo', (tester) async {
@@ -40,5 +42,6 @@ void main() {
     final decoration = container.decoration as BoxDecoration;
     expect(decoration.boxShadow!.length, 1);
     expect(decoration.border, isNull);
+    expect(find.byType(ColoredBox), findsNothing);
   });
 }
