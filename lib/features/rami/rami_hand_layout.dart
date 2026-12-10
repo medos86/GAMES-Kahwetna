@@ -69,7 +69,7 @@ double ramiHandArcMaxDrop(int n, double cardWidth) =>
     ramiHandArcDrop(ramiHandArcAngle(0, n), cardWidth);
 
 /// Remontée d'une carte sélectionnée, en fraction de sa largeur (#906).
-const double ramiSelectLift = 0;
+const double ramiSelectLift = 0.15;
 
 /// Pioche et défausse, en fraction de la largeur d'une carte de la main (plus grandes qu'avant).
 const double ramiPileScale = 0.6;
