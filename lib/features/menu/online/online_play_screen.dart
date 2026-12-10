@@ -43,18 +43,22 @@ OnlineDeps liveOnlineDeps() {
     ),
     signIn: firebaseAnonymousSignIn,
     watchRoom: (code) => watchRoomInFirestore(FirebaseFirestore.instance, code),
-    startChkobba: (code, uid, players) => startOnlineChkobba(
-      dealStore: FirestoreDealStore(
+    startChkobba: (code, uid, players) {
+      final moves = FirestoreMoveStore(
         db: FirebaseFirestore.instance,
         roomCode: code,
-      ),
-      moveStore: FirestoreMoveStore(
-        db: FirebaseFirestore.instance,
-        roomCode: code,
-      ),
-      myUid: uid,
-      players: players,
-    ),
+      );
+      return startOnlineChkobba(
+        dealStore: FirestoreDealStore(
+          db: FirebaseFirestore.instance,
+          roomCode: code,
+        ),
+        moveStore: moves,
+        myUid: uid,
+        players: players,
+        onlineStatus: moves.watchOnline(),
+      );
+    },
   );
 }
 

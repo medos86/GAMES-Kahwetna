@@ -29,6 +29,11 @@ class OnlineChkobbaBoard extends StatelessWidget {
         final me = game.scores[Player.player] ?? 0;
         final them = game.scores[Player.opponent] ?? 0;
         final scores = 'Moi $me  -  Adversaire $them';
+        final result = resultText(game.winner);
+        final linkText = controller.linkMessage ??
+            (controller.reconnecting
+                ? 'Connexion perdue, reprise en cours…'
+                : null);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -39,11 +44,24 @@ class OnlineChkobbaBoard extends StatelessWidget {
               key: const ValueKey('online-scores'),
               textAlign: TextAlign.center,
             ),
-            Text(
-              myTurn ? 'À toi de jouer' : "Tour de l'adversaire",
-              key: const ValueKey('online-turn'),
-              textAlign: TextAlign.center,
-            ),
+            if (result != null)
+              Text(
+                result,
+                key: const ValueKey('online-result'),
+                textAlign: TextAlign.center,
+              )
+            else
+              Text(
+                myTurn ? 'À toi de jouer' : "Tour de l'adversaire",
+                key: const ValueKey('online-turn'),
+                textAlign: TextAlign.center,
+              ),
+            if (linkText != null)
+              Text(
+                linkText,
+                key: const ValueKey('online-link'),
+                textAlign: TextAlign.center,
+              ),
             const SizedBox(height: 12),
             _CardRow(
               keyPrefix: 'online-opp',
@@ -108,4 +126,10 @@ class _CardRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Texte de fin de partie vu par ce joueur, ou null tant que la partie continue.
+String? resultText(Player? winner) {
+  if (winner == null) return null;
+  return winner == Player.player ? 'Vous avez gagné !' : 'Vous avez perdu';
 }
