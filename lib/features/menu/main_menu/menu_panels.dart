@@ -348,4 +348,3 @@ class _GlassPanel extends StatelessWidget {
     );
   }
 }
-
