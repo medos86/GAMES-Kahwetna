@@ -46,6 +46,32 @@ void main() {
     });
   });
 
+  test("l'IA attend la fin des animations de ses paquets avant son coup (#1586)", () {
+    fakeAsync((async) {
+      final c = RamiController(
+        targetScore: 100,
+        difficulty: rules.AiLevel.facile,
+        random: () => 0.0,
+      );
+      c.drawFromStock();
+      c.discardOne(c.hand.first.id);
+      expect(c.game.turn, 1);
+
+      // Vols en cours : l'IA reste à son tour bien après ramiAiDelay.
+      c.beginAnimation();
+      async.elapse(const Duration(seconds: 5));
+      expect(c.game.phase, rules.RamiPhase.draw);
+
+      // Vols finis : l'IA joue ramiAiDelay plus tard.
+      c.endAnimation();
+      async.elapse(ramiAiDelay - const Duration(milliseconds: 1));
+      expect(c.game.phase, rules.RamiPhase.draw);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(c.game.phase, rules.RamiPhase.play);
+      c.dispose();
+    });
+  });
+
   test("dispose annule le minuteur de l'IA", () {
     fakeAsync((async) {
       final c = RamiController(

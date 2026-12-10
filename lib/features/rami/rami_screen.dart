@@ -885,7 +885,10 @@ class _RamiScreenState extends State<RamiScreen>
         ));
       }
     }
-    if (flights.isNotEmpty) flyAfterRender(flights);
+    if (flights.isEmpty) return;
+    // L'IA ne joue son coup suivant qu'une fois ces vols finis (#1586).
+    _c.beginAnimation();
+    flyAfterRender(flights, onSettled: _c.endAnimation);
   }
 
   /// Vol des cartes qui quittent la main vers leur destination (défausse, combinaison, tapis).
