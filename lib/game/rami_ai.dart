@@ -319,6 +319,45 @@ RamiState _firstChange(RamiState state, List<RamiState Function()> moves) {
   return state;
 }
 
+/// Rami directe (#1555) : un coup vers la victoire, sans seuil de mise min. Pose un paquet du
+/// plan, puis place les cartes restantes sur le tapis, et défausse la dernière carte.
+/// Null si aucun de ces coups ne progresse.
+RamiState? _directNext(RamiState state, int seat) {
+  final hand = state.hands[seat];
+  if (hand.length == 1) {
+    // Sans aucun paquet posé, défausser la dernière carte ne fait pas une rami directe.
+    if (!state.opened[seat] && state.staged.isEmpty) return null;
+    final out = discardCard(state, hand.first.id);
+    return identical(out, state) ? null : out;
+  }
+  for (final cards in _planMelds(hand, state.takenId)) {
+    final posed = poseMeld(state, [for (final card in cards) card.id]);
+    if (!identical(posed, state)) return posed;
+  }
+  for (final card in hand) {
+    for (final meld in state.table) {
+      final laid = layOff(state, card.id, meld.id);
+      if (!identical(laid, state)) return laid;
+    }
+  }
+  return null;
+}
+
+/// Vrai si l'IA peut gagner la manche en rami directe en enchaînant les coups de [_directNext].
+/// Le jeu n'est posé que si cette suite de coups aboutit : pas de pose partielle qui bloquerait.
+bool _directWinnable(RamiState state, int seat) {
+  var current = state;
+  for (var step = 0; step < 40; step++) {
+    if (current.phase == RamiPhase.end) {
+      return current.roundResult?.winner == seat;
+    }
+    final next = _directNext(current, seat);
+    if (next == null) return false;
+    current = next;
+  }
+  return false;
+}
+
 /// Une action atomique de l'IA (pioche, pose, ajout, défausse). Le contrôleur la rappelle tant que ce n'est pas son tour.
 /// Ne se bloque jamais : si une action est refusée, l'IA tente la suivante, la défausse étant le dernier recours.
 RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
@@ -328,6 +367,11 @@ RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
 
   final seat = state.turn;
   if (state.firstTour) return _aiDiscard(state, seat, level);
+  // Rami directe (#1555) : si le jeu peut être entièrement posé, l'IA le pose et gagne, sans mise min.
+  if (!state.opened[seat] && _directWinnable(state, seat)) {
+    final direct = _directNext(state, seat);
+    if (direct != null) return direct;
+  }
   final plan = _usablePlan(state.hands[seat], state.takenId);
   final planTotal = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
   final openMin = _aiOpenMin(state, level);
