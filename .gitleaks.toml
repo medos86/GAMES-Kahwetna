@@ -1,0 +1,16 @@
+title = "Configuration gitleaks — games-kahwetna"
+
+[extend]
+# Conserve toutes les règles par défaut de gitleaks.
+useDefault = true
+
+# Clés API Firebase publiques (identifiants client, pas des secrets) :
+# - lib/firebase_options.dart les contient par conception ;
+# - le commit f09398b contenait la même clé dans un ancien workflow de diagnostic
+#   (fichier supprimé, mais présent dans l'historique scanné avec fetch-depth: 0).
+# La sécurité réelle repose sur les règles Firestore/Storage et les restrictions de clé
+# dans la console Google Cloud.
+[allowlist]
+description = "Clés API Firebase publiques"
+paths = ['''lib/firebase_options\.dart''']
+commits = ["f09398b2db82eb14ddb15d8192650a1ff82f8545"]
