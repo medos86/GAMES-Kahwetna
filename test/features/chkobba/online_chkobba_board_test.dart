@@ -77,6 +77,23 @@ void main() {
       expect(find.byKey(const ValueKey('online-scores')), findsOneWidget);
     });
 
+    testWidgets('partie gagnée : affiche le résultat', (tester) async {
+      final won = OnlineChkobbaController(
+        match: OnlineMatch(
+          store: store,
+          myUid: 'alice',
+          seats: const {'alice': Player.player, 'bob': Player.opponent},
+          state: chkobbaDemoChoiceState().copyWith(winner: Player.player),
+        ),
+        targetScore: 11,
+      );
+      addTearDown(won.dispose);
+      await tester.pumpWidget(_host(won));
+
+      expect(find.text('Vous avez gagné !'), findsOneWidget);
+      expect(find.byKey(const ValueKey('online-turn')), findsNothing);
+    });
+
     testWidgets('se met à jour quand le contrôleur change', (tester) async {
       await tester.pumpWidget(_host(controller));
       controller.showFeedback('Coup refusé');

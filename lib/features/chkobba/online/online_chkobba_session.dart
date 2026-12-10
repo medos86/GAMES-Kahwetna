@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../core/multiplayer/deal_flow.dart';
 import '../../../core/multiplayer/deal_sync.dart';
 import '../../../core/multiplayer/move_sync.dart';
+import '../../../core/multiplayer/reconnect_machine.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_online.dart';
 import '../../../game/common.dart';
@@ -37,6 +38,8 @@ Future<OnlineChkobbaController> startOnlineChkobba({
   int targetScore = chkobbaDefaultTarget,
   Duration pollInterval = kDealPollInterval,
   int maxAttempts = kDealMaxAttempts,
+  Stream<bool>? onlineStatus,
+  ReconnectPolicy policy = const ReconnectPolicy(),
 }) async {
   final flow = DealFlow<ChkobbaCard>(
     sync: DealSync(store: dealStore, myId: myUid),
@@ -60,5 +63,10 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     seats: {for (final uid in players) uid: seatOf(players, uid)!},
     state: onlineStartState(deck, targetScore: targetScore),
   );
-  return OnlineChkobbaController(match: match, targetScore: targetScore);
+  return OnlineChkobbaController(
+    match: match,
+    targetScore: targetScore,
+    onlineStatus: onlineStatus,
+    policy: policy,
+  );
 }

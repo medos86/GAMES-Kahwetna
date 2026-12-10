@@ -24,6 +24,15 @@ class FirestoreMoveStore implements MoveStore {
     await _moves.doc(moveDocId(move.index)).set(move.toJson());
   }
 
+  /// Vrai quand les données viennent du serveur, faux quand elles viennent du cache (#1561).
+  Stream<bool> watchOnline() {
+    return db
+        .collection('rooms')
+        .doc(roomCode)
+        .snapshots(includeMetadataChanges: true)
+        .map((snap) => !snap.metadata.isFromCache);
+  }
+
   @override
   Stream<List<MoveRecord>> watchMoves() {
     return _moves.orderBy('index').snapshots().map((snap) {

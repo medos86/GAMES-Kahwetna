@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/multiplayer/move_sync.dart';
+import '../../../core/multiplayer/online_link.dart';
+import '../../../core/multiplayer/reconnect_machine.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_perspective.dart';
 import '../../../game/common.dart';
@@ -27,10 +29,18 @@ String rejectionText(MoveRejection rejection) {
 /// La salle garde l'état dans son repère (créateur = Player.player) ; un appareil
 /// arrivé second voit la partie avec les deux joueurs échangés (flipState).
 class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
-  OnlineChkobbaController({required this.match, required this.targetScore}) {
+  OnlineChkobbaController({
+    required this.match,
+    required this.targetScore,
+    Stream<bool>? onlineStatus,
+    ReconnectPolicy policy = const ReconnectPolicy(),
+    Duration Function()? clock,
+  })  : _link = OnlineLink(policy: policy),
+        _clock = clock {
     match.onMove = _onMatchMove;
     initBoard(_viewOf(match.state));
     _sub = match.listen();
+    _linkSub = onlineStatus?.listen(_onOnlineStatus);
   }
 
   final OnlineMatch match;
@@ -39,6 +49,40 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   final int targetScore;
 
   StreamSubscription<List<MoveRecord>>? _sub;
+
+  /// Suivi de la coupure (#1347, #1561) : la reprise dure au plus la fenêtre de [ReconnectPolicy].
+  final OnlineLink _link;
+  final Duration Function()? _clock;
+  final Stopwatch _watch = Stopwatch()..start();
+  StreamSubscription<bool>? _linkSub;
+  Timer? _retry;
+
+  Duration get _now => _clock?.call() ?? _watch.elapsed;
+
+  /// Vrai pendant une coupure : la reprise est en cours.
+  bool get reconnecting => _link.machine.state == LinkState.reconnecting;
+
+  /// Message à afficher quand la reprise a échoué, sinon null.
+  String? get linkMessage => _link.userMessage;
+
+  /// `online` vient de Firestore : faux quand les données viennent du cache.
+  void _onOnlineStatus(bool online) {
+    _link.onSnapshot(fromCache: !online, now: _now);
+    _retry?.cancel();
+    if (!online) _scheduleRetry();
+    notifyListeners();
+  }
+
+  /// Une tentative de reprise par délai, jusqu'à l'abandon de la partie.
+  void _scheduleRetry() {
+    final delay = _link.nextRetry(_now);
+    if (delay == null) return;
+    _retry = Timer(delay, () {
+      _link.onRetryFailed();
+      _scheduleRetry();
+      notifyListeners();
+    });
+  }
 
   /// Vrai si cet appareil n'est pas la place de la salle [Player.player] (le second arrivé).
   bool get _flipped => match.seats[match.myUid] != Player.player;
@@ -96,6 +140,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   @override
   void dispose() {
     _sub?.cancel();
+    _linkSub?.cancel();
+    _retry?.cancel();
     match.onMove = null;
     super.dispose();
   }
