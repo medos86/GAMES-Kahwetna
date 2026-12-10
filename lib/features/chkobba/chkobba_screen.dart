@@ -490,8 +490,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       builder: (context, _) => ExitGuard(
         child: GameScaffold(
           // Pas de publicité pendant une partie en ligne.
-          showAd: widget.online == null &&
-              !AdFreeService.instance.active.value,
+          showAd: widget.online == null && !AdFreeService.instance.active.value,
           background: background,
           child: _buildBoard(context, columns, cardHeight),
         ),
