@@ -5,19 +5,20 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
+import '../../core/audio/sounds.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../game/ludo.dart';
-import '../menu/menu_models.dart';
-import 'ludo_backdrop.dart';
+import '../../core/menu/menu_models.dart';
 import 'ludo_controller.dart';
 import 'ludo_layout.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
-import '../../widgets/avatar_view.dart';
+import '../../core/services/game_end_sequence.dart';
 import '../../widgets/exit_guard.dart';
+import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/resume_game.dart';
@@ -26,9 +27,16 @@ import '../../widgets/pulse_glow.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
+import '../../widgets/turn_avatar.dart';
+import '../../widgets/difficulty_chip.dart';
+import '../../widgets/game_scores_dialog.dart';
+import '../../widgets/trophy_badge.dart';
+import '../../core/stats/game_result_mapping.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'ludo_parts/ludo_header_players.dart';
 part 'ludo_parts/ludo_die.dart';
+part 'ludo_parts/ludo_die_3d.dart';
 part 'ludo_parts/ludo_board.dart';
 part 'ludo_parts/ludo_footer_end.dart';
 
@@ -127,13 +135,20 @@ class _LudoScreenState extends State<LudoScreen> {
     difficulty: _aiLevel(widget.difficulty),
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
+  final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.roundOver,
-    onEnded: () => unawaited(InterstitialService.instance.onGameFinished()),
+    onEnded: () {
+      recordGameEnd(ludoRecord(
+        rankings: _controller.game.rankings,
+        humans: _controller.humans,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
-  static LudoAiLevel _aiLevel(Difficulty d) =>
-      aiLevelFor(LudoAiLevel.values, d);
+  static AiLevel _aiLevel(Difficulty d) => aiLevelFor(AiLevel.values, d);
 
   @override
   void initState() {
@@ -151,6 +166,7 @@ class _LudoScreenState extends State<LudoScreen> {
 
   @override
   void dispose() {
+    _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
     _controller.dispose();
@@ -167,18 +183,19 @@ class _LudoScreenState extends State<LudoScreen> {
     final landscapeShort = size.width > size.height && size.height <= 520;
 
     return ExitGuard(
-      active: !_controller.roundOver,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
           return GameScaffold(
             showAd: !_adFree.value,
-            background: const LudoBackdrop(),
+            // Fond rayons propre au Ludo (#808).
+            background: const GameRaysBackground(gameName: 'Ludo'),
             overlays: [
               if (c.roundOver)
                 Positioned.fill(
                   child: _EndDialog(
+                    revealed: _endSeq.revealed,
                     controller: c,
                     onMenu: () => Navigator.of(context).maybePop(),
                   ),
@@ -195,7 +212,7 @@ class _LudoScreenState extends State<LudoScreen> {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Column(
                 children: [
-                  _Header(controller: c),
+                  _Header(controller: c, difficulty: widget.difficulty),
                   const SizedBox(height: 8),
                   Expanded(
                     child: landscapeShort
@@ -208,7 +225,7 @@ class _LudoScreenState extends State<LudoScreen> {
                               ),
                               const SizedBox(width: 12),
                               SizedBox(
-                                width: size.width * 0.42,
+                                width: size.width * ludoSideColumnFraction,
                                 // Défilable : sur paysage court, la colonne
                                 // déborderait (#340).
                                 child: SingleChildScrollView(

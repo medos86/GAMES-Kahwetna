@@ -2,31 +2,41 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
+import '../../core/audio/sounds.dart';
 import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'rami_card_view.dart';
+import 'rami_card_corner.dart';
 import 'rami_discard_shown.dart';
+import 'rami_meld_owner_tag.dart';
+import 'rami_pose_slot.dart';
+import 'rami_direct_plate.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_round_summary.dart';
 import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
+import 'rami_joker_zones.dart';
 import '../../core/strings.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
+import '../../core/services/game_end_sequence.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/exit_guard.dart';
+import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../widgets/pulse_glow.dart';
 import '../../core/services/saved_game_store.dart';
+import '../../core/services/profile_store.dart';
 import '../../widgets/resume_game.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/dialog_button.dart';
@@ -39,6 +49,8 @@ import '../../widgets/game_header.dart';
 import 'rami_action_button.dart';
 import 'rami_scores_overlay.dart';
 import 'rami_seat_badge.dart';
+import 'rami_seat_info.dart';
+import '../../core/stats/game_result_mapping.dart';
 
 part 'rami_parts/rami_constants.dart';
 part 'rami_parts/rami_gestures.dart';
@@ -64,7 +76,7 @@ class _RamiScreenState extends State<RamiScreen>
   late final RamiController _c = RamiController(
     store: const SharedPreferencesSavedGameStore(),
     targetScore: widget.targetScore,
-    difficulty: aiLevelFor(rules.RamiAiLevel.values, widget.difficulty),
+    difficulty: aiLevelFor(rules.AiLevel.values, widget.difficulty),
     onMessage: _showMessage,
   );
 
@@ -75,20 +87,40 @@ class _RamiScreenState extends State<RamiScreen>
   _Drag? _drag;
   // Largeur réelle des cartes de la main (la carte glissée garde cette taille).
   double _handCardWidth = 0;
+  // Pseudo du joueur (siège 0) : tiré du profil local, « Toi » par défaut (#838).
+  String _myName = 'Toi';
+
   // Avatars des 4 sièges, siège 0 = joueur (issue #552).
   List<String> _avatarIds = [defaultAvatar.id, 'lion', 'tiger', 'panda'];
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
+  final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _c.game.matchWinner != null,
-    onEnded: () => unawaited(InterstitialService.instance.onGameFinished()),
+    onEnded: () {
+      recordGameEnd(ramiRecord(
+        matchWinner: _c.game.matchWinner,
+        scores: _c.game.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   @override
   void initState() {
     super.initState();
     InterstitialService.instance.preload();
+    // Faces et dos en cache avant le premier coup adverse (#1056).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) precacheRamiCards(context);
+    });
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
+    });
+    loadProfile().then((profile) {
+      if (mounted && profile.name.trim().isNotEmpty) {
+        setState(() => _myName = profile.name.trim());
+      }
     });
     _c.addListener(_endWatcher.check);
     _c.addListener(_onRamiChanged);
@@ -104,6 +136,8 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
+    Sounds.cancelDeal();
+    _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _c.removeListener(_endWatcher.check);
     _c.removeListener(_onRamiChanged);
@@ -123,6 +157,9 @@ class _RamiScreenState extends State<RamiScreen>
 
   GlobalKey _key(String name) => _keys.putIfAbsent(name, () => GlobalKey());
 
+  /// Nom affiché d'un siège : mon pseudo pour moi (siège 0), sinon le prénom de l'adversaire (#838).
+  String _nameOf(int seat) => seat == 0 ? _myName : _seatNames[seat];
+
   // -------------------------------------------------------------------------
   // Glisser-déposer : positions calculées à partir des clés
   // -------------------------------------------------------------------------
@@ -130,13 +167,27 @@ class _RamiScreenState extends State<RamiScreen>
   Rect? _rectOf(GlobalKey key) {
     final box = key.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+    // Les cartes de la main sont inclinées : seul le coin haut-gauche ne suffit pas (#1408).
+    final size = box.size;
+    final corners = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    return ramiBoundingRect(corners.map((p) => box.localToGlobal(p)));
   }
 
-  RamiDropTarget? _targetAt(Offset point) {
+  RamiDropTarget? _targetAt(Offset point, {String? dragId}) {
     RamiDropTarget? table;
+    RamiDropHand? handHit;
+    var handIndex = -1;
     var inHandRow = false;
     for (final entry in _keys.entries) {
+      // Cases des cartes du tapis : servent seulement aux vols, pas à la pose (#1056).
+      if (entry.key.startsWith('slot:')) continue;
+      // La carte glissée reste à sa place : elle ne doit pas se viser elle-même (#1170).
+      if (dragId != null && entry.key == 'hand:$dragId') continue;
       final rect = _rectOf(entry.value);
       if (rect == null || !rect.contains(point)) continue;
       final name = entry.key;
@@ -147,18 +198,62 @@ class _RamiScreenState extends State<RamiScreen>
       } else if (name == 'discard') {
         return const RamiDropDiscard();
       } else if (name.startsWith('meld:')) {
-        return RamiDropMeld(name.substring(5));
-      } else if (name.startsWith('hand:')) {
-        return RamiDropHand(
+        return RamiDropMeld(
           name.substring(5),
-          after: point.dx > rect.center.dx,
+          right: point.dx > rect.center.dx,
         );
+      } else if (name.startsWith('hand:')) {
+        // Cartes qui se chevauchent : la carte affichée au-dessus (dessinée en dernier) gagne (#1248).
+        final id = name.substring(5);
+        final index = _c.displayed.indexWhere((card) => card.id == id);
+        if (index > handIndex) {
+          handIndex = index;
+          handHit = RamiDropHand(id, after: point.dx > rect.center.dx);
+        }
       }
     }
-    // Entre deux cartes, les cartes s'écartent : la cible de la main reste celle d'avant.
-    final previous = _drag?.target;
-    if (inHandRow && previous is RamiDropHand) return previous;
+    if (handHit != null) return handHit;
+    if (inHandRow) {
+      final hand = _handTargetRects(dragId);
+      if (hand.isNotEmpty) {
+        // Au bord gauche : avant la première carte ; au bord droit : après la dernière (#1250).
+        if (point.dx < hand.first.rect.left) {
+          return RamiDropHand(hand.first.id, after: false);
+        }
+        if (point.dx > hand.last.rect.right) {
+          return RamiDropHand(hand.last.id, after: true);
+        }
+        // Entre deux cartes : la cible reste celle d'avant si elle existe encore (#1170).
+        final previous = _drag?.target;
+        if (previous is RamiDropHand &&
+            hand.any((entry) => entry.id == previous.id)) {
+          return previous;
+        }
+        // Sinon, la carte dont le centre est le plus proche du point.
+        var best = hand.first;
+        for (final entry in hand) {
+          if ((point.dx - entry.rect.center.dx).abs() <
+              (point.dx - best.rect.center.dx).abs()) {
+            best = entry;
+          }
+        }
+        return RamiDropHand(best.id, after: point.dx > best.rect.center.dx);
+      }
+    }
     return table;
+  }
+
+  /// Cartes de la main (sauf la carte glissée) avec leur rectangle à l'écran, dans l'ordre de la main.
+  List<({String id, Rect rect})> _handTargetRects(String? dragId) {
+    final result = <({String id, Rect rect})>[];
+    for (final card in _c.displayed) {
+      if (card.id == dragId) continue;
+      final key = _keys['hand:${card.id}'];
+      if (key == null) continue;
+      final rect = _rectOf(key);
+      if (rect != null) result.add((id: card.id, rect: rect));
+    }
+    return result;
   }
 
   Offset _toLocal(Offset global) {
@@ -166,15 +261,24 @@ class _RamiScreenState extends State<RamiScreen>
     return box is RenderBox ? box.globalToLocal(global) : global;
   }
 
-  void _onPointerDown(PointerDownEvent event, String id) {
+  void _onPointerDown(
+    PointerDownEvent event,
+    String id, {
+    String? fromMeld,
+    rules.RamiCard? card,
+  }) {
     _closeScores();
     if (_press != null) return;
-    _press = _Press(id, event.position);
+    _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
   }
 
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
+    // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
+    if (_c.canPoseSelection && !press.active) return;
+    // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
+    if (press.fromMeld != null && !_c.canPlay) return;
     if (!press.active) {
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
@@ -183,9 +287,19 @@ class _RamiScreenState extends State<RamiScreen>
       () => _drag = _Drag(
         press.id,
         _toLocal(event.position),
-        _targetAt(event.position),
+        _previewAt(event.position, press),
+        card: press.card,
       ),
     );
+  }
+
+  /// Cible montrée pendant le glisser. Pour une carte prise dans un paquet, seule une cible
+  /// que le moteur accepte est montrée : sinon l'écart et le fantôme mentent (#1395).
+  RamiDropTarget? _previewAt(Offset point, _Press press) {
+    final target = _targetAt(point, dragId: press.id);
+    final from = press.fromMeld;
+    if (from == null) return target;
+    return _c.canMoveFromMeld(press.id, from, target) ? target : null;
   }
 
   void _onPointerUp(PointerUpEvent event) {
@@ -193,12 +307,30 @@ class _RamiScreenState extends State<RamiScreen>
     _press = null;
     setState(() => _drag = null);
     if (press == null) return;
+    final from = press.fromMeld;
     if (press.active) {
-      _c.dropCard(press.id, _targetAt(event.position));
-    } else {
+      // Glisser-déposer : pas d'animation de vol (#944).
+      _silentDrop = true;
+      try {
+        if (from != null) {
+          _c.moveFromMeld(
+            press.id,
+            from,
+            _targetAt(event.position, dragId: press.id),
+          );
+        } else {
+          _c.dropCard(press.id, _targetAt(event.position, dragId: press.id));
+        }
+      } finally {
+        _silentDrop = false;
+      }
+    } else if (from == null) {
       _c.tap(press.id);
     }
   }
+
+  /// Vrai pendant un glisser-déposer : le départ de la carte n'est pas animé (#944).
+  bool _silentDrop = false;
 
   void _onPointerCancel() {
     _press = null;
@@ -223,14 +355,14 @@ class _RamiScreenState extends State<RamiScreen>
     final handWidth = metrics.ramiHandCardWidth * _ramiCardScale;
 
     return ExitGuard(
-      active: _c.game.matchWinner == null,
       child: ListenableBuilder(
         listenable: _c,
         builder: (context, _) {
           final g = _c.game;
           return GameScaffold(
             showAd: !_adFree.value,
-            background: const ColoredBox(color: _woodColor),
+            // Fond rayons propre au Rami (#809).
+            background: const GameRaysBackground(gameName: 'Rami'),
             overlays: [
               if (g.phase == rules.RamiPhase.end && g.roundResult != null)
                 Positioned.fill(
@@ -251,8 +383,6 @@ class _RamiScreenState extends State<RamiScreen>
                       _header(g),
                       const SizedBox(height: 6),
                       Expanded(child: _tableWithScores(handWidth, g)),
-                      const SizedBox(height: 6),
-                      _footer(handWidth),
                     ],
                   ),
                 ),
@@ -288,11 +418,14 @@ class _RamiScreenState extends State<RamiScreen>
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            tooltip: Strings.seeRules,
-            onPressed: _showRules,
-            icon: const Icon(Icons.menu_book, color: Colors.white),
+          // Bouclier du seuil d'ouverture à la place du livre de règles (#1169).
+          RamiMinOpeningShield(
+            key: _key('shield'),
+            minimum: rules.minOpening(g),
+            label: tf('ramiMinOpen', {'n': '${rules.minOpening(g)}'}),
           ),
+          // Petit espace entre le bouclier et la coupe (#1184).
+          const SizedBox(width: RamiMinOpeningShield.trailingGap),
           Semantics(
             label: tf('target', {'n': '${g.targetScore}'}),
             child: SizedBox(
@@ -302,59 +435,11 @@ class _RamiScreenState extends State<RamiScreen>
                 child: TrophyBadge(
                   target: g.targetScore,
                   tint: difficultyTint(widget.difficulty),
+                  // La coupe ouvre le panneau des scores (#1084).
+                  onTap: () => setState(() => _scoresOpen = true),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showRules() {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: _creamColor,
-        title: Text(
-          Strings.rulesTitleRami,
-          style: TextStyle(color: _inkColor, fontWeight: FontWeight.w900),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final rule in _ramiRules)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rule.title,
-                        style: const TextStyle(
-                          color: _inkColor,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      Text(
-                        rule.text,
-                        style: TextStyle(
-                          color: _inkColor.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(Strings.close),
           ),
         ],
       ),
@@ -365,6 +450,19 @@ class _RamiScreenState extends State<RamiScreen>
   /// Le tapis garde toute sa taille quand le panneau est ouvert.
   bool _scoresOpen = false;
 
+  /// Position de chaque avatar adverse sur son bord, modifiable en glissant (-1 à 1).
+  final Map<int, double> _seatEdge = {...ramiSeatEdgeDefault};
+
+  /// Glisse l'avatar d'un adversaire le long de son bord, mesuré sur la taille du tapis.
+  void _dragSeat(int seat, Offset delta, BuildContext ctx) {
+    final stack = ctx.findAncestorRenderObjectOfType<RenderStack>();
+    if (stack == null) return;
+    final cur = _seatEdge[seat]!;
+    setState(() {
+      _seatEdge[seat] = ramiSeatEdgeMove(seat, cur, delta, stack.size);
+    });
+  }
+
   Widget _tableWithScores(double handWidth, rules.RamiState g) {
     return Stack(
       clipBehavior: Clip.none,
@@ -373,21 +471,39 @@ class _RamiScreenState extends State<RamiScreen>
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final seat in const [1, 2, 3])
           Align(
-            alignment: ramiSeatAlignment(seat),
+            alignment: ramiSeatEdgeAlignment(seat, _seatEdge[seat]!),
             child: Padding(
               padding: EdgeInsets.only(
                 left: seat == 1 ? 4 : 0,
                 top: seat == 2 ? 4 : 0,
                 right: seat == 3 ? 4 : 0,
               ),
-              child: RamiSeatBadge(
-                key: _key('dest:$seat'),
-                name: _seatNames[seat],
-                cards: g.hands[seat].length,
-                avatarId: _avatarIds[seat],
-                avatarState: _avatarStateOf(seat, g),
-                quarterTurns: ramiSeatQuarterTurns(seat),
+              // Glisser le long du bord : vertical à gauche et à droite, horizontal en haut.
+              child: Builder(
+                builder: (ctx) => GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onPanUpdate: (d) => _dragSeat(seat, d.delta, ctx),
+                  child: RamiSeatBadge(
+                    key: _key('dest:$seat'),
+                    name: _nameOf(seat),
+                    cards: g.hands[seat].length,
+                    avatarId: _avatarIds[seat],
+                    avatarState: _avatarStateOf(seat, g),
+                    quarterTurns: ramiSeatQuarterTurns(seat),
+                    active: g.turn == seat && g.phase != rules.RamiPhase.end,
+                    onTap: () => _showSeatInfo(seat),
+                  ),
+                ),
               ),
+            ),
+          ),
+        // Plaque RAMI DIRECTE (#1331) : le joueur pose avant le minimum.
+        if (g.turn == 0 && g.staged.isNotEmpty && !g.opened[0])
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: RamiDirectPlate(),
             ),
           ),
         // Voile qui s'estompe avec le panneau (#591) ; toucher le tapis hors du
@@ -399,18 +515,6 @@ class _RamiScreenState extends State<RamiScreen>
             onTap: _closeScores,
           ),
         ),
-        // Onglet Score dans le coin haut-droit : il ne recouvre plus le badge
-        // du joueur de devant, centré en haut (#590).
-        Positioned(
-          top: 0,
-          right: 0,
-          child: RamiScoresTab(
-            key: _key('scoretab'),
-            open: _scoresOpen,
-            myTurn: _c.myTurn,
-            onTap: () => setState(() => _scoresOpen = true),
-          ),
-        ),
         Positioned(
           top: 0,
           left: 0,
@@ -418,6 +522,9 @@ class _RamiScreenState extends State<RamiScreen>
           child: RamiScoresPanel(
             open: _scoresOpen,
             onClose: _closeScores,
+            // Le panneau sort du tapis : même vert et même cadre (#838).
+            feltColor: _feltColor,
+            frameColor: _frameColor,
             child: _scores(g),
           ),
         ),
@@ -430,9 +537,9 @@ class _RamiScreenState extends State<RamiScreen>
     if (_scoresOpen) setState(() => _scoresOpen = false);
   }
 
-  /// Case d'un siège pour les vols : son badge sur le bord du tapis, sinon l'onglet des scores (#532).
+  /// Case d'un siège pour les vols : son badge sur le bord du tapis (#532).
   Rect? _seatRect(int seat) {
-    return _rectOf(_key('dest:$seat')) ?? _rectOf(_key('scoretab'));
+    return _rectOf(_key('dest:$seat'));
   }
 
   /// État de l'avatar d'un siège (issue #552) : neutre pendant la manche,
@@ -454,6 +561,22 @@ class _RamiScreenState extends State<RamiScreen>
       game: g,
       avatarId: _avatarIds[seat],
       avatarState: _avatarStateOf(seat, g),
+      onAvatarTap: () => _showSeatInfo(seat),
+    );
+  }
+
+  /// Popup d'un siège : pseudo, score et cartes en main (#887).
+  void _showSeatInfo(int seat) {
+    final g = _c.game;
+    unawaited(
+      RamiSeatInfo.show(
+        context,
+        name: _nameOf(seat),
+        score: g.scores[seat],
+        cards: g.hands[seat].length,
+        avatarId: _avatarIds[seat],
+        avatarState: _avatarStateOf(seat, g),
+      ),
     );
   }
 
@@ -480,8 +603,10 @@ class _RamiScreenState extends State<RamiScreen>
       decoration: BoxDecoration(
         color: _feltColor,
         borderRadius: BorderRadius.circular(22),
+        // Pas de contour doré sur le tapis quand c'est mon tour (#952) :
+        // l'indication du tour reste sur l'avatar de mon siège.
         border: Border.all(
-          color: _c.myTurn ? _goldColor : _frameColor,
+          color: _frameColor,
           width: 6,
         ),
         boxShadow: const [
@@ -496,38 +621,105 @@ class _RamiScreenState extends State<RamiScreen>
                 final sizes = [
                   for (final meld in g.table) meld.cards.length,
                 ];
+                final pileWidth = ramiPileWidth(handWidth);
+                // Pioche et défausse posées sur le tapis, en bas à droite (#1236).
+                final pile = RamiPileFootprint(
+                  width: pileWidth,
+                  height: ramiPileStackHeight(pileWidth),
+                );
+                final areaWidth = constraints.maxWidth - 16;
+                final areaHeight = constraints.maxHeight - 12;
                 // Zoom adaptatif : les cartes du tapis rétrécissent pour que tous les paquets tiennent.
                 final meldWidth = ramiTableCardWidth(
                   sizes,
-                  constraints.maxWidth - 16,
-                  constraints.maxHeight - 12,
+                  areaWidth,
+                  areaHeight,
                   handWidth * 0.8,
+                  pile: pile,
                 );
-                return _tableCards(meldWidth, constraints.maxWidth - 16, g);
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: _tableCards(
+                        meldWidth,
+                        areaWidth,
+                        areaHeight,
+                        pile,
+                        g,
+                      ),
+                    ),
+                    // Sélection valide : couche semi-transparente sur tout le tapis (#1322, #1373).
+                    if (_c.canPoseSelection)
+                      Positioned.fill(
+                        child: RamiPoseOverlay(
+                          key: _key('pose-slot'),
+                          // Pleine largeur et pleine hauteur du tapis : du début à la fin (#1373).
+                          width: constraints.maxWidth,
+                          height: constraints.maxHeight,
+                          onTap: _c.pose,
+                        ),
+                      ),
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      // Pioche et défausse descendues (#1314) : plus loin du joueur de droite.
+                      child: Transform.translate(
+                        offset: ramiPileOffset(),
+                        child: _piles(pileWidth, g),
+                      ),
+                    ),
+                  ],
+                );
               },
             ),
           ),
-          // Pioche et défausse à gauche, boutons d'action à leur côté sur la même ligne.
+          // Boutons d'action à gauche ; pioche et défausse sont posées sur le tapis (#1236).
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomLeft,
-                    child: _piles(ramiPileWidth(handWidth), g),
-                  ),
-                ),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomRight,
-                    child: _contextActions(g),
-                  ),
-                ),
+                // Boutons d'action à gauche seulement quand il y en a (#1168).
+                if (ramiActionsVisible(_actions().length))
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomLeft,
+                      child: _contextActions(g),
+                    ),
+                  )
+                else
+                  const Spacer(),
               ],
+            ),
+          ),
+          // Ma main est posée dans le même tapis : un seul grand tapis (#838).
+          // Débordement sous la bordure du tapis (#1076) : visuel seulement, la mise en page ne bouge pas.
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Transform.translate(
+              offset: ramiHandOffset(),
+              child: _handRow(handWidth),
+            ),
+          ),
+          // Mon avatar sous mes cartes, au milieu (#1166) : libère le coin bas-gauche du tapis.
+          // Hauteur fixe (#1541) : l'avatar qui grandit à mon tour ne repousse pas la main.
+          SizedBox(
+            height: ramiMySeatSlotHeight,
+            child: Center(
+              child: Transform.translate(
+                offset: ramiMySeatOffset(),
+                child: RamiSeatBadge(
+                  key: _key('dest:0'),
+                  name: _nameOf(0),
+                  cards: g.hands[0].length,
+                  avatarId: _avatarIds[0],
+                  avatarState: _avatarStateOf(0, g),
+                  active: _c.myTurn,
+                  onTap: () => _showSeatInfo(0),
+                ),
+              ),
             ),
           ),
         ],
@@ -535,12 +727,11 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Boutons d'action affichés sur la table seulement quand ils servent :
-  /// poser/défausser/reprendre quand des cartes sont sélectionnées.
+  /// Boutons d'action de la table pendant la phase de pose : le bouton rouge de défausse
+  /// reste visible (#885), désactivé tant qu'une seule carte n'est pas sélectionnée.
   Widget _contextActions(rules.RamiState g) {
     final c = _c;
     if (!c.canPlay) return const SizedBox.shrink();
-    if (c.selected.isEmpty && !c.canCancel) return const SizedBox.shrink();
     // Zone tactile haute de 48 dp pour chaque bouton, largeur naturelle (#522).
     return Padding(
       padding: const EdgeInsets.only(left: 10, bottom: 4),
@@ -562,8 +753,6 @@ class _RamiScreenState extends State<RamiScreen>
   // -------------------------------------------------------------------------
 
   static const _flightStagger = Duration(milliseconds: 40);
-  static const _dealStep = Duration(milliseconds: 90);
-  static const _seatStagger = Duration(milliseconds: 30);
   bool _ready = false;
   bool _restored = false;
   bool _dealPending = false;
@@ -598,7 +787,12 @@ class _RamiScreenState extends State<RamiScreen>
       for (final card in prevHand)
         if (!still.contains(card.id)) card,
     ];
-    if (leaving.isNotEmpty) _flyLeaving(leaving);
+    if (ramiShouldFlyLeaving(
+      silentDrop: _silentDrop,
+      hasLeaving: leaving.isNotEmpty,
+    )) {
+      _flyLeaving(leaving);
+    }
     if (_dealPending) {
       _distribute();
     } else if (prevGame != null) {
@@ -637,6 +831,7 @@ class _RamiScreenState extends State<RamiScreen>
             ),
             delay: drawDelay,
             duration: ramiAiFlightDuration,
+            curve: Curves.easeOutCubic,
           ));
         case RamiAiMove.takeDiscard:
           if (prev.discard.isEmpty) break;
@@ -646,6 +841,7 @@ class _RamiScreenState extends State<RamiScreen>
             to: () => _seatTarget(seat, pile),
             child: RamiCardView(card: top, width: pile.width),
             duration: ramiAiFlightDuration,
+            curve: Curves.easeOutCubic,
           ));
         case RamiAiMove.discard:
           final card = next.discard.last;
@@ -660,29 +856,68 @@ class _RamiScreenState extends State<RamiScreen>
             child: RamiCardView(card: card, width: pile.width),
             duration: ramiAiFlightDuration,
             landingId: card.id,
+            curve: Curves.easeOutCubic,
           ));
+      }
+    }
+    // Paquets posés par l'adversaire (#878) : un paquet après l'autre (#943), carte par carte.
+    final packs = ramiNewTablePacks(prev, next);
+    final delays = ramiPackDelays(
+      [for (final pack in packs) pack.length],
+      flight: ramiAiFlightDuration,
+    );
+    var posed = 0;
+    for (final pack in packs) {
+      for (final card in pack) {
+        final from = Rect.fromCenter(
+          center: chip.center,
+          width: pile.width,
+          height: pile.height,
+        );
+        flights.add(CardFlight(
+          from: from,
+          to: () => _targetFor(card.id, from),
+          child: RamiCardView(card: card, width: pile.width),
+          delay: delays[posed++],
+          duration: ramiAiFlightDuration,
+          landingId: card.id,
+          curve: Curves.easeOutCubic,
+        ));
       }
     }
     if (flights.isNotEmpty) flyAfterRender(flights);
   }
 
   /// Vol des cartes qui quittent la main vers leur destination (défausse, combinaison, tapis).
+  /// Un paquet posé part après le précédent, carte par carte (#592, #943).
   void _flyLeaving(List<rules.RamiCard> leaving) {
     final flights = <CardFlight>[];
+    final packs = ramiPacksAmong(
+      _c.game,
+      {for (final card in leaving) card.id},
+    );
+    final packSizes = [for (final pack in packs) pack.length];
+    final delays = ramiPackDelays(packSizes);
+    // Le jet à la défausse (#1434) attend que le dernier paquet soit entièrement déposé.
+    final afterPacks = ramiPacksEndDelay(packSizes);
+    final delayOf = <String, Duration>{};
     var posed = 0;
+    for (final pack in packs) {
+      for (final card in pack) {
+        delayOf[card.id] = delays[posed++];
+      }
+    }
+    var loose = 0;
     for (final card in leaving) {
       final from = _rectOf(_key('hand:${card.id}'));
       if (from == null) continue;
-      // Cartes posées en combinaison : une à une, dans l'ordre du paquet (#592).
-      final isPosed = _isInMeld(card.id);
+      final posedDelay = delayOf[card.id];
       flights.add(
         CardFlight(
           from: from,
           to: () => _targetFor(card.id, from),
           child: RamiCardView(card: card, width: from.width),
-          delay: isPosed
-              ? ramiPoseDelay(posed++)
-              : _flightStagger * flights.length,
+          delay: posedDelay ?? afterPacks + _flightStagger * loose++,
           landingId: card.id,
         ),
       );
@@ -697,6 +932,9 @@ class _RamiScreenState extends State<RamiScreen>
     for (final meld in g.table) {
       final index = meld.cards.indexWhere((card) => card.id == id);
       if (index >= 0) {
+        // Case réelle de la carte : sa taille est celle du tapis, pas celle de la pioche (#1056).
+        final slot = _rectOf(_key('slot:$id'));
+        if (slot != null) return slot;
         final r = _rectOf(_key('meld:${meld.id}'));
         if (r == null) return null;
         // Chaque carte vise sa place dans le paquet, pas le paquet entier (#592).
@@ -710,10 +948,6 @@ class _RamiScreenState extends State<RamiScreen>
     }
     return null;
   }
-
-  bool _isInMeld(String id) => _c.game.table.any(
-        (meld) => meld.cards.any((card) => card.id == id),
-      );
 
   /// Place d'un adversaire pour un dos de carte (centre de son bloc, taille de la carte).
   Rect? _seatTarget(int seat, Rect from) {
@@ -737,12 +971,16 @@ class _RamiScreenState extends State<RamiScreen>
     for (var seat = 1; seat < 4; seat++) {
       rounds = math.max(rounds, g.hands[seat].length);
     }
+    final handSizes = [
+      mine.length,
+      for (var seat = 1; seat < 4; seat++) g.hands[seat].length,
+    ];
     final flights = <CardFlight>[];
     for (var k = 0; k < rounds; k++) {
       for (var i = 0; i < ramiDealSeatOrder.length; i++) {
         final seat = ramiDealSeatOrder[i];
         // Un tour par carte, et dans le tour un décalage court : droite, haut, gauche, moi.
-        final delay = _dealStep * k + _seatStagger * i;
+        final delay = ramiDealStep * k + ramiDealSeatStagger * i;
         if (seat == 0) {
           if (k >= mine.length) continue;
           final card = mine[k];
@@ -752,6 +990,7 @@ class _RamiScreenState extends State<RamiScreen>
               to: () => _rectOf(_key('hand:${card.id}')),
               child: RamiCardView(card: card, width: from.width),
               delay: delay,
+              duration: ramiDealFlight,
               landingId: card.id,
             ),
           );
@@ -763,14 +1002,17 @@ class _RamiScreenState extends State<RamiScreen>
               to: () => _seatTarget(seat, from),
               child: RamiBackView(
                 width: from.width,
-                asset: ramiStockBackAsset(g.stock),
+                asset: ramiDealBackAsset(g.hands[seat][k]),
               ),
               delay: delay,
+              duration: ramiDealFlight,
             ),
           );
         }
       }
     }
+    // Un son par carte qui vole, sur toute la durée de la distribution (#1446).
+    Sounds.playDealAt(ramiDealDelays(handSizes, ramiDealSeatOrder));
     flyAfterRender(flights);
   }
 
@@ -829,8 +1071,19 @@ class _RamiScreenState extends State<RamiScreen>
     // Le tas garde la carte précédente pendant le vol de la nouvelle (#346).
     final shown = ramiDiscardShown(g.discard, landing);
     final covered = top != null && landing.contains(top.id);
-    final discardHover = c.canPlay && _drag?.target is RamiDropDiscard;
-    return Row(
+    final discardHover = c.canDiscard && _drag?.target is RamiDropDiscard;
+    final discardLit = discardHover || _discardFlash;
+    final VoidCallback? onDiscardTap;
+    if (c.canDraw && !covered) {
+      onDiscardTap = () {
+        _closeScores();
+        c.drawFromDiscard();
+      };
+    } else {
+      onDiscardTap = c.canDiscard ? _onDiscardTap : null;
+    }
+    // #1220 : pioche au-dessus de la défausse, à droite de la table.
+    return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -859,26 +1112,11 @@ class _RamiScreenState extends State<RamiScreen>
                     ),
                   ),
                 ),
-                if (!g.opened[0] && g.phase != rules.RamiPhase.end)
-                  Positioned(
-                    top: -8,
-                    right: -8,
-                    child: Transform.scale(
-                      scale: 0.6,
-                      child: RamiMinOpeningShield(
-                        minimum: rules.minOpening(g),
-                        label: tf(
-                          'ramiMinOpen',
-                          {'n': '${rules.minOpening(g)}'},
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(height: 12),
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -886,9 +1124,8 @@ class _RamiScreenState extends State<RamiScreen>
               key: _key('discard'),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(width * 0.14),
-                border: discardHover
-                    ? Border.all(color: _goldColor, width: 3)
-                    : null,
+                border:
+                    discardLit ? Border.all(color: _goldColor, width: 3) : null,
               ),
               child: shown == null
                   ? Container(
@@ -900,13 +1137,40 @@ class _RamiScreenState extends State<RamiScreen>
                       ),
                     )
                   : GestureDetector(
-                      onTap: c.canDraw && !covered
-                          ? () {
-                              _closeScores();
-                              c.drawFromDiscard();
-                            }
-                          : null,
-                      child: RamiCardView(card: shown, width: width),
+                      key: const ValueKey('discard_tap'),
+                      onTap: onDiscardTap,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          AnimatedScale(
+                            scale: _discardFlash ? 0.94 : 1,
+                            duration: const Duration(milliseconds: 120),
+                            child: RamiCardView(card: shown, width: width),
+                          ),
+                          // Icône : la défausse est la cible de la carte sélectionnée (#906).
+                          if (c.canDiscard && c.selected.length == 1)
+                            IgnorePointer(
+                              child: Container(
+                                key: _key('discard_hint'),
+                                width: width * 0.42,
+                                height: width * 0.42,
+                                decoration: BoxDecoration(
+                                  color: _goldColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _frameColor,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.south,
+                                  color: _frameColor,
+                                  size: width * 0.3,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
             ),
           ],
@@ -915,57 +1179,116 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
+  /// Retour visuel bref quand la défausse est touchée (#885).
+  bool _discardFlash = false;
+
+  void _onDiscardTap() {
+    _closeScores();
+    setState(() => _discardFlash = true);
+    Timer(const Duration(milliseconds: 180), () {
+      if (mounted) setState(() => _discardFlash = false);
+    });
+    _c.discardSelected();
+  }
+
+  /// Avatar du propriétaire d'un paquet, ou null hors siège (#942).
+  String? _ownerAvatar(int owner) =>
+      owner >= 0 && owner < _avatarIds.length ? _avatarIds[owner] : null;
+
+  AvatarState _ownerAvatarState(int owner, rules.RamiState g) =>
+      owner >= 0 && owner < 4 ? _avatarStateOf(owner, g) : AvatarState.neutral;
+
   /// Combinaison survolée par une carte glissée (surbrillance).
   bool _isHotMeld(Object? target, String id) =>
       _c.canPlay && target is RamiDropMeld && target.id == id;
 
-  Widget _tableCards(double meldWidth, double areaWidth, rules.RamiState g) {
+  Widget _tableCards(
+    double meldWidth,
+    double areaWidth,
+    double areaHeight,
+    RamiPileFootprint pile,
+    rules.RamiState g,
+  ) {
     final c = _c;
     final target = _drag?.target;
     final hover = c.canPlay && target is RamiDropTable;
-    final dropping = c.canPlay && _drag != null;
+    final jokerShown = ramiJokerZonesShown(
+      eligible: c.layEligible,
+      jokerSelected: c.selectedIsJoker,
+    );
     // Paquets posés puis en cours de pose ; rangés pour remplir les trous du haut.
     final melds = [
       for (final meld in g.table)
-        MaskedSlot(
+        _MeldView(
           key: _key('meld:${meld.id}'),
-          hidden: meld.cards.any((card) => landing.contains(card.id)),
-          child: _MeldView(
-            cards: meld.cards,
-            cardWidth: meldWidth,
-            owner: meld.owner,
-            hot: _isHotMeld(target, meld.id),
-            eligible: c.layEligible,
-            onTap: c.layEligible ? () => c.layOffSelected(meld.id) : null,
-            onLongPress: c.takeBackAction(meld.id),
-          ),
+          cards: meld.cards,
+          cardWidth: meldWidth,
+          slotKey: (id) => _key('slot:$id'),
+          owner: meld.owner,
+          avatarId: _ownerAvatar(meld.owner),
+          avatarState: _ownerAvatarState(meld.owner, g),
+          hot: _isHotMeld(target, meld.id),
+          eligible: c.layEligible,
+          // Deux boutons seulement pour une suite sans as (#1394).
+          jokerZones: jokerShown && ramiMeldAllowsJokerZones(meld.cards),
+          hiddenJoker: g.hiddenJokers[meld.id],
+          arriving: landing,
+          draggingId: _drag?.id,
+          onTap: c.layEligible
+              ? (right) => c.layOffSelected(meld.id, right: right)
+              : null,
+          onLongPress: c.takeBackAction(meld.id),
+          // Glisser une carte d'un paquet du tour vers la main ou un autre paquet (#898).
+          onCardPointerDown: (i, event) {
+            final card = meld.cards[i];
+            if (card.isJoker) return;
+            _onPointerDown(event, card.id, fromMeld: meld.id, card: card);
+          },
         ),
     ];
     final sizes = [
       for (final meld in g.table) meld.cards.length,
     ];
-    final rowOf = ramiPackMelds(sizes, meldWidth, areaWidth) ??
-        List<int>.generate(sizes.length, (i) => i);
-    final ordered = [for (final i in ramiPackedOrder(rowOf)) melds[i]];
-    return Container(
+    final packed = ramiPackMeldsAround(
+      sizes,
+      meldWidth,
+      areaWidth,
+      areaHeight,
+      pile,
+    );
+    final rowOf = packed ?? List<int>.generate(sizes.length, (i) => i);
+    final rowCount =
+        rowOf.isEmpty ? 0 : rowOf.reduce((a, b) => a > b ? a : b) + 1;
+    // Une rangée de paquets, de gauche à droite ; la pile reste à droite du tapis (#1236).
+    Widget rowWidget(int r) {
+      final items = <Widget>[];
+      for (var i = 0; i < melds.length; i++) {
+        if (rowOf[i] != r) continue;
+        if (items.isNotEmpty) items.add(const SizedBox(width: 3));
+        items.add(melds[i]);
+      }
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: items,
+      );
+    }
+
+    // Un seul tapis : pas de cadre ni de fond de séparation autour des paquets (#1227).
+    // Seule la surbrillance de dépôt reste visible.
+    final table = Container(
       key: _key('table'),
       width: double.infinity,
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: hover
-            ? _goldColor.withValues(alpha: 0.2)
-            : Colors.black.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color:
-              hover ? _goldColor : (dropping ? Colors.white70 : Colors.white24),
-          width: 2,
-        ),
-      ),
+      decoration: hover
+          ? BoxDecoration(
+              color: _goldColor.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+            )
+          : null,
       child: SingleChildScrollView(
-        child: Wrap(
-          spacing: 3,
-          runSpacing: 3,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (g.table.isEmpty)
               SizedBox(
@@ -980,57 +1303,63 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
               ),
-            ...ordered,
+            for (var r = 0; r < rowCount; r++) ...[
+              if (r > 0) const SizedBox(height: 3),
+              rowWidget(r),
+            ],
+            if (c.canPoseSelection || c.draftCards.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Wrap(
+                  spacing: 3,
+                  runSpacing: 3,
+                  children: [
+                    // Sélection valide : emplacement « + » à la fin des paquets, tap = pose (#1095).
+                    // Paquet en cours : cartes glissées sur le tapis, pas encore valides (#874).
+                    if (c.draftCards.isNotEmpty)
+                      _MeldView(
+                        cards: c.draftCards,
+                        cardWidth: meldWidth,
+                        owner: 0,
+                        avatarId: _ownerAvatar(0),
+                        onTap: (_) => c.removeFromDraft(c.draftIds.last),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
     );
+    // Sélection valide : un tap sur le tapis la pose, sans aperçu avant la pose (#972).
+    return GestureDetector(
+      onTap: c.canPoseSelection ? c.pose : null,
+      child: table,
+    );
   }
 
   /// Pied : seulement la main (#121 : plus de tri, de compteur ni de libellé de paquets).
-  Widget _footer(double handWidth) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      decoration: BoxDecoration(
-        color: _creamColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _frameColor, width: 3),
-      ),
-      child: _handRow(handWidth),
-    );
-  }
-
+  /// Main posée sur le tapis (#831) : fond vert, pas crème.
   List<Widget> _actions() {
     final c = _c;
-    final pose = RamiActionButton(
-      label: Strings.actPose,
-      icon: Icons.check,
-      onTap: c.pose,
-      enabled: c.selectionIsMeld,
-      primary: true,
-    );
-    final discard = RamiActionButton(
-      label: Strings.actDiscard,
-      icon: Icons.south,
-      onTap: c.discardSelected,
-      enabled: c.selected.length == 1,
-      danger: true,
-    );
+    // Pas de bouton « Poser » : un paquet se forme en glissant les cartes sur le tapis (#874).
     final returnTaken = RamiActionButton(
       label: Strings.actReturnTaken,
       icon: Icons.undo,
       onTap: c.returnTaken,
       enabled: c.canReturnTaken,
+      iconOnly: true,
     );
     final cancel = RamiActionButton(
       label: Strings.actCancel,
       icon: Icons.close,
       onTap: c.cancel,
       enabled: c.canCancel,
+      iconOnly: true,
     );
-    if (c.canCancel) return [pose, cancel, discard];
-    if (c.canReturnTaken) return [pose, returnTaken, discard];
-    return [pose, discard];
+    if (c.canCancel) return [cancel];
+    if (c.canReturnTaken) return [returnTaken];
+    return const [];
   }
 
   /// Main du joueur (#141) : les cartes se chevauchent. La carte sélectionnée ou déplacée
@@ -1043,17 +1372,19 @@ class _RamiScreenState extends State<RamiScreen>
         final selected = c.selected;
         final n = hand.length;
         final maxW = constraints.maxWidth;
-        // Largeur de carte : réduite seulement si même le chevauchement minimal ne tient pas.
-        final minStep = 0.3;
-        final fitWidth = n <= 1 ? cardWidth : maxW / (1 + minStep * (n - 1));
-        final width = fitWidth < cardWidth ? fitWidth : cardWidth;
+        // Taille de carte fixe (#896) : seul le chevauchement se resserre.
+        final width = cardWidth;
         _handCardWidth = width;
-        // Pas entre deux cartes : 60 % de la largeur, resserré pour tenir sur la largeur.
-        final room = n <= 1 ? 0.0 : (maxW - width) / (n - 1);
-        final natural = 0.6 * width;
-        final step = n <= 1 ? 0.0 : (room < natural ? room : natural);
+        // Les cartes inclinées débordent de la case : la main se resserre de ce débordement (#1164).
+        final inset = ramiHandSideInset(n, width);
+        final avail = ramiHandAvailableWidth(maxW, inset);
+        final step = ramiHandStep(n, width, avail);
         final total = n == 0 ? 0.0 : width + step * (n - 1);
-        final height = width * 1.4 + 8;
+        // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
+        final lift = width * ramiSelectLift;
+        final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
+        // Main centrée dans le tapis (#1416).
+        final pad = ramiHandCenterPad(inset, avail, total);
 
         // Glisser au-dessus de la main : la carte quitte sa place, les autres s'écartent
         // à l'endroit où elle va atterrir.
@@ -1073,33 +1404,48 @@ class _RamiScreenState extends State<RamiScreen>
           }
         }
 
+        // Pendant un dépôt, la main se remet en place pour ouvrir un vrai emplacement :
+        // l'ouverture est retirée de la largeur, puis le pas se resserre pour la tenir.
+        final gap = gapAt >= 0 ? width * ramiGapRatio : 0.0;
+        final spreadStep = ramiHandStep(m, width, avail - gap);
+        final spreadTotal = m == 0 ? 0.0 : width + spreadStep * (m - 1) + gap;
+        final spreadPad = ramiHandCenterPad(inset, avail, spreadTotal);
+
         // Ordre de dessin : de gauche à droite, la carte déplacée en dernier.
         final dragAt = shown.indexWhere((card) => card.id == dragId);
         final order = ramiDrawOrder(m, dragAt >= 0 ? dragAt : null);
 
-        return Center(
-          child: SizedBox(
-            key: _key('handrow'),
-            width: total,
-            height: height,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final j in order)
-                  AnimatedPositioned(
-                    key: ValueKey('pos:${shown[j].id}'),
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    left: j * step + ramiGapOffset(j, gapAt, step),
-                    top: 0,
+        // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
+        double arcAngle(int j) => ramiHandArcAngle(j, m);
+
+        // Jamais de défilement : la main tient toujours sur la largeur (#922).
+        return SizedBox(
+          key: _key('handrow'),
+          width: maxW,
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (final j in order)
+                AnimatedPositioned(
+                  key: ValueKey('pos:${shown[j].id}'),
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  left: (gapAt >= 0 ? spreadPad : pad) +
+                      j * (gapAt >= 0 ? spreadStep : step) +
+                      ramiGapOffset(j, gapAt, width),
+                  top: lift + ramiHandArcDrop(arcAngle(j), width),
+                  child: Transform.rotate(
+                    angle: arcAngle(j),
+                    alignment: Alignment.bottomCenter,
                     child: _handCard(
                       shown[j],
                       width,
                       selected: selected.contains(shown[j].id),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         );
       },
@@ -1113,16 +1459,21 @@ class _RamiScreenState extends State<RamiScreen>
   }) {
     final dragged = _drag?.id == card.id;
     final arriving = landing.contains(card.id);
-    return Listener(
-      key: _key('hand:${card.id}'),
-      behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) => _onPointerDown(event, card.id),
-      onPointerMove: _onPointerMove,
-      onPointerUp: _onPointerUp,
-      onPointerCancel: (_) => _onPointerCancel(),
-      child: Opacity(
-        opacity: dragged ? 0.3 : (arriving ? 0 : 1),
-        child: RamiCardView(card: card, width: width, selected: selected),
+    // La remontée est appliquée hors du Listener : la zone de tap et la zone de dépôt suivent
+    // la carte affichée, sans bande vide sous une carte sélectionnée (#1248).
+    return Transform.translate(
+      offset: Offset(0, selected ? -width * ramiSelectLift : 0),
+      child: Listener(
+        key: _key('hand:${card.id}'),
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (event) => _onPointerDown(event, card.id),
+        onPointerMove: _onPointerMove,
+        onPointerUp: _onPointerUp,
+        onPointerCancel: (_) => _onPointerCancel(),
+        child: Opacity(
+          opacity: dragged ? 0.3 : (arriving ? 0 : 1),
+          child: RamiCardView(card: card, width: width, selected: selected),
+        ),
       ),
     );
   }
@@ -1133,47 +1484,20 @@ class _RamiScreenState extends State<RamiScreen>
     final c = _c;
     // Même taille que la carte dans la main (pas d'agrandissement pendant le glissement).
     final width = _handCardWidth > 0 ? _handCardWidth : handWidth;
-    rules.RamiCard? card;
+    rules.RamiCard? card = drag.card;
     for (final item in c.hand) {
       if (item.id == drag.id) card = item;
     }
-    final groupSize = c.canPlay ? c.groupFor(drag.id).length : 0;
+    // Pas de compteur du paquet pendant le glisser depuis la main (#889).
     return Positioned(
       left: drag.local.dx - width / 2,
       top: drag.local.dy - width * 1.4 * 0.75,
       child: IgnorePointer(
         child: Transform.rotate(
           angle: -0.09,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (card != null) RamiCardView(card: card, width: width),
-              if (groupSize > 1)
-                Positioned(
-                  right: -8,
-                  top: -8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _goldColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.black, width: 2),
-                    ),
-                    child: Text(
-                      '×$groupSize',
-                      style: const TextStyle(
-                        color: _inkColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          child: card == null
+              ? const SizedBox.shrink()
+              : RamiCardView(card: card, width: width),
         ),
       ),
     );
@@ -1184,7 +1508,7 @@ class _RamiScreenState extends State<RamiScreen>
   String _revealBurst(rules.RamiState g) {
     final winner = g.roundResult?.winner;
     if (winner == null) return 'FIN !';
-    return winner == 0 ? 'GAGNÉ !' : '${_seatNames[winner]} GAGNE !';
+    return winner == 0 ? 'GAGNÉ !' : '${_nameOf(winner)} GAGNE !';
   }
 
   Widget _summary(rules.RamiState g) {
@@ -1197,7 +1521,7 @@ class _RamiScreenState extends State<RamiScreen>
             ? Strings.roundWon
             : winner == null
                 ? Strings.drawExhausted
-                : '${_seatNames[winner]} gagne la manche';
+                : '${_nameOf(winner)} gagne la manche';
     final isOver = matchWinner != null;
     final badge = isOver ? Strings.matchOver : 'MANCHE ${g.round}';
     return ColoredBox(
@@ -1208,10 +1532,12 @@ class _RamiScreenState extends State<RamiScreen>
           child: RoundResultPanel(
             title: title,
             badge: badge,
+            won: isOver ? matchWinner == 0 : null,
+            revealed: isOver ? _endSeq.revealed : null,
             rows: [
               for (var seat = 0; seat < 4; seat++)
                 RoundResultRow(
-                  name: _seatNames[seat],
+                  name: _nameOf(seat),
                   color: RoundResultColors.seat(seat),
                   avatarId: _avatarIds[seat],
                   avatarState: _avatarStateOf(seat, g),

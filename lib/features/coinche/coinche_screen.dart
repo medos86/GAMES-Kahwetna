@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,50 +8,56 @@ import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
 import '../../game/coinche.dart';
+import 'coinche_bidder_badge.dart';
+import 'coinche_contract_label.dart';
+import 'coinche_layout.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/theme/game_style.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'coinche_card_view.dart';
+import 'coinche_bid_summary.dart';
+import 'coinche_contract_suit_shield.dart';
 import 'coinche_controller.dart';
+import 'coinche_opponent_names.dart';
+import '../../widgets/comic_button.dart';
 import '../../core/services/ad_free_service.dart';
+import '../../core/services/profile_store.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
+import '../../core/services/game_end_sequence.dart';
 import '../../core/theme/comic_palette.dart';
-import '../../widgets/avatar_view.dart';
+import '../../widgets/turn_avatar.dart';
 import 'coinche_avatars.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
+import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/resume_game.dart';
 import '../../widgets/difficulty_chip.dart';
+import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/trophy_badge.dart';
+import '../rami/rami_min_opening_shield.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
 import '../../widgets/card_motion.dart';
+import '../../core/stats/game_result_mapping.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'coinche_parts/coinche_score.dart';
 part 'coinche_parts/coinche_table.dart';
 part 'coinche_parts/coinche_bid_panel.dart';
 part 'coinche_parts/coinche_footer_summary.dart';
+part 'coinche_parts/coinche_corners.dart';
 
-/// Clé partagée avec le mode sans pub (même nom que le web).
-const _feltColor = ComicPalette.felt;
 const _frameColor = ComicPalette.ink;
 const _creamColor = Color(0xFFFFF8E7);
 const _inkColor = Color(0xFF20284B);
 const _goldColor = Color(0xFFFFE16B);
 
 const _teamLabel = {Team.ns: 'Nous', Team.ew: 'Eux'};
-const _seatLabel = {
-  Seat.south: 'Toi',
-  Seat.north: 'Partenaire',
-  Seat.west: 'Adversaire',
-  Seat.east: 'Adversaire',
-};
-final _suitNames = CoincheSuit.values;
 
 /// Écran de la Coinche (Belote au menu). Logique dans CoincheController et lib/game/coinche.dart.
 class CoincheScreen extends StatefulWidget {
@@ -74,19 +79,32 @@ class _CoincheScreenState extends State<CoincheScreen>
   // Avatars des 4 sièges, indexés par Seat (issue #554) ; 0 = joueur.
   List<String> _avatarIds = [defaultAvatar.id, 'lion', 'tiger', 'panda'];
 
+  // Prénoms des adversaires, tirés au hasard à chaque partie (issue #770).
+  final Map<Seat, String> _seatNames = pickCoincheOpponentNames(math.Random());
+
+  // Pseudo du joueur (sud), tiré du profil local, « Toi » par défaut (#838).
+  String _myName = 'Toi';
+
   late final CoincheController _controller = CoincheController(
     store: const SharedPreferencesSavedGameStore(),
     target: widget.targetScore,
     difficulty: widget.difficulty,
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
+  final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.match.winner != null,
-    onEnded: () => unawaited(InterstitialService.instance.onGameFinished()),
+    onEnded: () {
+      recordGameEnd(coincheRecord(
+        winner: _controller.match.winner,
+        scores: _controller.match.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   // Mouvements animés (#266) : donne, jeu, pli ramassé, pour toutes les places.
-  static const _dealStep = Duration(milliseconds: 90);
   static const _stagger = Duration(milliseconds: 40);
   final Map<String, GlobalKey> _keys = {};
   bool _ready = false;
@@ -101,7 +119,7 @@ class _CoincheScreenState extends State<CoincheScreen>
   }
 
   double get _handWidth => _metrics.coincheCardWidth;
-  double get _trickWidth => _metrics.coincheCardWidth * 0.8;
+  double get _trickWidth => _metrics.coincheCardWidth * coincheTrickScale;
   double get _seatWidth => _trickWidth * 0.6;
 
   @override
@@ -110,6 +128,11 @@ class _CoincheScreenState extends State<CoincheScreen>
     InterstitialService.instance.preload();
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
+    });
+    loadProfile().then((profile) {
+      if (mounted && profile.name.trim().isNotEmpty) {
+        setState(() => _myName = profile.name.trim());
+      }
     });
     _controller.addListener(_endWatcher.check);
     _controller.addListener(_onChanged);
@@ -125,6 +148,7 @@ class _CoincheScreenState extends State<CoincheScreen>
 
   @override
   void dispose() {
+    _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
     _controller.removeListener(_onChanged);
@@ -229,7 +253,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     }
     final flights = <CardFlight>[];
     for (var k = 0; k < rounds; k++) {
-      final delay = _dealStep * k;
+      final delay = coincheDealStep * k;
       if (k < mine.length) {
         final card = mine[k];
         flights.add(
@@ -263,18 +287,19 @@ class _CoincheScreenState extends State<CoincheScreen>
     final metrics = DeviceMetrics(width: size.width, height: size.height);
 
     return ExitGuard(
-      active: _controller.match.winner == null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
           return GameScaffold(
             showAd: !_adFree.value,
-            background: const ColoredBox(color: ComicPalette.tableWood),
+            // Fond rayons propre à la Belote (#807).
+            background: const GameRaysBackground(gameName: 'Belote'),
             overlays: [
               if (c.summary != null)
                 Positioned.fill(
                   child: _SummaryDialog(
+                    revealed: _endSeq.revealed,
                     controller: c,
                     avatarIds: _avatarIds,
                     onMenu: () => Navigator.of(context).maybePop(),
@@ -282,28 +307,30 @@ class _CoincheScreenState extends State<CoincheScreen>
                 ),
             ],
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              padding: coincheTablePadding,
               child: Column(
                 children: [
                   _Header(controller: c, difficulty: widget.difficulty),
                   const SizedBox(height: 8),
-                  _ScoreBar(controller: c, avatarIds: _avatarIds),
-                  const SizedBox(height: 8),
                   Expanded(
                     child: _Table(
                       controller: c,
-                      cardWidth: metrics.coincheCardWidth * 0.8,
+                      cardWidth: metrics.coincheCardWidth * coincheTrickScale,
                       keyOf: _key,
                       landing: landing,
                       avatarIds: _avatarIds,
+                      seatNames: _seatNames,
+                      me: _myName,
+                      // Main du joueur dans le même tapis (#838).
+                      footer: _HandFooter(
+                        controller: c,
+                        // Cartes du joueur agrandies (#831).
+                        cardWidth: metrics.coincheCardWidth * coincheHandScale,
+                        keyOf: _key,
+                        landing: landing,
+                        name: _myName,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  _HandFooter(
-                    controller: c,
-                    cardWidth: metrics.coincheCardWidth,
-                    keyOf: _key,
-                    landing: landing,
                   ),
                 ],
               ),

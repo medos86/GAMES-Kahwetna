@@ -4,7 +4,7 @@ import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/features/coinche/coinche_controller.dart';
 import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
@@ -56,7 +56,7 @@ void main() {
     fakeAsync((async) {
       final c = RamiController(
         targetScore: 100,
-        difficulty: rules.RamiAiLevel.facile,
+        difficulty: rules.AiLevel.facile,
         random: () => 0.0,
       );
       c.drawFromStock();
@@ -86,7 +86,7 @@ void main() {
       if (json != null) {
         final copy = RamiController(
           targetScore: 100,
-          difficulty: rules.RamiAiLevel.facile,
+          difficulty: rules.AiLevel.facile,
           random: () => 0.0,
         );
         copy.applySnapshot(json);
@@ -105,7 +105,7 @@ void main() {
         difficulty: Difficulty.facile,
         random: () => 0.37,
       );
-      c.setChoiceMode(CoincheSuit.coupes);
+      c.setChoiceMode(Suit.coupes);
       c.setChoiceValue(90);
       c.minValue;
       c.canContre;
@@ -131,7 +131,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 2,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.37,
       );
       c.humans;
@@ -148,7 +148,7 @@ void main() {
       if (json != null) {
         final copy = LudoController(
           playerCount: 2,
-          difficulty: LudoAiLevel.facile,
+          difficulty: AiLevel.facile,
           random: () => 0.37,
         );
         copy.applySnapshot(json);
@@ -165,7 +165,7 @@ void main() {
     fakeAsync((async) {
       final c = ChkobbaController(
         targetScore: 11,
-        level: ChkobbaAiLevel.facile,
+        level: AiLevel.facile,
         random: () => 0.37,
       );
       c.tableSlots();

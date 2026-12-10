@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/avatars/avatar_catalog.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/widgets/avatar_view.dart';
@@ -14,10 +14,10 @@ ChkobbaState _state({Player? winner}) => ChkobbaState(
       deck: const [],
       hands: {
         Player.player: [
-          const ChkobbaCard(suit: ChkobbaSuit.batons, rank: 5, id: 'b5'),
+          const ChkobbaCard(suit: Suit.batons, rank: 5, id: 'b5'),
         ],
         Player.opponent: [
-          const ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 2, id: 'd2'),
+          const ChkobbaCard(suit: Suit.deniers, rank: 2, id: 'd2'),
         ],
       },
       table: const [],

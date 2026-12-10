@@ -12,6 +12,12 @@ Map<LudoColor, String> ludoAvatarByColor(List<String> ids) {
   return result;
 }
 
+/// Le lancer 3D ne se joue qu'à la pose du dé, tant que le joueur n'a pas encore
+/// joué son pion (phase move). Après le coup, le dé reste affiché sans rejouer (#1071).
+bool ludoDieShouldTumble(bool rolledHere, LudoPhase phase) {
+  return rolledHere && phase == LudoPhase.move;
+}
+
 /// Vainqueur de la partie : premier du classement, seulement une fois finie.
 List<int> _ludoWinners(LudoController controller) {
   final rankings = controller.game.rankings;
@@ -20,9 +26,12 @@ List<int> _ludoWinners(LudoController controller) {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.controller});
+  const _Header({required this.controller, required this.difficulty});
 
   final LudoController controller;
+
+  /// Niveau de la partie : teinte la coupe (4 pions à faire arriver).
+  final Difficulty difficulty;
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +58,27 @@ class _Header extends StatelessWidget {
           ],
         ),
       ),
-      // Équilibre la pastille Menu : le centre reste au milieu de l'écran.
-      trailing: const SizedBox(width: 48),
+      // Coupe teintée selon la difficulté (4 pions à faire arriver).
+      trailing: TrophyBadge(
+        target: 4,
+        size: 36,
+        tint: difficultyTint(difficulty),
+        // Ludo n'a pas de score cumulé : la coupe montre les pions arrivés par couleur (#1084).
+        onTap: () => showGameScores(
+          context,
+          target: 4,
+          rows: [
+            for (final color in LudoColor.values)
+              GameScoreRow(
+                label: _colorName(color, controller.solo),
+                value: controller.game.tokens
+                    .where((t) => t.color == color && t.progress == ludoFinish)
+                    .length,
+              ),
+          ],
+          onStats: () => openGameStats(context, game: 'ludo', title: 'Ludo'),
+        ),
+      ),
     );
   }
 }
@@ -113,7 +141,7 @@ class _PlayerSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = controller.game.turn == color && !controller.roundOver;
+    final active = controller.shownTurn == color && !controller.roundOver;
     final card = _PlayerCard(
       controller: controller,
       color: color,
@@ -202,12 +230,19 @@ class _PlayerCard extends StatelessWidget {
         value: controller.lastFaceOf(color),
         tone: tone,
         size: _dieSize,
-        animate: rolledHere,
+        // Lancer bloquant (#1080) : après le passage de tour la phase est revenue à roll,
+        // mais le dé de ce joueur doit quand même rouler avant de dire « non ».
+        animate: ludoDieShouldTumble(rolledHere, game.phase) ||
+            (rolledHere && controller.refusedColor == color),
+        refused: controller.refusedColor == color,
       ),
     );
     final dieWidget = active
         ? _RollableDie(
             pulse: clickable,
+            // Lancer consécutif (#857) : le dé affiche déjà ce tour-ci, il ne bouge
+            // pas avant le clic ; seul le halo signale qu'il est cliquable.
+            wobble: !(rolledHere && game.diceOwner == game.turn),
             onTap: clickable ? controller.roll : null,
             child: die,
           )
@@ -234,9 +269,11 @@ class _PlayerCard extends StatelessWidget {
         children: [
           // Un seul avatar, entouré de la couleur du joueur (#621).
           // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
-          _TurnAvatar(
+          TurnAvatar(
             tone: tone,
             active: active,
+            baseSize: ludoAvatarSize,
+            activeSize: ludoActiveAvatarSize,
             avatarId: avatarId,
             state: gameAvatarState(
               seat: color.index,
@@ -266,123 +303,6 @@ class _PlayerCard extends StatelessWidget {
           dieWidget,
         ],
       ),
-    );
-  }
-}
-
-/// Avatar d'une carte joueur (#665). Le joueur dont c'est le tour est plus grand,
-/// en relief (dégradé, ombre) et respire doucement. Sans animation : relief seul.
-class _TurnAvatar extends StatefulWidget {
-  const _TurnAvatar({
-    required this.tone,
-    required this.active,
-    required this.avatarId,
-    required this.state,
-    required this.semanticLabel,
-  });
-
-  final Color tone;
-  final bool active;
-  final String avatarId;
-  final AvatarState state;
-  final String semanticLabel;
-
-  @override
-  State<_TurnAvatar> createState() => _TurnAvatarState();
-}
-
-class _TurnAvatarState extends State<_TurnAvatar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  );
-  bool _animate = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _animate = !MediaQuery.disableAnimationsOf(context);
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant _TurnAvatar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
-  }
-
-  /// Respiration seulement pour le joueur actif, et seulement si les animations sont voulues.
-  void _sync() {
-    if (widget.active && _animate) {
-      if (!_breath.isAnimating) _breath.repeat();
-    } else {
-      _breath
-        ..stop()
-        ..value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _breath.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = ludoAvatarSizeFor(active: widget.active);
-    final box = size + 6;
-    final light = Color.lerp(widget.tone, ComicPalette.white, 0.45)!;
-    final dark = Color.lerp(widget.tone, ComicPalette.ink, 0.35)!;
-    final badge = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      width: box,
-      height: box,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        // Relief : dégradé clair en haut à gauche, sombre en bas à droite.
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [light, widget.tone, dark],
-        ),
-        boxShadow: widget.active
-            ? [
-                BoxShadow(
-                  color: ComicPalette.ink.withValues(alpha: 0.4),
-                  blurRadius: 6,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : null,
-      ),
-      padding: const EdgeInsets.all(3),
-      child: ClipOval(
-        child: AvatarView(
-          avatarId: widget.avatarId,
-          state: widget.state,
-          size: size,
-          // Joueur dont c'est le tour : pleine opacité, sans grisé (#663).
-          // Les autres restent atténués. Le relief de la couleur fait office d'anneau.
-          isActive: widget.active,
-          semanticLabel: widget.semanticLabel,
-        ),
-      ),
-    );
-    return AnimatedBuilder(
-      animation: _breath,
-      builder: (context, child) => Transform.scale(
-        scale: widget.active && _animate ? ludoBreathScale(_breath.value) : 1,
-        child: child,
-      ),
-      child: badge,
     );
   }
 }

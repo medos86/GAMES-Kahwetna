@@ -6,6 +6,7 @@ import 'dart:async';
 import '../../game/common.dart';
 import '../../game/rami.dart' as rules;
 import '../../core/audio/sounds.dart';
+import 'rami_sounds.dart';
 import '../../core/strings.dart';
 
 /// Délai d'une action de l'IA (#391 : 950 ms pour suivre les coups adverses).
@@ -30,10 +31,22 @@ final class RamiDropHand extends RamiDropTarget {
   final bool after;
 }
 
+/// Sur un paquet du tapis ; [right] = relâchée à droite du milieu du paquet (#1092).
 final class RamiDropMeld extends RamiDropTarget {
-  const RamiDropMeld(this.id);
+  const RamiDropMeld(this.id, {this.right = true});
 
   final String id;
+  final bool right;
+}
+
+/// Côté choisi par un tap sur un paquet : vrai si le tap est dans la moitié droite (#1327).
+bool ramiLayOffRight(double tapX, double width) => tapX > width / 2;
+
+/// Vrai si l'unique carte sélectionnée de la main est un joker (#1377).
+bool ramiSelectedIsJoker(List<String> selected, List<rules.RamiCard> hand) {
+  if (selected.length != 1) return false;
+  final matches = hand.where((c) => c.id == selected.first);
+  return matches.isNotEmpty && matches.first.isJoker;
 }
 
 final class RamiDropTable extends RamiDropTarget {
@@ -70,6 +83,15 @@ List<rules.RamiCard> sortRamiHand(
   return [for (final entry in indexed) entry.card];
 }
 
+/// Tapis armé : une carte ou un groupe est sélectionné (tap) ou en cours de glisser.
+/// Le tapis accepte alors la pose à gauche, à droite, ou en nouveau paquet (jokers compris).
+bool ramiTableArmed({
+  required bool canPlay,
+  required bool dragging,
+  required int selectedCount,
+}) =>
+    canPlay && (dragging || selectedCount > 0);
+
 /// État et actions d'une partie de Rami (logique de RamiGameScreen.tsx).
 /// Les règles restent dans lib/game/rami.dart ; ce contrôleur gère la sélection,
 /// l'ordre de la main et le tour de l'IA, comme les useState et useEffect du source.
@@ -87,7 +109,7 @@ class RamiController extends PersistentGameController {
   }
 
   final int targetScore;
-  final rules.RamiAiLevel difficulty;
+  final rules.AiLevel difficulty;
 
   /// Message d'erreur ou d'information pour l'écran (un coup refusé).
   final void Function(String message)? onMessage;
@@ -115,18 +137,36 @@ class RamiController extends PersistentGameController {
 
   rules.RamiCard? get top => _game.discard.isEmpty ? null : _game.discard.last;
 
+  /// Cartes glissées sur le tapis mais pas encore posées : le paquet se forme une carte à la fois (#874).
+  final List<String> _draft = [];
+
+  List<String> get draftIds => List.unmodifiable(_draft);
+
+  /// Cartes du paquet en cours, dans l'ordre de dépose (elles restent en main côté moteur).
+  List<rules.RamiCard> get draftCards => [
+        for (final id in _draft)
+          for (final card in hand)
+            if (card.id == id) card,
+      ];
+
   /// Main affichée : l'ordre choisi par le joueur, les nouvelles cartes à la fin.
+  /// Les cartes du paquet en cours sont sur le tapis, donc absentes de la main.
   List<rules.RamiCard> get displayed {
-    final byId = {for (final card in hand) card.id: card};
+    final visible = [
+      for (final card in hand)
+        if (!_draft.contains(card.id)) card,
+    ];
+    final byId = {for (final card in visible) card.id: card};
     final known = [
       for (final id in _order)
         if (byId[id] != null) byId[id]!,
     ];
-    if (known.isEmpty) return sortRamiHand(hand, RamiSortMode.suit);
+    // Pas de tri automatique (#877) : la main garde l'ordre de distribution.
+    if (known.isEmpty) return visible;
     final seen = {for (final card in known) card.id};
     return [
       ...known,
-      for (final card in hand)
+      for (final card in visible)
         if (!seen.contains(card.id)) card,
     ];
   }
@@ -160,11 +200,34 @@ class RamiController extends PersistentGameController {
   bool get selectionIsMeld =>
       selectedCards.length >= 3 && rules.isValidMeld(selectedCards);
 
-  bool get layEligible => canPlay && opened && _selected.length == 1;
+  /// Aperçu sur le tapis : une sélection valide peut être posée d'un tap ou d'un glisser (#940).
+  bool get canPoseSelection => canPlay && selectionIsMeld;
 
-  /// Vrai si la carte prise à la défausse est encore en main et qu'aucune pose n'a été faite.
+  /// Ajout d'une carte à un paquet : après ouverture, ou avant ouverture sur un paquet posé
+  /// pendant ce tour (#838). Dernière carte en main : seule la défausse reste active (#1565).
+  bool get layEligible =>
+      canPlay &&
+      (opened || _game.staged.isNotEmpty) &&
+      _selected.length == 1 &&
+      _game.hands[_game.turn].length > 1;
+
+  /// Joker sélectionné : chaque paquet affiche alors ses zones gauche et droite (#1377).
+  bool get selectedIsJoker =>
+      ramiSelectedIsJoker(_selected, _game.hands[_game.turn]);
+
   /// Vrai si des poses de ce tour (avant ouverture) peuvent encore être annulées.
-  bool get canCancel => canPlay && _game.staged.isNotEmpty;
+  /// Caché dès que la mise min est atteinte (#1374) : le joueur est alors ouvert.
+  bool get canCancel =>
+      canPlay &&
+      !opened &&
+      _game.staged.isNotEmpty &&
+      _stagedPoints < openMinimum;
+
+  int get _stagedPoints =>
+      _game.staged.fold(0, (sum, group) => sum + rules.pointsOf(group));
+
+  /// Défausse visible et active : masquée tant qu'un paquet posé avant ouverture reste en attente.
+  bool get canDiscard => canPlay && rules.canDiscard(_game);
 
   bool get canReturnTaken {
     final taken = _game.takenId;
@@ -197,14 +260,12 @@ class RamiController extends PersistentGameController {
 
   void drawFromStock() {
     if (!canDraw) return;
-    Sounds.play(Sfx.draw);
     _keepOrder();
     _apply(rules.drawStock(_game, _random));
   }
 
   void drawFromDiscard() {
     if (!canDraw) return;
-    Sounds.play(Sfx.draw);
     _keepOrder();
     _apply(rules.drawDiscard(_game), Strings.ramiDiscardNeedsLay);
   }
@@ -218,12 +279,39 @@ class RamiController extends PersistentGameController {
     if (_order.isEmpty) _order = [for (final card in displayed) card.id];
   }
 
-  /// Pose la sélection comme combinaison.
-  void pose() =>
-      _apply(rules.poseMeld(_game, List.of(_selected)), Strings.notAMeld);
+  /// Pose la sélection comme combinaison. L'ordre est celui de la main affichée : un joker
+  /// placé à droite prend la carte la plus haute (#838).
+  void pose() => _apply(
+        rules.poseMeld(_game, [for (final card in selectedCards) card.id]),
+        Strings.notAMeld,
+      );
 
   /// Annule les poses du tour en cours : les cartes reviennent en main.
-  void cancel() => _apply(rules.cancelStaged(_game));
+  void cancel() {
+    if (_draft.isNotEmpty) {
+      _draft.clear();
+      notifyListeners();
+    }
+    _apply(rules.cancelStaged(_game));
+  }
+
+  /// Une carte glissée sur le tapis rejoint le paquet en cours. Dès qu'il est valide, il est posé (#874).
+  void _addToDraft(String id) {
+    if (_draft.contains(id)) return;
+    _draft.add(id);
+    final cards = draftCards;
+    if (cards.length >= 3 && rules.isValidMeld(cards)) {
+      _apply(rules.poseMeld(_game, List.of(_draft)), Strings.notAMeld);
+      return;
+    }
+    notifyListeners();
+  }
+
+  /// Retire une carte du paquet en cours : elle redevient une carte de la main.
+  void removeFromDraft(String id) {
+    if (!_draft.remove(id)) return;
+    notifyListeners();
+  }
 
   /// Paquet posé pendant le tour, repris en main tant que le tour n'est pas fini (#661).
   bool canTakeBack(String meldId) => canPlay && rules.isTurnMeld(_game, meldId);
@@ -245,27 +333,30 @@ class RamiController extends PersistentGameController {
     );
   }
 
-  void layOffCard(String cardId, String meldId) {
-    // Un paquet posé pendant le tour reste modifiable avant ouverture (#660).
-    final ownMeld = rules.isStagedMeld(_game, meldId);
-    if (!opened && !ownMeld) {
-      onMessage?.call("Ouvre d'abord avec $openMinimum points");
+  void layOffCard(String cardId, String meldId, {bool left = false}) {
+    // Avant ouverture, il faut avoir posé au moins un paquet ce tour (rami directe).
+    if (!opened && _game.staged.isEmpty) {
+      onMessage?.call(
+        "Pose d'abord un paquet, ou ouvre avec $openMinimum points",
+      );
       return;
     }
-    if (_game.staged.isNotEmpty && !ownMeld) {
-      onMessage?.call(Strings.ramiFinishOpeningFirst);
-      return;
-    }
-    _apply(rules.layOff(_game, cardId, meldId), Strings.ramiCannotLayOff);
+    _apply(
+      rules.layOff(_game, cardId, meldId, left: left),
+      Strings.ramiCannotLayOff,
+    );
   }
 
   /// Ajoute la carte sélectionnée sur une combinaison de la table.
-  void layOffSelected(String meldId) {
+  /// Un joker part à droite ou à gauche selon [right] (tap sur la moitié du paquet, #1327).
+  void layOffSelected(String meldId, {bool right = true}) {
     if (_selected.length != 1) {
       onMessage?.call(Strings.ramiSelectCardThenMeld);
       return;
     }
-    layOffCard(_selected.first, meldId);
+    final card = _game.hands[_game.turn].where((c) => c.id == _selected.first);
+    final isJoker = card.isNotEmpty && card.first.isJoker;
+    layOffCard(_selected.first, meldId, left: isJoker && !right);
   }
 
   void discardOne(String cardId) {
@@ -321,16 +412,53 @@ class RamiController extends PersistentGameController {
       return;
     }
     if (t is RamiDropMeld) {
-      layOffCard(id, t.id);
+      // Joker relâché à gauche du paquet : il part en tête (#1092).
+      layOffCard(id, t.id, left: !t.right);
       return;
     }
-    // Relâché sur la table : il faut un paquet d'au moins 3 cartes.
-    final ids = [for (final card in groupFor(id)) card.id];
-    if (ids.length < 3) {
-      onMessage?.call(Strings.ramiFormFirst);
+    // Carte sélectionnée glissée sur le tapis : la sélection valide est posée d'un coup (#940).
+    if (_selected.contains(id) && canPoseSelection) {
+      pose();
       return;
     }
-    _apply(rules.poseMeld(_game, ids), Strings.notAMeld);
+    // Relâché sur la table : la carte rejoint le paquet en cours, carte par carte (#874).
+    _addToDraft(id);
+  }
+
+  /// Vrai si relâcher [cardId], pris dans le paquet [fromMeldId], sur [target] changerait la partie.
+  /// Sert à l'aperçu pendant le glissement : un geste refusé n'affiche rien (#1395).
+  bool canMoveFromMeld(
+      String cardId, String fromMeldId, RamiDropTarget? target) {
+    if (!canPlay || target == null) return false;
+    final t = target;
+    if (t is RamiDropHand) {
+      final next = rules.takeBackFromMeld(_game, cardId, fromMeldId);
+      return !identical(next, _game);
+    }
+    if (t is RamiDropMeld) {
+      final next = rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id);
+      return !identical(next, _game);
+    }
+    return false;
+  }
+
+  /// Carte glissée depuis un paquet posé pendant le tour : vers la main ou un autre paquet (#898).
+  void moveFromMeld(String cardId, String fromMeldId, RamiDropTarget? target) {
+    if (!canPlay || target == null) return;
+    final t = target;
+    if (t is RamiDropHand) {
+      _apply(
+        rules.takeBackFromMeld(_game, cardId, fromMeldId),
+        Strings.ramiCannotLayOff,
+      );
+      return;
+    }
+    if (t is RamiDropMeld) {
+      _apply(
+        rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id),
+        Strings.ramiCannotLayOff,
+      );
+    }
   }
 
   void nextRound() {
@@ -355,10 +483,20 @@ class RamiController extends PersistentGameController {
       if (failure != null) onMessage?.call(failure);
       return;
     }
-    _game = next;
+    _play(next);
+    _draft.clear();
     _selected.clear();
     _reschedule();
     notifyListeners();
+  }
+
+  /// Passe à [next] et joue les sons de l'action (joueur ou adversaire) sans bloquer le tour.
+  void _play(rules.RamiState next) {
+    final sounds = ramiTransitionSounds(_game, next);
+    _game = next;
+    for (final sfx in sounds) {
+      Sounds.play(sfx);
+    }
   }
 
   /// Une seule action IA programmée à la fois, reprogrammée après chaque changement.
@@ -375,7 +513,7 @@ class RamiController extends PersistentGameController {
     final next = rules.aiStep(_game, difficulty, _random);
     // Sans progrès, on s'arrête : le même état relancerait la même action.
     if (identical(next, _game)) return;
-    _game = next;
+    _play(next);
     _reschedule();
     notifyListeners();
   }

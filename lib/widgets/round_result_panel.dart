@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/avatars/avatar_catalog.dart';
 import '../core/theme/comic_palette.dart';
 import 'avatar_view.dart';
 import 'result_dialog.dart';
+import 'win_celebration.dart';
 
 /// Couleurs d'identité des joueurs et équipes dans les écrans de fin (issue #526).
 /// Même ordre pour tous les jeux : 0 bleu, 1 rouge, 2 vert, 3 jaune.
@@ -37,19 +39,84 @@ class RoundResultPanel extends StatelessWidget {
     required this.actions,
     this.subtitle,
     this.accent = ComicPalette.yellow,
+    this.won,
+    this.revealed,
+    this.body,
+    this.footer,
   });
 
   final String title;
   final String badge;
   final String? subtitle;
+
+  /// Une ligne par joueur ou équipe (format par défaut).
   final List<RoundResultRow> rows;
+
+  /// Contenu de remplacement (ex. tableau de catégories) : remplace [rows] s'il est fourni.
+  final Widget? body;
+
+  /// Bloc optionnel sous les lignes (ex. barres de progression, bilan de manche).
+  final Widget? footer;
   final List<Widget> actions;
   final Color accent;
 
+  /// Fin de partie (issue #814) : `true` lance la fête (confettis, boule disco),
+  /// `false` un effet sobre de défaite. `null` (fin de manche) : rien.
+  final bool? won;
+
+  /// Issue #932 : la pub de fin passe d'abord. Tant que `false`, l'animation
+  /// gain/perte n'est pas montée ; elle démarre quand la pub est fermée.
+  /// `null` : pas de pub à attendre, l'animation démarre tout de suite.
+  final ValueListenable<bool>? revealed;
+
   @override
   Widget build(BuildContext context) {
+    final dialog = _buildDialog();
+    final outcome = won;
+    if (outcome == null) return dialog;
+    final gate = revealed;
+    // Fin de partie (#1319) : le panneau surgit en rebondissant, sauf si
+    // « réduire les animations » est activé.
+    final animated = MediaQuery.disableAnimationsOf(context)
+        ? dialog
+        : TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.6, end: 1),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.elasticOut,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: dialog,
+          );
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        animated,
+        Positioned.fill(
+          child: gate == null
+              ? WinCelebration(won: outcome)
+              : ValueListenableBuilder<bool>(
+                  valueListenable: gate,
+                  builder: (context, shown, _) => shown
+                      ? WinCelebration(won: outcome)
+                      : const SizedBox.shrink(),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDialog() {
+    final outcome = won;
+    IconData? icon;
+    if (outcome != null) {
+      icon = outcome
+          ? Icons.emoji_events_rounded
+          : Icons.sentiment_dissatisfied_rounded;
+    }
     return ResultDialog(
       title: title,
+      icon: icon,
       accent: accent,
       actions: actions,
       children: [
@@ -67,8 +134,12 @@ class RoundResultPanel extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 14),
-        for (final row in rows)
-          Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
+        if (body != null)
+          body!
+        else
+          for (final row in rows)
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
+        if (footer != null) ...[const SizedBox(height: 6), footer!],
       ],
     );
   }

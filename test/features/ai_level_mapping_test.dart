@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart' as chk;
 import 'package:kahwetne/game/coinche.dart' as coi;
 import 'package:kahwetne/game/domino_ai.dart' as dom;
@@ -10,11 +10,11 @@ import 'package:kahwetne/game/rami.dart' as ram;
 void main() {
   test('aiLevelFor : même nom que la difficulté, pour les cinq jeux', () {
     for (final d in Difficulty.values) {
-      expect(aiLevelFor(chk.ChkobbaAiLevel.values, d).name, d.name);
-      expect(aiLevelFor(coi.CoincheAiLevel.values, d).name, d.name);
-      expect(aiLevelFor(dom.DominoAiLevel.values, d).name, d.name);
-      expect(aiLevelFor(lud.LudoAiLevel.values, d).name, d.name);
-      expect(aiLevelFor(ram.RamiAiLevel.values, d).name, d.name);
+      expect(aiLevelFor(chk.AiLevel.values, d).name, d.name);
+      expect(aiLevelFor(coi.AiLevel.values, d).name, d.name);
+      expect(aiLevelFor(dom.AiLevel.values, d).name, d.name);
+      expect(aiLevelFor(lud.AiLevel.values, d).name, d.name);
+      expect(aiLevelFor(ram.AiLevel.values, d).name, d.name);
     }
   });
 }

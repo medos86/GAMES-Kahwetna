@@ -1,0 +1,37 @@
+import 'package:flutter/material.dart';
+
+/// Petite plaque « RAMI DIRECTE » (#1331) : affichée quand le joueur pose des paquets
+/// avant d'avoir atteint le minimum. Discrète, passive (aucun clic).
+class RamiDirectPlate extends StatelessWidget {
+  const RamiDirectPlate({super.key});
+
+  static const String label = 'RAMI DIRECTE';
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: Container(
+          key: const Key('ramiDirectPlate'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0x99000000),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFC9A24A), width: 1),
+          ),
+          child: const Text(
+            label,
+            style: TextStyle(
+              color: Color(0xFFFFF4C2),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

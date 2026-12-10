@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app/game_routes.dart';
+import 'core/app/app_identity.dart';
 import 'core/audio/sounds.dart';
 import 'core/layout/device_metrics.dart';
 import 'core/services/ad_free_service.dart';
@@ -11,14 +12,17 @@ import 'core/services/age_gate_service.dart';
 import 'features/age_gate/age_gate_screen.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/card_animations.dart';
+import 'core/services/firebase_bootstrap.dart';
+import 'core/services/reaction_stickers.dart';
 import 'core/services/toast.dart';
 import 'core/i18n/app_language.dart';
+import 'core/i18n/app_localizations.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/comic_theme.dart';
 import 'core/theme/game_style.dart';
 import 'features/comic_demo/comic_demo_screen.dart';
 import 'features/menu/main_menu_screen.dart';
-import 'features/menu/menu_models.dart';
+import 'core/menu/menu_models.dart';
 import 'features/splash/splash_screen.dart';
 
 /// Lancer avec `flutter run --dart-define=PROBE=true` pour afficher l'écran de contrôle des tailles.
@@ -45,10 +49,14 @@ Future<void> main() async {
   await loadLanguage();
   // Réglage des animations de cartes relu avant le premier écran (#224).
   await loadCardAnimations();
+  // Réglage des réactions BD relu avant le premier écran (#762).
+  await loadReactionStickers();
   // Échéance du mode sans pub relue avant le premier écran : pas de bannière qui clignote au démarrage.
   await AdFreeService.instance.load();
   // Réponse à la question d'âge relue avant le premier écran (#567).
   await AgeGateService.instance.load();
+  // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
+  await initFirebaseIfConfigured();
   // SDK publicitaire initialisé sans bloquer le jeu : une erreur d'init ne doit jamais empêcher de jouer.
   unawaited(AdsService.instance.initialize().catchError((Object _) {}));
   runApp(const KahwetneApp());
@@ -73,6 +81,8 @@ class KahwetneApp extends StatelessWidget {
       valueListenable: appLanguage,
       builder: (context, language, _) => MaterialApp(
         locale: localeOf(language),
+        // Sans ces délégués, tout TextField plante (écran « Jouer en ligne », issue #1436).
+        localizationsDelegates: kAppLocalizationsDelegates,
         // Mise en page toujours en LTR, même en arabe : les boutons gardent leur place (#241).
         // Les textes arabes gardent leur sens propre (bidi du moteur de texte).
         builder: (context, child) => Directionality(
@@ -83,7 +93,7 @@ class KahwetneApp extends StatelessWidget {
         scaffoldMessengerKey: _messengerKey,
         onGenerateRoute: (settings) => buildGameRoute(settings.name),
         debugShowCheckedModeBanner: false,
-        title: 'Kahwetne',
+        title: kAppName,
         theme: kComicStyle
             ? buildComicTheme()
             : ThemeData(

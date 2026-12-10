@@ -8,12 +8,15 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
+
+part 'coinche_ai.dart';
+
+part 'coinche_rules.dart';
 
 enum Seat { south, west, north, east }
 
 enum Team { ns, ew }
-
-enum CoincheSuit { deniers, coupes, epees, batons }
 
 enum CoinchePhase { bidding, playing, done, redeal }
 
@@ -48,6 +51,9 @@ const belotePoints = 20;
 const dixDeDerPoints = 10;
 const bidThreshold = 36;
 
+/// Difficile : seuil abaissé (sait gérer ses atouts, voir règle des trois atouts).
+const difficileBidThreshold = 32;
+
 const trumpOrder = [
   CoincheRank.seven,
   CoincheRank.eight,
@@ -57,6 +63,18 @@ const trumpOrder = [
   CoincheRank.ace,
   CoincheRank.nine,
   CoincheRank.valet,
+];
+
+/// Ordre des suites d'annonce (#1456) : 7, 8, 9, 10, valet, dame, roi, as.
+const sequenceOrder = [
+  CoincheRank.seven,
+  CoincheRank.eight,
+  CoincheRank.nine,
+  CoincheRank.ten,
+  CoincheRank.valet,
+  CoincheRank.dame,
+  CoincheRank.roi,
+  CoincheRank.ace,
 ];
 
 const plainOrder = [
@@ -100,12 +118,12 @@ class CoincheCard {
   const CoincheCard({required this.suit, required this.rank, required this.id});
 
   factory CoincheCard.fromJson(Map<String, dynamic> json) => CoincheCard(
-        suit: CoincheSuit.values.byName(json['suit'] as String),
+        suit: Suit.values.byName(json['suit'] as String),
         rank: rankFromLabel(json['rank'] as String),
         id: json['id'] as String,
       );
 
-  final CoincheSuit suit;
+  final Suit suit;
   final CoincheRank rank;
   final String id;
 
@@ -147,13 +165,13 @@ class Contract {
   factory Contract.fromJson(Map<String, dynamic> json) => Contract(
         seat: Seat.values.byName(json['seat'] as String),
         value: json['value'] as int,
-        mode: CoincheSuit.values.byName(json['mode'] as String),
+        mode: Suit.values.byName(json['mode'] as String),
         multiplier: json['multiplier'] as int,
       );
 
   final Seat seat;
   final int value;
-  final CoincheSuit mode;
+  final Suit mode;
 
   /// 1 = normal, 2 = contré, 4 = surcoinché.
   final int multiplier;
@@ -178,7 +196,7 @@ sealed class BidAction {
         'pass' => const PassBid(),
         'bid' => ValueBid(
             json['value'] as int,
-            CoincheSuit.values.byName(json['mode'] as String),
+            Suit.values.byName(json['mode'] as String),
           ),
         'contre' => const ContreBid(),
         'surcoinche' => const SurcoincheBid(),
@@ -199,7 +217,7 @@ final class ValueBid extends BidAction {
   const ValueBid(this.value, this.mode);
 
   final int value;
-  final CoincheSuit mode;
+  final Suit mode;
 
   @override
   Map<String, dynamic> toJson() => {
@@ -239,6 +257,9 @@ class RoundState {
     required this.lastWinner,
     required this.belote,
     this.played = const <CoincheCard>[],
+    this.annonces = const {Team.ns: 0, Team.ew: 0},
+    this.annonced = const <Seat>{},
+    this.lastTrick = const <Play>[],
   });
 
   factory RoundState.fromJson(Map<String, dynamic> json) => RoundState(
@@ -271,6 +292,11 @@ class RoundState {
         played: json['played'] == null
             ? const <CoincheCard>[]
             : _cardsFromJson(json['played']),
+        annonces: json['annonces'] == null
+            ? const {Team.ns: 0, Team.ew: 0}
+            : _teamCountsFromJson(json['annonces']),
+        annonced: _seatSetFromJson(json['annonced']),
+        lastTrick: _playsFromJson(json['lastTrick']),
       );
 
   final Seat dealer;
@@ -290,6 +316,16 @@ class RoundState {
   /// Cartes des plis terminés (#440 : compte des atouts tombés). Vide si absent du JSON.
   final List<CoincheCard> played;
 
+  /// Points d'annonces (tierce, carrés...) par équipe (#1456). Ils comptent pour le contrat.
+  final Map<Team, int> annonces;
+
+  /// Sièges ayant déjà annoncé (une seule annonce par siège et par manche).
+  final Set<Seat> annonced;
+
+  /// Dernier pli terminé, avec les sièges : sert à répondre aux appels du partenaire (#1472).
+  /// Voyage dans l'état de manche déjà envoyé à chaque coup, sans requête réseau en plus.
+  final List<Play> lastTrick;
+
   /// Les champs nullables (turn, contract, lastWinner, belote) se remettent à null
   /// avec une valeur explicite ; omis, ils gardent leur valeur.
   RoundState copyWith({
@@ -306,6 +342,9 @@ class RoundState {
     Object? lastWinner = _unset,
     Object? belote = _unset,
     List<CoincheCard>? played,
+    Map<Team, int>? annonces,
+    Set<Seat>? annonced,
+    List<Play>? lastTrick,
   }) {
     return RoundState(
       dealer: dealer,
@@ -324,6 +363,9 @@ class RoundState {
           identical(lastWinner, _unset) ? this.lastWinner : lastWinner as Seat?,
       belote: identical(belote, _unset) ? this.belote : belote as Team?,
       played: played ?? this.played,
+      annonces: annonces ?? this.annonces,
+      annonced: annonced ?? this.annonced,
+      lastTrick: lastTrick ?? this.lastTrick,
     );
   }
 
@@ -345,6 +387,9 @@ class RoundState {
         'lastWinner': lastWinner?.name,
         'belote': belote?.name,
         'played': [for (final c in played) c.toJson()],
+        'annonces': _teamCountsToJson(annonces),
+        'annonced': [for (final s in annonced) s.name],
+        'lastTrick': [for (final p in lastTrick) p.toJson()],
       };
 }
 
@@ -413,6 +458,18 @@ class CoincheMatch {
 // Helpers JSON
 // ---------------------------------------------------------------------------
 
+List<Play> _playsFromJson(Object? raw) {
+  if (raw == null) return const <Play>[];
+  return [
+    for (final p in raw as List) Play.fromJson(p as Map<String, dynamic>),
+  ];
+}
+
+Set<Seat> _seatSetFromJson(Object? raw) {
+  if (raw == null) return const <Seat>{};
+  return {for (final n in raw as List) Seat.values.byName(n as String)};
+}
+
 List<CoincheCard> _cardsFromJson(Object? raw) => [
       for (final c in raw as List)
         CoincheCard.fromJson(c as Map<String, dynamic>),
@@ -431,467 +488,4 @@ Map<String, dynamic> _teamCountsToJson(Map<Team, int> counts) => {
 Map<Team, int> _teamCountsFromJson(Object? raw) {
   final json = raw as Map<String, dynamic>;
   return {for (final t in Team.values) t: json[t.name] as int};
-}
-
-// ---------------------------------------------------------------------------
-// Règles de base
-// ---------------------------------------------------------------------------
-
-final _suits = CoincheSuit.values;
-final _ranks = CoincheRank.values;
-
-Seat nextSeat(Seat seat) => Seat.values[(seat.index + 1) % Seat.values.length];
-
-Team teamOf(Seat seat) =>
-    seat == Seat.south || seat == Seat.north ? Team.ns : Team.ew;
-
-Team _otherTeam(Team team) => team == Team.ns ? Team.ew : Team.ns;
-
-bool isTrump(CoincheCard card, CoincheSuit mode) => card.suit == mode;
-
-int _power(CoincheCard card, CoincheSuit mode) =>
-    (isTrump(card, mode) ? trumpOrder : plainOrder).indexOf(card.rank);
-
-int cardPoints(CoincheCard card, CoincheSuit mode) =>
-    isTrump(card, mode) ? _trumpValue(card.rank) : _plainValue(card.rank);
-
-List<CoincheCard> sortHand(List<CoincheCard> cards) =>
-    sortedStable(cards, (a, b) {
-      final bySuit = a.suit.index - b.suit.index;
-      return bySuit != 0
-          ? bySuit
-          : plainOrder.indexOf(a.rank) - plainOrder.indexOf(b.rank);
-    });
-
-List<CoincheCard> _createDeck(RandomDouble random) {
-  final deck = [
-    for (final suit in _suits)
-      for (final rank in _ranks)
-        CoincheCard(suit: suit, rank: rank, id: '${suit.name}-${rank.label}'),
-  ];
-  for (var i = deck.length - 1; i > 0; i--) {
-    final j = (random() * (i + 1)).floor();
-    final tmp = deck[i];
-    deck[i] = deck[j];
-    deck[j] = tmp;
-  }
-  return deck;
-}
-
-final _defaultRandom = math.Random();
-
-RoundState dealRound(Seat dealer, [RandomDouble? random]) {
-  final deck = _createDeck(random ?? _defaultRandom.nextDouble);
-  return RoundState(
-    dealer: dealer,
-    phase: CoinchePhase.bidding,
-    hands: {
-      Seat.south: deck.sublist(0, handSize),
-      Seat.west: deck.sublist(handSize, handSize * 2),
-      Seat.north: deck.sublist(handSize * 2, handSize * 3),
-      Seat.east: deck.sublist(handSize * 3, handSize * 4),
-    },
-    turn: nextSeat(dealer),
-    calls: {},
-    contract: null,
-    passes: 0,
-    trick: const [],
-    tricksPlayed: 0,
-    tricksWon: {Team.ns: 0, Team.ew: 0},
-    pointsWon: {Team.ns: 0, Team.ew: 0},
-    lastWinner: null,
-    belote: null,
-  );
-}
-
-CoincheMatch newMatch([int target = 1000]) => CoincheMatch(
-      target: target,
-      scores: {Team.ns: 0, Team.ew: 0},
-      round: 1,
-      winner: null,
-    );
-
-int minBidValue(RoundState round) {
-  final contract = round.contract;
-  return contract == null ? minBid : contract.value + 10;
-}
-
-RoundState _startPlay(RoundState round) => round.copyWith(
-      phase: CoinchePhase.playing,
-      turn: nextSeat(round.dealer),
-      passes: 0,
-    );
-
-RoundState placeBid(RoundState round, Seat seat, BidAction action) {
-  if (round.phase != CoinchePhase.bidding || round.turn != seat) return round;
-  final contract = round.contract;
-  final calls = {...round.calls, seat: action};
-
-  switch (action) {
-    case PassBid():
-      final passes = round.passes + 1;
-      if (contract != null && passes >= 3) {
-        return _startPlay(round.copyWith(calls: calls, passes: passes));
-      }
-      if (contract == null && passes >= 4) {
-        return round.copyWith(
-          calls: calls,
-          phase: CoinchePhase.redeal,
-          turn: null,
-        );
-      }
-      return round.copyWith(calls: calls, passes: passes, turn: nextSeat(seat));
-    case ValueBid(:final value, :final mode):
-      if (value < minBidValue(round) || value > maxBid || value % 10 != 0)
-        return round;
-      return round.copyWith(
-        calls: calls,
-        contract: Contract(seat: seat, value: value, mode: mode, multiplier: 1),
-        passes: 0,
-        turn: nextSeat(seat),
-      );
-    case ContreBid():
-      if (contract == null ||
-          contract.multiplier != 1 ||
-          teamOf(contract.seat) == teamOf(seat)) {
-        return round;
-      }
-      return round.copyWith(
-        calls: calls,
-        contract: contract.withMultiplier(2),
-        passes: 0,
-        turn: nextSeat(seat),
-      );
-    case SurcoincheBid():
-      if (contract == null ||
-          contract.multiplier != 2 ||
-          teamOf(contract.seat) != teamOf(seat)) {
-        return round;
-      }
-      return _startPlay(
-        round.copyWith(
-          calls: calls,
-          contract: contract.withMultiplier(4),
-          passes: 0,
-        ),
-      );
-  }
-}
-
-bool beats(
-  CoincheCard card,
-  CoincheCard current,
-  CoincheSuit ledSuit,
-  CoincheSuit mode,
-) {
-  final cardTrump = isTrump(card, mode);
-  if (cardTrump != isTrump(current, mode)) return cardTrump;
-  if (cardTrump) return _power(card, mode) > _power(current, mode);
-  return card.suit == ledSuit && _power(card, mode) > _power(current, mode);
-}
-
-Play winningPlay(List<Play> trick, CoincheSuit mode) {
-  final ledSuit = trick.first.card.suit;
-  var best = trick.first;
-  for (final play in trick.skip(1)) {
-    if (beats(play.card, best.card, ledSuit, mode)) best = play;
-  }
-  return best;
-}
-
-List<CoincheCard> legalCards(RoundState round, Seat seat) {
-  final hand = round.hands[seat]!;
-  final contract = round.contract;
-  if (contract == null || round.trick.isEmpty) return hand;
-
-  final mode = contract.mode;
-  final ledCard = round.trick.first.card;
-  final winner = winningPlay(round.trick, mode);
-  final best = winner.card;
-  List<CoincheCard> overtrump(List<CoincheCard> cards) {
-    if (!isTrump(best, mode)) return cards;
-    final higher = cards
-        .where((c) => isTrump(c, mode) && _power(c, mode) > _power(best, mode))
-        .toList();
-    return higher.isNotEmpty ? higher : cards;
-  }
-
-  final sameSuit = hand.where((c) => c.suit == ledCard.suit).toList();
-  if (sameSuit.isNotEmpty)
-    return isTrump(ledCard, mode) ? overtrump(sameSuit) : sameSuit;
-  if (teamOf(winner.seat) == teamOf(seat)) return hand;
-
-  final trumps = hand.where((c) => isTrump(c, mode)).toList();
-  return trumps.isNotEmpty ? overtrump(trumps) : hand;
-}
-
-RoundState playCard(RoundState round, Seat seat, String cardId) {
-  final contract = round.contract;
-  if (round.phase != CoinchePhase.playing ||
-      round.turn != seat ||
-      contract == null) return round;
-
-  final hand = round.hands[seat]!;
-  final index = hand.indexWhere((c) => c.id == cardId);
-  if (index < 0) return round;
-  final card = hand[index];
-  if (!legalCards(round, seat).any((c) => c.id == cardId)) return round;
-
-  final mode = contract.mode;
-  final remaining = hand.where((c) => c.id != cardId).toList();
-  final beloteCard = card.suit == mode &&
-      (card.rank == CoincheRank.roi || card.rank == CoincheRank.dame);
-  final partnerRank =
-      card.rank == CoincheRank.roi ? CoincheRank.dame : CoincheRank.roi;
-  final holdsPair = beloteCard &&
-      remaining.any((c) => c.suit == card.suit && c.rank == partnerRank);
-  final trick = [...round.trick, Play(seat: seat, card: card)];
-
-  return round.copyWith(
-    hands: {...round.hands, seat: remaining},
-    trick: trick,
-    turn: trick.length == 4 ? null : nextSeat(seat),
-    belote: holdsPair && round.belote == null ? teamOf(seat) : round.belote,
-  );
-}
-
-RoundState collectTrick(RoundState round) {
-  final contract = round.contract;
-  if (round.phase != CoinchePhase.playing ||
-      round.trick.length != 4 ||
-      contract == null) {
-    return round;
-  }
-
-  final mode = contract.mode;
-  final winner = winningPlay(round.trick, mode);
-  final team = teamOf(winner.seat);
-  final points = round.trick.fold<int>(
-    0,
-    (sum, play) => sum + cardPoints(play.card, mode),
-  );
-  final tricksPlayed = round.tricksPlayed + 1;
-  final done = tricksPlayed == handSize;
-
-  return round.copyWith(
-    phase: done ? CoinchePhase.done : CoinchePhase.playing,
-    trick: const <Play>[],
-    tricksPlayed: tricksPlayed,
-    turn: done ? null : winner.seat,
-    tricksWon: {...round.tricksWon, team: round.tricksWon[team]! + 1},
-    pointsWon: {...round.pointsWon, team: round.pointsWon[team]! + points},
-    lastWinner: winner.seat,
-    played: [...round.played, for (final play in round.trick) play.card],
-  );
-}
-
-CoincheRoundResult? scoreRound(RoundState round) {
-  final contract = round.contract;
-  if (round.phase != CoinchePhase.done || contract == null) return null;
-
-  final attack = teamOf(contract.seat);
-  final defense = _otherTeam(attack);
-  int beloteOf(Team team) => round.belote == team ? belotePoints : 0;
-  final capot = round.tricksWon[attack] == handSize;
-
-  final points = <Team, int>{
-    Team.ns: round.pointsWon[Team.ns]!,
-    Team.ew: round.pointsWon[Team.ew]!,
-  };
-  final last = round.lastWinner;
-  if (last != null) {
-    points[teamOf(last)] = points[teamOf(last)]! + dixDeDerPoints;
-  }
-  if (capot) {
-    points[attack] = capotPoints;
-    points[defense] = 0;
-  }
-  points[Team.ns] = points[Team.ns]! + beloteOf(Team.ns);
-  points[Team.ew] = points[Team.ew]! + beloteOf(Team.ew);
-
-  final bonus = contract.value * contract.multiplier;
-  final made = points[attack]! >= contract.value;
-  final awarded = <Team, int>{Team.ns: 0, Team.ew: 0};
-  if (made) {
-    awarded[attack] = points[attack]! + bonus;
-    awarded[defense] = points[defense]!;
-  } else {
-    awarded[defense] = totalCardPoints + beloteOf(defense) + bonus;
-  }
-
-  return CoincheRoundResult(
-    contract: contract,
-    made: made,
-    capot: capot,
-    points: points,
-    awarded: awarded,
-  );
-}
-
-CoincheMatch applyRound(CoincheMatch match, CoincheRoundResult result) {
-  final ns = match.scores[Team.ns]! + result.awarded[Team.ns]!;
-  final ew = match.scores[Team.ew]! + result.awarded[Team.ew]!;
-  final Team? leader = ns == ew ? null : (ns > ew ? Team.ns : Team.ew);
-  final reached = math.max(ns, ew) >= match.target;
-  return CoincheMatch(
-    target: match.target,
-    scores: {Team.ns: ns, Team.ew: ew},
-    round: match.round + 1,
-    winner: reached ? leader : null,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// IA (même logique que le source ; seul le jeu de carte change avec la difficulté)
-// ---------------------------------------------------------------------------
-
-/// Niveau de l'IA Coinche (même valeurs que Difficulty côté interface).
-enum CoincheAiLevel { facile, moyen, difficile }
-
-/// Enchères. Facile : seuil de force relevé (annonce plus rarement). Moyen et difficile : même règle.
-BidAction chooseBid(
-  RoundState round,
-  Seat seat, [
-  CoincheAiLevel level = CoincheAiLevel.moyen,
-]) {
-  final contract = round.contract;
-  if (contract != null && teamOf(contract.seat) == teamOf(seat))
-    return const PassBid();
-
-  final hand = round.hands[seat]!;
-  CoincheSuit? bestSuit;
-  var bestStrength = 0;
-  for (final suit in _suits) {
-    final strength = hand
-        .where((c) => c.suit == suit)
-        .fold<int>(0, (sum, c) => sum + _trumpValue(c.rank));
-    if (strength > bestStrength) {
-      bestStrength = strength;
-      bestSuit = suit;
-    }
-  }
-  final threshold =
-      level == CoincheAiLevel.facile ? bidThreshold + 10 : bidThreshold;
-  if (bestSuit == null || bestStrength < threshold) return const PassBid();
-  // Difficile : annonce seulement avec au moins trois atouts (maîtrise), pour ne pas surenchérir à tort.
-  if (level == CoincheAiLevel.difficile &&
-      hand.where((c) => c.suit == bestSuit).length < 3) {
-    return const PassBid();
-  }
-
-  final minValue = minBidValue(round);
-  final value = math.min(
-    maxBid,
-    math.max(minValue, minBid + ((bestStrength - threshold) / 8).floor() * 10),
-  );
-  if (value < minValue || value > maxBid) return const PassBid();
-  return ValueBid(value, bestSuit);
-}
-
-/// Atouts non encore joués et hors de la main de [seat] (#440, compte des atouts tombés).
-/// Les cartes du pli en cours sont considérées comme jouées.
-List<CoincheCard> unseenTrumps(RoundState round, Seat seat, CoincheSuit mode) {
-  final seen = <(CoincheSuit, CoincheRank)>{
-    for (final c in round.played) (c.suit, c.rank),
-    for (final p in round.trick) (p.card.suit, p.card.rank),
-    for (final c in round.hands[seat] ?? const <CoincheCard>[])
-      (c.suit, c.rank),
-  };
-  return [
-    for (final rank in trumpOrder)
-      if (!seen.contains((mode, rank)))
-        CoincheCard(suit: mode, rank: rank, id: '${mode.name}-${rank.label}'),
-  ];
-}
-
-/// Atout maître de [seat] (#440) : carte d'atout de la main qu'aucun atout plus fort
-/// ne peut battre (tous les atouts supérieurs sont tombés ou dans la main).
-CoincheCard? masterTrump(RoundState round, Seat seat, CoincheSuit mode) {
-  final hand = round.hands[seat] ?? const <CoincheCard>[];
-  final unseen = unseenTrumps(round, seat, mode);
-  CoincheCard? best;
-  for (final card in hand) {
-    if (!isTrump(card, mode)) continue;
-    final power = _power(card, mode);
-    final higherUnseen = unseen.any((c) => _power(c, mode) > power);
-    if (higherUnseen) continue;
-    if (best == null || power > _power(best, mode)) best = card;
-  }
-  return best;
-}
-
-/// Probabilité, pour le niveau facile, de jouer une carte au hasard au lieu de l'heuristique (#282).
-const double coincheEasyNoise = 0.35;
-
-/// Renvoie l'id de la carte choisie. `randomPlay` = bruit du facile (voir coincheEasyNoise).
-/// Difficile : quand le partenaire tient le pli, il lui donne la carte la plus chère (points).
-String chooseCard(
-  RoundState round,
-  Seat seat, [
-  bool randomPlay = false,
-  RandomDouble? random,
-  CoincheAiLevel level = CoincheAiLevel.moyen,
-]) {
-  final moves = legalCards(round, seat);
-  final contract = round.contract;
-  final draw = random ?? _defaultRandom.nextDouble;
-  if (contract == null) {
-    return moves[(draw() * moves.length).floor()].id;
-  }
-  // Facile (#282) : avec probabilité coincheEasyNoise, carte légale au hasard ; sinon l'heuristique simple.
-  if (randomPlay && draw() < coincheEasyNoise) {
-    return moves[(draw() * moves.length).floor()].id;
-  }
-
-  final mode = contract.mode;
-  int compare(CoincheCard a, CoincheCard b) {
-    final byPoints = cardPoints(a, mode) - cardPoints(b, mode);
-    return byPoints != 0 ? byPoints : _power(a, mode) - _power(b, mode);
-  }
-
-  CoincheCard cheapest(List<CoincheCard> cards) =>
-      sortedStable(cards, compare).first;
-  CoincheCard priciest(List<CoincheCard> cards) =>
-      sortedStable(cards, compare).last;
-
-  if (round.trick.isEmpty) {
-    // Difficile (#440) : atout maître en main, avec des atouts encore dehors : on joue le maître
-    // pour les faire tomber et prendre le pli.
-    if (level == CoincheAiLevel.difficile &&
-        unseenTrumps(round, seat, mode).isNotEmpty) {
-      final master = masterTrump(round, seat, mode);
-      if (master != null && moves.any((c) => c.id == master.id)) {
-        return master.id;
-      }
-    }
-    final plain = moves.where((c) => !isTrump(c, mode)).toList();
-    if (plain.isNotEmpty) {
-      final top = priciest(plain);
-      if (cardPoints(top, mode) >= 10) return top.id;
-    }
-    return cheapest(moves).id;
-  }
-
-  final winner = winningPlay(round.trick, mode);
-  // Difficile : dernier pli (dix de der, 10 points) : prendre avec la carte la plus chère qui gagne.
-  if (level == CoincheAiLevel.difficile &&
-      round.tricksPlayed == 7 &&
-      teamOf(winner.seat) != teamOf(seat)) {
-    final ledSuit = round.trick.first.card.suit;
-    final winning =
-        moves.where((c) => beats(c, winner.card, ledSuit, mode)).toList();
-    if (winning.isNotEmpty) return priciest(winning).id;
-  }
-  if (teamOf(winner.seat) == teamOf(seat)) {
-    if (level == CoincheAiLevel.difficile) {
-      final gift = priciest(moves);
-      if (cardPoints(gift, mode) >= 10) return gift.id;
-    }
-    return cheapest(moves).id;
-  }
-
-  final ledSuit = round.trick.first.card.suit;
-  final winners =
-      moves.where((c) => beats(c, winner.card, ledSuit, mode)).toList();
-  return (winners.isNotEmpty ? cheapest(winners) : cheapest(moves)).id;
 }

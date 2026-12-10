@@ -5,27 +5,27 @@ import '../../core/strings.dart';
 import '../rami/rami_card_view.dart' show ramiCardBackAsset, ramiCardsFolder;
 
 /// Symbole de chaque couleur (suitSymbols du source).
-String coincheSuitSymbol(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => '♦',
-      CoincheSuit.coupes => '♥',
-      CoincheSuit.epees => '♠',
-      CoincheSuit.batons => '♣',
+String coincheSuitSymbol(Suit suit) => switch (suit) {
+      Suit.deniers => '♦',
+      Suit.coupes => '♥',
+      Suit.epees => '♠',
+      Suit.batons => '♣',
     };
 
 /// Couleur de chaque couleur (suitColors du source : yellow-600, red-600, gray-800, amber-800).
-Color coincheSuitColor(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => const Color(0xFFCA8A04),
-      CoincheSuit.coupes => const Color(0xFFDC2626),
-      CoincheSuit.epees => const Color(0xFF1F2937),
-      CoincheSuit.batons => const Color(0xFF92400E),
+Color coincheSuitColor(Suit suit) => switch (suit) {
+      Suit.deniers => const Color(0xFFCA8A04),
+      Suit.coupes => const Color(0xFFDC2626),
+      Suit.epees => const Color(0xFF1F2937),
+      Suit.batons => const Color(0xFF92400E),
     };
 
 /// Nom de couleur en français (suitNames du source, utilisé pour les accessibilités).
-String coincheSuitName(CoincheSuit suit) => switch (suit) {
-      CoincheSuit.deniers => Strings.suitCarreau,
-      CoincheSuit.coupes => Strings.suitCoeur,
-      CoincheSuit.epees => Strings.suitPique,
-      CoincheSuit.batons => Strings.suitTrefle,
+String coincheSuitName(Suit suit) => switch (suit) {
+      Suit.deniers => Strings.suitCarreau,
+      Suit.coupes => Strings.suitCoeur,
+      Suit.epees => Strings.suitPique,
+      Suit.batons => Strings.suitTrefle,
     };
 
 /// Matrice couleur : luminosité 0.75 et saturation 0.5 (style « jouée / illégale » du source).
@@ -65,13 +65,20 @@ String coincheCardAsset(CoincheCard card) {
     CoincheRank.ace => 'ace',
   };
   final suit = switch (card.suit) {
-    CoincheSuit.deniers => 'diamonds',
-    CoincheSuit.coupes => 'hearts',
-    CoincheSuit.epees => 'spades',
-    CoincheSuit.batons => 'clubs',
+    Suit.deniers => 'diamonds',
+    Suit.coupes => 'hearts',
+    Suit.epees => 'spades',
+    Suit.batons => 'clubs',
   };
   return '$ramiCardsFolder/${rank}_of_$suit.webp';
 }
+
+/// Fond teinté derrière les cartes d'atout (#786, remplace la dorure #734).
+const Color coincheTrumpTint = Color(0x553FA7D6);
+
+/// Vrai si la carte est de la couleur d'atout du contrat en cours (#734).
+bool coincheIsTrump(CoincheCard card, Contract? contract) =>
+    contract != null && card.suit == contract.mode;
 
 /// Carte Coinche : face (rang + couleur) ou dos. Hauteur = 1,4 × largeur, comme le source.
 class CoincheCardView extends StatelessWidget {
@@ -81,6 +88,7 @@ class CoincheCardView extends StatelessWidget {
     this.card,
     this.onTap,
     this.dimmed = false,
+    this.trump = false,
   });
 
   final double width;
@@ -91,6 +99,9 @@ class CoincheCardView extends StatelessWidget {
 
   /// Carte non jouable pendant le tour du joueur.
   final bool dimmed;
+
+  /// Carte d'atout : bordure et reflet dorés (#734).
+  final bool trump;
 
   @override
   Widget build(BuildContext context) {
@@ -112,14 +123,24 @@ class CoincheCardView extends StatelessWidget {
   }
 
   Widget _front(CoincheCard c, double width, double height) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(width * 0.12),
+    final radius = BorderRadius.circular(width * 0.12);
+    final image = ClipRRect(
+      borderRadius: radius,
       child: Image.asset(
         coincheCardAsset(c),
         fit: BoxFit.fill,
         gaplessPlayback: true,
         excludeFromSemantics: true,
       ),
+    );
+    if (!trump) return image;
+    return DecoratedBox(
+      key: const ValueKey('trump-tint'),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: coincheTrumpTint,
+      ),
+      child: image,
     );
   }
 

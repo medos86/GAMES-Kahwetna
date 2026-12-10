@@ -1,24 +1,33 @@
 // Carrousel 3D des jeux : flèches, glisser, sélection et teinte d'ambiance.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/main_menu/game_carousel.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
   required void Function(GameEntry) onSelect,
   required void Function(GameEntry) onChanged,
+  GameEntry? initialGame,
 }) async {
   tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
       home: Scaffold(
         body: SizedBox(
           width: 400,
           height: 600,
-          child: GameCarousel(onSelect: onSelect, onChanged: onChanged),
+          child: GameCarousel(
+            onSelect: onSelect,
+            onChanged: onChanged,
+            initialGame: initialGame,
+          ),
         ),
       ),
     ),
@@ -104,4 +113,19 @@ void main() {
     );
     expect(find.byType(MoodTint), findsOneWidget);
   });
+
+  testWidgets(
+    'le carrousel reprend le dernier jeu ouvert (#946)',
+    (tester) async {
+      final last = gameEntries[2];
+      await _pump(
+        tester,
+        onSelect: (_) {},
+        onChanged: (_) {},
+        initialGame: last,
+      );
+
+      expect(find.text(last.name), findsOneWidget);
+    },
+  );
 }

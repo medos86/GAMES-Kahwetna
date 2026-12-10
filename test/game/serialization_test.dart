@@ -100,12 +100,12 @@ void main() {
   group('Chkobba : toJson / fromJson', () {
     test('carte : aller-retour', () {
       const card = ChkobbaCard(
-        suit: ChkobbaSuit.deniers,
+        suit: Suit.deniers,
         rank: 7,
         id: 'deniers-7',
       );
       final restored = ChkobbaCard.fromJson(card.toJson());
-      expect(restored.suit, ChkobbaSuit.deniers);
+      expect(restored.suit, Suit.deniers);
       expect(restored.rank, 7);
       expect(restored.id, 'deniers-7');
       expect(restored.isHaya, isTrue);

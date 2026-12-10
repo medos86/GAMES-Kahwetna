@@ -8,11 +8,13 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../features/chkobba/chkobba_controller.dart';
 import '../features/chkobba/chkobba_screen.dart';
 import '../features/coinche/coinche_screen.dart';
+import '../features/domino/domino_controller.dart';
 import '../features/domino/domino_screen.dart';
 import '../features/ludo/ludo_screen.dart';
-import '../features/menu/menu_models.dart';
+import '../core/menu/menu_models.dart';
 import '../features/rami/rami_screen.dart';
 
 /// Nombre de joueurs humains au Ludo (1 à 4).
@@ -28,6 +30,14 @@ GameEntry? gameForRoute(String path) {
 }
 
 /// Niveau de l'IA ; valeur inconnue ou absente : facile.
+/// Mode de la Chkobba (« manuel » ou « automatique »). Automatique si absent ou inconnu.
+ChkobbaMode parseChkobbaMode(String? raw) =>
+    raw == 'manuel' ? ChkobbaMode.manuel : ChkobbaMode.automatique;
+
+/// Mode du Domino (« aide » ou « defi ») ; valeur inconnue ou absente : aidé.
+DominoMode parseDominoMode(String? raw) =>
+    DominoMode.values.asNameMap()[raw] ?? DominoMode.aide;
+
 Difficulty parseDifficulty(String? raw) =>
     Difficulty.values.asNameMap()[raw] ?? Difficulty.facile;
 
@@ -61,8 +71,13 @@ Route<void>? buildGameRoute(String? name) {
         difficulty: difficulty,
         targetScore: target,
         demoChoice: query['demo'] == 'choice',
+        mode: parseChkobbaMode(query['mode']),
       ),
-    'Domino' => DominoScreen(difficulty: difficulty, targetScore: target),
+    'Domino' => DominoScreen(
+        difficulty: difficulty,
+        targetScore: target,
+        mode: parseDominoMode(query['mode']),
+      ),
     'Belote' => CoincheScreen(difficulty: difficulty, targetScore: target),
     'Ludo' => LudoScreen(
         difficulty: difficulty,

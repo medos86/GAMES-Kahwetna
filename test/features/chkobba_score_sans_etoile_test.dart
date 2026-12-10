@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Issue #650 : le tableau de score n'affiche plus d'étoile ni de compteur de scobas,
@@ -34,8 +34,8 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [_card(ChkobbaSuit.batons, 5)],
-              Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+              Player.player: [_card(Suit.batons, 5)],
+              Player.opponent: [_card(Suit.deniers, 2)],
             },
             table: const [],
             won: {Player.player: [], Player.opponent: []},

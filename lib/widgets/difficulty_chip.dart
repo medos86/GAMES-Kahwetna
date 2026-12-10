@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/strings.dart';
 import '../core/theme/comic_palette.dart';
-import '../features/menu/menu_models.dart';
+import '../core/menu/menu_models.dart';
 
 /// Pastille BD discrète qui indique le niveau de la partie en cours (issue #220).
 /// Couleurs et icône repris du menu (difficultyOptions), pour que le joueur reconnaisse le niveau choisi.

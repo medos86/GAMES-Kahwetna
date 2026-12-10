@@ -1,3 +1,4 @@
+import '../../core/app/app_identity.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'dart:math' as math;
@@ -6,12 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/audio/sounds.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_panel.dart';
-import '../../core/services/ad_consent.dart';
-import '../../core/services/age_gate_service.dart';
-import '../../core/services/privacy_options.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
@@ -24,15 +23,18 @@ import 'profile_setup_screen.dart';
 import 'welcome_banner.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
-import 'menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import '../../core/strings.dart';
 import '../../core/services/ad_free_service.dart';
+import '../../core/services/rewarded_video_service.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/comic_button.dart';
 import '../../widgets/resume_game.dart';
 import '../../core/services/toast.dart';
 import '../../widgets/game_safe_area.dart';
 import 'main_menu/game_carousel.dart';
+import 'online/online_play_button.dart';
+import '../stats/game_stats_entry.dart';
 
 part 'main_menu/menu_background.dart';
 part 'main_menu/menu_header.dart';
@@ -60,6 +62,13 @@ enum _MenuScreen { menu, difficulty }
 class _MainMenuScreenState extends State<MainMenuScreen> {
   Difficulty _difficulty = Difficulty.facile;
   GameEntry _selected = gameEntries.first;
+
+  /// Mode de la Chkobba choisi dans le menu : « automatique » ou « manuel ».
+  String _chkobbaMode = 'automatique';
+
+  /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
+  String _dominoMode = 'aide';
+
   // Jeu affiché dans le carrousel : sa couleur teinte le fond du menu.
   GameEntry _focused = gameEntries.first;
   int _target = gameEntries.first.defaultTarget;
@@ -140,10 +149,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _startCountdown();
   }
 
-  /// Active 30 minutes sans pub, gratuitement (décision #473).
+  /// Active 30 minutes sans pub après une vidéo récompensée vue en entier (#1309).
   Future<void> _onAdFreeTap() async {
-    await _adFree.activate();
-    if (!mounted) return;
+    final activated = await _adFree.activateAfterReward(
+      RewardedVideoService.instance.watch,
+    );
+    if (!activated || !mounted) return;
     showToast(
       context,
       Strings.menuAdFreeToastTitle,
@@ -238,12 +249,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         ),
       );
     }
+    final isDomino = _selected.name == 'Domino';
     widget.onPlay?.call(
       LaunchRequest(
         game: _selected,
         difficulty: _difficulty,
         target: _target,
         players: _playerCount,
+        mode: isDomino ? _dominoMode : _chkobbaMode,
       ),
     );
     // Au retour du jeu (bouton Menu), on revient à la liste des jeux (#365).
@@ -371,12 +384,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           offset: const Offset(0, -0.1),
           child: Transform.rotate(
             angle: -2 * math.pi / 180,
-            child: _TitleBlock(vw: vw, sm: sm),
+            child: MenuTitleBlock(vw: vw, sm: sm),
           ),
         ),
         SizedBox(height: sm ? 16 : 12),
         Expanded(
           child: GameCarousel(
+            // Au retour d'un jeu, le carrousel reprend le dernier jeu ouvert (#946).
+            initialGame: _focused,
             onSelect: _selectGame,
             onChanged: (game) => setState(() => _focused = game),
           ),
@@ -397,8 +412,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   Widget _buildDifficulty({required double vw, required bool sm}) {
     final wide = vw >= 540;
     final scoreOptions = _selected.targets;
-    final label =
+    final isChkobba = _selected.name == 'Chkobba';
+    final isDomino = _selected.name == 'Domino';
+    final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
+    final label = difficultyLabel;
 
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
@@ -423,6 +441,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         _sectionLabel(Strings.menuDifficultyTitle),
                         const SizedBox(height: 8),
                         _difficultyRow(wide: wide),
+                        if (isChkobba || isDomino) ...[
+                          const SizedBox(height: 16),
+                          _sectionLabel('Mode de jeu'),
+                          const SizedBox(height: 8),
+                          _modeRow(),
+                        ],
                         if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           _sectionLabel(Strings.menuScoreSection),
@@ -445,8 +469,22 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                           ),
                         ],
+                        if (isChkobba) ...[
+                          const SizedBox(height: 16),
+                          const OnlinePlayButton(),
+                        ],
                         const SizedBox(height: 16),
                         _LaunchButton(label: label, sm: sm, onTap: _launch),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: () => openGameStats(
+                            context,
+                            game: statsGameIdFor(_selected.route) ?? 'rami',
+                            title: _selected.name,
+                          ),
+                          icon: const Icon(Icons.bar_chart),
+                          label: const Text('Statistiques'),
+                        ),
                       ],
                     ),
                   ),
@@ -460,111 +498,148 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  Widget _difficultyRow({required bool wide}) {
-    final buttons = [
-      for (final o in difficultyOptions) _difficultyButton(o, wide),
-    ];
-    if (wide) {
-      return Row(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 16),
-            Expanded(child: buttons[i]),
+  /// Choix du mode de la Chkobba : automatique ou manuel.
+  Widget _chkobbaModeRow() {
+    Widget button(String mode, String label, String hint) {
+      final active = _chkobbaMode == mode;
+      return ElevatedButton(
+        onPressed: () => setState(() => _chkobbaMode = mode),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
+          foregroundColor: active ? Colors.black : Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(fontSize: 11)),
           ],
-        ],
+        ),
       );
     }
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      child: Column(
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(height: 12),
-            buttons[i],
-          ],
-        ],
-      ),
-    );
-  }
 
-  Widget _difficultyButton(DifficultyOption o, bool wide) {
-    final active = _difficulty == o.difficulty;
-    final fg =
-        active ? o.activeForeground : const Color(0xA6FFFFFF); // blanc 65 %
-    final bg =
-        active ? o.activeBackground : const Color(0x8C081735); // #081735 à 55 %
-    final border = active ? const Color(0xB3FFFFFF) : const Color(0x26FFFFFF);
-
-    final iconBoxSize = wide ? 48.0 : 40.0;
-    final icon = Container(
-      width: iconBoxSize,
-      height: iconBoxSize,
-      decoration: BoxDecoration(
-        color: active ? const Color(0x40FFFFFF) : const Color(0x1AFFFFFF),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(o.icon, size: 20, color: fg),
-    );
-    final texts = Column(
-      crossAxisAlignment:
-          wide ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+    return Row(
       children: [
-        Text(
-          o.label,
-          style: TextStyle(
-            fontFamily: 'RobotoSlab',
-            fontSize: wide ? 20 : 18,
-            fontWeight: FontWeight.w900,
-            height: 1,
-            color: fg,
+        Expanded(
+          child: button(
+            'automatique',
+            'Automatique',
+            'Un clic, la meilleure prise',
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          o.detail.toUpperCase(),
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: fg.withValues(alpha: active ? 0.65 : 0.45),
+        const SizedBox(width: 12),
+        Expanded(
+          child: button(
+            'manuel',
+            'Manuel',
+            'Tu choisis tes cartes',
           ),
         ),
       ],
     );
+  }
 
+  /// Modes de la Chkobba (automatique / manuel) ou du Domino (aidé / défi).
+  Widget _modeRow() {
+    if (_selected.name == 'Chkobba') return _chkobbaModeRow();
+    return _dominoModeRow();
+  }
+
+  /// Modes du Domino : aidé (indice, pioche bloquée) ou défi (sans aide).
+  Widget _dominoModeRow() {
+    Widget button(String mode, String label, String hint) {
+      final active = _dominoMode == mode;
+      return ElevatedButton(
+        onPressed: () => setState(() => _dominoMode = mode),
+        style: ElevatedButton.styleFrom(
+          backgroundColor:
+              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
+          foregroundColor: active ? Colors.black : Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(hint, style: const TextStyle(fontSize: 11)),
+          ],
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: button('aide', 'Aidé', 'Indice après 5 s, pioche bloquée'),
+        ),
+        const SizedBox(width: 16),
+        Expanded(child: button('defi', 'Défi', 'Sans aide, pioche libre')),
+      ],
+    );
+  }
+
+  /// Sélecteur de niveau compact : un segmented control à 3 segments de largeur égale.
+  Widget _difficultyRow({required bool wide}) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0x66081735),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x26FFFFFF), width: 1.5),
+        ),
+        child: Row(
+          children: [
+            for (final o in difficultyOptions)
+              Expanded(child: _difficultySegment(o)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _difficultySegment(DifficultyOption o) {
+    final active = _difficulty == o.difficulty;
+    final fg = active ? o.activeForeground : const Color(0xB3FFFFFF);
     return Pressable(
+      sound: Sfx.uiClick,
       semanticLabel: active ? '${o.label}, sélectionné' : o.label,
       onTap: () => setState(() => _difficulty = o.difficulty),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        constraints: BoxConstraints(minHeight: wide ? 150 : 76),
-        padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 16, vertical: 12),
+        duration: const Duration(milliseconds: 200),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border, width: 2),
+          color: active ? o.activeBackground : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
           boxShadow: active
-              ? [BoxShadow(color: o.activeShadow, offset: const Offset(0, 3))]
+              ? [BoxShadow(color: o.activeShadow, offset: const Offset(0, 2))]
               : null,
         ),
-        child: Stack(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            if (active)
-              const Positioned(right: 8, top: 8, child: _Dot(size: 10)),
-            wide
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [icon, const SizedBox(height: 8), texts],
-                  )
-                : Row(
-                    children: [
-                      icon,
-                      const SizedBox(width: 12),
-                      Expanded(child: texts),
-                    ],
-                  ),
+            Icon(o.icon, size: 16, color: fg),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                o.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'RobotoSlab',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -622,6 +697,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     required VoidCallback onTap,
   }) {
     return Pressable(
+      sound: Sfx.uiClick,
       semanticLabel: label,
       onTap: onTap,
       child: Container(

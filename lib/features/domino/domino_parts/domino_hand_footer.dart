@@ -5,11 +5,27 @@ class _Footer extends StatelessWidget {
     required this.unit,
     required this.sm,
     required this.controller,
+    required this.seat,
+    required this.pile,
+    required this.landing,
+    required this.keyOf,
   });
+
+  // Pierres en route vers la main : leur case reste vide jusqu'à l'arrivée (#1379).
+  final Set<String> landing;
+
+  // Repères des vols : la main, et chaque pierre de la main.
+  final GlobalKey Function(String name) keyOf;
 
   final double unit;
   final bool sm;
   final DominoController controller;
+
+  // Score et avatar du joueur, sur la rangée du bas avec la pioche.
+  final Widget seat;
+
+  // Pioche, sur la rangée du bas ; un tap pioche ou passe (#1040).
+  final Widget pile;
 
   void _onTile(
     BuildContext context,
@@ -25,9 +41,7 @@ class _Footer extends StatelessWidget {
   }
 
   void _onDraw(BuildContext context) {
-    final game = controller.game;
-    final canAct = game.turn == Player.player && game.roundWinner == null;
-    if (!canAct || controller.playable.isNotEmpty) {
+    if (!controller.canDrawOrPass) {
       // Pas de notification : le bouton tremble pour dire que l'action n'est pas possible.
       controller.flagDrawInvalid();
       return;
@@ -40,82 +54,39 @@ class _Footer extends StatelessWidget {
     final game = controller.game;
     final playable = controller.playable.map((t) => t.id).toSet();
     final canAct = game.turn == Player.player && game.roundWinner == null;
-
     final label = game.boneyard.isNotEmpty ? t('pickUp') : t('pass');
+    final hand = game.hands[Player.player]!;
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E7),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ComicPalette.ink, width: 3),
-        boxShadow: const [
-          BoxShadow(color: ComicPalette.ink, offset: Offset(0, 5)),
-        ],
-      ),
+    // Deux rangées : 1) les pierres de la main ; 2) avatar, score et pioche.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'TA MAIN · ${game.hands[Player.player]!.length} PIERRES',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2,
-                    color: Color(0xFF20284B),
-                  ),
-                ),
+          // Libellé réduit à la largeur disponible au lieu d'être rogné (#1050).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'TA MAIN · ${hand.length} PIERRES',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+                color: Colors.white,
+                shadows: [
+                  Shadow(offset: Offset(1, 1), color: Color(0xFF123B2B)),
+                ],
               ),
-              _ShakeOnTrigger(
-                trigger: controller.drawInvalidCount,
-                child: Pressable(
-                  semanticLabel: game.boneyard.isEmpty
-                      ? '$label, ${Strings.dominoDrawUnavailable}'
-                      : label,
-                  onTap: () => _onDraw(context),
-                  child: kComicDomino
-                      ? _comicDrawChip(label)
-                      : Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF5A3C), Color(0xFFD71920)],
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: const Color(0xFF4A0A0A),
-                              width: 2,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0xFFFF8A4C),
-                                spreadRadius: 3,
-                              ),
-                            ],
-                          ),
-                          child: Text(
-                            label,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          // Rangée 1 : les pierres de la main, pleine largeur.
           SizedBox(
-            height: sm ? 96 : 76,
-            child: game.hands[Player.player]!.isEmpty
+            key: keyOf('hand'),
+            width: double.infinity,
+            // Place en haut pour la pierre sélectionnée, qui monte de 8 (#1157) : rien n'est rogné.
+            height: sm ? 100 : 80,
+            child: hand.isEmpty
                 ? Center(
                     child: Text(
                       t('emptyHand'),
@@ -127,9 +98,11 @@ class _Footer extends StatelessWidget {
                   )
                 : _HandScroller(
                     children: [
-                      for (final tile in game.hands[Player.player]!)
+                      for (final tile in hand)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                          ),
                           child: _ShakeOnTrigger(
                             trigger: controller.invalidTileId == tile.id
                                 ? controller.invalidCount
@@ -139,6 +112,9 @@ class _Footer extends StatelessWidget {
                               sm: sm,
                               selected: controller.selectedTileId == tile.id,
                               enabled: canAct && playable.contains(tile.id),
+                              hinted: controller.hintTileId == tile.id,
+                              hidden: landing.contains(tile.id),
+                              key: keyOf('hand:${tile.id}'),
                               onTap: () => _onTile(
                                 context,
                                 tile,
@@ -150,6 +126,44 @@ class _Footer extends StatelessWidget {
                         ),
                     ],
                   ),
+          ),
+          const SizedBox(height: 6),
+          // Rangée 2 : avatar et score, puis pioche.
+          Row(
+            // Avatar du joueur au coin bas-gauche, pioche au coin bas-droit (#1155).
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Petit écran : le score rétrécit au lieu de déborder.
+              if (MediaQuery.sizeOf(context).width < 340)
+                Flexible(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: seat),
+                )
+              else
+                seat,
+              _ShakeOnTrigger(
+                trigger: controller.drawInvalidCount,
+                child: Pressable(
+                  semanticLabel: game.boneyard.isEmpty
+                      ? '$label, ${Strings.dominoDrawUnavailable}'
+                      : label,
+                  onTap: () => _onDraw(context),
+                  child: SizedBox(
+                    width: unit * 2.8,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // Pioche vide (#1256) : la défausse devient le bouton Passer 3D.
+                      child: game.boneyard.isEmpty
+                          ? DominoPassButton(
+                              unit: unit,
+                              bounce: canAct && controller.playable.isEmpty,
+                            )
+                          : pile,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -196,7 +210,8 @@ class _HandScrollerState extends State<_HandScroller> {
     return ListView(
       controller: _controller,
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      // Marge haute : la pierre sélectionnée monte de 8 et son halo de 3 (#1157).
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
       children: widget.children,
     );
   }

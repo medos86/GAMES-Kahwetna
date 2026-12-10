@@ -9,6 +9,7 @@ class TrophyBadge extends StatefulWidget {
     required this.target,
     this.size = 44,
     this.tint,
+    this.onTap,
   });
 
   final int target;
@@ -16,6 +17,9 @@ class TrophyBadge extends StatefulWidget {
 
   /// Couleur du halo pulsé (#657) : la difficulté choisie. Blanc par défaut.
   final Color? tint;
+
+  /// Ouvre le panneau des scores au toucher (#1084). Sans callback, le trophée reste passif.
+  final VoidCallback? onTap;
 
   @override
   State<TrophyBadge> createState() => _TrophyBadgeState();
@@ -126,10 +130,15 @@ class _TrophyBadgeState extends State<TrophyBadge>
 
     return Semantics(
       label: 'Partie en ${widget.target} points',
+      button: widget.onTap != null,
       child: SizedBox(
         width: size * 1.3,
         height: size * 1.3,
-        child: Center(child: content),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Center(child: content),
+        ),
       ),
     );
   }

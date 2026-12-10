@@ -6,7 +6,7 @@ import 'package:kahwetne/core/i18n/app_language.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/features/comic_demo/comic_demo_screen.dart';
 import 'package:kahwetne/features/domino/domino_tiles.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/domino.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -71,7 +71,7 @@ void main() {
   testWidgets('cartes Chkobba de chaque couleur et de chaque rang', (
     tester,
   ) async {
-    for (final suit in ChkobbaSuit.values) {
+    for (final suit in Suit.values) {
       for (final rank in [1, 7, 8, 9, 10]) {
         await tester.pumpWidget(
           _host(

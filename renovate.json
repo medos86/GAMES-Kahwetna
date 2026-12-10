@@ -28,4 +28,6 @@
       "labels": ["deps", "major"]
     }
   ]
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 5
 }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import '../../core/audio/sounds.dart';
@@ -6,24 +5,28 @@ import '../../core/audio/sounds.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/comic_palette.dart';
-import '../../core/theme/game_style.dart';
-import '../../widgets/comic/comic_panel.dart';
+import '../../core/theme/scoba_palette.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
 import '../../core/layout/device_metrics.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
+import '../../widgets/game_scores_dialog.dart';
+import '../../widgets/card_flight.dart';
+import '../../widgets/card_motion.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 import 'domino_controller.dart';
+import 'domino_round_stats.dart';
 import 'domino_tiles.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
+import '../../core/services/game_end_sequence.dart';
 import '../../widgets/exit_guard.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/resume_game.dart';
@@ -32,15 +35,21 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
-import '../../widgets/avatar_view.dart';
+import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
+import '../../widgets/game_rays_background.dart';
+import '../../widgets/pulse_glow.dart';
+import '../../core/stats/game_result_mapping.dart';
+import '../stats/game_stats_entry.dart';
+import '../../widgets/score_pill.dart';
 
 part 'domino_parts/domino_header_score.dart';
 part 'domino_parts/domino_table.dart';
 part 'domino_parts/domino_hand_footer.dart';
 part 'domino_parts/domino_overlay.dart';
+part 'domino_parts/domino_motion.dart';
 
 /// Écran de jeu Domino (DominoGameScreen.tsx).
 class DominoScreen extends StatefulWidget {
@@ -48,16 +57,19 @@ class DominoScreen extends StatefulWidget {
     super.key,
     required this.difficulty,
     required this.targetScore,
+    this.mode = DominoMode.aide,
   });
 
   final Difficulty difficulty;
   final int targetScore;
+  final DominoMode mode;
 
   @override
   State<DominoScreen> createState() => _DominoScreenState();
 }
 
-class _DominoScreenState extends State<DominoScreen> {
+class _DominoScreenState extends State<DominoScreen>
+    with CardMotionMixin<DominoScreen> {
   // Avatars [joueur, adversaire] (issue #555) ; 0 = joueur.
   List<String> _avatarIds = [defaultAvatar.id, 'lion'];
 
@@ -65,11 +77,25 @@ class _DominoScreenState extends State<DominoScreen> {
     store: const SharedPreferencesSavedGameStore(),
     targetScore: widget.targetScore,
     difficulty: widget.difficulty,
+    mode: widget.mode,
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
+  // Ancrages à l'écran (pioche, mains, pierres) : les vols partent et arrivent sur ces repères (#1379).
+  final Map<String, GlobalKey> _keys = {};
+  GlobalKey _key(String name) => _keys.putIfAbsent(name, () => GlobalKey());
+  // Dernier état vu : compare chaque changement pour savoir quelle pierre animer (#1379).
+  DominoState? _motionGame;
+  final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.game.matchWinner != null,
-    onEnded: () => unawaited(InterstitialService.instance.onGameFinished()),
+    onEnded: () {
+      recordGameEnd(dominoRecord(
+        matchWinner: _controller.game.matchWinner,
+        scores: _controller.game.scores,
+        at: DateTime.now(),
+      ));
+      _endSeq.start(InterstitialService.instance.onGameFinished);
+    },
   );
 
   @override
@@ -79,8 +105,11 @@ class _DominoScreenState extends State<DominoScreen> {
     loadGameAvatars(seats: 2).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
     });
+    _motionGame = _controller.game;
     _controller.addListener(_endWatcher.check);
+    _controller.addListener(_onGameChanged);
     _controller.restore().then((_) {
+      _motionGame = _controller.game;
       if (mounted) offerResume(context, _controller);
     });
     Sounds.preload().then((_) => Sounds.play(Sfx.draw));
@@ -89,8 +118,10 @@ class _DominoScreenState extends State<DominoScreen> {
 
   @override
   void dispose() {
+    _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
+    _controller.removeListener(_onGameChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -99,15 +130,82 @@ class _DominoScreenState extends State<DominoScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Lance le vol de chaque pierre piochée. Les positions sont lues ici, avant la reconstruction.
+  void _onGameChanged() {
+    final prev = _motionGame;
+    final next = _controller.game;
+    _motionGame = next;
+    if (prev == null || identical(prev, next)) return;
+    final flights = <CardFlight>[];
+    for (final motion in dominoMotions(prev, next)) {
+      final flight = switch (motion) {
+        DominoDraw() => _drawFlight(motion),
+        DominoPlace() => _placeFlight(motion),
+      };
+      if (flight != null) flights.add(flight);
+    }
+    if (flights.isNotEmpty) flyAfterRender(flights);
+  }
+
+  /// Rect d'une pierre adverse (taille d'une pierre, pas de toute la zone) ; null si la zone n'est pas affichée.
+  Rect? _oppTileRect() {
+    final zone = rectOfKey(_key('opp'));
+    if (zone == null) return null;
+    return dominoOpponentFlightRect(zone, rectOfKey(_key('pile')));
+  }
+
+  /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la zone adverse.
+  CardFlight? _drawFlight(DominoDraw motion) {
+    final from = rectOfKey(_key('pile'));
+    if (from == null) return null;
+    final isPlayer = motion.player == Player.player;
+    final id = motion.tileId;
+    return CardFlight(
+      from: from,
+      to: () => isPlayer ? _handRect(id) : _oppTileRect(),
+      child: KeyedSubtree(
+        key: ValueKey('fly-$id'),
+        child: const _FlyingBack(),
+      ),
+      curve: Curves.easeOutCubic,
+      // La pierre du joueur reste invisible dans la main jusqu'à l'arrivée.
+      landingId: isPlayer ? id : null,
+    );
+  }
+
+  /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
+  CardFlight? _placeFlight(DominoPlace motion) {
+    final id = motion.tileId;
+    final from =
+        motion.player == Player.player ? _handRect(id) : _oppTileRect();
+    if (from == null) return null;
+    return CardFlight(
+      from: from,
+      to: () => rectOfKey(_key('chain:$id')),
+      child: KeyedSubtree(
+        key: ValueKey('fly-$id'),
+        child: _FlyingTile(tile: motion.tile),
+      ),
+      curve: Curves.easeOutCubic,
+      // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.
+      landingId: id,
+    );
+  }
+
+  /// Case de la pierre dans la main ; à défaut (hors écran, pas encore construite) la main entière.
+  Rect? _handRect(String id) =>
+      rectOfKey(_key('hand:$id')) ?? rectOfKey(_key('hand'));
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final metrics = DeviceMetrics(width: size.width, height: size.height);
     final unit = metrics.gameUnit;
     final sm = size.width >= 640;
+    // Petit écran (hauteur < 700) : espaces verticaux réduits pour tenir.
+    final compact = size.height < 700;
 
     return ExitGuard(
-      active: _controller.game.matchWinner == null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {
@@ -118,24 +216,8 @@ class _DominoScreenState extends State<DominoScreen> {
           return GameScaffold(
             showAd: !_adFree.value,
             // Trames du fond : points 4px (opacité 0.2) et rayures verticales 11px (opacité 0.1 × 0.2).
-            background: Stack(
-              fit: StackFit.expand,
-              children: [
-                const ColoredBox(color: ComicPalette.tableWood),
-                const _WoodShadeBackground(),
-                const DotPattern(
-                  spacing: 4,
-                  radius: 1,
-                  color: Color(0x33000000),
-                ),
-                const StripePattern(
-                  period: 11,
-                  width: 1,
-                  color: Color(0x05000000),
-                  vertical: true,
-                ),
-              ],
-            ),
+            // Fond rayons propre au Domino (#806).
+            background: const GameRaysBackground(gameName: 'Domino'),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: Column(
@@ -146,54 +228,117 @@ class _DominoScreenState extends State<DominoScreen> {
                     round: game.round,
                     target: game.targetScore,
                     onMenu: () => Navigator.of(context).maybePop(),
+                    onScores: () => showGameScores(
+                      context,
+                      target: game.targetScore,
+                      rows: [
+                        GameScoreRow(
+                          label: t('you'),
+                          value: game.scores[Player.player]!,
+                        ),
+                        GameScoreRow(
+                          label: t('opponent'),
+                          value: game.scores[Player.opponent]!,
+                        ),
+                      ],
+                      onStats: () => openGameStats(
+                        context,
+                        game: 'domino',
+                        title: 'Domino',
+                      ),
+                    ),
                   ),
                   // Paysage : espacement réduit pour tenir dans la hauteur (#344).
-                  SizedBox(height: sm ? unit * 0.25 : unit),
-                  _ScoreStrip(
-                    unit: unit,
-                    game: game,
-                    avatarIds: _avatarIds,
-                    turnIsPlayer: playerTurn,
-                    turnIsOpponent: opponentTurn,
-                    onDrawTap: _controller.drawOrPass,
-                    mustDraw: _controller.mustDraw,
+                  SizedBox(
+                    height: sm ? unit * 0.25 : (compact ? unit * 0.5 : unit),
                   ),
                   Expanded(
                     child: Container(
                       key: const ValueKey('domino-felt'),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        color: ComicPalette.felt,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: ComicPalette.ink, width: 3),
+                      margin: EdgeInsets.fromLTRB(
+                        4,
+                        compact ? 2 : 6,
+                        4,
+                        compact ? 2 : 6,
                       ),
-                      child: Column(
-                        children: [
-                          SizedBox(height: unit * (sm ? 0.2 : 0.6)),
-                          _OpponentHand(
-                            unit: unit,
-                            count: game.hands[Player.opponent]!.length,
-                            avatarId: _avatarIds[Player.opponent.index],
-                            avatarState: dominoAvatarState(
-                              game,
-                              Player.opponent,
-                            ),
+                      padding: EdgeInsets.all(compact ? 2 : 6),
+                      decoration: BoxDecoration(
+                        color: ComicPalette.tableWood,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: Colors.black, width: 3),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: DecoratedBox(
+                          decoration: ScobaPalette.tapisPremiumDecoration,
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                height: unit * (sm || compact ? 0.2 : 0.6),
+                              ),
+                              _OpponentHand(
+                                key: _key('opp'),
+                                unit: unit,
+                                count: game.hands[Player.opponent]!.length,
+                                seat: _ScoreBox(
+                                  label: t('opponentShort'),
+                                  value: game.scores[Player.opponent]!,
+                                  color: const Color(0xFFB91C1C),
+                                  active: opponentTurn,
+                                  unit: unit,
+                                  horizontal: true,
+                                  avatarId: _avatarIds[Player.opponent.index],
+                                  avatarState: dominoAvatarState(
+                                    game,
+                                    Player.opponent,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                height: unit * (sm || compact ? 0.2 : 0.6),
+                              ),
+                              Expanded(
+                                child: _Table(
+                                  unit: unit,
+                                  sm: sm,
+                                  controller: _controller,
+                                  landing: landing,
+                                  keyOf: _key,
+                                ),
+                              ),
+                              SizedBox(
+                                height: unit * (sm || compact ? 0.2 : 0.6),
+                              ),
+                              _Footer(
+                                unit: unit,
+                                sm: sm,
+                                controller: _controller,
+                                landing: landing,
+                                keyOf: _key,
+                                pile: DominoPile(
+                                  unit: unit,
+                                  count: game.boneyard.length,
+                                  bounce: _controller.mustDraw &&
+                                      game.boneyard.isNotEmpty,
+                                  tileKey: _key('pile'),
+                                ),
+                                seat: _ScoreBox(
+                                  label: t('you'),
+                                  value: game.scores[Player.player]!,
+                                  color: const Color(0xFF047857),
+                                  active: playerTurn,
+                                  unit: unit,
+                                  horizontal: true,
+                                  avatarId: _avatarIds[Player.player.index],
+                                  avatarState: dominoAvatarState(
+                                    game,
+                                    Player.player,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(height: unit * (sm ? 0.2 : 0.6)),
-                          Expanded(
-                            child: _Table(
-                              unit: unit,
-                              sm: sm,
-                              controller: _controller,
-                            ),
-                          ),
-                          SizedBox(height: unit * (sm ? 0.2 : 0.6)),
-                          _Footer(
-                            unit: unit,
-                            sm: sm,
-                            controller: _controller,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -204,6 +349,7 @@ class _DominoScreenState extends State<DominoScreen> {
               if (game.roundWinner != null || game.matchWinner != null)
                 Positioned.fill(
                   child: DominoRoundOverlay(
+                    revealed: _endSeq.revealed,
                     game: game,
                     avatarIds: _avatarIds,
                     onNext: _controller.startNextRound,

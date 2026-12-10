@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/audio/sounds.dart';
 import '../../../widgets/pressable.dart';
 import '../game_icons.dart';
-import '../menu_models.dart';
+import '../../../core/menu/menu_models.dart';
+import 'mascot_outline.dart';
 
 const _carouselInk = Color(0xFF17203F);
 
@@ -19,10 +21,14 @@ class GameCarousel extends StatefulWidget {
     super.key,
     required this.onSelect,
     required this.onChanged,
+    this.initialGame,
   });
 
   final void Function(GameEntry) onSelect;
   final void Function(GameEntry) onChanged;
+
+  /// Jeu affiché au départ (le dernier jeu ouvert, #946). Premier jeu si absent.
+  final GameEntry? initialGame;
 
   @override
   State<GameCarousel> createState() => _GameCarouselState();
@@ -32,11 +38,19 @@ class _GameCarouselState extends State<GameCarousel> {
   // Page de départ multiple du nombre de jeux : le carrousel boucle sans bord.
   final int _start = gameEntries.length * 1000;
 
+  late final int _initialPage = _start + _indexOfGame(widget.initialGame);
+
+  static int _indexOfGame(GameEntry? game) {
+    if (game == null) return 0;
+    final index = gameEntries.indexOf(game);
+    return index < 0 ? 0 : index;
+  }
+
   late final PageController _controller = PageController(
-    initialPage: _start,
+    initialPage: _initialPage,
     viewportFraction: 0.66,
   );
-  late int _page = _start;
+  late int _page = _initialPage;
 
   @override
   void dispose() {
@@ -81,8 +95,8 @@ class _GameCarouselState extends State<GameCarousel> {
                           animation: _controller,
                           builder: (context, _) {
                             final current = _controller.hasClients
-                                ? (_controller.page ?? _start.toDouble())
-                                : _start.toDouble();
+                                ? (_controller.page ?? _initialPage.toDouble())
+                                : _initialPage.toDouble();
                             return _CarouselItem(
                               game: gameEntries[carouselIndexOf(page)],
                               offset: page - current,
@@ -159,6 +173,7 @@ class _CarouselItem extends StatelessWidget {
           alignment: Alignment.center,
           transform: transform,
           child: Pressable(
+            sound: Sfx.uiClick,
             semanticLabel: game.name,
             onTap: onTap,
             child: SizedBox.square(
@@ -203,106 +218,226 @@ class _GameCard extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Opacity(
-              opacity: 0.28,
-              child: Image.asset(
-                game.backgroundAsset,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-              ),
-            ),
-            Positioned(
-              right: -30,
-              top: -30,
-              child: Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  color: Color(0x33FFFFFF),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  return FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: c.maxWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox.square(
-                            dimension: c.maxHeight * 0.44,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0x29FFFFFF),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0x66FFFFFF),
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(16),
-                              child: SvgPicture.string(
-                                gameIconSvg[game.name]!,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            game.name,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontFamily: 'RobotoSlab',
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                            ),
-                          ),
-                          Text(
-                            game.tunisian,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xE6FFFFFF),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _carouselInk,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'JOUER',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final side = c.maxWidth;
+          return Stack(
+            // Pas de découpe ici : la tête de la mascotte peut dépasser la carte.
+            clipBehavior: Clip.none,
+            fit: StackFit.expand,
+            children: [
+              ClipRRect(
+                borderRadius: radius,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Opacity(
+                      opacity: 0.28,
+                      child: Image.asset(
+                        game.backgroundAsset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
                     ),
-                  );
-                },
+                    Positioned(
+                      right: -30,
+                      top: -30,
+                      child: Container(
+                        width: 150,
+                        height: 150,
+                        decoration: const BoxDecoration(
+                          color: Color(0x33FFFFFF),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Mascotte agrandie au maximum ; la tête sort légèrement du bord haut.
+              Positioned(
+                top: -side * 0.06,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _MascotPhoto(game: game, size: side * 0.56),
+                ),
+              ),
+              // Le nom du jeu remplace l'ancien bouton « JOUER ».
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Center(child: _NamePill(game: game)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Nom du jeu en Bangers sur une pastille encre, en bas de la carte.
+class _NamePill extends StatelessWidget {
+  const _NamePill({required this.game});
+
+  final GameEntry game;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+      decoration: BoxDecoration(
+        color: _carouselInk,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          game.name,
+          maxLines: 1,
+          style: const TextStyle(
+            fontFamily: 'Bangers',
+            fontSize: 30,
+            letterSpacing: 2,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mascotte détourée : elle sort du médaillon 3D (chapeau qui dépasse).
+/// Sans photo (repli), l'icône SVG est posée dans le médaillon.
+class _MascotPhoto extends StatelessWidget {
+  const _MascotPhoto({required this.game, required this.size});
+
+  final GameEntry game;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = game.photoAsset;
+    return SizedBox(
+      width: size * 1.5,
+      height: size * 1.5,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          Positioned(
+            bottom: 0,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  center: const Alignment(-0.3, -0.4),
+                  colors: [Colors.white, game.gradientFrom],
+                ),
+                border: Border.all(color: _carouselInk, width: 5),
+                boxShadow: [
+                  BoxShadow(color: game.edgeColor, offset: const Offset(0, 10)),
+                  const BoxShadow(
+                    color: Color(0x55132249),
+                    offset: Offset(0, 18),
+                    blurRadius: 18,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            bottom: size * 0.1,
+            child: photo == null
+                ? Padding(
+                    padding: EdgeInsets.all(size * 0.2),
+                    child: SizedBox.square(
+                      dimension: size * 0.8,
+                      child: SvgPicture.string(gameIconSvg[game.name]!),
+                    ),
+                  )
+                : _ShinePhoto(
+                    asset: photo,
+                    height: size * 1.6,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mascotte avec une pointe de lumière qui parcourt son contour, en boucle continue (#904).
+class _ShinePhoto extends StatefulWidget {
+  const _ShinePhoto({required this.asset, required this.height});
+
+  final String asset;
+  final double height;
+
+  @override
+  State<_ShinePhoto> createState() => _ShinePhotoState();
+}
+
+class _ShinePhotoState extends State<_ShinePhoto>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: mascotSparkPeriod,
+  );
+
+  bool _reduce = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Réduire les animations (accessibilité) : pas de pointe, pas de boucle.
+    _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_reduce) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = mascotOutlineFor(widget.asset);
+    final image = Image.asset(
+      widget.asset,
+      height: widget.height,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    );
+    if (_reduce || outline == null) return image;
+    final width = widget.height * outline.width / outline.height;
+    return SizedBox(
+      width: width,
+      height: widget.height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            widget.asset,
+            fit: BoxFit.fill,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
+          CustomPaint(
+            painter: MascotSparkPainter(
+              outline: outline,
+              animation: _controller,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -325,6 +460,7 @@ class _ArrowButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Pressable(
+        sound: Sfx.uiClick,
         semanticLabel: semanticLabel,
         onTap: onTap,
         child: Container(

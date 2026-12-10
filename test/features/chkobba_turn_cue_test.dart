@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/widgets/pulse_glow.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 ChkobbaState _state(Player turn) {
@@ -16,10 +16,10 @@ ChkobbaState _state(Player turn) {
     targetScore: 11,
     deck: const [],
     hands: {
-      Player.player: [_card(ChkobbaSuit.batons, 5)],
-      Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+      Player.player: [_card(Suit.batons, 5)],
+      Player.opponent: [_card(Suit.deniers, 2)],
     },
-    table: [_card(ChkobbaSuit.coupes, 9)],
+    table: [_card(Suit.coupes, 9)],
     won: {Player.player: [], Player.opponent: []},
     chkobbas: {Player.player: 0, Player.opponent: 0},
     scores: {Player.player: 0, Player.opponent: 0},
@@ -70,12 +70,12 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets("tour de l'adversaire : bannière affichée, pas de halo", (
+  testWidgets("tour de l'adversaire : pas de bannière, pas de halo (#907)", (
     tester,
   ) async {
     await _pumpScreen(tester, Player.opponent);
 
-    expect(find.textContaining("Tour de l'adversaire"), findsOneWidget);
+    expect(find.textContaining("Tour de l'adversaire"), findsNothing);
     expect(find.byType(PulseGlow), findsNothing);
 
     await tester.pumpWidget(const SizedBox());

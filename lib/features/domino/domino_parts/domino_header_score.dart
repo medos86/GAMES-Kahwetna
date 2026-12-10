@@ -1,24 +1,5 @@
 part of '../domino_screen.dart';
 
-class _WoodShadeBackground extends StatelessWidget {
-  const _WoodShadeBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    // Dégradé d'ombre en haut : approximation des couches de bois du source.
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x4D000000), Color(0x00000000)],
-        ),
-      ),
-      child: SizedBox.expand(),
-    );
-  }
-}
-
 class _Header extends StatelessWidget {
   const _Header({
     required this.difficulty,
@@ -26,6 +7,7 @@ class _Header extends StatelessWidget {
     required this.round,
     required this.target,
     required this.onMenu,
+    this.onScores,
   });
 
   final Difficulty difficulty;
@@ -33,6 +15,9 @@ class _Header extends StatelessWidget {
   final int round;
   final int target;
   final VoidCallback onMenu;
+
+  /// Ouvre le panneau des scores au toucher de la coupe (#1084).
+  final VoidCallback? onScores;
 
   @override
   Widget build(BuildContext context) {
@@ -69,10 +54,15 @@ class _Header extends StatelessWidget {
           ),
         ),
       ),
-      trailing: TrophyBadge(
-        target: target,
-        size: unit * 3,
-        tint: difficultyTint(difficulty),
+      // Trophée réduit à la place restante au lieu de déborder en arabe.
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: TrophyBadge(
+          target: target,
+          size: unit * 3,
+          tint: difficultyTint(difficulty),
+          onTap: onScores,
+        ),
       ),
     );
   }
@@ -89,96 +79,12 @@ AvatarState dominoAvatarState(DominoState game, Player player) {
   );
 }
 
-class _ScoreStrip extends StatelessWidget {
-  const _ScoreStrip({
-    required this.unit,
-    required this.game,
-    required this.avatarIds,
-    required this.turnIsPlayer,
-    required this.turnIsOpponent,
-    required this.onDrawTap,
-    required this.mustDraw,
-  });
+/// Taille de l'avatar inactif et de l'avatar du joueur dont c'est le tour, en dp.
+/// Mêmes tailles que le Chkobba (`_SidePanel`).
+const double _seatAvatarActiveSize = 40;
 
-  final double unit;
-  final DominoState game;
-
-  // Avatar de chaque joueur, indexé par Player (issue #555).
-  final List<String> avatarIds;
-  final bool turnIsPlayer;
-  final bool turnIsOpponent;
-  final VoidCallback onDrawTap;
-  final bool mustDraw;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFACC15), Color(0xFFFBBF24), Color(0xFFFB923C)],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(color: ComicPalette.ink, spreadRadius: 3),
-          BoxShadow(
-            color: ComicPalette.ink,
-            offset: Offset(0, 4),
-            spreadRadius: 3,
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          // Points de la barre de score : radial-gradient #000 1px, 6px, opacité 0.1.
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: const DotPattern(
-                spacing: 6,
-                radius: 1,
-                color: Color(0x1A000000),
-              ),
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _ScoreBox(
-                label: t('you'),
-                value: game.scores[Player.player]!,
-                color: const Color(0xFF047857),
-                active: turnIsPlayer,
-                unit: unit,
-                avatarId: avatarIds[Player.player.index],
-                avatarState: dominoAvatarState(game, Player.player),
-              ),
-              _Pile(
-                unit: unit,
-                count: game.boneyard.length,
-                bounce: mustDraw && game.boneyard.isNotEmpty,
-              ),
-              _ScoreBox(
-                label: t('opponentShort'),
-                value: game.scores[Player.opponent]!,
-                color: const Color(0xFFB91C1C),
-                active: turnIsOpponent,
-                unit: unit,
-                avatarId: avatarIds[Player.opponent.index],
-                avatarState: dominoAvatarState(game, Player.opponent),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-const _activeGlow = [BoxShadow(color: Color(0xFFFFF1BD), spreadRadius: 3)];
-
+/// Coin d'un joueur : avatar en médaillon, puis pastille du score.
+/// Pas de pseudo affiché (issue Domino : retrait de « Vous » / « Adv. »).
 class _ScoreBox extends StatelessWidget {
   const _ScoreBox({
     required this.label,
@@ -188,8 +94,13 @@ class _ScoreBox extends StatelessWidget {
     required this.unit,
     required this.avatarId,
     required this.avatarState,
+    this.horizontal = false,
   });
 
+  /// Vrai : avatar et pastilles en rangée (#1052). Faux : en colonne (ancien rendu).
+  final bool horizontal;
+
+  /// Pseudo affiché sous l'avatar.
   final String label;
   final int value;
   final Color color;
@@ -202,74 +113,74 @@ class _ScoreBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatar = TurnAvatar(
+      tone: color,
+      active: active,
+      avatarId: avatarId,
+      state: avatarState,
+      semanticLabel: label,
+      // Même taille pour les deux joueurs, actif ou non (#1039).
+      baseSize: _seatAvatarActiveSize,
+      activeSize: _seatAvatarActiveSize,
+    );
+    // Anneau 3D couleur du joueur, comme au Chkobba.
+    final ring = Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            Color.lerp(color, Colors.white, 0.45)!,
+            color,
+            Color.lerp(color, Colors.black, 0.35)!,
+          ],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black54,
+            offset: Offset(0, 3),
+            blurRadius: 2,
+          ),
+        ],
+      ),
+      child: avatar,
+    );
     return Semantics(
+      container: true,
       label: tf('sScoreOf', {
         'who': label == t('you') ? t('youLower') : t('opponent'),
         'v': '$value',
       }),
       excludeSemantics: true,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (label == 'Adv.') ...[
-                Text(
-                  label.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: unit * 0.7,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
+      // Disposition horizontale (#1052) : médaillon à gauche, pastilles à droite.
+      // Une seule rangée de hauteur gagne de la place au tapis (#1051).
+      child: horizontal
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: _seatAvatarActiveSize + 8,
+                  height: _seatAvatarActiveSize + 8,
+                  child: Center(child: ring),
                 ),
-                SizedBox(width: unit * 0.3),
+                const SizedBox(width: 6),
+                ScorePill(score: value, color: color),
               ],
-              Container(
-                constraints: BoxConstraints(minWidth: unit * 3.2),
-                height: unit * 2.8,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: color, width: 2),
-                  boxShadow: active ? _activeGlow : null,
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: _seatAvatarActiveSize + 8,
+                  height: _seatAvatarActiveSize + 8,
+                  child: Center(child: ring),
                 ),
-                child: Text(
-                  '$value',
-                  style: TextStyle(
-                    fontSize: unit * 1.4,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
-                ),
-              ),
-              if (label == t('you')) ...[
-                SizedBox(width: unit * 0.3),
-                Text(
-                  label.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: unit * 0.7,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
-                ),
+                const SizedBox(height: 4),
+                ScorePill(score: value, color: color),
               ],
-            ],
-          ),
-          // Avatar posé au-dessus de la pastille : il ne change pas la largeur.
-          Positioned(
-            top: -unit * 1.3,
-            child: AvatarView(
-              avatarId: avatarId,
-              state: avatarState,
-              size: unit * 1.8,
-              semanticLabel: label,
             ),
-          ),
-        ],
-      ),
     );
   }
 }
+
+/// Pastille du score, comme au Chkobba : fond blanc, chiffre à la couleur du joueur.

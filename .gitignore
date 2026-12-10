@@ -1,0 +1,47 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+.metadata
+
+# Fichiers natifs Firebase : identifiants propres au projet, pas dans le dépôt (#1340).
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
+# IDE and editor files
+.idea/
+.vscode/
+*.code-workspace
+
+# macOS
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+
+# Firebase / Node
+firebase-debug.log
+firebase-debug.*.log
+firestore/node_modules/
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh

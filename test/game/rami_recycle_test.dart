@@ -2,7 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank) =>
+RamiCard c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 void main() {
@@ -22,9 +22,9 @@ void main() {
   }
 
   final pile = [
-    c(RamiSuit.epees, 2),
-    c(RamiSuit.coupes, 3),
-    c(RamiSuit.batons, 4),
+    c(Suit.epees, 2),
+    c(Suit.coupes, 3),
+    c(Suit.batons, 4),
   ];
 
   group('Rami : recyclage de la défausse', () {

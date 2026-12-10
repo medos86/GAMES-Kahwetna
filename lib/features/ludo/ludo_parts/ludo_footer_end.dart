@@ -9,16 +9,18 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = controller.game;
     final solo = controller.solo;
-    final turnName = _colorName(game.turn, solo);
+    final turnName = _colorName(controller.shownTurn, solo);
     final prompt = controller.roundOver
         ? ''
-        : game.note != null
-            ? _noteText(game.note!, solo)
-            : controller.humanTurn
-                ? game.phase == LudoPhase.roll
-                    ? '${solo ? 'À toi' : 'À $turnName'} : lance le dé'
-                    : 'Touche un pion en surbrillance'
-                : '$turnName joue…';
+        : controller.refusedColor != null
+            ? t('sLudoNoMove')
+            : game.note != null
+                ? _noteText(game.note!, solo)
+                : controller.humanTurn
+                    ? game.phase == LudoPhase.roll
+                        ? '${solo ? 'À toi' : 'À $turnName'} : lance le dé'
+                        : 'Touche un pion en surbrillance'
+                    : '$turnName joue…';
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -74,6 +76,7 @@ class LudoDie extends StatelessWidget {
     required this.tone,
     this.size = 56,
     this.animate = true,
+    this.refused = false,
   });
 
   final int? value;
@@ -81,8 +84,33 @@ class LudoDie extends StatelessWidget {
   final double size;
   final bool animate;
 
+  /// Lancer sans coup possible : le dé secoue la tête « non » (#855).
+  final bool refused;
+
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (refused) {
+      // Lancer bloquant (#1080) : le dé roule d'abord, puis secoue la tête pour dire « non ».
+      final face = value;
+      if (animate && face != null && !reduceMotion) {
+        return _RefusedRoll(value: face, tone: tone, size: size);
+      }
+      // Le dé garde sa face et secoue la tête pour dire « non », sans mot affiché (#883 / #855).
+      return _HeadShake(
+        child: LudoDie(value: value, tone: tone, size: size, animate: false),
+      );
+    }
+    final rolled = value;
+    if (animate && rolled != null && !reduceMotion) {
+      // Lancer en 3D : le cube roule et se pose sur la valeur tirée (#998).
+      return Semantics(
+        label: tf('sDieValue', {'v': '$rolled'}),
+        child: ExcludeSemantics(
+          child: _LudoDieTumble(value: rolled, tone: tone, size: size),
+        ),
+      );
+    }
     final face = value ?? 5;
     final pips = ludoPipIndexes(face);
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -137,6 +165,89 @@ class LudoDie extends StatelessWidget {
   }
 }
 
+/// Lancer bloquant (#1080) : le cube roule pendant [kLudoDieRollDuration],
+/// puis il secoue la tête « non » sur la face tirée.
+class _RefusedRoll extends StatefulWidget {
+  const _RefusedRoll({
+    required this.value,
+    required this.tone,
+    required this.size,
+  });
+
+  final int value;
+  final Color tone;
+  final double size;
+
+  @override
+  State<_RefusedRoll> createState() => _RefusedRollState();
+}
+
+class _RefusedRollState extends State<_RefusedRoll> {
+  bool _tumbling = true;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(kLudoDieRollDuration, () {
+      if (mounted) setState(() => _tumbling = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_tumbling) {
+      return Semantics(
+        label: tf('sDieValue', {'v': '${widget.value}'}),
+        child: ExcludeSemantics(
+          child: _LudoDieTumble(
+            value: widget.value,
+            tone: widget.tone,
+            size: widget.size,
+          ),
+        ),
+      );
+    }
+    return _HeadShake(
+      child: LudoDie(
+        value: widget.value,
+        tone: widget.tone,
+        size: widget.size,
+        animate: false,
+      ),
+    );
+  }
+}
+
+/// Secousse horizontale de la tête du dé pour dire « non » (#855).
+/// Sans animation si l'utilisateur a réduit les animations.
+class _HeadShake extends StatelessWidget {
+  const _HeadShake({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 700),
+      builder: (context, progress, child) {
+        // Trois allers-retours qui s'amortissent.
+        final dx = math.sin(progress * math.pi * 6) * 9 * (1 - progress);
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: child,
+    );
+  }
+}
+
 /// Couleur du chiffre de classement sur la pastille d'un joueur (#295).
 /// Prend l'encre ou le blanc, selon celui qui contraste le plus avec le fond :
 /// le texte reste lisible sur les quatre couleurs (contraste >= 4,5).
@@ -158,10 +269,17 @@ Color ludoRankDigitColor(Color fill) {
 String _placeLabel(int index) => index == 0 ? '1er' : '${index + 1}e';
 
 class _EndDialog extends StatelessWidget {
-  const _EndDialog({required this.controller, required this.onMenu});
+  const _EndDialog({
+    required this.controller,
+    required this.onMenu,
+    this.revealed,
+  });
 
   final LudoController controller;
   final VoidCallback onMenu;
+
+  /// Issue #932 : animation de fin montée après la pub.
+  final ValueListenable<bool>? revealed;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +298,8 @@ class _EndDialog extends StatelessWidget {
           child: RoundResultPanel(
             title: title,
             badge: 'PARTIE TERMINÉE',
+            won: solo ? first == LudoColor.blue : null,
+            revealed: revealed,
             rows: [
               for (var i = 0; i < game.rankings.length; i++)
                 RoundResultRow(

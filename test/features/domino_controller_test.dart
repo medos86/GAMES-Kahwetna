@@ -4,7 +4,7 @@ import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
 import 'package:kahwetne/game/domino_ai.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 
 DominoState _state({
   required Map<Player, List<DominoTile>> hands,
@@ -74,7 +74,7 @@ void main() {
           turn: Player.opponent,
         );
         expect(chooseOpponentMove(state).tile!.id, '5-5');
-        final hard = chooseOpponentMove(state, level: DominoAiLevel.difficile);
+        final hard = chooseOpponentMove(state, level: AiLevel.difficile);
         expect(hard.tile!.id, '4-5');
         expect(hard.side, DominoSide.right);
       },
@@ -98,7 +98,7 @@ void main() {
       );
       final move = chooseOpponentMove(
         state,
-        level: DominoAiLevel.facile,
+        level: AiLevel.facile,
         random: () => 0.0,
       );
       expect(move.tile!.id, '1-3');

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
 import 'package:kahwetne/features/ludo/ludo_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/ludo.dart';
 import 'package:kahwetne/widgets/avatar_view.dart';
 import 'package:material_ui/material_ui.dart';

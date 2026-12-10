@@ -24,11 +24,14 @@ class _ShakeOnTrigger extends StatelessWidget {
 
 class _HandTile extends StatelessWidget {
   const _HandTile({
+    super.key,
     required this.tile,
     required this.sm,
     required this.selected,
     required this.enabled,
     required this.onTap,
+    this.hinted = false,
+    this.hidden = false,
   });
 
   final DominoTile tile;
@@ -36,6 +39,11 @@ class _HandTile extends StatelessWidget {
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
+  // Indice du mode aidé : pierre à poser signalée.
+  final bool hinted;
+
+  // Pierre en route vers la main : case vide jusqu'à l'arrivée du vol (#1379).
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -48,13 +56,13 @@ class _HandTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         transform: Matrix4.translationValues(0, selected ? -8 : 0, 0),
         child: Opacity(
-          opacity: 1,
+          opacity: hidden ? 0 : 1,
           child: DominoFace(
             first: tile.a,
             second: tile.b,
             width: sm ? 44 : 36,
             height: sm ? 88 : 68,
-            highlight: selected,
+            highlight: selected || hinted,
           ),
         ),
       ),
@@ -70,12 +78,16 @@ class DominoRoundOverlay extends StatelessWidget {
     required this.onRestart,
     required this.onMenu,
     this.avatarIds = const [],
+    this.revealed,
   });
 
   final DominoState game;
   final VoidCallback onNext;
   final VoidCallback onRestart;
   final VoidCallback onMenu;
+
+  /// Issue #932 : animation de fin montée après la pub (voir RoundResultPanel).
+  final ValueListenable<bool>? revealed;
 
   /// Avatars [joueur, adversaire] (#628) : dans les pastilles, à la place des initiales.
   final List<String> avatarIds;
@@ -88,6 +100,17 @@ class DominoRoundOverlay extends StatelessWidget {
         : (game.roundWinner == Player.player ? 'Bien joué !' : 'On remet ça ?');
     final points = game.pointsAwarded;
     final canContinue = game.roundWinner != null && game.matchWinner == null;
+    final stats = DominoRoundStats(game);
+
+    // Motif sous le nom : comment la manche s'est finie et ce qui reste en main.
+    String reasonFor(Player p) {
+      final parts = <String>[
+        if (stats.endedByDomino && game.roundWinner == p) t('domDomino'),
+        if (stats.endedByBlock) t('domBlocked'),
+        tf('domTilesLeft', {'n': '${stats.tilesLeft(p)}'}),
+      ];
+      return parts.join(' · ');
+    }
 
     return ColoredBox(
       color: Colors.black54,
@@ -99,6 +122,8 @@ class DominoRoundOverlay extends StatelessWidget {
             badge: matchOver
                 ? Strings.dominoMatchOver.toUpperCase()
                 : 'MANCHE ${game.round} TERMINÉE',
+            won: matchOver ? game.matchWinner == Player.player : null,
+            revealed: revealed,
             rows: [
               RoundResultRow(
                 name: t('you'),
@@ -117,6 +142,11 @@ class DominoRoundOverlay extends StatelessWidget {
                 highlight: game.roundWinner == Player.opponent,
               ),
             ],
+            footer: _DominoProgress(
+              stats: stats,
+              target: game.targetScore,
+              statusOf: reasonFor,
+            ),
             actions: [
               DialogButton(
                 label: canContinue ? t('nextRound') : t('replay'),
@@ -137,22 +167,88 @@ class DominoRoundOverlay extends StatelessWidget {
   }
 }
 
-/// Bouton « Menu » du Domino en case BD (issue #97).
-/// Bouton « Piocher / Passer » en case BD (#146) : rouge, contour encre, libellé en Bangers.
-Widget _comicDrawChip(String label) {
-  return ComicPanel(
-    color: ComicPalette.red,
-    radius: 8,
-    shadowOffset: const Offset(3, 3),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    child: Text(
-      label,
-      style: const TextStyle(
-        fontFamily: 'Bangers',
-        fontSize: 20,
-        letterSpacing: 1,
-        color: ComicPalette.paper,
+/// Bilan par joueur : statut de fin, pierres restantes et barre vers l'objectif.
+class _DominoProgress extends StatelessWidget {
+  const _DominoProgress({
+    required this.stats,
+    required this.target,
+    required this.statusOf,
+  });
+
+  final DominoRoundStats stats;
+  final int target;
+  final String Function(Player) statusOf;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('domino-progress'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tf('domGoal', {'n': '$target'}),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: ComicPalette.ink,
+            fontWeight: FontWeight.w900,
+            fontSize: 11,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final p in Player.values) _playerBar(p),
+      ],
+    );
+  }
+
+  Widget _playerBar(Player p) {
+    final name = p == Player.player ? t('you') : t('opponent');
+    const ink11 = TextStyle(
+      color: ComicPalette.ink,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$name · ${statusOf(p)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ink11,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                tf('domToTarget', {'n': '${stats.remaining(p)}'}),
+                style: ink11,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: stats.progress(p)),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                color: RoundResultColors.seat(p == Player.player ? 0 : 1),
+                backgroundColor: ComicPalette.paper,
+              ),
+            ),
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
+
+/// Bouton « Menu » du Domino en case BD (issue #97).

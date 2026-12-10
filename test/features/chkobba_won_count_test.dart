@@ -2,13 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-ChkobbaCard _card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Le compteur de cartes gagnées n'augmente qu'à l'arrivée au tas (#354).
@@ -20,7 +20,7 @@ void main() {
 
   tearDown(() => cardAnimations.value = false);
 
-  testWidgets('le compteur attend l\'arrivée des cartes au tas', (
+  testWidgets('les cartes gagnées arrivent au tas sans compteur (#354)', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -36,10 +36,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [_card(ChkobbaSuit.batons, 5)],
-              Player.opponent: [_card(ChkobbaSuit.deniers, 2)],
+              Player.player: [_card(Suit.batons, 5)],
+              Player.opponent: [_card(Suit.deniers, 2)],
             },
-            table: [_card(ChkobbaSuit.coupes, 5)],
+            table: [_card(Suit.coupes, 5)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},
@@ -72,10 +72,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text(twoCards), findsNothing);
 
-    // Après l'arrivée au tas, il passe à 2.
+    // Après l'arrivée au tas, le nombre n'est pas affiché (compteur retiré du tas).
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
-    expect(find.text(twoCards), findsOneWidget);
+    expect(find.text(twoCards), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

@@ -1,7 +1,18 @@
 // Dart pur : aucun import Flutter dans lib/game/.
 
+import 'dart:math' as math;
+
 /// Joueur humain et adversaire (partagé par Chkobba et Domino).
 enum Player { player, opponent }
+
+/// Niveau d'IA commun à tous les jeux (même nom que la difficulté du menu).
+enum AiLevel { facile, moyen, difficile }
+
+/// Couleur des cartes (Chkobba, Coinche, Rami).
+enum Suit { deniers, coupes, epees, batons }
+
+/// Source d'aléa par défaut des jeux (Math.random() du source web).
+final RandomDouble defaultRandomDouble = math.Random().nextDouble;
 
 Player other(Player p) => p == Player.player ? Player.opponent : Player.player;
 

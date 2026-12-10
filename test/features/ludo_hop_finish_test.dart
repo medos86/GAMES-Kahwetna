@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/ludo/ludo_layout.dart';
 import 'package:kahwetne/game/ludo.dart';
@@ -17,14 +19,71 @@ void main() {
     expect(ludoHopWaypoints(LudoColor.red, 5, 6), isEmpty);
   });
 
-  test('chaque couleur a son emplacement d arrivée, dans le centre', () {
-    final slots = {
-      for (final color in LudoColor.values) color: ludoGoalSlot(color),
-    };
-    expect(slots.values.toSet().length, 4);
-    for (final slot in slots.values) {
-      expect(slot.x, inInclusiveRange(6, 9));
-      expect(slot.y, inInclusiveRange(6, 9));
+  test('chaque emplacement d arrivée reste dans la zone centrale', () {
+    for (final color in LudoColor.values) {
+      for (var i = 0; i < 4; i++) {
+        final slot = ludoGoalSlot(color, i);
+        expect(slot.x, inInclusiveRange(5, 10));
+        expect(slot.y, inInclusiveRange(5, 10));
+      }
+    }
+  });
+
+  test('les emplacements forment une grille 2×2 dans le triangle (#996)', () {
+    for (final color in LudoColor.values) {
+      for (var i = 0; i < 4; i++) {
+        final slot = ludoGoalSlot(color, i);
+        final dx = slot.x - ludoGoalCentre;
+        final dy = slot.y - ludoGoalCentre;
+        final d = math.sqrt(dx * dx + dy * dy);
+        expect(d, inInclusiveRange(0.9, 1.6), reason: '${color.name} $i');
+      }
+    }
+    for (var i = 0; i < 4; i++) {
+      final slot = ludoGoalSlot(LudoColor.red, i);
+      final dx = (slot.x - ludoGoalCentre).abs();
+      final dy = (slot.y - ludoGoalCentre).abs();
+      expect(slot.x, lessThan(ludoGoalCentre));
+      expect(dy, lessThanOrEqualTo(dx));
+    }
+  });
+
+  test('les pions arrivés des 4 couleurs ne se chevauchent pas (#996)', () {
+    final all = [
+      for (final color in LudoColor.values)
+        for (var i = 0; i < 4; i++) ludoGoalSlot(color, i),
+    ];
+    for (var a = 0; a < all.length; a++) {
+      for (var b = a + 1; b < all.length; b++) {
+        final dx = all[a].x - all[b].x;
+        final dy = all[a].y - all[b].y;
+        final d = math.sqrt(dx * dx + dy * dy);
+        expect(d, greaterThanOrEqualTo(0.5), reason: '$a/$b');
+      }
+    }
+  });
+
+  test('les 4 couleurs ont la même figure, tournée de 90 degrés (#859)', () {
+    List<double> rel(LudoColor color) => [
+          for (var i = 0; i < 4; i++) ...[
+            ludoGoalSlot(color, i).x - ludoGoalCentre,
+            ludoGoalSlot(color, i).y - ludoGoalCentre,
+          ],
+        ];
+    final red = rel(LudoColor.red);
+    for (var i = 0; i < 4; i++) {
+      final dx = red[2 * i];
+      final dy = red[2 * i + 1];
+      // Rotation de 90 degrés : (dx, dy) devient (-dy, dx) pour le vert, puis deux fois de suite.
+      final green = rel(LudoColor.green);
+      expect(green[2 * i], closeTo(-dy, 1e-9));
+      expect(green[2 * i + 1], closeTo(dx, 1e-9));
+      final yellow = rel(LudoColor.yellow);
+      expect(yellow[2 * i], closeTo(-dx, 1e-9));
+      expect(yellow[2 * i + 1], closeTo(-dy, 1e-9));
+      final blue = rel(LudoColor.blue);
+      expect(blue[2 * i], closeTo(dy, 1e-9));
+      expect(blue[2 * i + 1], closeTo(-dx, 1e-9));
     }
   });
 
@@ -38,6 +97,62 @@ void main() {
       final slot = ludoGoalSlot(p.token.color);
       expect(p.x, slot.x);
       expect(p.y, slot.y);
+    }
+  });
+
+  test('le premier arrivé prend le premier emplacement (#996)', () {
+    for (final color in LudoColor.values) {
+      final tokens = [
+        Token(
+          id: '${color.name}-0',
+          color: color,
+          progress: ludoFinish,
+          arrival: 2,
+        ),
+        Token(
+          id: '${color.name}-1',
+          color: color,
+          progress: ludoFinish,
+          arrival: 1,
+        ),
+      ];
+      final placed = {for (final p in layoutTokens(tokens)) p.token.id: p};
+      final first = ludoGoalSlot(color, 0);
+      final second = ludoGoalSlot(color, 1);
+      expect(placed['${color.name}-1']!.x, first.x, reason: color.name);
+      expect(placed['${color.name}-1']!.y, first.y, reason: color.name);
+      expect(placed['${color.name}-0']!.x, second.x, reason: color.name);
+      expect(placed['${color.name}-0']!.y, second.y, reason: color.name);
+    }
+  });
+
+  test('les pions arrivés restent loin des bords du triangle (#1331)', () {
+    // Rayon d'un pion arrivé (0,5 case) plus une marge : il ne touche pas les bords.
+    const clearance = 0.25 + 0.05;
+    for (var i = 0; i < 4; i++) {
+      final slot = ludoGoalSlot(LudoColor.red, i);
+      final dx = (slot.x - ludoGoalCentre).abs();
+      final dy = (slot.y - ludoGoalCentre).abs();
+      // Distance perpendiculaire à l'un des deux bords (droites dy = ±dx).
+      final distance = (dx - dy) / math.sqrt2;
+      expect(distance, greaterThanOrEqualTo(clearance), reason: 'rang $i');
+    }
+  });
+
+  test('les pions arrivés sont symétriques par rapport à l axe (#1331)', () {
+    final slots = [
+      for (var i = 0; i < 4; i++)
+        (
+          dx: ludoGoalSlot(LudoColor.red, i).x - ludoGoalCentre,
+          dy: ludoGoalSlot(LudoColor.red, i).y - ludoGoalCentre,
+        ),
+    ];
+    // Chaque pion a son symétrique de l'autre côté de l'axe horizontal du triangle.
+    for (final p in slots) {
+      final mirrored = slots.any(
+        (q) => (q.dx - p.dx).abs() < 1e-9 && (q.dy + p.dy).abs() < 1e-9,
+      );
+      expect(mirrored, isTrue, reason: '${p.dx}, ${p.dy}');
     }
   });
 }

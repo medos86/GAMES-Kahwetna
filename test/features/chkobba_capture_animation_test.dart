@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +15,7 @@ bool _masked(Widget w, String id) {
   return child is ChkobbaCardFace && child.card.id == id;
 }
 
-ChkobbaCard card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 // Capture Chkobba : la carte prise du tapis vole vers le tas (#238).
@@ -41,10 +41,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 5)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 5)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 5)],
+            table: [card(Suit.coupes, 5)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},
@@ -89,8 +89,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
     expect(faceOf('coupes-5'), findsNothing);
-    // Chkobba (#594) : la carte jouée reste posée sous le tas du joueur, une seule fois.
-    expect(faceOf('batons-5'), findsOneWidget);
+    // #1018 : plus de tas visible, la carte jouée rentre dans l'avatar et disparaît.
+    expect(faceOf('batons-5'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
@@ -111,10 +111,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 3)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 3)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 9)],
+            table: [card(Suit.coupes, 9)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},
@@ -174,10 +174,10 @@ void main() {
             targetScore: 11,
             deck: const [],
             hands: {
-              Player.player: [card(ChkobbaSuit.batons, 3)],
-              Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+              Player.player: [card(Suit.batons, 3)],
+              Player.opponent: [card(Suit.deniers, 2)],
             },
-            table: [card(ChkobbaSuit.coupes, 9)],
+            table: [card(Suit.coupes, 9)],
             won: {Player.player: [], Player.opponent: []},
             chkobbas: {Player.player: 0, Player.opponent: 0},
             scores: {Player.player: 0, Player.opponent: 0},

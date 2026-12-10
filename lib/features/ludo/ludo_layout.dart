@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import '../../game/ludo.dart';
+import '../../core/avatars/turn_avatar_motion.dart';
 
 const ludoBoardUnits = 15;
 const ludoTokenSize = 0.9;
@@ -17,6 +18,12 @@ const ludoStackOffsets = <List<double>>[
   [-0.24, 0.24],
   [0.24, 0.24],
 ];
+
+/// Taille d'un pion à l'écran : un pion en mouvement garde sa taille pleine,
+/// il ne se réduit qu'en arrivant sur sa case (#798).
+double ludoVisualBaseSize(bool moving, double placedSize) {
+  return moving ? ludoTokenSize : placedSize;
+}
 
 /// Décalage d'un pion parmi [count] sur une même case ([order] à partir de 0) (#681).
 /// Jusqu'à 4 pions : diagonales fixes. Au-delà : grille carrée, donc aucun nombre de pions ne sort des bornes.
@@ -63,13 +70,40 @@ class PlacedToken {
   final double size;
 }
 
-/// Emplacement d'arrivée de chaque couleur : un triangle au centre, côté de sa couleur (#378).
-({double x, double y}) ludoGoalSlot(LudoColor color) => switch (color) {
-      LudoColor.red => (x: 6.7, y: 7.5),
-      LudoColor.green => (x: 7.5, y: 6.7),
-      LudoColor.yellow => (x: 8.3, y: 7.5),
-      LudoColor.blue => (x: 7.5, y: 8.3),
+/// Centre du plateau, en unités de case.
+const ludoGoalCentre = 7.5;
+
+/// Emplacements d'arrivée pour la couleur rouge, relatifs au centre (#996) : grille 2×2 dans
+/// le triangle rouge (dx négatif, |dy| ≤ |dx|). Le rang 0 est le premier arrivé, le même ordre
+/// pour toutes les couleurs (les autres couleurs tournent cette figure de 90° autour du centre).
+const _ludoGoalGridRed = <List<double>>[
+  [-0.9, -0.25],
+  [-0.9, 0.25],
+  [-1.4, -0.25],
+  [-1.4, 0.25],
+];
+
+/// Nombre de quarts de tour (sens horaire) depuis le rouge : ouest, nord, est, sud.
+int _ludoQuarterTurns(LudoColor color) => switch (color) {
+      LudoColor.red => 0,
+      LudoColor.green => 1,
+      LudoColor.yellow => 2,
+      LudoColor.blue => 3,
     };
+
+/// Emplacement d'arrivée du pion de rang [order] (0 à 3) parmi les pions arrivés de [color] (#378, #996).
+/// Les quatre couleurs reprennent la même figure, tournée de 90° autour du centre.
+({double x, double y}) ludoGoalSlot(LudoColor color, [int order = 0]) {
+  final base = _ludoGoalGridRed[order % _ludoGoalGridRed.length];
+  var dx = base[0];
+  var dy = base[1];
+  for (var turn = 0; turn < _ludoQuarterTurns(color); turn++) {
+    final rx = -dy;
+    dy = dx;
+    dx = rx;
+  }
+  return (x: ludoGoalCentre + dx, y: ludoGoalCentre + dy);
+}
 
 /// Taille de l'avatar d'un joueur sur sa carte, en dp (#665).
 const double ludoAvatarSize = 34;
@@ -82,36 +116,26 @@ double ludoAvatarSizeFor({required bool active}) =>
     active ? ludoActiveAvatarSize : ludoAvatarSize;
 
 /// Respiration du joueur actif, t de 0 à 1 sur un cycle : de 1 à 1,05 et retour (#665).
-double ludoBreathScale(double t) =>
-    1 + 0.05 * (1 - math.cos(2 * math.pi * t)) / 2;
+double ludoBreathScale(double t) => turnAvatarBreathScale(t);
 
 /// Saut ordinaire d'un pion, en cases (#378).
 const double ludoHopHeight = 0.45;
 
-/// Saut de capture sur les deux dernières cases avant la cible (#662).
-const double ludoCaptureHopHeight = 1.0;
-
 /// Arc de la victime renvoyée à la base, en cases (#662).
 const double ludoCatapultHeight = 1.6;
 
-/// Agrandissement maximal de l'attaquant au sommet de son saut de capture (#662).
-const double ludoCaptureMaxScale = 1.4;
+/// Tours complets (galipettes) de la victime pendant sa catapulte.
+const double ludoVictimSpinTurns = 2;
 
-/// Attente avant le départ de la victime : l'attaquant arrive d'abord (#662).
-const int ludoVictimDelayMs = 900;
+/// Angle (radians) de la victime à la position [t] (0 à 1) de sa catapulte.
+double ludoVictimSpinAngle(double t) => 2 * math.pi * ludoVictimSpinTurns * t;
 
 /// Hauteur du saut à la position [t] (0 à 1) d'un segment de trajet.
-double ludoLiftAt(double t, {required bool capture, required bool lastCells}) {
-  final height = capture && lastCells ? ludoCaptureHopHeight : ludoHopHeight;
-  return math.sin(math.pi * t) * height;
-}
+/// Le pion qui capture saute comme un pion ordinaire (#882).
+double ludoLiftAt(double t) => math.sin(math.pi * t) * ludoHopHeight;
 
 /// Hauteur de l'arc de la victime à la position [t] (0 à 1).
 double ludoCatapultLift(double t) => math.sin(math.pi * t) * ludoCatapultHeight;
-
-/// Agrandissement de l'attaquant : 1 aux extrémités, maximal au sommet.
-double ludoCaptureScale(double t) =>
-    1 + (ludoCaptureMaxScale - 1) * math.sin(math.pi * t);
 
 /// Centres des cases traversées de [from] à [to] (exclus). Sert à faire sauter le pion case par case.
 List<({double x, double y})> ludoHopWaypoints(
@@ -158,14 +182,34 @@ List<PlacedToken> layoutTokens(List<Token> tokens) {
       if (p.cell == null)
         _basePlacement(p.token, ownRank[p.token.id]!)
       else if (p.token.progress == ludoFinish)
-        _finishPlacement(p.token)
+        _finishPlacement(p.token, _arrivalRank(p.token, tokens))
       else
         _trackPlacement(p.token, p.cell!, counts, seen),
   ];
 }
 
-PlacedToken _finishPlacement(Token token) {
-  final slot = ludoGoalSlot(token.color);
+/// Rang d'arrivée parmi les pions de la même couleur (0 = premier arrivé) (#996).
+/// Sans rang enregistré (sauvegarde ancienne), l'ordre de la liste départage.
+int _arrivalRank(Token token, List<Token> tokens) {
+  const unknown = 1 << 30;
+  final mine = token.arrival ?? unknown;
+  final mineIndex = _listIndex(tokens, token);
+  var rank = 0;
+  for (final item in tokens) {
+    if (item.color != token.color || item.progress != ludoFinish) continue;
+    final theirs = item.arrival ?? unknown;
+    final before = theirs < mine ||
+        (theirs == mine && _listIndex(tokens, item) < mineIndex);
+    if (before) rank++;
+  }
+  return rank;
+}
+
+int _listIndex(List<Token> tokens, Token token) =>
+    tokens.indexWhere((item) => item.id == token.id);
+
+PlacedToken _finishPlacement(Token token, int rank) {
+  final slot = ludoGoalSlot(token.color, rank);
   return PlacedToken(token: token, x: slot.x, y: slot.y, size: 0.5);
 }
 
@@ -232,3 +276,94 @@ LudoHopAction ludoHopAction({
   if (from == to) return LudoHopAction.keep;
   return reduced ? LudoHopAction.instant : LudoHopAction.play;
 }
+
+/// Vitesse du saut : millisecondes par case parcourue (#386). Même valeur que le plateau.
+const int ludoHopMsPerCell = 150;
+
+/// Vitesse rapide : capture et sortie de base (ms par case).
+const int ludoFastHopMsPerCell = 90;
+
+/// Vitesse d'un coup : rapide pour une sortie de base, normale sinon (#882 : une capture
+/// avance à vitesse normale).
+int ludoHopMsPerCellFor({required bool fromBase}) =>
+    fromBase ? ludoFastHopMsPerCell : ludoHopMsPerCell;
+
+/// Décalage vertical du rebond d'un pion jouable, en cases (négatif = vers le haut).
+const double ludoBobHeight = 0.18;
+
+/// Rebond d'un pion jouable à la phase [t] (0 à 1) du cycle.
+double ludoBobAt(double t) => -ludoBobHeight * math.sin(math.pi * t);
+
+int _pathMs(List<({double x, double y})> points, int msPerCell) {
+  var cells = 0.0;
+  for (var i = 1; i < points.length; i++) {
+    final dx = points[i].x - points[i - 1].x;
+    final dy = points[i].y - points[i - 1].y;
+    cells += math.sqrt(dx * dx + dy * dy);
+  }
+  return (cells * msPerCell).round();
+}
+
+/// Durée (ms) du trajet de chaque pion qui avance dans ce coup (hors victime).
+/// Renvoie 0 si aucun pion n'a avancé.
+int _moverMs(List<Token> before, List<Token> after) {
+  final placedBefore = {for (final p in layoutTokens(before)) p.token.id: p};
+  final placedAfter = {for (final p in layoutTokens(after)) p.token.id: p};
+  var moverMs = 0;
+  for (final token in after) {
+    final old = placedBefore[token.id];
+    final now = placedAfter[token.id];
+    if (old == null || now == null) continue;
+    final from = old.token.progress;
+    final to = token.progress;
+    if (from == to || to == 0) continue;
+    final path = <({double x, double y})>[
+      (x: old.x, y: old.y),
+      ...ludoHopWaypoints(token.color, from, to),
+      (x: now.x, y: now.y),
+    ];
+    moverMs = math.max(
+      moverMs,
+      _pathMs(path, ludoHopMsPerCellFor(fromBase: from == 0)),
+    );
+  }
+  return moverMs;
+}
+
+/// Délai (ms) avant le départ de la victime d'une capture : le temps que l'attaquant
+/// arrive sur sa case. La galipette et le son de capture commencent à ce moment (#882).
+/// 0 si le coup ne renvoie aucun pion à la base.
+int ludoVictimDelayFor(List<Token> before, List<Token> after) {
+  final oldProgress = {for (final t in before) t.id: t.progress};
+  final captured = after.any(
+    (t) => t.progress == 0 && (oldProgress[t.id] ?? 0) != 0,
+  );
+  return captured ? _moverMs(before, after) : 0;
+}
+
+/// Durée (ms) de l'animation d'un coup : le pion joué avance, puis une victime
+/// éventuelle (progress remis à 0) part une fois l'attaquant arrivé et rejoint sa base.
+/// Renvoie 0 si aucun pion n'a bougé.
+int ludoMoveSettleMs(List<Token> before, List<Token> after) {
+  final placedBefore = {for (final p in layoutTokens(before)) p.token.id: p};
+  final placedAfter = {for (final p in layoutTokens(after)) p.token.id: p};
+  final moverMs = _moverMs(before, after);
+  final victimDelay = ludoVictimDelayFor(before, after);
+  var victimEnd = 0;
+  for (final token in after) {
+    final old = placedBefore[token.id];
+    final now = placedAfter[token.id];
+    if (old == null || now == null) continue;
+    if (old.token.progress == token.progress || token.progress != 0) continue;
+    final victimMs = _pathMs([
+      (x: old.x, y: old.y),
+      (x: now.x, y: now.y),
+    ], ludoFastHopMsPerCell);
+    victimEnd = math.max(victimEnd, victimDelay + victimMs);
+  }
+  return math.max(moverMs, victimEnd);
+}
+
+/// Part de la largeur de l'écran prise par la colonne des joueurs en paysage (#1124).
+/// Réduite pour agrandir le plateau.
+const double ludoSideColumnFraction = 0.34;

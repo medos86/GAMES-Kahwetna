@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/core/strings.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_card_view.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +9,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Pioche de Rami avec animation : la carte vole pendant l'action puis
 // disparaît à l'arrivée sur la vraie carte de la main (#224, #238).
+/// Copies visibles d'une carte : celles sous un [Opacity] à 0 (case en attente d'arrivée) sont exclues.
+int visibleCopies(String id) {
+  final copies = find
+      .byWidgetPredicate((w) => w is RamiCardView && w.card.id == id)
+      .evaluate();
+  var count = 0;
+  for (final element in copies) {
+    var hidden = false;
+    element.visitAncestorElements((ancestor) {
+      final w = ancestor.widget;
+      if (w is Opacity && w.opacity == 0) hidden = true;
+      return !hidden;
+    });
+    if (!hidden) count++;
+  }
+  return count;
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -33,20 +51,21 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
-    // Attend la fin de la donne (environ 1,5 s) avant de mesurer.
+    // Attend la fin de la donne (environ 2 s, #876) avant de mesurer.
     await tester.pump(const Duration(seconds: 3));
 
     final backs = find.byType(RamiBackView);
+    final before = backs.evaluate().length;
     await tester.tap(backs.first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
-    // Pendant le vol : au moins une copie de dos en plus à l'écran.
+    // Pendant le vol : au moins une copie de dos en plus à l'écran (#876 : la donne
+    // est plus lente, on compare donc à l'avant-pioche et non au total final).
     final during = backs.evaluate().length;
+    expect(during, greaterThan(before));
     await tester.pump(const Duration(seconds: 3));
     expect(tester.takeException(), isNull);
-    final settled = backs.evaluate().length;
-    expect(during, greaterThan(settled));
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
@@ -65,11 +84,11 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
 
     // Piocher d'abord : la défausse n'est possible qu'ensuite.
     await tester.tap(find.byType(RamiBackView).first);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 3));
 
     // Carte la plus basse à l'écran : celle de la main, pas la défausse.
     final cards = tester.widgetList<RamiCardView>(find.byType(RamiCardView));
@@ -80,24 +99,19 @@ void main() {
           : b,
     );
     final id = lowest.card.id;
-    Finder faceOf() =>
-        find.byWidgetPredicate((w) => w is RamiCardView && w.card.id == id);
     await tester.tap(find.byWidget(lowest));
     await tester.pump();
     expect(
       find.byWidgetPredicate((w) => w is RamiCardView && w.selected),
       findsOneWidget,
     );
-    expect(find.text(Strings.actDiscard), findsOneWidget);
-    // Déclenche le bouton directement : le tap est masqué par la main (layout).
-    final discardButton = tester.widget<InkWell>(
-      find.ancestor(
-        of: find.text(Strings.actDiscard),
-        matching: find.byType(InkWell),
-      ),
+    // #906 : plus de bouton rouge ; la défausse elle-même reçoit la carte sélectionnée.
+    expect(find.byTooltip(Strings.actDiscard), findsNothing);
+    final pileTap = tester.widget<GestureDetector>(
+      find.byKey(const ValueKey('discard_tap')),
     );
-    expect(discardButton.onTap, isNotNull);
-    discardButton.onTap!();
+    expect(pileTap.onTap, isNotNull);
+    pileTap.onTap!();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
@@ -108,7 +122,8 @@ void main() {
       find.byWidgetPredicate((w) => w is RamiCardView && w.selected),
       findsNothing,
     );
-    expect(faceOf(), findsOneWidget);
+    // Une seule copie visible : les cases masquées (opacité 0) ne comptent pas (#878).
+    expect(visibleCopies(id), 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
@@ -128,13 +143,14 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    // Milieu de la donne (#876 : environ 2 s) : des cartes sont encore en vol.
+    await tester.pump(const Duration(milliseconds: 900));
     // Les cartes volent en dos (adversaires) ou de face (moi) : on compte les deux.
     final flying = find.byWidgetPredicate(
       (w) => w is RamiCardView || w is RamiBackView,
     );
     final during = flying.evaluate().length;
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 6));
     expect(tester.takeException(), isNull);
     final settled = flying.evaluate().length;
     // Pendant la donne, des copies volent en plus des cartes déjà posées.

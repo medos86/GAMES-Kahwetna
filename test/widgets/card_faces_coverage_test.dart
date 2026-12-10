@@ -20,7 +20,7 @@ void main() {
     expect(find.byType(ChkobbaCardBack), findsOneWidget);
 
     const card = ChkobbaCard(
-      suit: ChkobbaSuit.coupes,
+      suit: Suit.coupes,
       rank: 7,
       id: 'c7',
     );
@@ -87,7 +87,7 @@ void main() {
         CoincheCardView(
           width: 60,
           card: const CoincheCard(
-            suit: CoincheSuit.coupes,
+            suit: Suit.coupes,
             rank: CoincheRank.seven,
             id: 'k7',
           ),
@@ -104,7 +104,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         const RamiCardView(
-          card: RamiCard(id: 'r12', suit: RamiSuit.epees, rank: 12),
+          card: RamiCard(id: 'r12', suit: Suit.epees, rank: 12),
           width: 60,
           selected: true,
         ),

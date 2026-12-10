@@ -1,21 +1,23 @@
-import 'dart:math' as math;
+import 'dart:ui' show Offset;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/game_style.dart';
 import '../../core/theme/scoba_palette.dart';
 import '../../widgets/comic/action_burst.dart';
+import 'chkobba_card_face.dart' show chkobbaCardRadius;
+import 'chkobba_table_layout.dart';
 
-const double _zelligeBand = 6;
-
-/// Tapis de Chkobba : cadre, feutre, coins noirs, bordure zellige (si activée), cartes en grille.
+/// Tapis de Chkobba (#745) : feutre vert sans cadre intérieur (#766 retiré).
 /// `cards` contient un élément par emplacement ; null = emplacement vide.
+/// Les cartes sont posées au centre du tapis et ne bougent pas quand une autre part (voir [chkobbaCellOffset]).
 class ChkobbaTable extends StatelessWidget {
   const ChkobbaTable({
     super.key,
     required this.cards,
     required this.columns,
     this.emptyLabel,
+    this.onEmptyTap,
   });
 
   final List<Widget?> cards;
@@ -24,98 +26,134 @@ class ChkobbaTable extends StatelessWidget {
   /// Texte affiché au centre quand la table est vide (« Chkobba ! »).
   final String? emptyLabel;
 
+  /// Toucher le feutre vide (hors cartes) ; null = pas de geste.
+  final VoidCallback? onEmptyTap;
+
   @override
   Widget build(BuildContext context) {
-    final style = GameStyle.current;
-    final rows = math.max(1, (cards.length / columns).ceil());
-    // Ratio du tapis : colonnes × 5 / lignes × 7, comme le source React.
-    final ratio = (columns * 5) / (rows * 7);
-    final tableEmpty = cards.whereType<Widget>().isEmpty;
-    final inset = style.showZellige ? _zelligeBand + 8 : 10.0;
+    final cardCount = cards.whereType<Widget>().length;
+    final tableEmpty = cardCount == 0;
+    final zoom = chkobbaTableZoom(cardCount);
 
-    return AspectRatio(
-      aspectRatio: ratio,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: style.frame,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: style.outline, width: 3),
-          boxShadow: [
-            BoxShadow(color: style.outline, offset: const Offset(0, 8)),
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: onEmptyTap,
+      child: ClipRRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: ScobaPalette.tapisPremiumDecoration,
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final centre = Offset(
+                  constraints.maxWidth / 2,
+                  constraints.maxHeight / 2,
+                );
+                final targetWidth = chkobbaTableCardWidth(
+                  baseWidth: kChkobbaTableCardWidth,
+                  zoom: zoom,
+                  columns: columns,
+                  maxWidth: constraints.maxWidth,
+                );
+                // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: targetWidth, end: targetWidth),
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeInOut,
+                  builder: (context, width, _) => Stack(
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var i = 0; i < cards.length; i++)
+                        if (cards[i] != null)
+                          _placed(
+                            centre: centre,
+                            offset: chkobbaCellOffset(i, columns),
+                            width: width,
+                            height: width * 7 / 5,
+                            child: cards[i]!,
+                          ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            if (tableEmpty && emptyLabel != null)
+              Center(
+                child: ChkobbaBanner(
+                  text: emptyLabel!,
+                  colors: GameStyle.current.chkobbaGradient,
+                  angle: -0.1,
+                ),
+              ),
           ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(color: ScobaPalette.tapisBleu),
-                ),
-                CustomPaint(painter: _DotsPainter()),
-                if (style.showZellige)
-                  CustomPaint(painter: _ComicBorderPainter(style)),
-                // Coins noirs épais, comme les décorations du source React.
-                const Positioned(
-                  left: 8,
-                  top: 8,
-                  child: _Corner(top: true, left: true),
-                ),
-                const Positioned(
-                  right: 8,
-                  top: 8,
-                  child: _Corner(top: true, left: false),
-                ),
-                const Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: _Corner(top: false, left: true),
-                ),
-                const Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: _Corner(top: false, left: false),
-                ),
-                Padding(
-                  padding: EdgeInsets.all(inset),
-                  child: LayoutBuilder(
-                    builder: (context, c) {
-                      final cellW = c.maxWidth / columns;
-                      final cellH = c.maxHeight / rows;
-                      return Stack(
-                        children: [
-                          for (var i = 0; i < cards.length; i++)
-                            if (cards[i] != null)
-                              Positioned(
-                                left: (i % columns) * cellW + 3,
-                                top: (i ~/ columns) * cellH + 3,
-                                width: cellW - 6,
-                                height: cellH - 6,
-                                child: cards[i]!,
-                              ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                if (tableEmpty && emptyLabel != null)
-                  Center(
-                    child: ChkobbaBanner(
-                      text: emptyLabel!,
-                      colors: style.chkobbaGradient,
-                      angle: -0.1,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+      ),
+    );
+  }
+
+  static Widget _placed({
+    required Offset centre,
+    required Offset offset,
+    required double width,
+    required double height,
+    required Widget child,
+  }) {
+    final w = width;
+    return Positioned(
+      left: centre.dx + offset.dx * (w + kChkobbaTableGap) - w / 2,
+      top: centre.dy + offset.dy * (height + kChkobbaTableGap) - height / 2,
+      width: w,
+      height: height,
+      child: _CardInCell(width: w, child: child),
+    );
+  }
+}
+
+/// Largeur d'une carte posée sur le tapis : assez grande pour rester lisible (#908).
+const double kChkobbaTableCardWidth = 68;
+
+/// Carte posée sur le tapis : proportions 5/7 conservées, largeur plafonnée.
+class _CardInCell extends StatelessWidget {
+  const _CardInCell({required this.width, required this.child});
+
+  final double width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: AspectRatio(
+        aspectRatio: 5 / 7,
+        child: DecoratedBox(
+          decoration: chkobbaTapisCardDecoration(),
+          child: child,
         ),
       ),
     );
   }
 }
+
+/// Effet 3D d'une carte posée sur le tapis : ombre portée en couches (profondeur)
+/// et liseré clair en haut (arête lumineuse), sans contour noir.
+BoxDecoration chkobbaTapisCardDecoration() => const BoxDecoration(
+      borderRadius: BorderRadius.all(Radius.circular(chkobbaCardRadius)),
+      boxShadow: [
+        BoxShadow(
+          color: Color(0x33000000),
+          offset: Offset(0, 6),
+          blurRadius: 10,
+        ),
+        BoxShadow(
+          color: Color(0x80000000),
+          offset: Offset(0, 2),
+          blurRadius: 3,
+        ),
+      ],
+    );
 
 /// Bannière comic (texte contouré, dégradé, légèrement penchée) : « Chkobba ! », « 7AYA ! ».
 class ChkobbaBanner extends StatelessWidget {
@@ -178,84 +216,4 @@ class ChkobbaBanner extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Coin décoratif : deux bords noirs épais formant un angle.
-class _Corner extends StatelessWidget {
-  const _Corner({required this.top, required this.left});
-
-  final bool top;
-  final bool left;
-
-  @override
-  Widget build(BuildContext context) {
-    const side = BorderSide(color: Colors.black, width: 4);
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        border: Border(
-          top: top ? side : BorderSide.none,
-          bottom: top ? BorderSide.none : side,
-          left: left ? side : BorderSide.none,
-          right: left ? BorderSide.none : side,
-        ),
-      ),
-    );
-  }
-}
-
-/// Trame de points très légère sur le feutre (halftone du source React).
-class _DotsPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x1A000000);
-    for (double y = 4; y < size.height; y += 8) {
-      for (double x = 4; x < size.width; x += 8) {
-        canvas.drawCircle(Offset(x, y), 1, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Bordure fine du tapis : bande étroite avec une trame de points très légère.
-class _ComicBorderPainter extends CustomPainter {
-  const _ComicBorderPainter(this.style);
-
-  final GameStyle style;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const b = _zelligeBand;
-    final band = Paint()..color = style.zellige;
-    final dot = Paint()..color = style.outline.withValues(alpha: 0.33);
-    final outline = Paint()
-      ..color = style.outline
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    final rects = [
-      Rect.fromLTWH(0, 0, size.width, b),
-      Rect.fromLTWH(0, size.height - b, size.width, b),
-      Rect.fromLTWH(0, 0, b, size.height),
-      Rect.fromLTWH(size.width - b, 0, b, size.height),
-    ];
-    for (final r in rects) {
-      canvas.drawRect(r, band);
-      // Trame de points (halftone BD).
-      for (double y = r.top + 1.5; y < r.bottom; y += 3) {
-        for (double x = r.left + 1.5; x < r.right; x += 3) {
-          canvas.drawCircle(Offset(x, y), 0.5, dot);
-        }
-      }
-      canvas.drawRect(r, outline..strokeWidth = 1.5);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ComicBorderPainter oldDelegate) =>
-      oldDelegate.style != style;
 }

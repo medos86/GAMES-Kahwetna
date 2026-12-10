@@ -26,6 +26,28 @@ jobs:
         # Le dépôt ne contient pas ios/ : on le génère ici, sans toucher à lib/ ni à pubspec.yaml.
         run: flutter create --platforms=ios --project-name kahwetne --org com.kahwetne .
 
+      - name: Version minimale iOS 15.0 (firebase-core, #1574)
+        run: bash tool/set_ios_min_version.sh 15.0
+
+      - name: Installer ImageMagick
+        # apply_app_identity.sh utilise `identify` et `convert` (absents de macos-latest).
+        run: brew install imagemagick
+
+      # Configuration Firebase (#1350) : fichier depuis le secret GOOGLE_SERVICE_INFO_PLIST_B64.
+      # Sans secret, le build reste sans Firebase. Le contenu n'est jamais affiché.
+      - name: Configuration Firebase iOS
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            echo "Secret GOOGLE_SERVICE_INFO_PLIST_B64 absent : build sans Firebase."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 -d > ios/Runner/GoogleService-Info.plist
+
+      - name: Nom et icône « Igua Fans »
+        run: bash tool/apply_app_identity.sh ios
+
       - name: IDs AdMob (iOS)
         run: bash tool/patch_ad_app_ids.sh ios
 

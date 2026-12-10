@@ -5,17 +5,17 @@ import 'package:kahwetne/game/rami.dart';
 
 void main() {
   test('#589 : le joueur suivant de moi est à ma gauche', () {
-    expect(ramiSeatAlignment(nextSeat(0)), Alignment.centerLeft);
+    expect(ramiSeatAlignment(nextSeat(0)), const Alignment(-1, -0.5));
   });
 
   test('#589 : ordre horaire, gauche puis haut puis droite', () {
-    expect(ramiSeatAlignment(1), Alignment.centerLeft);
+    expect(ramiSeatAlignment(1), const Alignment(-1, -0.5));
     expect(ramiSeatAlignment(2), Alignment.topCenter);
-    expect(ramiSeatAlignment(3), Alignment.centerRight);
+    expect(ramiSeatAlignment(3), const Alignment(1, -0.5));
   });
 
-  test('#589 : moi (siège 0) n\'a pas de badge sur le bord', () {
-    expect(() => ramiSeatAlignment(0), throwsArgumentError);
+  test('#861 : mon badge est en bas à droite, près de la défausse', () {
+    expect(ramiSeatAlignment(0), Alignment.bottomRight);
   });
 
   test('#666 : sièges latéraux écrits verticalement, haut horizontal', () {
@@ -44,7 +44,7 @@ void main() {
           .map((r) => r.quarterTurns)
           .toList();
       expect(turns, [3]);
-      expect(find.text('Ali ×5'), findsOneWidget);
+      expect(find.text('×5'), findsNothing);
     },
   );
 }

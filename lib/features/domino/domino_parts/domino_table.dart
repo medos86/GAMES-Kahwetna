@@ -1,11 +1,23 @@
 part of '../domino_screen.dart';
 
-class _Pile extends StatelessWidget {
-  const _Pile({required this.unit, required this.count, required this.bounce});
+/// Défausse (pioche) du Domino : plus grande ; pulsation discrète quand le joueur doit piocher (#1132).
+class DominoPile extends StatelessWidget {
+  const DominoPile({
+    super.key,
+    required this.unit,
+    required this.count,
+    required this.bounce,
+    this.tileKey,
+  });
 
   final double unit;
   final int count;
+
+  /// Vrai : le joueur n'a plus de pierre jouable, il doit cliquer sur la défausse.
   final bool bounce;
+
+  /// Repère de la pierre de pioche : le vol part de sa position réelle (#1379).
+  final Key? tileKey;
 
   @override
   Widget build(BuildContext context) {
@@ -16,18 +28,23 @@ class _Pile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: unit * 2,
-            height: unit * 2,
+            width: unit * 2.8,
+            height: unit * 2.8,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                Container(
-                  width: unit,
-                  height: unit * 1.5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFC63D55),
-                    border: Border.all(color: Colors.black, width: 2),
+                PulseGlow(
+                  active: bounce,
+                  radius: 6,
+                  child: Container(
+                    key: tileKey,
+                    width: unit * 1.4,
+                    height: unit * 2.1,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFC63D55),
+                      border: Border.all(color: Colors.black, width: 2),
+                    ),
                   ),
                 ),
                 Positioned(
@@ -45,7 +62,7 @@ class _Pile extends StatelessWidget {
                     child: Text(
                       '$count',
                       style: TextStyle(
-                        fontSize: unit * 0.55,
+                        fontSize: unit * 0.7,
                         fontWeight: FontWeight.w900,
                         color: const Color(0xFF20284B),
                       ),
@@ -55,13 +72,15 @@ class _Pile extends StatelessWidget {
               ],
             ),
           ),
+          // Libellé BD (#1156) : police Bangers, texte crème et contour d'encre + ombre dure.
           Text(
             t('draw'),
             style: TextStyle(
-              fontSize: unit * 0.55,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-              color: const Color(0xFF17213D),
+              fontFamily: 'Bangers',
+              fontSize: unit * 0.8,
+              letterSpacing: 1.5,
+              color: ComicPalette.paper,
+              shadows: _inkShadows(unit * 0.05),
             ),
           ),
         ],
@@ -70,95 +89,149 @@ class _Pile extends StatelessWidget {
   }
 }
 
+/// Contour d'encre autour du texte (ombres dans 8 directions) puis ombre dure (#1156).
+List<Shadow> _inkShadows(double w) {
+  const ink = ComicPalette.ink;
+  return [
+    Shadow(offset: Offset(-w, 0), color: ink),
+    Shadow(offset: Offset(w, 0), color: ink),
+    Shadow(offset: Offset(0, -w), color: ink),
+    Shadow(offset: Offset(0, w), color: ink),
+    Shadow(offset: Offset(-w, -w), color: ink),
+    Shadow(offset: Offset(w, -w), color: ink),
+    Shadow(offset: Offset(-w, w), color: ink),
+    Shadow(offset: Offset(w, w), color: ink),
+    Shadow(offset: Offset(w * 2, w * 3), color: ink),
+  ];
+}
+
 class _OpponentHand extends StatelessWidget {
   const _OpponentHand({
+    super.key,
     required this.unit,
     required this.count,
-    required this.avatarId,
-    required this.avatarState,
+    required this.seat,
   });
 
   final double unit;
   final int count;
 
-  // Avatar de l'adversaire et son état (issue #555).
-  final String avatarId;
-  final AvatarState avatarState;
+  // Score et avatar de l'adversaire à droite (comme Chkobba) ; la pioche est en bas (#1040).
+  final Widget seat;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: unit * 3.4,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          _cards(),
-          // Avatar à gauche de la main, sans la décaler.
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: AvatarView(
-                avatarId: avatarId,
-                state: avatarState,
-                size: unit * 2.2,
-                semanticLabel: t('opponent'),
-              ),
-            ),
+    // Hauteur naturelle : le médaillon adverse n'est plus réduit (#1039).
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: unit * 3.4,
+            child: FittedBox(fit: BoxFit.scaleDown, child: _cards()),
           ),
+        ),
+        seat,
+      ],
+    );
+  }
+
+  // Au-delà de 7 pierres : 6 dos affichés, le 7ème porte « +n » (n = pierres restantes) (#1041).
+  static const _maxSlots = 7;
+
+  Widget _cards() {
+    final shown = count > _maxSlots ? _maxSlots - 1 : count;
+    final extra = count - shown;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < shown; i++) _cardPadding(_back()),
+        if (extra > 0) _cardPadding(_more(extra)),
+      ],
+    );
+  }
+
+  Widget _cardPadding(Widget child) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: unit * 0.15),
+      child: child,
+    );
+  }
+
+  Widget _back() {
+    return Container(
+      width: unit * 1.9,
+      height: unit * 3.4,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: _backGradient,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: _edge, width: 2),
+        boxShadow: const [
+          BoxShadow(color: Color(0xFF4A1022), offset: Offset(0, 3)),
         ],
+      ),
+      child: FractionallySizedBox(
+        widthFactor: 0.6,
+        child: Container(height: 2, color: const Color(0xB3FFE16B)),
       ),
     );
   }
 
-  Widget _cards() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: unit * 0.15),
-            child: Container(
-              width: unit * 1.9,
-              height: unit * 3.4,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
-                ),
-                borderRadius: BorderRadius.circular(3),
-                border: Border.all(color: _edge, width: 2),
-                boxShadow: const [
-                  BoxShadow(color: Color(0xFF4A1022), offset: Offset(0, 3)),
-                ],
-              ),
-              child: FractionallySizedBox(
-                widthFactor: 0.6,
-                child: Container(height: 2, color: const Color(0xB3FFE16B)),
-              ),
+  Widget _more(int n) {
+    return Semantics(
+      label: '+$n',
+      excludeSemantics: true,
+      child: Container(
+        width: unit * 1.9,
+        height: unit * 3.4,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFDF5),
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: _edge, width: 2),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '+$n',
+            style: TextStyle(
+              fontSize: unit * 0.9,
+              fontWeight: FontWeight.w900,
+              color: const Color(0xFF20284B),
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
 
 const _edge = Color(0xFF24364B);
 
+// Dégradé des dos de pierre : adversaire et pierres en vol (#1379).
+const _backGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
+);
+
 class _Table extends StatelessWidget {
   const _Table({
     required this.unit,
     required this.sm,
     required this.controller,
+    required this.landing,
+    required this.keyOf,
   });
 
   final double unit;
   final bool sm;
   final DominoController controller;
+
+  // Pierres en route vers la chaîne, et repères des vols (#1380).
+  final Set<String> landing;
+  final GlobalKey Function(String name) keyOf;
 
   @override
   Widget build(BuildContext context) {
@@ -167,23 +240,10 @@ class _Table extends StatelessWidget {
     final ends = controller.chainEnds;
 
     return Container(
+      key: const ValueKey('domino-table'),
       padding: EdgeInsets.symmetric(
         horizontal: sm ? 20 : 8,
         vertical: sm ? 8 : 12,
-      ),
-      decoration: BoxDecoration(
-        color: ComicPalette.felt,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ComicPalette.ink, width: 6),
-        boxShadow: const [
-          BoxShadow(color: ComicPalette.ink, spreadRadius: 3),
-          BoxShadow(
-            color: Color(0x59281405),
-            offset: Offset(0, 8),
-            blurRadius: 20,
-            spreadRadius: 3,
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -250,6 +310,9 @@ class _Table extends StatelessWidget {
                           leftOpen: ends?.left ?? false,
                           rightOpen: ends?.right ?? false,
                           onEndTap: controller.playSelected,
+                          openingId: controller.openingId,
+                          landing: landing,
+                          keyOf: keyOf,
                         ),
                 ),
               ],
@@ -275,5 +338,101 @@ class _Table extends StatelessWidget {
     return game.boneyard.isNotEmpty
         ? 'Aucun coup possible : pioche'
         : 'Aucun coup possible : passe';
+  }
+}
+
+/// Bouton « Passer » 3D (#1256) : remplace la défausse quand la pioche est vide.
+class DominoPassButton extends StatelessWidget {
+  const DominoPassButton({
+    super.key,
+    required this.unit,
+    required this.bounce,
+  });
+
+  final double unit;
+
+  /// Vrai : le joueur ne peut rien poser et doit passer, le bouton pulse.
+  final bool bounce;
+
+  @override
+  Widget build(BuildContext context) {
+    final face = unit * 1.6;
+    return Semantics(
+      label: t('pass'),
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: unit * 2.8,
+            height: unit * 2.8,
+            child: Center(
+              child: PulseGlow(
+                active: bounce,
+                radius: 8,
+                child: Container(
+                  width: face,
+                  height: face,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [ComicPalette.gold, ComicPalette.orange],
+                    ),
+                    border: Border.all(color: ComicPalette.ink, width: 2.5),
+                    boxShadow: [
+                      // Épaisseur 3D : bord sombre décalé vers le bas.
+                      BoxShadow(
+                        offset: Offset(0, unit * 0.22),
+                        color: ComicPalette.orange,
+                      ),
+                      BoxShadow(
+                        offset: Offset(0, unit * 0.26),
+                        color: ComicPalette.ink,
+                      ),
+                    ],
+                  ),
+                  // Reflet brillant en haut pour l'effet bouton bombé.
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        top: face * 0.1,
+                        left: face * 0.18,
+                        right: face * 0.18,
+                        child: Container(
+                          height: face * 0.26,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            color: ComicPalette.white.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.skip_next_rounded,
+                        size: face * 0.6,
+                        color: ComicPalette.paper,
+                        shadows: _inkShadows(unit * 0.03),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            t('pass').toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: unit * 0.8,
+              letterSpacing: 1.5,
+              color: ComicPalette.paper,
+              shadows: _inkShadows(unit * 0.05),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

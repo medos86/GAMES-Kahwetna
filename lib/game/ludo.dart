@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
 
 /// Couleurs dans l'ordre des tours (sens horaire autour du plateau).
 enum LudoColor { red, green, yellow, blue }
@@ -13,7 +14,6 @@ enum LudoColor { red, green, yellow, blue }
 enum LudoPhase { roll, move, end }
 
 /// Niveau de l'IA (mêmes valeurs que Difficulty côté interface).
-enum LudoAiLevel { facile, moyen, difficile }
 
 /// Progression : 0 = base, 1..51 = piste, 52..56 = colonne d'arrivée, 57 = centre.
 const ludoFinish = 57;
@@ -141,32 +141,44 @@ List<Cell> ludoHomeColumn(LudoColor color) => switch (color) {
         ],
     };
 
-final _defaultRandom = math.Random();
-
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
 class Token {
-  const Token({required this.id, required this.color, required this.progress});
+  const Token({
+    required this.id,
+    required this.color,
+    required this.progress,
+    this.arrival,
+  });
 
   factory Token.fromJson(Map<String, dynamic> json) => Token(
         id: json['id'] as String,
         color: LudoColor.values.byName(json['color'] as String),
         progress: json['progress'] as int,
+        arrival: json['arrival'] as int?,
       );
 
   final String id;
   final LudoColor color;
   final int progress;
 
-  Token copyWith({int? progress}) =>
-      Token(id: id, color: color, progress: progress ?? this.progress);
+  /// Rang d'arrivée au centre (1 = premier arrivé), null tant que le pion n'est pas arrivé (#996).
+  final int? arrival;
+
+  Token copyWith({int? progress, int? arrival}) => Token(
+        id: id,
+        color: color,
+        progress: progress ?? this.progress,
+        arrival: arrival ?? this.arrival,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'color': color.name,
         'progress': progress,
+        if (arrival != null) 'arrival': arrival,
       };
 }
 
@@ -361,10 +373,29 @@ int? _advance(int progress, int dice) {
   return next <= ludoFinish ? next : null;
 }
 
+/// Couleur du bloc présent sur une case de piste (au moins deux pions de même couleur), sinon null.
+LudoColor? _blockOwner(LudoState state, int index) {
+  for (final color in LudoColor.values) {
+    var count = 0;
+    for (final item in state.tokens) {
+      if (item.color == color && trackIndex(color, item.progress) == index) {
+        count++;
+      }
+    }
+    if (count >= 2) return color;
+  }
+  return null;
+}
+
+/// Progression atteinte par le coup, ou null si le coup est impossible (hors piste).
+/// Un bloc ne bloque plus : on peut atterrir dessus ou le franchir sans capture.
+int? _destination(LudoState state, Token token, int dice) =>
+    _advance(token.progress, dice);
+
 List<Token> _availableTokens(LudoState state, int dice) => state.tokens
     .where(
       (token) =>
-          token.color == state.turn && _advance(token.progress, dice) != null,
+          token.color == state.turn && _destination(state, token, dice) != null,
     )
     .toList();
 
@@ -406,11 +437,11 @@ bool _isUsefulRoll(LudoState state, int dice) =>
 LudoState rollDice(
   LudoState state, [
   RandomDouble? random,
-  LudoAiLevel? level,
+  AiLevel? level,
 ]) {
   if (state.phase != LudoPhase.roll) return state;
-  final draw = random ?? _defaultRandom.nextDouble;
-  final hard = level == LudoAiLevel.difficile;
+  final draw = random ?? defaultRandomDouble;
+  final hard = level == AiLevel.difficile;
   var dice = _dieValue(draw);
   var sixes = dice == 6 ? state.sixes + 1 : 0;
   var rerolls = 0;
@@ -448,7 +479,7 @@ LudoState moveToken(LudoState state, String tokenId) {
   if (token.color != state.turn ||
       state.phase != LudoPhase.move ||
       dice == null) return state;
-  final progress = _advance(token.progress, dice);
+  final progress = _destination(state, token, dice);
   if (progress == null) return state;
 
   final landing = trackIndex(token.color, progress);
@@ -462,6 +493,7 @@ LudoState moveToken(LudoState state, String tokenId) {
     final isVictim = landing != null &&
         !ludoSafeIndexes.contains(landing) &&
         item.color != token.color &&
+        _blockOwner(state, landing) != item.color &&
         trackIndex(item.color, item.progress) == landing;
     if (!isVictim) {
       tokens.add(item);
@@ -469,6 +501,16 @@ LudoState moveToken(LudoState state, String tokenId) {
     }
     victims.add(item.color);
     tokens.add(item.copyWith(progress: 0));
+  }
+
+  // Ordre d'arrivée au centre (#996) : le premier pion arrivé reçoit le rang 1.
+  if (progress == ludoFinish && token.progress != ludoFinish) {
+    var lastArrival = 0;
+    for (final item in tokens) {
+      lastArrival = math.max(lastArrival, item.arrival ?? 0);
+    }
+    final index = tokens.indexWhere((item) => item.id == tokenId);
+    tokens[index] = tokens[index].copyWith(arrival: lastArrival + 1);
   }
 
   final finishedNow = tokens
@@ -620,11 +662,11 @@ const double ludoEasyNoise = 0.35;
 
 /// Id du pion à déplacer (null si aucun coup). Facile : meilleur coup du moyen, avec bruit contrôlé
 /// (#279) ; moyen : scores ; difficile : scores anticipés.
-String? chooseMove(LudoState state, LudoAiLevel level, [RandomDouble? random]) {
+String? chooseMove(LudoState state, AiLevel level, [RandomDouble? random]) {
   final options = legalTokenIds(state);
   if (options.isEmpty) return null;
-  if (level == LudoAiLevel.facile) {
-    final draw = random ?? _defaultRandom.nextDouble;
+  if (level == AiLevel.facile) {
+    final draw = random ?? defaultRandomDouble;
     if (draw() < ludoEasyNoise) {
       return options[(draw() * options.length).floor()];
     }
@@ -635,7 +677,7 @@ String? chooseMove(LudoState state, LudoAiLevel level, [RandomDouble? random]) {
   var bestScore = double.negativeInfinity;
   for (final id in options) {
     final token = state.tokens.firstWhere((item) => item.id == id);
-    final score = level == LudoAiLevel.difficile
+    final score = level == AiLevel.difficile
         ? _scoreHard(state, token, dice)
         : _scoreMove(state, token, dice);
     if (score > bestScore) {

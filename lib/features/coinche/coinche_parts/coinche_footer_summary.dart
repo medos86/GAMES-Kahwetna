@@ -6,12 +6,16 @@ class _HandFooter extends StatelessWidget {
     required this.cardWidth,
     required this.keyOf,
     required this.landing,
+    required this.name,
   });
 
   final CoincheController controller;
   final double cardWidth;
   final GlobalKey Function(String name) keyOf;
   final Set<String> landing;
+
+  // Pseudo du joueur (#838) ; son avatar est dans le coin de son équipe (#1004).
+  final String name;
 
   /// Une carte de la main : elle reste vide tant qu'elle vole vers la main.
   Widget _handCard(CoincheCard card, Set<String> legal, bool dimmed) {
@@ -25,6 +29,7 @@ class _HandFooter extends StatelessWidget {
           width: cardWidth,
           card: card,
           dimmed: dimmed && !playable,
+          trump: coincheIsTrump(card, controller.round.contract),
           onTap: dimmed && playable ? play : null,
         ),
       ),
@@ -38,22 +43,29 @@ class _HandFooter extends StatelessWidget {
     final legal = controller.legalIds;
     final dimmed = controller.isHumanPlayTurn;
 
+    final round = controller.round;
+    final active = round.turn == Seat.south &&
+        (round.phase == CoinchePhase.bidding ||
+            round.phase == CoinchePhase.playing);
+
+    // Main posée dans le grand tapis (#838) : pas de cadre ni de fond propres.
     return Container(
       key: keyOf('seat:south'),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      decoration: BoxDecoration(
-        color: _creamColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _frameColor, width: 3),
-      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Expanded(
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: active ? _goldColor : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _frameColor, width: 2),
+                ),
                 child: Text(
-                  'TA MAIN · ${hand.length} cartes',
+                  name,
                   style: const TextStyle(
                     color: _inkColor,
                     fontWeight: FontWeight.w900,
@@ -61,16 +73,45 @@ class _HandFooter extends StatelessWidget {
                   ),
                 ),
               ),
-              if (contract != null)
-                Text(
-                  'Atout : ${coincheSuitSymbol(contract.mode)}',
-                  style: TextStyle(
-                    color: coincheSuitColor(contract.mode),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'TA MAIN · ${hand.length} cartes',
+                  style: const TextStyle(
+                    color: Colors.white,
                     fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              if (contract != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _frameColor, width: 2),
+                  ),
+                  child: Text(
+                    'Atout : ${coincheSuitSymbol(contract.mode)}',
+                    style: TextStyle(
+                      color: coincheSuitColor(contract.mode),
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
             ],
           ),
+          if (controller.canAnnounce)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: ComicButton(
+                label: 'Annoncer ${controller.announceValue}',
+                variant: ComicButtonVariant.primary,
+                onPressed: controller.declareHumanAnnonce,
+              ),
+            ),
           LayoutBuilder(
             builder: (context, constraints) {
               final n = hand.length;
@@ -118,7 +159,11 @@ class _SummaryDialog extends StatelessWidget {
     required this.controller,
     required this.onMenu,
     this.avatarIds = const [],
+    this.revealed,
   });
+
+  /// Issue #932 : animation de fin montée après la pub.
+  final ValueListenable<bool>? revealed;
 
   final CoincheController controller;
   final VoidCallback onMenu;
@@ -164,6 +209,8 @@ class _SummaryDialog extends StatelessWidget {
             title: title,
             badge: ended ? 'PARTIE TERMINÉE' : 'MANCHE ${match.round - 1}',
             subtitle: subtitle,
+            won: ended ? roundWinner == teamOf(Seat.south) : null,
+            revealed: revealed,
             rows: [
               for (final team in Team.values)
                 RoundResultRow(

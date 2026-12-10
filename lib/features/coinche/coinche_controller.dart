@@ -6,7 +6,7 @@ import 'dart:async';
 import '../../game/coinche.dart';
 import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
-import '../menu/menu_models.dart';
+import '../../core/menu/menu_models.dart';
 
 /// État et actions d'une partie de Coinche (logique de CoincheGameScreen.tsx).
 ///
@@ -14,6 +14,13 @@ import '../menu/menu_models.dart';
 /// programmer les tours de l'IA et les transitions (ramassage, fin de manche, donne),
 /// avec les mêmes délais que les useEffect du source.
 class CoincheController extends PersistentGameController {
+  /// Profil de chaque bot (#1459) : sud est le joueur humain, sans profil.
+  static const _profiles = {
+    Seat.west: CoincheProfile.prudent,
+    Seat.north: CoincheProfile.risque,
+    Seat.east: CoincheProfile.bluffeur,
+  };
+
   CoincheController({
     required this.target,
     required this.difficulty,
@@ -33,7 +40,7 @@ class CoincheController extends PersistentGameController {
   CoincheMatch _match;
   RoundState _round;
   CoincheRoundResult? _summary;
-  CoincheSuit? _choiceMode;
+  Suit? _choiceMode;
   int? _choiceValue;
   Timer? _timer;
   bool _disposed = false;
@@ -44,13 +51,13 @@ class CoincheController extends PersistentGameController {
   /// Récapitulatif de la manche terminée, affiché tant qu'il n'est pas fermé.
   CoincheRoundResult? get summary => _summary;
 
-  CoincheSuit? get choiceMode => _choiceMode;
+  Suit? get choiceMode => _choiceMode;
   int? get choiceValue => _choiceValue;
 
   /// Le jeu aléatoire est réservé au niveau facile (même règle que le source).
   bool get randomPlay => difficulty == Difficulty.facile;
 
-  CoincheAiLevel get aiLevel => aiLevelFor(CoincheAiLevel.values, difficulty);
+  AiLevel get aiLevel => aiLevelFor(AiLevel.values, difficulty);
 
   bool get isBiddingTurn =>
       _round.phase == CoinchePhase.bidding && _round.turn == Seat.south;
@@ -82,7 +89,7 @@ class CoincheController extends PersistentGameController {
         teamOf(contract.seat) == Team.ns;
   }
 
-  void setChoiceMode(CoincheSuit mode) {
+  void setChoiceMode(Suit mode) {
     _choiceMode = mode;
     notifyListeners();
   }
@@ -107,6 +114,17 @@ class CoincheController extends PersistentGameController {
     callBid(ValueBid(value, mode));
   }
 
+  /// Annonce possible du joueur maintenant (#1473), et sa valeur, pour le bouton.
+  bool get canAnnounce => canDeclareAnnonce(_round, Seat.south);
+
+  int get announceValue => annonceValue(_round.hands[Seat.south]!);
+
+  /// Le joueur déclare son annonce au premier pli, avant sa carte (#1473).
+  void declareHumanAnnonce() {
+    if (!canAnnounce) return;
+    _setRound(declareAnnonce(_round, Seat.south));
+  }
+
   void playHuman(String cardId) {
     final next = playCard(_round, Seat.south, cardId);
     if (!identical(next, _round)) Sounds.play(Sfx.place);
@@ -116,6 +134,7 @@ class CoincheController extends PersistentGameController {
   /// Ferme le récapitulatif et donne la manche suivante.
   void nextRound() {
     _summary = null;
+    Sounds.playDeal(32);
     _setRound(dealRound(nextSeat(_round.dealer), _random));
   }
 
@@ -125,6 +144,7 @@ class CoincheController extends PersistentGameController {
     _summary = null;
     _choiceMode = null;
     _choiceValue = null;
+    Sounds.playDeal(32);
     _setRound(dealRound(firstDealer, _random));
   }
 
@@ -148,12 +168,17 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
-          _setRound(placeBid(_round, turn, chooseBid(_round, turn, aiLevel)));
+          final profile = _profiles[turn] ?? CoincheProfile.equilibre;
+          final counter = chooseCounterBid(_round, turn, aiLevel, profile);
+          final action = counter is PassBid
+              ? chooseBid(_round, turn, aiLevel, profile)
+              : counter;
+          _setRound(placeBid(_round, turn, action));
         });
         break;
       case CoinchePhase.playing:
         if (round.trick.length == 4) {
-          _timer = Timer(const Duration(milliseconds: 1400), () {
+          _timer = Timer(collectDelayFor(round), () {
             _setRound(collectTrick(_round));
           });
           return;
@@ -161,6 +186,11 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
+          // Annonce du bot au premier pli, avant sa première carte (#1456).
+          if (_round.tricksPlayed == 0 && !_round.annonced.contains(turn)) {
+            _setRound(declareAnnonce(_round, turn));
+            return;
+          }
           _setRound(
             playCard(
               _round,
@@ -182,6 +212,7 @@ class CoincheController extends PersistentGameController {
         break;
       case CoinchePhase.redeal:
         _timer = Timer(const Duration(milliseconds: 1200), () {
+          Sounds.playDeal(32);
           _setRound(dealRound(nextSeat(_round.dealer), _random));
         });
         break;

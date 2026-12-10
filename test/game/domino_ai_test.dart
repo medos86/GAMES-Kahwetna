@@ -17,7 +17,7 @@ void main() {
         if (state.turn == Player.opponent) {
           final move = chooseOpponentMove(
             state,
-            level: DominoAiLevel.difficile,
+            level: AiLevel.difficile,
           );
           if (move.action == DominoAction.play) {
             expect(
@@ -63,8 +63,8 @@ void main() {
     final other = base.copyWith(
       hands: {...base.hands, Player.player: base.boneyard.take(7).toList()},
     );
-    final a = chooseOpponentMove(base, level: DominoAiLevel.difficile);
-    final b = chooseOpponentMove(other, level: DominoAiLevel.difficile);
+    final a = chooseOpponentMove(base, level: AiLevel.difficile);
+    final b = chooseOpponentMove(other, level: AiLevel.difficile);
     expect(a.action, b.action);
     expect(a.tile?.id, b.tile?.id);
     expect(a.side, b.side);
@@ -80,7 +80,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         final move = chooseOpponentMove(
           state,
-          level: DominoAiLevel.facile,
+          level: AiLevel.facile,
           random: () => i / 20,
         );
         if (move.action != DominoAction.play) continue;
@@ -101,7 +101,7 @@ void main() {
       );
       final facile = chooseOpponentMove(
         state,
-        level: DominoAiLevel.facile,
+        level: AiLevel.facile,
         random: () => 0.99,
       );
       final moyen = chooseOpponentMove(state, random: () => 0.99);

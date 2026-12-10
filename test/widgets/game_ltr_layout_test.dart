@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/settings/settings_screen.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/widgets/game_scaffold.dart';
@@ -51,7 +51,7 @@ void main() {
       appLanguage.value = language;
       await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
       await tester.pump();
-      return tester.getCenter(find.byType(Switch));
+      return tester.getCenter(find.byType(Switch).first);
     }
 
     final fr = await switchCenter(AppLanguage.fr);

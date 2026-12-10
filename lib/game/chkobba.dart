@@ -1,31 +1,27 @@
 // Règles de la Chkobba, reprises de src/app/game/chkobba.ts.
 // Dart pur : aucun import Flutter dans lib/game/.
 
-import 'dart:math' as math;
-
 import 'common.dart';
-
-enum ChkobbaSuit { deniers, coupes, epees, batons }
+export 'common.dart' show AiLevel, Suit;
 
 /// Niveau de l'IA (même valeurs que Difficulty côté interface).
-enum ChkobbaAiLevel { facile, moyen, difficile }
 
 class ChkobbaCard {
   const ChkobbaCard({required this.suit, required this.rank, required this.id});
 
-  final ChkobbaSuit suit;
+  final Suit suit;
   final int rank;
   final String id;
 
   factory ChkobbaCard.fromJson(Map<String, dynamic> json) => ChkobbaCard(
-        suit: ChkobbaSuit.values.byName(json['suit'] as String),
+        suit: Suit.values.byName(json['suit'] as String),
         rank: intFromJson(json['rank']),
         id: json['id'] as String,
       );
 
   Map<String, dynamic> toJson() => {'suit': suit.name, 'rank': rank, 'id': id};
 
-  bool get isHaya => suit == ChkobbaSuit.deniers && rank == 7;
+  bool get isHaya => suit == Suit.deniers && rank == 7;
 
   @override
   bool operator ==(Object other) => other is ChkobbaCard && other.id == id;
@@ -149,12 +145,16 @@ class ChkobbaMoveResult {
     required this.captured,
     required this.chkobba,
     required this.haya,
+    this.missed = false,
   });
 
   final ChkobbaState state;
   final List<ChkobbaCard> captured;
   final bool chkobba;
   final bool haya;
+
+  /// Prise ratée en mode manuel : la carte jouée part à l'adversaire, avec sa meilleure prise.
+  final bool missed;
 }
 
 class RoundPoint {
@@ -171,13 +171,15 @@ class ChkobbaRoundScore {
   final Map<Player, List<RoundPoint>> points;
 }
 
-const int chkobbaDefaultTarget = 11;
+/// Points marqués par [player] pendant la manche de [round] (#1085).
+int roundPointsOf(ChkobbaRoundScore round, Player player) =>
+    round.points[player]!.fold(0, (sum, point) => sum + point.value);
 
-final _defaultRandom = math.Random();
+const int chkobbaDefaultTarget = 11;
 
 List<ChkobbaCard> _createDeck(RandomDouble random) {
   final deck = <ChkobbaCard>[
-    for (final suit in ChkobbaSuit.values)
+    for (final suit in Suit.values)
       for (var rank = 1; rank <= 10; rank++)
         ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank'),
   ];
@@ -190,6 +192,16 @@ List<ChkobbaCard> _createDeck(RandomDouble random) {
   return deck;
 }
 
+/// Paquet de 40 cartes dans un ordre fixe, non mélangé (mode en ligne, issue #1559).
+List<ChkobbaCard> chkobbaOrderedDeck() {
+  final deck = <ChkobbaCard>[
+    for (final suit in Suit.values)
+      for (var rank = 1; rank <= 10; rank++)
+        ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank'),
+  ];
+  return deck;
+}
+
 ChkobbaState dealRound({
   required Map<Player, int> scores,
   required Player starter,
@@ -197,7 +209,23 @@ ChkobbaState dealRound({
   int targetScore = chkobbaDefaultTarget,
   RandomDouble? random,
 }) {
-  final deck = _createDeck(random ?? _defaultRandom.nextDouble);
+  return stateFromDeck(
+    _createDeck(random ?? defaultRandomDouble),
+    scores: scores,
+    starter: starter,
+    round: round,
+    targetScore: targetScore,
+  );
+}
+
+/// Manche construite à partir d'un paquet déjà mélangé : 3 cartes par joueur, 4 sur le tapis.
+ChkobbaState stateFromDeck(
+  List<ChkobbaCard> deck, {
+  required Map<Player, int> scores,
+  required Player starter,
+  required int round,
+  int targetScore = chkobbaDefaultTarget,
+}) {
   return ChkobbaState(
     targetScore: targetScore,
     deck: deck.skip(10).toList(),
@@ -235,22 +263,22 @@ ChkobbaState newMatch({
 /// ici 1, 8 et 9 de deniers. Utilisé uniquement en mode debug.
 ChkobbaState chkobbaDemoChoiceState({int targetScore = chkobbaDefaultTarget}) {
   const playerHand = [
-    ChkobbaCard(suit: ChkobbaSuit.epees, rank: 7, id: 'epees-7'),
-    ChkobbaCard(suit: ChkobbaSuit.batons, rank: 10, id: 'batons-10'),
-    ChkobbaCard(suit: ChkobbaSuit.coupes, rank: 9, id: 'coupes-9'),
+    ChkobbaCard(suit: Suit.epees, rank: 7, id: 'epees-7'),
+    ChkobbaCard(suit: Suit.batons, rank: 10, id: 'batons-10'),
+    ChkobbaCard(suit: Suit.coupes, rank: 9, id: 'coupes-9'),
   ];
   const opponentHand = [
-    ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 1, id: 'deniers-1'),
-    ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 8, id: 'deniers-8'),
-    ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 9, id: 'deniers-9'),
+    ChkobbaCard(suit: Suit.deniers, rank: 1, id: 'deniers-1'),
+    ChkobbaCard(suit: Suit.deniers, rank: 8, id: 'deniers-8'),
+    ChkobbaCard(suit: Suit.deniers, rank: 9, id: 'deniers-9'),
   ];
   const table = [
-    ChkobbaCard(suit: ChkobbaSuit.epees, rank: 3, id: 'epees-3'),
-    ChkobbaCard(suit: ChkobbaSuit.batons, rank: 4, id: 'batons-4'),
-    ChkobbaCard(suit: ChkobbaSuit.coupes, rank: 2, id: 'coupes-2'),
-    ChkobbaCard(suit: ChkobbaSuit.deniers, rank: 5, id: 'deniers-5'),
-    ChkobbaCard(suit: ChkobbaSuit.epees, rank: 1, id: 'epees-1'),
-    ChkobbaCard(suit: ChkobbaSuit.coupes, rank: 6, id: 'coupes-6'),
+    ChkobbaCard(suit: Suit.epees, rank: 3, id: 'epees-3'),
+    ChkobbaCard(suit: Suit.batons, rank: 4, id: 'batons-4'),
+    ChkobbaCard(suit: Suit.coupes, rank: 2, id: 'coupes-2'),
+    ChkobbaCard(suit: Suit.deniers, rank: 5, id: 'deniers-5'),
+    ChkobbaCard(suit: Suit.epees, rank: 1, id: 'epees-1'),
+    ChkobbaCard(suit: Suit.coupes, rank: 6, id: 'coupes-6'),
   ];
   final used = {
     ...playerHand,
@@ -258,7 +286,7 @@ ChkobbaState chkobbaDemoChoiceState({int targetScore = chkobbaDefaultTarget}) {
     ...table,
   }.map((c) => c.id).toSet();
   final deck = [
-    for (final suit in ChkobbaSuit.values)
+    for (final suit in Suit.values)
       for (var rank = 1; rank <= 10; rank++)
         if (!used.contains('${suit.name}-$rank'))
           ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank'),
@@ -315,7 +343,7 @@ int _cardsValue(List<ChkobbaCard> cards) {
   var sum = 0;
   for (final c in cards) {
     sum += 1 +
-        (c.suit == ChkobbaSuit.deniers ? 1 : 0) +
+        (c.suit == Suit.deniers ? 1 : 0) +
         (c.rank == 7
             ? 2
             : c.rank == 6
@@ -352,6 +380,38 @@ List<List<ChkobbaCard>> getCaptureOptions(
   final card = _findCard(state.hands[who]!, cardId);
   return card == null ? [] : _captureOptions(state.table, card.rank);
 }
+
+/// Cartes du tapis que la carte [cardId] de [who] peut prendre (#923) : elles s'allument
+/// dès que le joueur tient la carte. Vide si [cardId] est null ou pas en main.
+Set<String> chkobbaCaptureTargetIds(
+  ChkobbaState state,
+  Player who,
+  String? cardId,
+) {
+  if (cardId == null) return const {};
+  return {
+    for (final option in getCaptureOptions(state, who, cardId))
+      for (final card in option) card.id,
+  };
+}
+
+/// Mode manuel (#1176) : vrai si les cartes [tableIds] forment exactement une prise légale pour [rank].
+/// Une carte de même valeur sur le tapis prime : une combinaison de somme est alors refusée.
+bool isLegalManualCapture(
+  List<ChkobbaCard> table,
+  int rank,
+  List<String> tableIds,
+) {
+  if (tableIds.isEmpty) return false;
+  return _captureOptions(table, rank).any(
+    (o) =>
+        o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
+  );
+}
+
+/// Mode manuel (#1181) : ids de la meilleure prise légale du tapis pour [rank] (vide si aucune).
+Set<String> bestCaptureIds(List<ChkobbaCard> table, int rank) =>
+    _bestCapture(table, rank).map((c) => c.id).toSet();
 
 /// Joue une carte. `chosenIds` choisit une des prises légales ; sinon la meilleure est prise.
 ChkobbaMoveResult playCard(
@@ -432,6 +492,80 @@ ChkobbaMoveResult playCard(
   );
 }
 
+/// Coup en mode manuel. [tableIds] vide = pose de la carte ; sinon la prise demandée.
+/// Une prise ratée (carte jetée alors qu'une prise existe, ou sélection qui ne correspond à aucune
+/// prise légale) donne la carte à l'adversaire, avec sa meilleure prise légale sur le tapis.
+ChkobbaMoveResult playManual(
+  ChkobbaState state,
+  Player who,
+  String cardId,
+  List<String> tableIds,
+) {
+  final card = _findCard(state.hands[who]!, cardId);
+  if (card == null) {
+    return ChkobbaMoveResult(
+      state: state,
+      captured: const [],
+      chkobba: false,
+      haya: false,
+    );
+  }
+  final legal = _captureOptions(state.table, card.rank);
+  if (tableIds.isEmpty) {
+    if (legal.isEmpty) return playCard(state, who, cardId);
+    return _missedCapture(state, who, card);
+  }
+  final matches = legal.any(
+    (o) =>
+        o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
+  );
+  if (!matches) return _missedCapture(state, who, card);
+  return playCard(state, who, cardId, chosenIds: tableIds);
+}
+
+/// La carte ratée et la meilleure prise de l'adversaire sur le tapis vont à l'adversaire.
+/// C'est alors au joueur de jouer.
+ChkobbaMoveResult _missedCapture(
+  ChkobbaState state,
+  Player who,
+  ChkobbaCard card,
+) {
+  final taker = other(who);
+  final hands = {
+    ...state.hands,
+    who: state.hands[who]!.where((c) => c.id != card.id).toList(),
+  };
+  final bestTable = _bestCapture(state.table, card.rank);
+  final takenIds = bestTable.map((c) => c.id).toSet();
+  final table = state.table.where((c) => !takenIds.contains(c.id)).toList();
+  final taken = [card, ...bestTable];
+  final isLastPlay = state.deck.isEmpty &&
+      hands[Player.player]!.isEmpty &&
+      hands[Player.opponent]!.isEmpty;
+  final chkobba = table.isEmpty && !isLastPlay;
+
+  return ChkobbaMoveResult(
+    state: state.copyWith(
+      hands: hands,
+      table: table,
+      won: {
+        ...state.won,
+        taker: [...state.won[taker]!, ...taken],
+      },
+      chkobbas: chkobba
+          ? {...state.chkobbas, taker: state.chkobbas[taker]! + 1}
+          : state.chkobbas,
+      lastCapturer: taker,
+      // Le tour passe à l'adversaire, comme après toute pose ou prise.
+      turn: taker,
+    ),
+    captured: taken,
+    chkobba: chkobba,
+    haya: taken.any((c) => c.isHaya),
+    missed: true,
+  );
+}
+
 /// Fin de manche : la table revient au dernier qui a ramassé, puis les points sont comptés.
 ChkobbaRoundScore scoreRound(ChkobbaState state) {
   final won = {
@@ -468,7 +602,7 @@ ChkobbaRoundScore scoreRound(ChkobbaState state) {
   majority('Cartes', (cards) => cards.length);
   majority(
     'Deniers',
-    (cards) => cards.where((c) => c.suit == ChkobbaSuit.deniers).length,
+    (cards) => cards.where((c) => c.suit == Suit.deniers).length,
   );
   if (!majority('Bermila', (cards) => cards.where((c) => c.rank == 7).length)) {
     majority('Bermila', (cards) => cards.where((c) => c.rank == 6).length);
@@ -518,7 +652,7 @@ List<ChkobbaCard> _unseenCards(ChkobbaState state) {
     for (final c in state.hands[Player.opponent]!) '${c.suit.name}-${c.rank}',
   };
   return [
-    for (final suit in ChkobbaSuit.values)
+    for (final suit in Suit.values)
       for (var rank = 1; rank <= 10; rank++)
         if (!seen.contains('${suit.name}-$rank'))
           ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank'),
@@ -529,8 +663,8 @@ List<ChkobbaCard> _unseenCards(ChkobbaState state) {
 int _pointsPriority(List<ChkobbaCard> captured) {
   var bonus = 0;
   for (final c in captured) {
-    if (c.suit == ChkobbaSuit.deniers) bonus += 3;
-    if (c.suit == ChkobbaSuit.deniers && c.rank == 7) bonus += 8;
+    if (c.suit == Suit.deniers) bonus += 3;
+    if (c.suit == Suit.deniers && c.rank == 7) bonus += 8;
   }
   return bonus;
 }
@@ -544,13 +678,13 @@ typedef ChkobbaAiMove = ({String cardId, bool capture});
 /// - Difficile : Monte-Carlo sur la manche, sans lire la main du joueur (cartes inconnues seulement).
 ChkobbaAiMove chooseOpponentMove(
   ChkobbaState state,
-  ChkobbaAiLevel level, {
+  AiLevel level, {
   RandomDouble? random,
 }) {
-  final r = random ?? _defaultRandom.nextDouble;
+  final r = random ?? defaultRandomDouble;
   final hand = state.hands[Player.opponent]!;
 
-  if (level == ChkobbaAiLevel.facile) {
+  if (level == AiLevel.facile) {
     // Capture obligatoire (#278) : si une prise existe, seules les cartes qui capturent sont légales.
     // Sinon, n'importe quelle carte est une défausse légale. Le facile se trompe sur la carte, jamais
     // sur la capture.
@@ -562,7 +696,7 @@ ChkobbaAiMove chooseOpponentMove(
     return (cardId: card.id, capture: withCapture.isNotEmpty);
   }
 
-  if (level == ChkobbaAiLevel.moyen) {
+  if (level == AiLevel.moyen) {
     var best = hand.first;
     for (final card in hand.skip(1)) {
       if (_simulateMove(state.table, card, priority: true).score >
@@ -657,7 +791,7 @@ ChkobbaAiMove _moyenMove(ChkobbaState state, Player who) {
 /// Carte jouée par l'adversaire (voir chooseOpponentMove).
 String chooseOpponentCard(
   ChkobbaState state,
-  ChkobbaAiLevel level, {
+  AiLevel level, {
   RandomDouble? random,
 }) =>
     chooseOpponentMove(state, level, random: random).cardId;

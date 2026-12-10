@@ -12,9 +12,6 @@ class _Board extends StatelessWidget {
         final side = math.min(constraints.maxWidth, constraints.maxHeight);
         final u = side / ludoBoardUnits;
         final legal = controller.legalIds;
-        // Couleur de l'attaquant du dernier coup, si c'était une capture (#662).
-        final note = controller.game.note;
-        final attacker = note is CapturedNote ? note.color : null;
         return Semantics(
           label: t('ludoBoard'),
           child: SizedBox(
@@ -96,7 +93,10 @@ class _Board extends StatelessWidget {
                           u: u,
                           clickable: legal.contains(placed.token.id),
                           onTap: () => controller.tapToken(placed.token.id),
-                          capturing: placed.token.color == attacker,
+                          victimDelayMs: controller.victimDelayMs,
+                          golden: controller.goldenFinish &&
+                              placed.token.progress == ludoFinish &&
+                              controller.humans.contains(placed.token.color),
                         ),
                       ),
                   ],
@@ -139,7 +139,8 @@ Positioned _cornerHouse(LudoColor color, double u) {
     size: 6 * u,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        // Même crème que les cases du plateau (#837).
+        color: _cream,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: tone.fill, width: 4),
       ),
@@ -279,15 +280,16 @@ class _GoalPainter extends CustomPainter {
 
 /// Pion qui saute case par case jusqu'à sa nouvelle position (#378).
 /// Le Positioned du plateau reste à l'arrivée ; seul le décalage visuel anime le trajet.
-/// Capture (#662) : l'attaquant saute haut sur les dernières cases et grandit au sommet,
-/// puis la victime est catapultée vers sa base.
+/// Capture (#882) : l'attaquant avance normalement ; la victime, après son arrivée,
+/// fait sa galipette et est catapultée vers sa base.
 class _HopToken extends StatefulWidget {
   const _HopToken({
     required this.placed,
     required this.u,
     required this.clickable,
     required this.onTap,
-    this.capturing = false,
+    required this.victimDelayMs,
+    this.golden = false,
   });
 
   final PlacedToken placed;
@@ -295,19 +297,28 @@ class _HopToken extends StatefulWidget {
   final bool clickable;
   final VoidCallback onTap;
 
-  /// Le pion vient de capturer un autre pion (#662).
-  final bool capturing;
+  /// Pion d'un humain arrivé, doré et animé pendant l'attente de l'écran de fin (#1332).
+  final bool golden;
+
+  /// Attente (ms) avant que ce pion, s'il est capturé, parte en galipette (#882).
+  final int victimDelayMs;
 
   @override
   State<_HopToken> createState() => _HopTokenState();
 }
 
-class _HopTokenState extends State<_HopToken>
-    with SingleTickerProviderStateMixin {
-  static const _msPerCell = 150;
+class _HopTokenState extends State<_HopToken> with TickerProviderStateMixin {
+  // Vitesse du coup en cours : rapide pour une sortie de base ou une victime (#869).
+  int _msPerCell = ludoHopMsPerCell;
 
   late final AnimationController _hop =
       AnimationController(vsync: this, duration: Duration.zero);
+
+  // Rebond continu d'un pion jouable (remplace l'ancien contour or, #779).
+  late final AnimationController _bob = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  );
 
   // Points du trajet (unités de case), le dernier est la position finale.
   List<({double x, double y})> _path = const [];
@@ -315,12 +326,42 @@ class _HopTokenState extends State<_HopToken>
   // Longueur cumulée du trajet à chaque point : la vitesse reste constante (#386).
   List<double> _lengths = const [0];
 
-  // Coup de capture de ce pion : saut haut sur les deux dernières cases (#662).
-  bool _capture = false;
-
-  // Pion renvoyé à la base : arc de catapulte, après le coup de l'attaquant (#662).
+  // Pion renvoyé à la base : arc de catapulte et galipettes, après le coup de l'attaquant (#662).
   bool _victim = false;
   Timer? _victimTimer;
+
+  // Dernier segment du trajet atteint : sert à jouer un pas à chaque case franchie (#837).
+  int _lastSegment = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncBob();
+    _hop.addListener(_onHopTick);
+  }
+
+  /// Un son de pas par case traversée. Le point d'arrivée n'en joue pas :
+  /// le son de fin de coup (pion posé) reste celui de [ludoMoveSfx].
+  void _onHopTick() {
+    final at = _locate();
+    if (at == null || _victim) return;
+    final segment = at.segment;
+    if (segment <= _lastSegment) return;
+    for (var j = _lastSegment + 1; j <= segment; j++) {
+      if (j < _path.length - 1) Sounds.play(Sfx.pawnStep);
+    }
+    _lastSegment = segment;
+  }
+
+  /// Le rebond ne tourne que tant que le pion est jouable.
+  void _syncBob() {
+    if (widget.clickable) {
+      if (!_bob.isAnimating) _bob.repeat(reverse: true);
+    } else {
+      _bob.stop();
+      _bob.value = 0;
+    }
+  }
 
   void _setPath(List<({double x, double y})> points) {
     _path = points;
@@ -335,6 +376,7 @@ class _HopTokenState extends State<_HopToken>
   @override
   void didUpdateWidget(covariant _HopToken oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncBob();
     final before = oldWidget.placed;
     final after = widget.placed;
     final from = before.token.progress;
@@ -351,15 +393,14 @@ class _HopTokenState extends State<_HopToken>
     if (action == LudoHopAction.instant) {
       _hop.stop();
       _path = const [];
-      _capture = false;
       _victim = false;
       return;
     }
     if (to == 0) {
+      _msPerCell = ludoFastHopMsPerCell;
       // Renvoyé à la base : la catapulte part une fois l'attaquant posé.
       // Le pion reste à sa place (début du trajet) pendant l'attente.
       _victim = true;
-      _capture = false;
       _hop
         ..stop()
         ..value = 0;
@@ -368,13 +409,13 @@ class _HopTokenState extends State<_HopToken>
         (x: after.x, y: after.y),
       ]);
       _victimTimer = Timer(
-        const Duration(milliseconds: ludoVictimDelayMs),
+        Duration(milliseconds: widget.victimDelayMs),
         _play,
       );
       return;
     }
     _victim = false;
-    _capture = widget.capturing;
+    _msPerCell = ludoHopMsPerCellFor(fromBase: from == 0);
     _setPath([
       (x: before.x, y: before.y),
       ...ludoHopWaypoints(after.token.color, from, to),
@@ -385,6 +426,7 @@ class _HopTokenState extends State<_HopToken>
 
   void _play() {
     if (!mounted) return;
+    _lastSegment = 0;
     _hop
       ..duration = Duration(milliseconds: (_msPerCell * _lengths.last).round())
       ..forward(from: 0);
@@ -394,6 +436,7 @@ class _HopTokenState extends State<_HopToken>
   void dispose() {
     _victimTimer?.cancel();
     _hop.dispose();
+    _bob.dispose();
     super.dispose();
   }
 
@@ -417,60 +460,66 @@ class _HopTokenState extends State<_HopToken>
     );
   }
 
-  /// Vrai sur les deux dernières cases d'un coup de capture.
-  bool _onLastCells(int segment) => segment >= _path.length - 3;
-
   /// Décalage visuel par rapport à la position finale, saut compris.
   Offset _offset() {
     final at = _locate();
     if (at == null) return Offset.zero;
     final end = _path.last;
-    final lift = _victim
-        ? ludoCatapultLift(at.local)
-        : ludoLiftAt(
-            at.local,
-            capture: _capture,
-            lastCells: _onLastCells(at.segment),
-          );
+    final lift = _victim ? ludoCatapultLift(at.local) : ludoLiftAt(at.local);
     return Offset(
       (at.x - end.x) * widget.u,
       (at.y - lift - end.y) * widget.u,
     );
   }
 
-  /// Agrandissement de l'attaquant au sommet de son saut de capture (#662).
-  double _scale() {
+  /// Galipettes (#869) : la victime tourne pendant sa catapulte.
+  double _spinAngle() {
     final at = _locate();
-    if (at == null || !_capture || _victim || !_onLastCells(at.segment)) {
-      return 1;
-    }
-    return ludoCaptureScale(at.local);
+    if (at == null || !_victim) return 0;
+    return ludoVictimSpinAngle(at.local);
   }
 
   @override
   Widget build(BuildContext context) {
-    final placed = widget.placed;
-    // Pion jouable : un peu plus grand, avec halo pulsé.
-    final visual = placed.size * widget.u * (widget.clickable ? 1.12 : 1);
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return AnimatedBuilder(
-      animation: _hop,
-      builder: (context, child) => Transform.translate(
-        offset: _offset(),
-        child: Transform.scale(scale: _scale(), child: child),
-      ),
-      child: PulseGlow(
-        active: widget.clickable,
-        radius: visual / 2,
-        child: _TokenButton(
-          token: placed.token,
-          clickable: widget.clickable,
-          onTap: widget.onTap,
-          visualSize: visual,
-        ),
-      ),
+      animation: Listenable.merge([_hop, _bob]),
+      builder: (context, _) {
+        final placed = widget.placed;
+        // Pion jouable : un peu plus grand, avec halo pulsé. Pendant le saut il garde
+        // sa taille pleine et ne se réduit qu'à l'arrivée (#798).
+        final base = ludoVisualBaseSize(_hop.isAnimating, placed.size);
+        final visual = base * widget.u * (widget.clickable ? 1.12 : 1);
+        final bob = reduce ? 0.0 : ludoBobAt(_bob.value) * widget.u;
+        return Transform.translate(
+          offset: _offset() + Offset(0, bob),
+          child: Transform.rotate(
+            angle: reduce ? 0 : _spinAngle(),
+            child: PulseGlow(
+              active: widget.clickable || widget.golden,
+              radius: visual / 2,
+              child: _TokenButton(
+                token: placed.token,
+                clickable: widget.clickable,
+                onTap: widget.onTap,
+                visualSize: visual,
+                golden: widget.golden,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
+
+/// Or du pion gagnant (#1332) : dégradé doré lisible sur le plateau.
+const Color ludoGoldFill = Color(0xFFFFC83D);
+const Color ludoGoldDark = Color(0xFFB8860B);
+
+/// Contour brun cartoon de tous les pions : un pion jouable se signale par son
+/// rebond et son halo, pas par un contour de couleur (#779).
+const Color ludoPawnOutline = _brown;
 
 /// Zone tactile d'un pion : au moins 44 px (issue #23), même si le pion dessiné est plus petit.
 double _tokenHitSize(double visual) => math.max(visual, 44);
@@ -481,6 +530,7 @@ class _TokenButton extends StatelessWidget {
     required this.clickable,
     required this.onTap,
     required this.visualSize,
+    this.golden = false,
   });
 
   final Token token;
@@ -490,9 +540,14 @@ class _TokenButton extends StatelessWidget {
   /// Taille du pion dessiné, centré dans la zone tactile.
   final double visualSize;
 
+  /// Pion gagnant : or au lieu de la couleur du joueur (#1332).
+  final bool golden;
+
   @override
   Widget build(BuildContext context) {
     final tone = _toneOf(token.color);
+    final fill = golden ? ludoGoldFill : tone.fill;
+    final dark = golden ? ludoGoldDark : tone.dark;
     return Semantics(
       button: clickable,
       label: tf('sPawn', {'c': tone.name}) + (clickable ? t('sToMove') : ''),
@@ -500,15 +555,20 @@ class _TokenButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: clickable ? onTap : null,
         child: Center(
-          child: SizedBox(
-            width: visualSize,
-            height: visualSize * 1.2,
-            child: CustomPaint(
-              painter: _PawnPainter(
-                fill: tone.fill,
-                dark: tone.dark,
-                outline: clickable ? Colors.white : _brown,
-                outlineWidth: clickable ? 3 : 2,
+          // La pointe du pion (bas du dessin) tombe au centre de la case (#837) :
+          // on remonte le dessin de 0,6 × sa taille, soit la moitié de sa hauteur (1,2 × taille).
+          child: Transform.translate(
+            offset: Offset(0, -visualSize * 0.6),
+            child: SizedBox(
+              width: visualSize,
+              height: visualSize * 1.2,
+              child: CustomPaint(
+                painter: _PawnPainter(
+                  fill: fill,
+                  dark: dark,
+                  outline: ludoPawnOutline,
+                  outlineWidth: 2,
+                ),
               ),
             ),
           ),
@@ -547,6 +607,16 @@ class _PawnPainter extends CustomPainter {
       ..close();
     final rect = Rect.fromCircle(center: headCenter, radius: radius);
     canvas.drawShadow(path, _brown, 3, false);
+    if (outline != _brown) {
+      // Contour brun sous le liseré : garde la lisibilité sur tous les fonds.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outlineWidth + 2
+          ..color = _brown,
+      );
+    }
     canvas.drawPath(
       path,
       Paint()

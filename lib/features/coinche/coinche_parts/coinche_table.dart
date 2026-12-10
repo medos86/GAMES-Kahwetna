@@ -7,6 +7,9 @@ class _Table extends StatelessWidget {
     required this.keyOf,
     required this.landing,
     required this.avatarIds,
+    required this.seatNames,
+    required this.footer,
+    required this.me,
   });
 
   final CoincheController controller;
@@ -17,16 +20,26 @@ class _Table extends StatelessWidget {
   // Avatar de chaque siège, indexé par Seat (issue #554).
   final List<String> avatarIds;
 
+  // Prénoms des adversaires, tirés au hasard à chaque partie (issue #770).
+  final Map<Seat, String> seatNames;
+
+  // Main du joueur, posée dans le même tapis (#838) : un seul grand tapis.
+  final Widget footer;
+
+  // Pseudo du joueur, affiché dans son coin (#1004).
+  final String me;
+
   @override
   Widget build(BuildContext context) {
     final round = controller.round;
-    final status = controller.isBiddingTurn ? null : _statusText(round);
+    final status =
+        controller.isBiddingTurn ? null : _statusText(round, seatNames);
     final yourTurnToPlay = controller.isHumanPlayTurn;
 
     return Container(
       key: keyOf('table'),
       decoration: BoxDecoration(
-        color: _feltColor,
+        gradient: coincheFeltGradient(),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: _frameColor, width: 6),
         boxShadow: [
@@ -38,113 +51,141 @@ class _Table extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
+      child: Column(
         children: [
-          Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: KeyedSubtree(
-                key: keyOf('seat:north'),
-                child: _SeatInfo(
-                  seat: Seat.north,
-                  round: round,
-                  cardWidth: cardWidth * 0.6,
-                  avatarId: avatarIds[Seat.north.index],
-                ),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: KeyedSubtree(
-                key: keyOf('seat:west'),
-                child: _SeatInfo(
-                  seat: Seat.west,
-                  round: round,
-                  cardWidth: cardWidth * 0.6,
-                  avatarId: avatarIds[Seat.west.index],
-                ),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: KeyedSubtree(
-                key: keyOf('seat:east'),
-                child: _SeatInfo(
-                  seat: Seat.east,
-                  round: round,
-                  cardWidth: cardWidth * 0.6,
-                  avatarId: avatarIds[Seat.east.index],
-                ),
-              ),
-            ),
-          ),
-          Center(
-            child: _TrickArea(
-              trick: round.trick,
-              cardWidth: cardWidth,
-              keyOf: keyOf,
-              landing: landing,
-            ),
-          ),
-          if (status != null)
-            Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
-              child: Center(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          yourTurnToPlay ? _goldColor : const Color(0xFFF97316),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.black, width: 2),
-                    ),
-                    child: Text(
-                      status,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: yourTurnToPlay
-                            ? const Color(0xFF3D351F)
-                            : Colors.white,
+          Expanded(
+            child: Stack(
+              children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: KeyedSubtree(
+                      key: keyOf('seat:north'),
+                      child: _SeatInfo(
+                        seat: Seat.north,
+                        round: round,
+                        name: coincheSeatName(seatNames, Seat.north),
+                        avatarId: avatarIds[Seat.north.index],
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          if (controller.isBiddingTurn)
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: SingleChildScrollView(
-                    child: _BidPanel(controller: controller),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: KeyedSubtree(
+                      key: keyOf('seat:west'),
+                      child: _SeatInfo(
+                        seat: Seat.west,
+                        round: round,
+                        name: coincheSeatName(seatNames, Seat.west),
+                        avatarId: avatarIds[Seat.west.index],
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: KeyedSubtree(
+                      key: keyOf('seat:east'),
+                      child: _SeatInfo(
+                        seat: Seat.east,
+                        round: round,
+                        name: coincheSeatName(seatNames, Seat.east),
+                        avatarId: avatarIds[Seat.east.index],
+                      ),
+                    ),
+                  ),
+                ),
+                Center(
+                  child: _TrickArea(
+                    trick: round.trick,
+                    trumpMode: round.contract?.mode,
+                    cardWidth: cardWidth,
+                    keyOf: keyOf,
+                    landing: landing,
+                  ),
+                ),
+                Positioned(
+                  bottom: 4,
+                  left: 4,
+                  child: _ContractCorner(controller: controller),
+                ),
+                Positioned(
+                  bottom: 4,
+                  right: 4,
+                  child: _CornerAvatar(
+                    seat: Seat.south,
+                    round: round,
+                    avatarId: avatarIds[Seat.south.index],
+                    name: coincheSeatName(seatNames, Seat.south, me),
+                  ),
+                ),
+                if (status != null)
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    bottom: 8,
+                    child: Center(
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: yourTurnToPlay
+                                ? _goldColor
+                                : const Color(0xFFF97316),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.black, width: 2),
+                          ),
+                          child: Text(
+                            status,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: yourTurnToPlay
+                                  ? const Color(0xFF3D351F)
+                                  : Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (controller.isBiddingTurn)
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: SingleChildScrollView(
+                          child: _BidPanel(
+                            controller: controller,
+                            avatarIds: avatarIds,
+                            seatNames: seatNames,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
+          footer,
         ],
       ),
     );
   }
 }
 
-String? _statusText(RoundState round) {
+String? _statusText(RoundState round, Map<Seat, String> seatNames) {
   if (round.phase == CoinchePhase.redeal)
     return 'Tout le monde passe, nouvelle donne…';
   if (round.phase == CoinchePhase.done) return 'Manche terminée';
@@ -156,87 +197,48 @@ String? _statusText(RoundState round) {
         ? 'À toi d’annoncer'
         : 'À toi de jouer';
   }
-  return '${_seatLabel[turn]} réfléchit…';
+  return '${coincheSeatName(seatNames, turn)} réfléchit…';
 }
 
 class _SeatInfo extends StatelessWidget {
   const _SeatInfo({
     required this.seat,
     required this.round,
-    required this.cardWidth,
+    required this.name,
     required this.avatarId,
   });
 
   final Seat seat;
   final RoundState round;
-  final double cardWidth;
 
-  // Avatar du siège (issue #554).
+  // Nom affiché sous l'avatar (issue #770).
+  final String name;
+
+  // Avatar du siège, médaillon posé au-dessus du nom (issue #1032).
   final String avatarId;
 
   @override
   Widget build(BuildContext context) {
     final call = round.phase == CoinchePhase.bidding ? round.calls[seat] : null;
-    final count = round.hands[seat]!.length;
-    final active = round.turn == seat &&
-        (round.phase == CoinchePhase.bidding ||
-            round.phase == CoinchePhase.playing);
-
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AvatarView(
+          _CornerAvatar(
+            seat: seat,
+            round: round,
             avatarId: avatarId,
-            state: gameAvatarState(
-              seat: seat.index,
-              finished: round.phase == CoinchePhase.done,
-              winners: coincheWinnerSeats(round),
-            ),
-            size: 28,
-            semanticLabel: _seatLabel[seat]!,
+            name: name,
           ),
-          const SizedBox(height: 2),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: active ? _goldColor : Colors.black.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: active ? _frameColor : Colors.black26,
-                width: 2,
+          if (round.dealer == seat)
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Text(
+                'Donneur',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _seatLabel[seat]!,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    color: active ? const Color(0xFF513B00) : Colors.white,
-                  ),
-                ),
-                if (round.dealer == seat) ...[
-                  const SizedBox(width: 4),
-                  const CircleAvatar(
-                    radius: 8,
-                    backgroundColor: Colors.white,
-                    child: Text(
-                      'D',
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: _inkColor,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
           if (call != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -257,28 +259,17 @@ class _SeatInfo extends StatelessWidget {
                 ),
               ),
             ),
-          if (count > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CoincheCardView(width: cardWidth),
-                  const SizedBox(width: 4),
-                  Text(
-                    '×$count',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
   }
+}
+
+/// Libellé du contrat sur la place de l'annonceur (#733).
+String coincheContractLabel(Contract contract) {
+  final mult = contract.multiplier > 1 ? ' ×${contract.multiplier}' : '';
+  final team = teamOf(contract.seat) == Team.ns ? 'Nous' : 'Eux';
+  return '${contract.value} ${coincheSuitSymbol(contract.mode)}$mult · $team';
 }
 
 String _callText(BidAction call) => switch (call) {
@@ -292,12 +283,16 @@ String _callText(BidAction call) => switch (call) {
 class _TrickArea extends StatelessWidget {
   const _TrickArea({
     required this.trick,
+    this.trumpMode,
     required this.cardWidth,
     required this.keyOf,
     required this.landing,
   });
 
   final List<Play> trick;
+
+  /// Couleur d'atout du contrat (#734), null tant qu'il n'y en a pas.
+  final Suit? trumpMode;
   final double cardWidth;
   final GlobalKey Function(String name) keyOf;
   final Set<String> landing;
@@ -317,7 +312,11 @@ class _TrickArea extends StatelessWidget {
                 key: keyOf('trick:${play.card.id}'),
                 child: MaskedSlot(
                   hidden: landing.contains(play.card.id),
-                  child: CoincheCardView(width: cardWidth, card: play.card),
+                  child: CoincheCardView(
+                    width: cardWidth,
+                    card: play.card,
+                    trump: play.card.suit == trumpMode,
+                  ),
                 ),
               ),
             ),

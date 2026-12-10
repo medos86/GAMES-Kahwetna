@@ -11,7 +11,7 @@ import 'package:kahwetne/features/domino/domino_controller.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/features/ludo/ludo_controller.dart';
 import 'package:kahwetne/features/ludo/ludo_screen.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/game/chkobba.dart';
@@ -56,7 +56,7 @@ void main() {
   testWidgets('Rami repris', (tester) async {
     final probe = RamiController(
       targetScore: 100,
-      difficulty: rules.RamiAiLevel.facile,
+      difficulty: rules.AiLevel.facile,
       random: () => 0.37,
     );
     _seed('rami', probe.snapshot()!);
@@ -98,7 +98,7 @@ void main() {
   testWidgets('Ludo repris', (tester) async {
     final probe = LudoController(
       playerCount: 2,
-      difficulty: LudoAiLevel.facile,
+      difficulty: AiLevel.facile,
       random: () => 0.37,
     );
     _seed('ludo', probe.snapshot()!);
@@ -112,7 +112,7 @@ void main() {
   testWidgets('Chkobba repris', (tester) async {
     final probe = ChkobbaController(
       targetScore: 11,
-      level: ChkobbaAiLevel.facile,
+      level: AiLevel.facile,
       random: () => 0.37,
     );
     _seed('chkobba', probe.snapshot()!);

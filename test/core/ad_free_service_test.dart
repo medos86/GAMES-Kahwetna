@@ -230,4 +230,23 @@ void main() {
     );
     third.dispose();
   });
+
+  test('pas de mode sans pub sans visionnage complet (#1309)', () async {
+    final service = AdFreeService(
+      store: _MemoryStore(),
+      now: () => DateTime(2026, 12, 2, 20),
+    );
+    expect(await service.activateAfterReward(() async => false), isFalse);
+    expect(service.active.value, isFalse);
+  });
+
+  test('mode sans pub après visionnage complet (#1309)', () async {
+    final service = AdFreeService(
+      store: _MemoryStore(),
+      now: () => DateTime(2026, 12, 2, 20),
+    );
+    expect(await service.activateAfterReward(() async => true), isTrue);
+    expect(service.active.value, isTrue);
+    expect(service.remaining, AdFreeService.duration);
+  });
 }

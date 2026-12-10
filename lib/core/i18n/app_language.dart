@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'translations.dart';
 
-/// Langues de l'application (issue #100 : FR et AR).
-enum AppLanguage { fr, ar }
+/// Langues de l'application (issue #100 : FR et AR ; issue #1535 : EN).
+enum AppLanguage { fr, en, ar }
 
 /// Langue courante. Modifier `appLanguage.value` pour changer de langue.
 final ValueNotifier<AppLanguage> appLanguage = ValueNotifier(AppLanguage.fr);
@@ -43,10 +43,14 @@ Locale localeOf(AppLanguage language) => Locale(language.name);
 
 /// Texte de la langue courante. Repli sur le français, puis sur la clé elle-même.
 String t(String key) {
-  if (appLanguage.value == AppLanguage.ar) {
-    return arTexts[key] ?? frTexts[key] ?? key;
-  }
-  return frTexts[key] ?? key;
+  return textsFor(appLanguage.value)[key] ?? frTexts[key] ?? key;
+}
+
+/// Table des textes d'une langue.
+Map<String, String> textsFor(AppLanguage language) {
+  if (language == AppLanguage.ar) return arTexts;
+  if (language == AppLanguage.en) return enTexts;
+  return frTexts;
 }
 
 /// Texte avec remplacements `{nom}` (ex. `tf('ludoPlayers', {'n': '2'})`). Repli sur la clé.

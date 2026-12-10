@@ -17,7 +17,7 @@ RandomDouble _seeded(int seed) {
 
 /// Joue une partie à quatre. [levelColor] joue au niveau [level], les trois autres au moyen.
 /// Retourne la couleur classée première.
-LudoColor playLudoGame(LudoAiLevel level, LudoColor levelColor, int seed) {
+LudoColor playLudoGame(AiLevel level, LudoColor levelColor, int seed) {
   final rnd = _seeded(seed);
   var state = newLudoGame();
   var steps = 0;
@@ -25,7 +25,7 @@ LudoColor playLudoGame(LudoAiLevel level, LudoColor levelColor, int seed) {
     if (++steps > _maxSteps) {
       throw StateError('partie non terminée (graine $seed)');
     }
-    final lvl = state.turn == levelColor ? level : LudoAiLevel.moyen;
+    final lvl = state.turn == levelColor ? level : AiLevel.moyen;
     if (state.phase == LudoPhase.roll) {
       state = rollDice(state, rnd, lvl);
       continue;
@@ -40,7 +40,7 @@ LudoColor playLudoGame(LudoAiLevel level, LudoColor levelColor, int seed) {
 }
 
 /// Part des parties gagnées (première place) par le niveau [level], rouge contre trois adversaires moyens.
-double ludoWinRate(LudoAiLevel level, {required int games}) {
+double ludoWinRate(AiLevel level, {required int games}) {
   var wins = 0;
   for (var seed = 0; seed < games; seed++) {
     if (playLudoGame(level, LudoColor.red, seed) == LudoColor.red) wins++;

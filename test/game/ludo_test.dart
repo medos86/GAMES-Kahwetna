@@ -102,11 +102,11 @@ void main() {
       // Dé = 1 : le pion avance sur une case non sûre, sans capture (inutile).
       final draws = [0.0, 0.99];
       var i = 0;
-      final hard = rollDice(state, () => draws[i++], LudoAiLevel.difficile);
+      final hard = rollDice(state, () => draws[i++], AiLevel.difficile);
       expect(hard.dice, 6);
       final draws2 = [0.0, 0.0];
       var j = 0;
-      final moyen = rollDice(state, () => draws2[j++], LudoAiLevel.moyen);
+      final moyen = rollDice(state, () => draws2[j++], AiLevel.moyen);
       expect(moyen.dice, 1);
     });
 
@@ -147,6 +147,54 @@ void main() {
       final next = moveToken(state, 'blue-0');
       expect(next.tokens.firstWhere((t) => t.id == 'red-0').progress, 9);
       expect(next.note, isNull);
+    });
+  });
+
+  group('blocs (deux pions de même couleur)', () {
+    // Rouge à la progression 10 : case de piste 10. Bleu à 22 : case 9, dé 1 → case 10.
+    test('un pion adverse peut atterrir sur un bloc sans le capturer', () {
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 1,
+        progress: {'blue-0': 22, 'red-0': 10, 'red-1': 10},
+      );
+      expect(legalTokenIds(state), contains('blue-0'));
+      final next = moveToken(state, 'blue-0');
+      expect(next.tokens.firstWhere((t) => t.id == 'blue-0').progress, 23);
+      expect(next.tokens.firstWhere((t) => t.id == 'red-0').progress, 10);
+      expect(next.tokens.firstWhere((t) => t.id == 'red-1').progress, 10);
+      expect(next.note, isNull);
+    });
+
+    test('un pion adverse peut franchir un bloc', () {
+      // Bleu à 20 (case 8), dé 4 → progression 24 : le trajet passe par la case 10.
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 4,
+        progress: {'blue-0': 20, 'red-0': 10, 'red-1': 10},
+      );
+      expect(legalTokenIds(state), contains('blue-0'));
+    });
+
+    test('un pion de la couleur du bloc peut le franchir', () {
+      // Rouge à 8 (case 8), dé 4 → progression 12 : passe par son propre bloc en case 10.
+      final state = makeState(
+        turn: LudoColor.red,
+        dice: 4,
+        progress: {'red-0': 10, 'red-1': 10, 'red-2': 8},
+      );
+      expect(legalTokenIds(state), contains('red-2'));
+    });
+
+    test('un seul pion sur la case n\'est pas un bloc : capture possible', () {
+      final state = makeState(
+        turn: LudoColor.blue,
+        dice: 1,
+        progress: {'blue-0': 22, 'red-0': 10},
+      );
+      expect(legalTokenIds(state), contains('blue-0'));
+      final next = moveToken(state, 'blue-0');
+      expect((next.note as CapturedNote).victims, [LudoColor.red]);
     });
   });
 
@@ -215,7 +263,7 @@ void main() {
         dice: 3,
         progress: {'red-0': 10, 'red-1': 5, 'blue-0': 26, 'green-0': 47},
       );
-      expect(chooseMove(state, LudoAiLevel.difficile), 'red-1');
+      expect(chooseMove(state, AiLevel.difficile), 'red-1');
     });
 
     test('renvoie toujours un coup légal ou null', () {
@@ -224,12 +272,12 @@ void main() {
         dice: 6,
         progress: {'blue-0': 3, 'red-0': 20, 'green-0': 33},
       );
-      final id = chooseMove(state, LudoAiLevel.difficile);
+      final id = chooseMove(state, AiLevel.difficile);
       expect(legalTokenIds(state), contains(id));
       expect(
         chooseMove(
           makeState(turn: LudoColor.red, dice: 2),
-          LudoAiLevel.difficile,
+          AiLevel.difficile,
         ),
         isNull,
       );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/rami.dart' as rules;
@@ -12,9 +14,14 @@ const String ramiCardBackAsset = '$ramiCardsFolder/card_back_red.webp';
 /// Dos bleu : le premier jeu de 52 cartes (#372).
 const String ramiCardBackBlueAsset = '$ramiCardsFolder/card_back_blue.webp';
 
-/// Dos de la pioche : celui de la carte du dessus.
+/// Dos de la pioche : celui de la carte du dessus (#1516). La pioche mélange ainsi
+/// les dos rouges et bleus. Pioche vide : dos rouge par défaut.
 String ramiStockBackAsset(List<rules.RamiCard> stock) =>
-    ramiBackAssetOf(stock.isEmpty ? null : stock.last);
+    stock.isEmpty ? ramiCardBackAsset : ramiBackAssetOf(stock.last);
+
+/// Dos d'une carte distribuée à un adversaire : celui de son propre jeu, pour que la
+/// distribution mélange les dos bleus et rouges comme le paquet (bug #1553).
+String ramiDealBackAsset(rules.RamiCard card) => ramiBackAssetOf(card);
 
 /// Dos de la carte selon son jeu : jeu 0 bleu, jeu 1 rouge (défaut rouge).
 /// Les jokers et une carte absente gardent le dos rouge.
@@ -36,19 +43,19 @@ String ramiRankLabel(int rank) => switch (rank) {
     };
 
 /// Symbole de chaque couleur (valeurs de Card.tsx).
-String ramiSuitSymbol(rules.RamiSuit suit) => switch (suit) {
-      rules.RamiSuit.deniers => '♦',
-      rules.RamiSuit.coupes => '♥',
-      rules.RamiSuit.epees => '♠',
-      rules.RamiSuit.batons => '♣',
+String ramiSuitSymbol(rules.Suit suit) => switch (suit) {
+      rules.Suit.deniers => '♦',
+      rules.Suit.coupes => '♥',
+      rules.Suit.epees => '♠',
+      rules.Suit.batons => '♣',
     };
 
 /// Nom anglais de la couleur, tel qu'il figure dans les fichiers CC0.
-String _ramiSuitFileName(rules.RamiSuit suit) => switch (suit) {
-      rules.RamiSuit.deniers => 'diamonds',
-      rules.RamiSuit.coupes => 'hearts',
-      rules.RamiSuit.epees => 'spades',
-      rules.RamiSuit.batons => 'clubs',
+String _ramiSuitFileName(rules.Suit suit) => switch (suit) {
+      rules.Suit.deniers => 'diamonds',
+      rules.Suit.coupes => 'hearts',
+      rules.Suit.epees => 'spades',
+      rules.Suit.batons => 'clubs',
     };
 
 /// Nom anglais de la valeur : ace, jack, queen, king, ou le chiffre.
@@ -69,6 +76,26 @@ String ramiCardAsset(rules.RamiCard card) {
   }
   final suit = _ramiSuitFileName(card.suit!);
   return '$ramiCardsFolder/${_ramiRankFileName(card.rank)}_of_$suit.webp';
+}
+
+/// Chemins des 54 faces (52 cartes et 2 jokers) et des 2 dos du jeu Rami.
+List<String> ramiCardAssets() => <String>[
+      ramiCardBackAsset,
+      ramiCardBackBlueAsset,
+      '$ramiCardsFolder/black_joker.webp',
+      '$ramiCardsFolder/red_joker.webp',
+      for (final suit in rules.Suit.values)
+        for (var rank = 1; rank <= 13; rank++)
+          '$ramiCardsFolder/${_ramiRankFileName(rank)}_of_${_ramiSuitFileName(suit)}.webp',
+    ];
+
+/// Précharge les 54 faces et les 2 dos, à la même largeur de décodage que [RamiCardView] :
+/// le premier coup adverse n'attend plus le décodage d'une image (#1056).
+void precacheRamiCards(BuildContext context) {
+  for (final path in ramiCardAssets()) {
+    final provider = ResizeImage(AssetImage(path), width: _ramiCacheWidth);
+    unawaited(precacheImage(provider, context).catchError((Object _) {}));
+  }
 }
 
 /// Carte Rami : image du jeu CC0. Seul le coin haut-gauche est visible dans la main,
@@ -96,29 +123,36 @@ class RamiCardView extends StatelessWidget {
     return Semantics(
       label: semanticsLabel,
       image: true,
-      child: Transform.translate(
-        offset: Offset(0, selected ? -width * 0.25 : 0),
-        child: Container(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: selected
-                ? Border.all(color: const Color(0xFFFFE16B), width: 3)
-                : null,
-            boxShadow: const [
-              BoxShadow(color: Colors.black, offset: Offset(0, 2)),
+      // La remontée d'une carte sélectionnée est faite par l'appelant (main), pour que la zone
+      // de tap suive la carte affichée (#1248).
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: selected
+              ? Border.all(color: const Color(0xFFFFF4B0), width: 3)
+              : null,
+          boxShadow: const [
+            BoxShadow(color: Colors.black, offset: Offset(0, 2)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          // Mise en évidence à l'intérieur de la carte : pas de halo qui déborde sur les voisines
+          // (la carte sélectionnée ne passe pas au-dessus des autres).
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                ramiCardAsset(card),
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
+                cacheWidth: _ramiCacheWidth,
+                excludeFromSemantics: true,
+              ),
+              if (selected) ColoredBox(color: const Color(0x33FFF4B0)),
             ],
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Image.asset(
-              ramiCardAsset(card),
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-              cacheWidth: _ramiCacheWidth,
-              excludeFromSemantics: true,
-            ),
           ),
         ),
       ),

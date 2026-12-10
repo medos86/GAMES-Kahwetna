@@ -8,7 +8,7 @@ void main() {
   group('coincheCardAsset (cartes Rami)', () {
     test('chaque carte Coinche (32) a une image Rami unique qui existe', () {
       final assets = <String>{};
-      for (final suit in CoincheSuit.values) {
+      for (final suit in Suit.values) {
         for (final rank in CoincheRank.values) {
           final card = CoincheCard(
             suit: suit,
@@ -25,17 +25,17 @@ void main() {
     });
 
     test('mapping des valeurs et couleurs', () {
-      CoincheCard c(CoincheSuit s, CoincheRank r) =>
+      CoincheCard c(Suit s, CoincheRank r) =>
           CoincheCard(suit: s, rank: r, id: '${s.name}-${r.label}');
-      expect(coincheCardAsset(c(CoincheSuit.epees, CoincheRank.valet)),
+      expect(coincheCardAsset(c(Suit.epees, CoincheRank.valet)),
           'assets/images/cards_rami/jack_of_spades.webp');
-      expect(coincheCardAsset(c(CoincheSuit.coupes, CoincheRank.dame)),
+      expect(coincheCardAsset(c(Suit.coupes, CoincheRank.dame)),
           'assets/images/cards_rami/queen_of_hearts.webp');
-      expect(coincheCardAsset(c(CoincheSuit.deniers, CoincheRank.roi)),
+      expect(coincheCardAsset(c(Suit.deniers, CoincheRank.roi)),
           'assets/images/cards_rami/king_of_diamonds.webp');
-      expect(coincheCardAsset(c(CoincheSuit.batons, CoincheRank.ace)),
+      expect(coincheCardAsset(c(Suit.batons, CoincheRank.ace)),
           'assets/images/cards_rami/ace_of_clubs.webp');
-      expect(coincheCardAsset(c(CoincheSuit.batons, CoincheRank.ten)),
+      expect(coincheCardAsset(c(Suit.batons, CoincheRank.ten)),
           'assets/images/cards_rami/10_of_clubs.webp');
     });
   });

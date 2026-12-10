@@ -7,7 +7,7 @@ void main() {
   test('difficile n\'annonce jamais avec moins de trois atouts', () {
     for (var seed = 0; seed < 300; seed++) {
       final round = dealRound(Seat.east, math.Random(seed).nextDouble);
-      final action = chooseBid(round, Seat.south, CoincheAiLevel.difficile);
+      final action = chooseBid(round, Seat.south, AiLevel.difficile);
       if (action is ValueBid) {
         final trumps =
             round.hands[Seat.south]!.where((c) => c.suit == action.mode).length;
@@ -24,7 +24,7 @@ void main() {
         contract: const Contract(
           seat: Seat.east,
           value: 80,
-          mode: CoincheSuit.coupes,
+          mode: Suit.coupes,
           multiplier: 1,
         ),
         turn: Seat.south,
@@ -40,7 +40,7 @@ void main() {
           Seat.south,
           true,
           () => i / 20,
-          CoincheAiLevel.facile,
+          AiLevel.facile,
         );
         expect(legal, contains(id));
       }
@@ -55,14 +55,14 @@ void main() {
         Seat.south,
         true,
         () => 0.99,
-        CoincheAiLevel.facile,
+        AiLevel.facile,
       );
       final moyen = chooseCard(
         round,
         Seat.south,
         false,
         () => 0.99,
-        CoincheAiLevel.moyen,
+        AiLevel.moyen,
       );
       expect(facile, moyen);
     }

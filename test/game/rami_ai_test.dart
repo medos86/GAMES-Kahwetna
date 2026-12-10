@@ -18,7 +18,7 @@ void main() {
           continue;
         }
         final before = state;
-        state = aiStep(state, RamiAiLevel.difficile, rng);
+        state = aiStep(state, AiLevel.difficile, rng);
         // Un coup refusé renvoie la même instance : l'IA doit alors pouvoir progresser ailleurs.
         if (identical(state, before) &&
             state.phase == RamiPhase.play &&
@@ -46,7 +46,7 @@ void main() {
           continue;
         }
         final before = state;
-        state = aiStep(state, RamiAiLevel.facile, rng);
+        state = aiStep(state, AiLevel.facile, rng);
         if (identical(state, before) &&
             state.phase == RamiPhase.play &&
             state.staged.isEmpty) {

@@ -10,7 +10,7 @@ void main() {
       final rolled = rollDice(newLudoGame(), rng.nextDouble);
       final legal = legalTokenIds(rolled);
       if (legal.isEmpty) continue;
-      expect(legal, contains(chooseMove(rolled, LudoAiLevel.difficile)));
+      expect(legal, contains(chooseMove(rolled, AiLevel.difficile)));
     }
   });
 
@@ -25,7 +25,7 @@ void main() {
         for (var i = 0; i < 20; i++) {
           expect(
             legal,
-            contains(chooseMove(rolled, LudoAiLevel.facile, () => i / 20)),
+            contains(chooseMove(rolled, AiLevel.facile, () => i / 20)),
           );
         }
       }
@@ -40,8 +40,8 @@ void main() {
         final rolled = rollDice(newLudoGame(), rng.nextDouble);
         if (legalTokenIds(rolled).isEmpty) continue;
         expect(
-          chooseMove(rolled, LudoAiLevel.facile, () => 0.99),
-          chooseMove(rolled, LudoAiLevel.moyen, () => 0.99),
+          chooseMove(rolled, AiLevel.facile, () => 0.99),
+          chooseMove(rolled, AiLevel.moyen, () => 0.99),
         );
       }
     },
@@ -54,7 +54,7 @@ void main() {
       final rolled = rollDice(newLudoGame(), () => 0.5);
       final legal = legalTokenIds(rolled);
       if (legal.isEmpty) return;
-      expect(chooseMove(rolled, LudoAiLevel.facile, () => 0.0), legal.first);
+      expect(chooseMove(rolled, AiLevel.facile, () => 0.0), legal.first);
     },
   );
 }

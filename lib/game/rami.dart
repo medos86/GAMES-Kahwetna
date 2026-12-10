@@ -8,14 +8,18 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+export 'common.dart' show AiLevel, Suit;
+
+part 'rami_melds.dart';
+part 'rami_round.dart';
+
+part 'rami_ai.dart';
 
 /// Couleurs ; un joker a suit == null.
-enum RamiSuit { deniers, coupes, epees, batons }
 
 enum RamiPhase { draw, play, end }
 
 /// Niveau de l'IA (mêmes valeurs que Difficulty côté interface).
-enum RamiAiLevel { facile, moyen, difficile }
 
 const ramiSeats = [0, 1, 2, 3];
 const ramiOpenMin = 51;
@@ -34,12 +38,12 @@ class RamiCard {
         id: json['id'] as String,
         suit: json['suit'] == null
             ? null
-            : RamiSuit.values.byName(json['suit'] as String),
+            : Suit.values.byName(json['suit'] as String),
         rank: json['rank'] as int,
       );
 
   final String id;
-  final RamiSuit? suit;
+  final Suit? suit;
   final int rank;
 
   bool get isJoker => suit == null;
@@ -94,6 +98,22 @@ class RamiRoundResult {
 
 const Object _unset = Object();
 
+/// Joker retiré de son paquet pendant le tour (rami directe, #1392) : une carte l'a remplacé
+/// sans le prendre. Il reste caché et reviendra à [index] si le tour est annulé.
+class JokerSlot {
+  const JokerSlot({required this.card, required this.index});
+
+  factory JokerSlot.fromJson(Map<String, dynamic> json) => JokerSlot(
+        card: RamiCard.fromJson(json['card'] as Map<String, dynamic>),
+        index: json['index'] as int,
+      );
+
+  final RamiCard card;
+  final int index;
+
+  Map<String, dynamic> toJson() => {'card': card.toJson(), 'index': index};
+}
+
 class RamiState {
   const RamiState({
     required this.targetScore,
@@ -117,6 +137,9 @@ class RamiState {
     this.recycles = 0,
     this.turnMeldIds = const [],
     this.turnOpenMin = 0,
+    this.turnFrozen = 0,
+    this.hiddenJokers = const {},
+    this.layOffs = const {},
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
@@ -151,6 +174,20 @@ class RamiState {
             ? const []
             : [for (final id in json['turnMeldIds'] as List) id as String],
         turnOpenMin: (json['turnOpenMin'] as int?) ?? 0,
+        turnFrozen: (json['turnFrozen'] as int?) ?? 0,
+        hiddenJokers: json['hiddenJokers'] == null
+            ? const {}
+            : {
+                for (final e in (json['hiddenJokers'] as Map).entries)
+                  e.key as String:
+                      JokerSlot.fromJson(e.value as Map<String, dynamic>),
+              },
+        layOffs: json['layOffs'] == null
+            ? const {}
+            : {
+                for (final e in (json['layOffs'] as Map).entries)
+                  e.key as String: _cardsFromJson(e.value),
+              },
       );
 
   final int targetScore;
@@ -189,6 +226,18 @@ class RamiState {
   /// Une reprise ne doit pas faire retomber le total sous ce seuil (#661).
   final int turnOpenMin;
 
+  /// Total figé quand le joueur pose sur un paquet qui n'est pas à lui (0 : pas figé) (#1094).
+  /// Les poses suivantes ne comptent plus dans la mise min du tour.
+  final int turnFrozen;
+
+  /// Jokers cachés pendant le tour, par id de paquet (rami directe, #1392).
+  /// Tant qu'il y en a, on ne peut ni défausser ni poser ailleurs : il faut annuler.
+  final Map<String, JokerSlot> hiddenJokers;
+
+  /// Cartes posées avant ouverture sur un paquet qui n'a pas été posé ce tour (rami directe),
+  /// par id de paquet. Annuler la remise les reprend en main et retire le paquet de ces cartes.
+  final Map<String, List<RamiCard>> layOffs;
+
   /// Les champs nullables (takenId, roundResult, matchWinner) se remettent à null avec une valeur explicite.
   RamiState copyWith({
     RamiPhase? phase,
@@ -209,6 +258,9 @@ class RamiState {
     int? recycles,
     List<String>? turnMeldIds,
     int? turnOpenMin,
+    int? turnFrozen,
+    Map<String, JokerSlot>? hiddenJokers,
+    Map<String, List<RamiCard>>? layOffs,
   }) {
     return RamiState(
       targetScore: targetScore,
@@ -236,6 +288,9 @@ class RamiState {
       recycles: recycles ?? this.recycles,
       turnMeldIds: turnMeldIds ?? this.turnMeldIds,
       turnOpenMin: turnOpenMin ?? this.turnOpenMin,
+      turnFrozen: turnFrozen ?? this.turnFrozen,
+      hiddenJokers: hiddenJokers ?? this.hiddenJokers,
+      layOffs: layOffs ?? this.layOffs,
     );
   }
 
@@ -265,14 +320,20 @@ class RamiState {
         'recycles': recycles,
         'turnMeldIds': turnMeldIds,
         'turnOpenMin': turnOpenMin,
+        'turnFrozen': turnFrozen,
+        'hiddenJokers': {
+          for (final e in hiddenJokers.entries) e.key: e.value.toJson(),
+        },
+        'layOffs': {
+          for (final e in layOffs.entries)
+            e.key: [for (final c in e.value) c.toJson()],
+        },
       };
 }
 
 List<RamiCard> _cardsFromJson(Object? raw) => [
       for (final c in raw as List) RamiCard.fromJson(c as Map<String, dynamic>),
     ];
-
-final _defaultRandom = math.Random();
 
 // ---------------------------------------------------------------------------
 // Utilitaires
@@ -316,7 +377,7 @@ int pointsOf(List<RamiCard> cards) {
 List<RamiCard> _createDeck(RandomDouble random) {
   final cards = <RamiCard>[];
   for (var copy = 0; copy < 2; copy++) {
-    for (final suit in RamiSuit.values) {
+    for (final suit in Suit.values) {
       for (var rank = 1; rank <= 13; rank++) {
         cards.add(
           RamiCard(id: '${suit.name}-$rank-$copy', suit: suit, rank: rank),
@@ -329,180 +390,6 @@ List<RamiCard> _createDeck(RandomDouble random) {
   cards.add(const RamiCard(id: 'joker-2', suit: null, rank: 0));
   cards.add(const RamiCard(id: 'joker-3', suit: null, rank: 0));
   return shuffled(cards, random);
-}
-
-// ---------------------------------------------------------------------------
-// Combinaisons
-// ---------------------------------------------------------------------------
-
-/// Suite : une seule couleur, rangs distincts qui se suivent (As bas ou haut, sans boucler).
-/// Les jokers comblent les trous. Renvoie l'ordre des cartes, ou null.
-List<RamiCard>? _runOrder(List<RamiCard> cards) => _runSpan(cards)?.order;
-
-/// Ordre d'une suite et position (1 à 14) de sa première carte.
-({List<RamiCard> order, int low})? _runSpan(List<RamiCard> cards) {
-  final naturals = _naturalsOf(cards);
-  final jokers = cards.where((c) => c.isJoker).toList();
-  if (naturals.length < 2 ||
-      naturals.any((card) => card.suit != naturals.first.suit)) return null;
-
-  for (final aceHigh in [false, true]) {
-    final slots = sortedStable([
-      for (final card in naturals)
-        (card: card, pos: card.rank == 1 && aceHigh ? _aceHigh : card.rank),
-    ], (a, b) => a.pos - b.pos);
-    for (var i = 1; i < slots.length; i++) {
-      if (slots[i].pos == slots[i - 1].pos) return null;
-    }
-
-    final len = cards.length;
-    final low = math.max(1, slots.last.pos - len + 1);
-    final high = math.min(slots.first.pos, _aceHigh + 1 - len);
-    if (low > high) continue;
-
-    final order = <RamiCard>[];
-    var joker = 0;
-    for (var pos = low; pos < low + len; pos++) {
-      RamiCard? slotCard;
-      for (final slot in slots) {
-        if (slot.pos == pos) slotCard = slot.card;
-      }
-      order.add(slotCard ?? jokers[joker++]);
-    }
-    return (order: order, low: low);
-  }
-  return null;
-}
-
-/// Brelan ou carré : même valeur, couleurs différentes.
-bool _isSet(List<RamiCard> cards) {
-  final naturals = _naturalsOf(cards);
-  if (naturals.isEmpty) return true;
-  return naturals.every((card) => card.rank == naturals.first.rank);
-}
-
-bool isValidMeld(List<RamiCard> cards) {
-  final naturals = _naturalsOf(cards);
-  if (cards.length < 3 || cards.length > 13 || naturals.length < 2)
-    return false;
-  if (_isSet(cards)) {
-    return cards.length <= 4 &&
-        naturals.map((c) => c.suit).toSet().length == naturals.length;
-  }
-  return _runOrder(cards) != null;
-}
-
-List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
-    _isSet(cards) ? cards : (_runOrder(cards) ?? cards);
-
-/// Paquets valides formés par des cartes voisines dans l'ordre de la main.
-List<List<RamiCard>> meldGroups(List<RamiCard> hand) {
-  final groups = <List<RamiCard>>[];
-  var start = 0;
-  while (start < hand.length) {
-    var end = math.min(hand.length, start + 13);
-    while (end >= start + 3 && !isValidMeld(hand.sublist(start, end))) {
-      end--;
-    }
-    if (end < start + 3) {
-      start++;
-      continue;
-    }
-    groups.add(hand.sublist(start, end));
-    start = end;
-  }
-  return groups;
-}
-
-// ---------------------------------------------------------------------------
-// Donne, fin de manche
-// ---------------------------------------------------------------------------
-
-RamiState _setHand(RamiState state, int seat, List<RamiCard> hand) =>
-    state.copyWith(
-      hands: [
-        for (var i = 0; i < state.hands.length; i++)
-          i == seat ? hand : state.hands[i],
-      ],
-    );
-
-RamiState dealRound(
-  List<int> scores,
-  int dealer,
-  int round,
-  int targetScore, [
-  RandomDouble? random,
-]) {
-  final deck = _createDeck(random ?? _defaultRandom.nextDouble);
-  final stock = deck.sublist(ramiSeats.length * _handSize);
-  final discardCard = stock.removeLast();
-  return RamiState(
-    targetScore: targetScore,
-    round: round,
-    dealer: dealer,
-    turn: nextSeat(dealer),
-    phase: RamiPhase.draw,
-    stock: stock,
-    discard: [discardCard],
-    hands: [
-      for (final seat in ramiSeats)
-        deck.sublist(seat * _handSize, (seat + 1) * _handSize),
-    ],
-    table: const [],
-    opened: [for (final _ in ramiSeats) false],
-    staged: const [],
-    takenId: null,
-    scores: [...scores],
-    roundResult: null,
-    matchWinner: null,
-    lastOpening: 0,
-    firstTour: true,
-    openings: [for (final _ in ramiSeats) 0],
-  );
-}
-
-RamiState newMatch([int targetScore = 100, RandomDouble? random]) =>
-    dealRound([0, 0, 0, 0], 3, 1, targetScore, random);
-
-RamiState nextRound(RamiState state, [RandomDouble? random]) {
-  if (state.phase != RamiPhase.end || state.matchWinner != null) return state;
-  return dealRound(
-    state.scores,
-    nextSeat(state.dealer),
-    state.round + 1,
-    state.targetScore,
-    random,
-  );
-}
-
-RamiState _finish(RamiState state, int? winner) {
-  // Gagnant : -10. Perdant sans paquet posé : +100. Perdant ayant posé : points des cartes en main (#416).
-  final penalties = [
-    for (final seat in ramiSeats)
-      if (seat == winner)
-        -10
-      else if (!state.opened[seat])
-        100
-      else
-        handPointsOf(state.hands[seat]),
-  ];
-  final scores = [
-    for (final seat in ramiSeats) state.scores[seat] + penalties[seat],
-  ];
-  final lowest = scores.reduce(math.min);
-  final leaders = [
-    for (final seat in ramiSeats)
-      if (scores[seat] == lowest) seat,
-  ];
-  final reached = scores.any((score) => score >= state.targetScore);
-  return state.copyWith(
-    phase: RamiPhase.end,
-    scores: scores,
-    roundResult: RamiRoundResult(winner: winner, penalties: penalties),
-    matchWinner: reached && leaders.length == 1 ? leaders.first : null,
-    staged: const [],
-    takenId: null,
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -522,7 +409,7 @@ RamiState drawStock(RamiState state, [RandomDouble? random]) {
     if (current.discard.length < 2 || current.recycles >= ramiMaxRecycles) {
       return _finish(state, null);
     }
-    current = _recycleDiscard(current, random ?? _defaultRandom.nextDouble);
+    current = _recycleDiscard(current, random ?? defaultRandomDouble);
   }
   final stock = current.stock;
   final card = stock.last;
@@ -613,6 +500,11 @@ RamiState returnTaken(RamiState state) {
 /// pendant le tour s'additionnent : dès que le seuil est atteint, le joueur est ouvert.
 /// Une pose ne peut jamais vider la main : il faut toujours défausser sa dernière carte.
 RamiState poseMeld(RamiState state, List<String> cardIds) {
+  // Rami directe : un joker caché reste sur la table jusqu'à l'annulation ou la victoire (#1551).
+  return _poseMeld(state, cardIds);
+}
+
+RamiState _poseMeld(RamiState state, List<String> cardIds) {
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
       cardIds.toSet().length != cardIds.length) {
@@ -650,6 +542,7 @@ RamiState poseMeld(RamiState state, List<String> cardIds) {
 /// Ouvre le joueur : ses points d'ouverture sont enregistrés et le compte du tour est remis à zéro.
 RamiState _open(RamiState state, int seat, int points) => state.copyWith(
       staged: const [],
+      layOffs: const {},
       turnOpenMin: minOpening(state),
       lastOpening: points,
       openings: [
@@ -662,26 +555,73 @@ RamiState _open(RamiState state, int seat, int points) => state.copyWith(
       ],
     );
 
+/// Fin de tour (#1054) : le total d'ouverture du tour devient le total de tous ses paquets.
+/// Il fixe la mise min suivante (lastOpening + 1).
+RamiState _closeOpening(RamiState state, int seat, int points) {
+  final openings = [
+    for (var i = 0; i < state.openings.length; i++)
+      i == seat ? points : state.openings[i],
+  ];
+  return state.copyWith(lastOpening: points, openings: openings);
+}
+
 /// Annule les poses du tour en cours, avant ouverture (#496) : les combinaisons repartent
 /// de la table et les cartes reviennent en main. Après ouverture, rien n'est annulé.
 RamiState cancelStaged(RamiState state) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play ||
-      state.staged.isEmpty ||
+      (state.staged.isEmpty && state.layOffs.isEmpty) ||
       state.opened[seat]) return state;
   final posed = {
     for (final group in state.staged)
       for (final card in group) card.id,
   };
-  final table = [
-    for (final meld in state.table)
-      if (!meld.cards.every((card) => posed.contains(card.id))) meld,
+  // Paquet dont un joker a été remplacé (#1392) : le joker reprend sa place, la carte
+  // remplaçante revient en main, les autres cartes du paquet restent sur la table.
+  final restoredIds = <String>{};
+  // Joker d'un paquet posé ce tour (#1549) : le paquet disparaît, le joker revient en main.
+  final returnedJokers = <RamiCard>[];
+  final table = <Meld>[];
+  for (final meld in state.table) {
+    final slot = state.hiddenJokers[meld.id];
+    if (slot != null && _stagedGroupIndex(state, meld.id) >= 0) {
+      returnedJokers.add(slot.card);
+    } else if (slot != null) {
+      final cards = [...meld.cards]..[slot.index] = slot.card;
+      restoredIds.addAll(cards.map((card) => card.id));
+      table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
+    } else if (!meld.cards.every((card) => posed.contains(card.id))) {
+      // Paquet existant sur lequel des cartes ont été posées avant ouverture : elles repartent.
+      final laid = {
+        for (final card in state.layOffs[meld.id] ?? const <RamiCard>[])
+          card.id,
+      };
+      if (laid.isEmpty) {
+        table.add(meld);
+      } else {
+        final remaining = [
+          for (final card in meld.cards)
+            if (!laid.contains(card.id)) card,
+        ];
+        table.add(
+          Meld(id: meld.id, cards: arrangeMeld(remaining), owner: meld.owner),
+        );
+      }
+    }
+  }
+  final returned = [
+    for (final group in state.staged)
+      for (final card in group)
+        if (!restoredIds.contains(card.id)) card,
+    for (final cards in state.layOffs.values) ...cards,
+    ...returnedJokers,
   ];
-  final returned = [for (final group in state.staged) ...group];
   return _setHand(
     state.copyWith(
       table: table,
       staged: const [],
+      hiddenJokers: const {},
+      layOffs: const {},
       turnMeldIds: [
         for (final id in state.turnMeldIds)
           if (table.any((meld) => meld.id == id)) id,
@@ -715,13 +655,84 @@ bool isTurnMeld(RamiState state, String meldId) =>
 bool isStagedMeld(RamiState state, String meldId) =>
     _stagedGroupIndex(state, meldId) >= 0;
 
-RamiState layOff(RamiState state, String cardId, String meldId) {
+/// Rami directe (#1392) : avant ouverture, une carte posée sur un paquet posé ce tour prend la
+/// place du joker, sans le prendre : le joker est caché jusqu'à l'annulation. Null si impossible.
+RamiState? _replaceStagedJoker(
+    RamiState state, RamiCard card, String meldId, int stagedIndex) {
+  final seat = state.turn;
+  if (state.opened[seat] || card.isJoker) return null;
+  if (state.hiddenJokers.containsKey(meldId)) return null;
+  final meldIndex = state.table.indexWhere((item) => item.id == meldId);
+  if (meldIndex < 0) return null;
+  final meld = state.table[meldIndex];
+  final jokerIndex = meld.cards.indexWhere((item) => item.isJoker);
+  if (jokerIndex < 0) return null;
+  final joker = meld.cards[jokerIndex];
+  final replaced = [...meld.cards]..[jokerIndex] = card;
+  if (!isValidMeld(replaced)) return null;
+  // Paquet existant du tapis (non posé ce tour) : la carte doit tomber exactement à la place
+  // du joker, sinon le joker bougerait. Dans ce cas la carte est notée comme pose (layOffs).
+  final onExisting = stagedIndex < 0;
+  if (onExisting && !_sameOrder(arrangeMeld(replaced), replaced)) return null;
+
+  final table = [
+    for (final item in state.table)
+      item.id == meldId
+          ? Meld(id: item.id, cards: replaced, owner: item.owner)
+          : item,
+  ];
+  final turnCards = [
+    for (var i = 0; i < state.staged.length; i++)
+      i == stagedIndex ? replaced : state.staged[i],
+  ];
+  final layOffs = onExisting
+      ? {
+          ...state.layOffs,
+          meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
+        }
+      : state.layOffs;
+  final hand = state.hands[seat].where((item) => item.id != card.id).toList();
+  return _setHand(
+    state.copyWith(
+      table: table,
+      staged: turnCards,
+      layOffs: layOffs,
+      hiddenJokers: {
+        ...state.hiddenJokers,
+        meldId: JokerSlot(card: joker, index: jokerIndex),
+      },
+    ),
+    seat,
+    hand,
+  );
+}
+
+/// Vrai si les deux listes contiennent les mêmes cartes (ids) dans le même ordre.
+bool _sameOrder(List<RamiCard> a, List<RamiCard> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].id != b[i].id) return false;
+  }
+  return true;
+}
+
+/// Pose une carte sur un paquet du tapis. Un joker va à gauche si [left], sinon à droite (#1092).
+/// Refusé si le joker ne peut pas tenir du côté demandé (ex. avant l'As bas).
+/// Dernière carte en main (phase de jeu) : seule la défausse reste active, les paquets du tapis
+/// ne se modifient plus (#1565).
+bool _lastCardInHand(RamiState state) =>
+    state.phase == RamiPhase.play && state.hands[state.turn].length == 1;
+
+RamiState layOff(RamiState state, String cardId, String meldId,
+    {bool left = false}) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play || state.firstTour) return state;
+  if (_lastCardInHand(state)) return state;
   // Un paquet posé pendant le tour reste modifiable, avant comme après ouverture (#660).
   final stagedIndex = _stagedGroupIndex(state, meldId);
-  final refused =
-      state.staged.isNotEmpty ? stagedIndex < 0 : !state.opened[seat];
+  // Rami directe : avant ouverture, dès qu'un paquet a été posé ce tour, le reste de la main
+  // peut être placé sur n'importe quel paquet du tapis (sans reprise de joker, cf. takeJoker).
+  final refused = !state.opened[seat] && state.staged.isEmpty;
   if (refused) return state;
   final hand = state.hands[seat];
   final cardIndex = hand.indexWhere((item) => item.id == cardId);
@@ -731,12 +742,25 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
   final card = hand[cardIndex];
   final meld = state.table[meldIndex];
 
+  // Rami directe (#1392) : une carte remplace le joker du paquet posé ce tour, sans le prendre.
+  final swapped = _replaceStagedJoker(state, card, meldId, stagedIndex);
+  if (swapped != null) return swapped;
   // D'abord reprendre un joker du paquet, s'il peut être remplacé (#390).
-  final taken = takeJoker(state, cardId, meldId);
-  if (!identical(taken, state)) return taken;
+  // Carte posée du côté opposé au joker en bout de suite : elle étend la suite, le joker
+  // garde sa place (#1421), on ne le reprend pas.
+  // Un brelan n'a pas de côté : le joker se reprend quel que soit le côté touché.
+  final isSet = _isSet(meld.cards);
+  final awayFromJoker =
+      !isSet && (left ? meld.cards.last.isJoker : meld.cards.first.isJoker);
+  if (!awayFromJoker) {
+    final taken = takeJoker(state, cardId, meldId);
+    if (!identical(taken, state)) return taken;
+  }
 
-  final cards = arrangeMeld([...meld.cards, card]);
+  final cards = arrangeMeld(extendMeld(meld.cards, card, left: left));
   if (!isValidMeld(cards)) return state;
+  if (card.isJoker && !_jokerSideOk(cards, left)) return state;
+  if (!jokerKeepsPlace(meld.cards, cards)) return state;
 
   final table = [
     for (final item in state.table)
@@ -749,7 +773,15 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
     seat,
     hand.where((item) => item.id != cardId).toList(),
   );
-  if (stagedIndex < 0) return next;
+  if (stagedIndex < 0) {
+    final layOffs = {
+      ...state.layOffs,
+      meldId: [...(state.layOffs[meldId] ?? const <RamiCard>[]), card],
+    };
+    var recorded = next;
+    if (!state.opened[seat]) recorded = next.copyWith(layOffs: layOffs);
+    return meld.owner == seat ? recorded : _freezeTurn(state, recorded);
+  }
 
   // Avant ouverture : le paquet compte pour l'ouverture avec sa nouvelle carte.
   final turnCards = [
@@ -759,6 +791,15 @@ RamiState layOff(RamiState state, String cardId, String meldId) {
   final total = turnCards.fold<int>(0, (sum, item) => sum + pointsOf(item));
   if (total < minOpening(state)) return next.copyWith(staged: turnCards);
   return _open(next, seat, total);
+}
+
+/// Fige le total du tour quand le joueur pose sur un paquet qui n'est pas à lui : les poses
+/// suivantes ne comptent plus dans la mise min (#1094).
+RamiState _freezeTurn(RamiState before, RamiState after) {
+  if (before.turnFrozen > 0 || before.turnOpenMin == 0) {
+    return after.copyWith(turnFrozen: before.turnFrozen);
+  }
+  return after.copyWith(turnFrozen: _turnPoints(before));
 }
 
 /// Total des points des paquets posés pendant le tour (#661).
@@ -774,8 +815,11 @@ int _turnPoints(RamiState state) {
 /// Le paquet restant doit rester valide (3 cartes au moins). Un joker ne se reprend pas ici.
 RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
   final seat = state.turn;
+  // Joker caché (#1392) : on ne reprend rien tant qu'il n'est pas remis à sa place par l'annulation.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
+      state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return state;
@@ -817,11 +861,29 @@ RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
   return next;
 }
 
+/// Déplace une carte d'un paquet posé pendant le tour vers un autre paquet (#898).
+/// Reprise puis pose : mêmes règles que [takeBackFromMeld] et [layOff]. Sans effet si refusé.
+RamiState moveBetweenMelds(
+  RamiState state,
+  String cardId,
+  String fromMeldId,
+  String toMeldId,
+) {
+  if (fromMeldId == toMeldId) return state;
+  final taken = takeBackFromMeld(state, cardId, fromMeldId);
+  if (identical(taken, state)) return state;
+  final placed = layOff(taken, cardId, toMeldId);
+  return identical(placed, taken) ? state : placed;
+}
+
 /// Reprend un paquet entier posé pendant le tour, avec toutes ses cartes (#661).
 RamiState takeBackMeld(RamiState state, String meldId) {
   final seat = state.turn;
+  // Joker caché (#1392) : reprendre le paquet entier ferait perdre le joker.
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
+      state.hiddenJokers.isNotEmpty ||
       !state.turnMeldIds.contains(meldId)) return state;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return state;
@@ -854,6 +916,7 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
   final seat = state.turn;
   if (state.phase != RamiPhase.play ||
       state.firstTour ||
+      _lastCardInHand(state) ||
       !state.opened[seat] ||
       state.staged.isNotEmpty) return state;
   final hand = state.hands[seat];
@@ -884,7 +947,22 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
       if (item.id != cardId) item,
     joker,
   ];
-  return _setHand(state.copyWith(table: table), seat, newHand);
+  final result = _setHand(state.copyWith(table: table), seat, newHand);
+  return meld.owner == seat ? result : _freezeTurn(state, result);
+}
+
+/// Vrai si le joueur peut défausser maintenant. Avant ouverture, dès qu'un paquet est posé ce
+/// tour, la défausse est masquée : elle revient à l'ouverture (mise min atteinte) ou quand il ne
+/// reste qu'une carte en main (rami directe). Sinon, il ne lui reste qu'à annuler (cancelStaged).
+bool canDiscard(RamiState state) {
+  if (state.phase != RamiPhase.play) return false;
+  final seat = state.turn;
+  // Joker caché (#1551) : seule la dernière carte peut être défaussée (c'est la victoire).
+  if (state.hiddenJokers.isNotEmpty) return state.hands[seat].length == 1;
+  if (state.opened[seat] || state.firstTour || state.staged.isEmpty) {
+    return true;
+  }
+  return state.hands[seat].length == 1;
 }
 
 RamiState discardCard(RamiState state, String cardId) {
@@ -894,6 +972,9 @@ RamiState discardCard(RamiState state, String cardId) {
   final index = hand.indexWhere((item) => item.id == cardId);
   if (index < 0) return state;
   final card = hand[index];
+  // Avant ouverture (#1329, révisé) : tant qu'un paquet posé reste sous la mise min et qu'il
+  // reste plus d'une carte en main, la défausse est refusée (le bouton est masqué).
+  if (!canDiscard(state)) return state;
   // La carte prise à la défausse doit être posée ou remise : avant ouverture, on ne défausse
   // rien d'autre tant qu'elle est en main ; après ouverture, elle ne peut pas être défaussée
   // (sauf si c'est la dernière carte).
@@ -905,369 +986,26 @@ RamiState discardCard(RamiState state, String cardId) {
     return state;
   }
 
-  final next = _setHand(
+  // Fin de tour : si le joueur a ouvert pendant ce tour, la mise min suivante prend le total de
+  // tous les paquets posés depuis le début du tour, et non le total au moment de l'ouverture.
+  final closing = state.turnOpenMin > 0
+      ? (state.turnFrozen > 0 ? state.turnFrozen : _turnPoints(state))
+      : null;
+  var next = _setHand(
     state.copyWith(discard: [...state.discard, card], takenId: null),
     seat,
     hand.where((item) => item.id != cardId).toList(),
   );
+  if (closing != null) next = _closeOpening(next, seat, closing);
   if (next.hands[seat].isEmpty) return _finish(next, seat);
   return next.copyWith(
     turn: nextSeat(seat),
     phase: RamiPhase.draw,
     firstTour: state.firstTour && seat != state.dealer,
     staged: const [],
+    layOffs: const {},
     turnMeldIds: const [],
     turnOpenMin: 0,
+    turnFrozen: 0,
   );
-}
-
-// ---------------------------------------------------------------------------
-// IA
-// ---------------------------------------------------------------------------
-
-RamiCard? _firstWhereOrNull(
-  Iterable<RamiCard> cards,
-  bool Function(RamiCard) test,
-) {
-  for (final card in cards) {
-    if (test(card)) return card;
-  }
-  return null;
-}
-
-/// Recherche gloutonne de brelans et carrés.
-List<List<RamiCard>> _setCandidates(List<RamiCard> hand) {
-  final jokers = hand.where((c) => c.isJoker).toList();
-  final candidates = <List<RamiCard>>[];
-  for (var rank = 1; rank <= 13; rank++) {
-    final ofRank = <RamiCard>[
-      for (final suit in RamiSuit.values)
-        if (_firstWhereOrNull(
-          hand,
-          (item) => item.suit == suit && item.rank == rank,
-        )
-            case final card?)
-          card,
-    ];
-    if (ofRank.length >= 3) candidates.add(ofRank);
-    if (ofRank.length >= 2 && ofRank.length < 4 && jokers.isNotEmpty) {
-      candidates.add([...ofRank, jokers.first]);
-    }
-  }
-  return candidates;
-}
-
-/// Recherche de suites dans chaque couleur, avec jokers pour les trous.
-List<List<RamiCard>> _runCandidates(List<RamiCard> hand) {
-  final jokers = hand.where((c) => c.isJoker).toList();
-  final candidates = <List<RamiCard>>[];
-  for (final suit in RamiSuit.values) {
-    RamiCard? cardAt(int pos) => _firstWhereOrNull(
-          hand,
-          (card) =>
-              card.suit == suit && card.rank == (pos == _aceHigh ? 1 : pos),
-        );
-    for (var low = 1; low <= _aceHigh; low++) {
-      for (var len = 3; len <= 13 && low + len - 1 <= _aceHigh; len++) {
-        final parts = <RamiCard>[];
-        var missing = 0;
-        for (var pos = low; pos < low + len; pos++) {
-          final card = cardAt(pos);
-          if (card != null) {
-            parts.add(card);
-          } else {
-            missing++;
-          }
-        }
-        if (parts.length < 2 || missing > jokers.length) continue;
-        final candidate = [...parts, ...jokers.take(missing)];
-        if (isValidMeld(candidate)) candidates.add(candidate);
-      }
-    }
-  }
-  return candidates;
-}
-
-/// Plan jouable : une pose ne peut pas vider la main (#496). Si le plan couvre toute la main,
-/// on retire sa dernière combinaison pour garder une carte à défausser.
-List<List<RamiCard>> _usablePlan(List<RamiCard> hand, [String? firstId]) {
-  final plan = _planMelds(hand, firstId);
-  final covered = plan.fold<int>(0, (sum, cards) => sum + cards.length);
-  if (plan.isEmpty || covered < hand.length) return plan;
-  return plan.sublist(0, plan.length - 1);
-}
-
-List<List<RamiCard>> _planMelds(List<RamiCard> hand, [String? firstId]) {
-  final sorted = sortedStable(
-    [..._setCandidates(hand), ..._runCandidates(hand)],
-    (a, b) => pointsOf(b) - pointsOf(a) != 0
-        ? pointsOf(b) - pointsOf(a)
-        : b.length - a.length,
-  );
-  // La carte prise à la défausse est placée en premier si elle doit être posée.
-  bool carries(List<RamiCard> cards) =>
-      firstId != null && cards.any((card) => card.id == firstId);
-  final candidates = [
-    ...sorted.where(carries),
-    ...sorted.where((cards) => !carries(cards)),
-  ];
-  final used = <String>{};
-  final plan = <List<RamiCard>>[];
-  for (final cards in candidates) {
-    if (cards.any((card) => used.contains(card.id))) continue;
-    for (final card in cards) {
-      used.add(card.id);
-    }
-    plan.add(cards);
-  }
-  return plan;
-}
-
-int _planValue(List<RamiCard> cards) =>
-    _planMelds(cards).fold<int>(0, (sum, meld) => sum + pointsOf(meld));
-
-/// Première combinaison de la table portant cet id (celle que layOff cible).
-Meld? _firstWithId(List<Meld> table, String id) {
-  for (final meld in table) {
-    if (meld.id == id) return meld;
-  }
-  return null;
-}
-
-/// Id unique pour une nouvelle combinaison : première carte pas encore utilisée comme id (#450).
-/// Un joker repris peut garder un id déjà utilisé sur la table : on ne le réutilise pas.
-String _newMeldId(List<Meld> table, List<RamiCard> cards) {
-  final used = {for (final meld in table) meld.id};
-  for (final card in cards) {
-    if (!used.contains(card.id)) return card.id;
-  }
-  var n = table.length;
-  while (used.contains('meld-$n')) {
-    n++;
-  }
-  return 'meld-$n';
-}
-
-({String cardId, String meldId})? _findLayOff(
-  RamiState state,
-  int seat,
-  String? onlyCardId,
-) {
-  for (final card in state.hands[seat]) {
-    if (onlyCardId != null && card.id != onlyCardId) continue;
-    for (final meld in state.table) {
-      // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
-      if (!identical(_firstWithId(state.table, meld.id), meld)) continue;
-      if (isValidMeld(arrangeMeld([...meld.cards, card])))
-        return (cardId: card.id, meldId: meld.id);
-    }
-  }
-  return null;
-}
-
-int _keepValue(RamiCard card, List<RamiCard> hand) {
-  if (card.isJoker) return 100;
-  var total = 0;
-  for (final other in hand) {
-    if (other.id == card.id || other.isJoker) continue;
-    if (other.rank == card.rank) {
-      total += 3;
-    } else if (other.suit == card.suit) {
-      final gap = (other.rank - card.rank).abs();
-      if (gap == 1) total += 2;
-      if (gap == 2) total += 1;
-    }
-  }
-  return total;
-}
-
-/// Défausses classées de la meilleure à la moins bonne (score croissant, ordre stable).
-List<String> _rankDiscards(RamiState state, int seat, RamiAiLevel level) {
-  final hand = state.hands[seat];
-  final pool = hand.where((card) => card.id != state.takenId).toList();
-  final options = pool.isNotEmpty ? pool : hand;
-
-  double score(RamiCard card) {
-    // Facile : évaluation simple, sans défausse ni notion de cartes utiles à la table (#281).
-    if (level == RamiAiLevel.facile) return _keepValue(card, hand).toDouble();
-    // Difficile : évite de jeter une carte que les autres peuvent poser sur la table.
-    final useful = level == RamiAiLevel.difficile &&
-        state.table.any((meld) => isValidMeld([...meld.cards, card]));
-    // Difficile : une carte qui se combine avec la défausse (que le joueur a pu laisser passer) est gardée.
-    final pile =
-        level == RamiAiLevel.difficile ? _keepValue(card, state.discard) : 0;
-    return _keepValue(card, hand) * 2 +
-        pile -
-        cardValue(card) * 0.5 +
-        (useful ? 4 : 0);
-  }
-
-  final scores = [for (final card in options) score(card)];
-  // Tri stable : à score égal, l'ordre de la main est conservé.
-  final order = List<int>.generate(options.length, (i) => i)
-    ..sort((a, b) {
-      final byScore = scores[a].compareTo(scores[b]);
-      return byScore != 0 ? byScore : a.compareTo(b);
-    });
-  return [for (final i in order) options[i].id];
-}
-
-String _chooseDiscard(RamiState state, int seat, RamiAiLevel level) {
-  return _rankDiscards(state, seat, level).first;
-}
-
-/// Seuil d'ouverture de l'IA : le facile ouvre plus tard que la règle (#281).
-int _aiOpenMin(RamiState state, RamiAiLevel level) =>
-    minOpening(state) + (level == RamiAiLevel.facile ? 15 : 0);
-
-/// L'IA ne prend la carte de la défausse que si elle peut la poser ce tour, au seuil de son niveau.
-/// Sinon elle resterait en main sans pouvoir être défaussée (blocage).
-bool _aiCanUseTop(RamiState state, RamiCard top, RamiAiLevel level) {
-  if (state.opened[state.turn]) return true;
-  final hand = state.hands[state.turn];
-  final plan = _usablePlan([...hand, top], top.id);
-  final total = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
-  return total >= _aiOpenMin(state, level);
-}
-
-/// Difficile (#304) : nombre de défausses candidates évaluées par simulation, et de parties simulées.
-const int ramiMcCandidates = 3;
-const int ramiMcRollouts = 4;
-const int ramiMcHorizon = 60;
-
-/// Simulation courte de la suite de la manche (coups moyens), puis valeur pour [seat] : plus bas = mieux.
-double _rolloutValue(RamiState start, int seat, int seed) {
-  var s = start;
-  var x = seed;
-  RandomDouble rnd = () {
-    x = (x * 1103515245 + 12345) & 0x7fffffff;
-    return x / 0x80000000;
-  };
-  for (var i = 0; i < ramiMcHorizon && s.phase != RamiPhase.end; i++) {
-    final next = aiStep(s, RamiAiLevel.moyen, rnd);
-    if (identical(next, s)) break;
-    s = next;
-  }
-  final points = handPointsOf(s.hands[seat]).toDouble();
-  if (s.phase == RamiPhase.end) {
-    return s.roundResult?.winner == seat ? -50 : points;
-  }
-  return points + (s.opened[seat] ? 0 : 30);
-}
-
-/// Défausse du difficile : parmi les meilleures candidates, celle qui laisse la meilleure moyenne de simulations.
-String _mcDiscard(RamiState state, int seat) {
-  final ranked = _rankDiscards(state, seat, RamiAiLevel.difficile);
-  final candidates = ranked.take(ramiMcCandidates);
-  var best = candidates.first;
-  var bestValue = double.infinity;
-  var seedBase = state.round * 131 + seat * 17 + state.discard.length;
-  for (final id in candidates) {
-    final after = discardCard(state, id);
-    if (identical(after, state)) continue;
-    var total = 0.0;
-    for (var k = 0; k < ramiMcRollouts; k++) {
-      total += _rolloutValue(after, seat, seedBase + k * 7919 + 1);
-    }
-    if (total < bestValue) {
-      bestValue = total;
-      best = id;
-    }
-    seedBase += 1;
-  }
-  return best;
-}
-
-/// Défausse de l'IA. Ne doit jamais rester bloquée : si la carte choisie est refusée,
-/// on remet d'abord la carte prise, puis on tente une autre carte légale.
-RamiState _aiDiscard(RamiState state, int seat, RamiAiLevel level) {
-  final pick = level == RamiAiLevel.difficile
-      ? _mcDiscard(state, seat)
-      : _chooseDiscard(state, seat, level);
-  final chosen = discardCard(state, pick);
-  if (!identical(chosen, state)) return chosen;
-  if (state.takenId != null) {
-    final returned = returnTaken(state);
-    if (!identical(returned, state)) return returned;
-  }
-  for (final card in state.hands[seat]) {
-    final other = discardCard(state, card.id);
-    if (!identical(other, state)) return other;
-  }
-  return state;
-}
-
-/// Probabilité, pour le facile, de prendre la défausse quand elle est utile (#439).
-const double ramiEasyDrawAccuracy = 0.8;
-
-RamiState _aiDraw(RamiState state, RamiAiLevel level, RandomDouble random) {
-  final seat = state.turn;
-  if (state.discard.isEmpty) return drawStock(state, random);
-  final top = state.discard.last;
-  final hand = state.hands[seat];
-  final improves = _planValue([...hand, top]) > _planValue(hand);
-  final layable = state.opened[seat] &&
-      state.table.any((meld) => isValidMeld([...meld.cards, top]));
-  final useful = isJoker(top) || improves || layable;
-  // Facile : prend une carte utile seulement dans la proportion ci-dessous, sans piocher au hasard (#439).
-  final take = level == RamiAiLevel.facile
-      ? useful && random() < ramiEasyDrawAccuracy
-      : useful;
-  if (take && canUseDiscardTop(state) && _aiCanUseTop(state, top, level)) {
-    return drawDiscard(state);
-  }
-  return drawStock(state, random);
-}
-
-RamiState _poseAll(RamiState state, List<List<RamiCard>> plan) => plan.fold(
-      state,
-      (current, cards) =>
-          poseMeld(current, [for (final card in cards) card.id]),
-    );
-
-/// Premier coup qui modifie l'état. Si aucun ne progresse, renvoie l'état tel quel.
-RamiState _firstChange(RamiState state, List<RamiState Function()> moves) {
-  for (final move in moves) {
-    final next = move();
-    if (!identical(next, state)) return next;
-  }
-  return state;
-}
-
-/// Une action atomique de l'IA (pioche, pose, ajout, défausse). Le contrôleur la rappelle tant que ce n'est pas son tour.
-/// Ne se bloque jamais : si une action est refusée, l'IA tente la suivante, la défausse étant le dernier recours.
-RamiState aiStep(RamiState state, RamiAiLevel level, [RandomDouble? random]) {
-  final draw = random ?? _defaultRandom.nextDouble;
-  if (state.phase == RamiPhase.draw) return _aiDraw(state, level, draw);
-  if (state.phase != RamiPhase.play) return state;
-
-  final seat = state.turn;
-  if (state.firstTour) return _aiDiscard(state, seat, level);
-  final plan = _usablePlan(state.hands[seat], state.takenId);
-  final planTotal = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
-  final openMin = _aiOpenMin(state, level);
-  final taken = state.takenId;
-
-  return _firstChange(state, [
-    // Ouverture : pose tout le plan puis valide l'ouverture ; sinon on ne garde rien en attente.
-    if (!state.opened[seat] && planTotal >= openMin)
-      () {
-        final posed = _poseAll(state, plan);
-        return posed.opened[seat] ? posed : state;
-      },
-    if (state.opened[seat] && plan.isNotEmpty) () => _poseAll(state, plan),
-    // La carte prise à la défausse doit être posée ce tour.
-    if (state.opened[seat] && taken != null)
-      () {
-        final lay = _findLayOff(state, seat, taken);
-        return lay == null ? state : layOff(state, lay.cardId, lay.meldId);
-      },
-    if (state.opened[seat])
-      () {
-        // Le facile pose toujours quand c'est légal : pas d'oubli volontaire (#281).
-        final lay = _findLayOff(state, seat, null);
-        return lay == null ? state : layOff(state, lay.cardId, lay.meldId);
-      },
-    () => _aiDiscard(state, seat, level),
-  ]);
 }

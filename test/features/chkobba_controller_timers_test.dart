@@ -4,7 +4,7 @@ import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-ChkobbaCard card(ChkobbaSuit suit, int rank) =>
+ChkobbaCard card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
 /// Duel : le joueur a le 1 de bâtons, l'adversaire le 2 de deniers, le tapis porte le 9 de coupes.
@@ -14,10 +14,10 @@ ChkobbaState duel() => ChkobbaState(
       targetScore: 11,
       deck: const [],
       hands: {
-        Player.player: [card(ChkobbaSuit.batons, 1)],
-        Player.opponent: [card(ChkobbaSuit.deniers, 2)],
+        Player.player: [card(Suit.batons, 1)],
+        Player.opponent: [card(Suit.deniers, 2)],
       },
-      table: [card(ChkobbaSuit.coupes, 9)],
+      table: [card(Suit.coupes, 9)],
       won: {Player.player: [], Player.opponent: []},
       chkobbas: {Player.player: 0, Player.opponent: 0},
       scores: {Player.player: 0, Player.opponent: 0},
@@ -34,7 +34,7 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: duel(),
         );
 
@@ -70,7 +70,7 @@ void main() {
         fakeAsync((async) {
           final ctrl = ChkobbaController(
             targetScore: 11,
-            level: ChkobbaAiLevel.facile,
+            level: AiLevel.facile,
             initialState: duel(),
           );
 
@@ -96,7 +96,7 @@ void main() {
       fakeAsync((async) {
         final ctrl = ChkobbaController(
           targetScore: 11,
-          level: ChkobbaAiLevel.facile,
+          level: AiLevel.facile,
           initialState: duel(),
         );
 
@@ -114,7 +114,7 @@ void main() {
         fakeAsync((async) {
           final ctrl = ChkobbaController(
             targetScore: 11,
-            level: ChkobbaAiLevel.facile,
+            level: AiLevel.facile,
             initialState: duel(),
           );
 

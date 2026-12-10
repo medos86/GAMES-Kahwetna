@@ -9,8 +9,8 @@ import 'chkobba_sim.dart';
 void main() {
   group('Chkobba : ordre des niveaux IA (garde-fou, issue #92)', () {
     test('facile reste nettement sous le moyen, difficile au-dessus', () {
-      final facile = chkobbaWinRate(ChkobbaAiLevel.facile, games: 200);
-      final difficile = chkobbaWinRate(ChkobbaAiLevel.difficile, games: 200);
+      final facile = chkobbaWinRate(AiLevel.facile, games: 200);
+      final difficile = chkobbaWinRate(AiLevel.difficile, games: 200);
       // Cible de calibration du facile : 30 % (#278). Marge ±7 points à 200 parties : seuil 0,35.
       expect(facile, lessThan(0.35));
       expect(difficile, greaterThan(0.5));

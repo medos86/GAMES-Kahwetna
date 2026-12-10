@@ -21,11 +21,13 @@ class SharedPreferencesSavedGameStore implements SavedGameStore {
     final raw = prefs.getString(keyFor(game));
     if (raw == null) return null;
     try {
-      return jsonDecode(raw) as Map<String, dynamic>;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
     } on FormatException {
-      await prefs.remove(keyFor(game));
-      return null;
+      // Sauvegarde abîmée : ignorée ci-dessous.
     }
+    await prefs.remove(keyFor(game));
+    return null;
   }
 
   @override

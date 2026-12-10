@@ -6,13 +6,13 @@ import 'package:kahwetne/game/ludo.dart';
 
 void main() {
   test(
-      'un tour humain sans coup possible passe au joueur suivant, puis l\'IA joue après 1100 ms',
+      'un tour humain sans coup possible passe au joueur suivant après la pause, puis l\'IA joue après 1100 ms',
       () {
     fakeAsync((async) {
       // Tirage constant 0.0 : dé = 1, aucun pion ne sort : le bleu passe.
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       expect(c.humanTurn, isTrue);
@@ -20,7 +20,19 @@ void main() {
 
       c.roll();
       expect(c.game.turn, LudoColor.red); // rouge = IA
+      // Pendant la pause « non », le tour reste affiché au bleu (#855).
+      expect(c.shownTurn, LudoColor.blue);
+      expect(c.refusedColor, LudoColor.blue);
       final rollsBefore = c.game.rollId;
+
+      async.elapse(ludoNoMoveHold - const Duration(milliseconds: 1));
+      expect(c.shownTurn, LudoColor.blue);
+      expect(c.game.rollId, rollsBefore);
+
+      async.elapse(const Duration(milliseconds: 1));
+      expect(c.shownTurn, LudoColor.red);
+      expect(c.refusedColor, isNull);
+      expect(c.game.rollId, rollsBefore);
 
       async.elapse(const Duration(milliseconds: 1099));
       expect(c.game.rollId, rollsBefore);
@@ -35,7 +47,7 @@ void main() {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.moyen,
+        difficulty: AiLevel.moyen,
         random: () => 0.0,
       );
       c.roll();
@@ -46,29 +58,23 @@ void main() {
   });
 
   test('les humains sont les N premières couleurs du source', () {
-    final c = LudoController(playerCount: 2, difficulty: LudoAiLevel.facile);
+    final c = LudoController(playerCount: 2, difficulty: AiLevel.facile);
     expect(c.humans, [LudoColor.blue, LudoColor.red]);
     expect(c.solo, isFalse);
     c.dispose();
   });
 
-  test('ludoRollDelay suit le niveau : 1100 / 850 / 600 ms', () {
-    expect(
-      ludoRollDelay(LudoAiLevel.facile),
-      const Duration(milliseconds: 1100),
-    );
-    expect(ludoRollDelay(LudoAiLevel.moyen), const Duration(milliseconds: 850));
-    expect(
-      ludoRollDelay(LudoAiLevel.difficile),
-      const Duration(milliseconds: 600),
-    );
+  test('ludoRollDelay : même tempo 1100 ms pour tous les niveaux', () {
+    for (final level in AiLevel.values) {
+      expect(ludoRollDelay(level), const Duration(milliseconds: 1100));
+    }
   });
 
   test('un seul pion jouable avance tout seul après 700 ms (#388)', () {
     fakeAsync((async) {
       final c = LudoController(
         playerCount: 1,
-        difficulty: LudoAiLevel.facile,
+        difficulty: AiLevel.facile,
         random: () => 0.0,
       );
       final start = newLudoGame(LudoColor.blue);
@@ -94,25 +100,30 @@ void main() {
   });
 
   test('quand tous les humains ont fini, le choix est proposé (#387)', () {
-    final c = LudoController(
-      playerCount: 1,
-      difficulty: LudoAiLevel.facile,
-      random: () => 0.0,
-    );
-    final start = newLudoGame(LudoColor.red);
-    final state = start.copyWith(
-      rankings: [LudoColor.blue],
-      phase: LudoPhase.roll,
-    );
-    c.applySnapshot(state.toJson());
-    c.startFresh();
-    expect(c.humansDone, isTrue);
-    expect(c.choiceOpen, isTrue);
+    fakeAsync((async) {
+      final c = LudoController(
+        playerCount: 1,
+        difficulty: AiLevel.facile,
+        random: () => 0.0,
+      );
+      final start = newLudoGame(LudoColor.red);
+      final state = start.copyWith(
+        rankings: [LudoColor.blue],
+        phase: LudoPhase.roll,
+      );
+      c.applySnapshot(state.toJson());
+      c.startFresh();
+      expect(c.humansDone, isTrue);
+      // Le choix attend 3 s d'animation dorée (#1332).
+      expect(c.choiceOpen, isFalse);
+      async.elapse(const Duration(seconds: 4));
+      expect(c.choiceOpen, isTrue);
 
-    c.showEnd();
-    // La marche de l'IA continue : le menu de fin n'est pas affiché tout de suite.
-    expect(c.roundOver, isFalse);
-    expect(c.choiceOpen, isFalse);
-    c.dispose();
+      c.showEnd();
+      // La marche de l'IA continue : le menu de fin n'est pas affiché tout de suite.
+      expect(c.roundOver, isFalse);
+      expect(c.choiceOpen, isFalse);
+      c.dispose();
+    });
   });
 }

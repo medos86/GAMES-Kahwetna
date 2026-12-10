@@ -17,6 +17,10 @@ dependencies:
   google_mobile_ads: any
   material_ui: ^1.0.0
   shared_preferences: any
+  crypto: ^3.0.3
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
 
 dev_dependencies:
   flutter_test:
@@ -31,13 +35,18 @@ flutter:
     - assets/images/cards_cartoon/
     - assets/images/cards_rami/
     - assets/images/game_bg/
-    - assets/images/ludo/
-    - assets/images/tapis/
+    - assets/images/reactions/
+    - assets/images/mascots/
+    - assets/images/chkobba_reactions/
     - assets/images/avatars/neutral/
     - assets/images/avatars/happy/
     - assets/images/avatars/angry/
     - assets/icons/
+    - assets/sounds/common/
     - assets/sounds/domino/
+    - assets/sounds/menu/
+    - assets/sounds/cards/
+    - assets/sounds/ludo/
   fonts:
     # Licences : voir ATTRIBUTIONS.md (OFL pour Nunito et Bowlby One SC, Apache 2.0 pour Roboto Slab).
     - family: Nunito

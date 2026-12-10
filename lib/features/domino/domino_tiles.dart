@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
 import '../../game/domino.dart';
+import '../../widgets/card_motion.dart';
+import 'domino_chain_layout.dart';
 
 const _pipColor = Color(0xFF17304B);
 // Issue #686 : face teintée du bleu du tapis (au lieu d'un crème blanc isolé),
@@ -236,20 +238,19 @@ class ChainTile extends StatelessWidget {
   }
 }
 
-/// Chaîne en serpentin, mise à l'échelle pour rester entièrement visible.
-///
-/// Changements par rapport au source :
-/// - une rangée avec virage ne réserve que 2 épaisseurs (au lieu de 3), donc moins de vide entre les lignes ;
-/// - la dernière rangée ne réserve qu'une épaisseur, sans marge inférieure ;
-/// - la chaîne entière est réduite uniformément (FittedBox) quand elle dépasse la zone,
-///   au lieu d'être coupée ou de défiler.
-class DominoChain extends StatelessWidget {
+/// Chaîne posée autour de la première pierre (#930, #960). La pierre d'ouverture reste au centre
+/// et chaque pierre a une place fixe : ajouter une pierre ne déplace jamais les autres.
+/// Le zoom ne réduit la chaîne que lorsqu'elle déborde du tapis.
+class DominoChain extends StatefulWidget {
   const DominoChain({
     super.key,
     required this.chain,
     required this.leftOpen,
     required this.rightOpen,
     required this.onEndTap,
+    this.openingId,
+    this.landing = const <String>{},
+    this.keyOf,
   });
 
   final List<PlacedTile> chain;
@@ -257,121 +258,118 @@ class DominoChain extends StatelessWidget {
   final bool rightOpen;
   final void Function(DominoSide side) onEndTap;
 
+  /// Id de la première pierre posée. Sans lui (partie rechargée), la pierre du milieu sert de centre.
+  final String? openingId;
+
+  /// Pierres en route vers la chaîne : leur case reste vide jusqu'à l'arrivée (#1380).
+  final Set<String> landing;
+
+  /// Repères des vols sur chaque pierre posée (#1380).
+  final GlobalKey Function(String name)? keyOf;
+
+  @override
+  State<DominoChain> createState() => _DominoChainState();
+}
+
+class _DominoChainState extends State<DominoChain> {
+  int _openingIndex() {
+    final chain = widget.chain;
+    final id = widget.openingId;
+    final index = id == null ? -1 : chain.indexWhere((tile) => tile.id == id);
+    return index >= 0 ? index : chain.length ~/ 2;
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final chain = widget.chain;
         final availableWidth = constraints.maxWidth;
-        final columns = math.max(
-          3,
-          (availableWidth / (availableWidth < 420 ? 56 : 68)).floor(),
+        final availableHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : availableWidth;
+        // Demi-largeur du tapis en unités de demi-pierre (pair).
+        final halfWidth = availableWidth >= 480 ? 8 : 6;
+        // Taille de départ : la chaîne commence grande (#960, #1022).
+        final startUnit = chainStartUnit(
+          width: availableWidth,
+          halfWidth: halfWidth,
         );
-        final perRow = columns - 1;
-        // Largeur utile = perRow tuiles horizontales + une épaisseur pour le domino vertical de fin de ligne.
-        final length = math.min(
-          72.0,
-          ((availableWidth / (perRow + 0.5) / 2).floor() * 2).toDouble(),
+        // Zoom arrière dès que la chaîne déborde en largeur OU en hauteur ; le serpent est
+        // recalé à ce zoom. Jamais de défilement (#1043).
+        final fitted = layoutChainFitted(
+          count: chain.length,
+          openIndex: _openingIndex(),
+          width: availableWidth,
+          height: availableHeight,
+          unit: startUnit,
         );
-        final thickness = length / 2;
-        final totalWidth = perRow * length + thickness;
+        final slots = fitted.slots;
+        // Taille réelle à l'écran : le zoom est appliqué à la taille de pierre, sans transformation.
+        final unit = startUnit * fitted.scale;
+        final length = unit * 2;
+        // Hauteur du contenu = zone disponible : la chaîne tient entière, sans défilement (#1043).
+        final contentHeight = availableHeight;
 
-        // Chaque rangée : perRow horizontales, puis un vertical en bout de rangée (sauf la dernière).
-        final groups = <List<PlacedTile>>[];
-        var start = 0;
-        while (chain.length - start > perRow) {
-          final end = math.min(chain.length, start + perRow + 1);
-          groups.add(chain.sublist(start, end));
-          start = end;
-        }
-        if (start < chain.length) groups.add(chain.sublist(start));
         final last = chain.length - 1;
-
-        // Toutes les pierres sont dans une seule pile, positionnées en absolu et animées :
-        // quand la chaîne change, chaque pierre glisse vers sa nouvelle place au lieu de sauter.
         final tiles = <Widget>[];
-        var top = 0.0;
-        for (var rowIndex = 0; rowIndex < groups.length; rowIndex++) {
-          final group = groups[rowIndex];
-          final reverse = rowIndex.isOdd;
-          // Une rangée a un virage seulement si elle contient perRow + 1 tuiles.
-          final hasTurn = group.length == perRow + 1;
-          for (var index = 0; index < group.length; index++) {
-            final globalIndex = rowIndex * (perRow + 1) + index;
-            final isTurn = hasTurn && index == perRow;
-            final sides = <DominoSide>[
-              if (globalIndex == 0 && leftOpen) DominoSide.left,
-              if (globalIndex == last && rightOpen) DominoSide.right,
-            ];
-            void Function(TapUpDetails)? onTap;
-            if (sides.isNotEmpty) {
-              onTap = (details) {
-                if (sides.length == 1) {
-                  onEndTap(sides.first);
-                } else {
-                  final tileWidth = isTurn ? length / 2 : length;
-                  onEndTap(
-                    details.localPosition.dx < tileWidth / 2
-                        ? DominoSide.left
-                        : DominoSide.right,
-                  );
-                }
-              };
-            }
-            final tile = ChainTile(
-              tile: group[index],
+        for (var i = 0; i < chain.length; i++) {
+          final slot = slots[i];
+          final sides = <DominoSide>[
+            if (i == 0 && widget.leftOpen) DominoSide.left,
+            if (i == last && widget.rightOpen) DominoSide.right,
+          ];
+          void Function(TapUpDetails)? onTap;
+          if (sides.isNotEmpty) {
+            onTap = (details) {
+              if (sides.length == 1) {
+                widget.onEndTap(sides.first);
+              } else {
+                final tileWidth = slot.vertical ? unit : length;
+                widget.onEndTap(
+                  details.localPosition.dx < tileWidth / 2
+                      ? DominoSide.left
+                      : DominoSide.right,
+                );
+              }
+            };
+          }
+          final tile = MaskedSlot(
+            key: widget.keyOf?.call('chain:${chain[i].id}'),
+            hidden: widget.landing.contains(chain[i].id),
+            child: ChainTile(
+              tile: chain[i],
               length: length,
-              turn: isTurn,
-              reverse: reverse,
+              turn: slot.vertical,
+              reverse: slot.reverse,
               highlight: onTap != null,
               onTap: onTap,
-            );
-            final double left;
-            final double tileWidth;
-            final double tileHeight;
-            if (isTurn) {
-              // Vertical en bout de rangée, collé au bord de la dernière tuile de la rangée.
-              left = reverse ? 0.0 : perRow * length;
-              tileWidth = thickness;
-              tileHeight = length;
-            } else {
-              // Horizontal : sens inverse sur les rangées impaires, en partant du bord du vertical.
-              left =
-                  reverse ? totalWidth - (index + 1) * length : index * length;
-              tileWidth = length;
-              tileHeight = thickness;
-            }
-            tiles.add(
-              AnimatedPositioned(
-                key: ValueKey(group[index].id),
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOutCubic,
-                left: left,
-                top: top,
-                width: tileWidth,
-                height: tileHeight,
-                child: sides.isNotEmpty
-                    ? Semantics(
-                        button: true,
-                        label: Strings.dominoPlaceHere,
-                        child: tile,
-                      )
-                    : tile,
-              ),
-            );
-          }
-          // Pas entre rangées = longueur du vertical (le domino horizontal suivant se pose dessous).
-          top += hasTurn ? length : thickness;
-        }
-        final naturalHeight = top;
-
-        return Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: totalWidth,
-              height: naturalHeight,
-              child: Stack(clipBehavior: Clip.none, children: tiles),
             ),
+          );
+          // Position absolue depuis le centre fixe : la pierre d'ouverture (x=-1..1, y=0..1) est centrée.
+          tiles.add(
+            Positioned(
+              key: ValueKey(chain[i].id),
+              left: availableWidth / 2 + slot.x * unit,
+              top: contentHeight / 2 + (slot.y - 0.5) * unit,
+              width: slot.width * unit,
+              height: slot.height * unit,
+              child: sides.isNotEmpty
+                  ? Semantics(
+                      button: true,
+                      label: Strings.dominoPlaceHere,
+                      child: tile,
+                    )
+                  : tile,
+            ),
+          );
+        }
+
+        return ClipRect(
+          child: SizedBox(
+            width: availableWidth,
+            height: contentHeight,
+            child: Stack(clipBehavior: Clip.none, children: tiles),
           ),
         );
       },

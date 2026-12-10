@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
-import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
+import 'package:kahwetne/features/chkobba/chkobba_board_logic.dart';
+import 'package:kahwetne/features/chkobba/chkobba_shared_rows.dart';
 import 'package:kahwetne/game/chkobba.dart';
 
 ChkobbaCard _card(String id) =>
-    ChkobbaCard(suit: ChkobbaSuit.values.first, rank: 1, id: id);
+    ChkobbaCard(suit: Suit.values.first, rank: 1, id: id);
 
 // Issue #494 : jouer une carte ne fait pas changer de place les autres.
 void main() {

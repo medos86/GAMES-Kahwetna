@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/rami.dart';
 
-RamiCard c(RamiSuit suit, int rank, [String? id]) =>
+RamiCard c(Suit suit, int rank, [String? id]) =>
     RamiCard(id: id ?? '${suit.name}-$rank', suit: suit, rank: rank);
 
 const joker = RamiCard(id: 'joker', suit: null, rank: 0);
@@ -32,9 +32,9 @@ void main() {
     test('suite de trois cartes de même couleur', () {
       expect(
         isValidMeld([
-          c(RamiSuit.epees, 7),
-          c(RamiSuit.epees, 8),
-          c(RamiSuit.epees, 9),
+          c(Suit.epees, 7),
+          c(Suit.epees, 8),
+          c(Suit.epees, 9),
         ]),
         isTrue,
       );
@@ -43,9 +43,9 @@ void main() {
     test('As bas : A-2-3 est valide', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 1),
-          c(RamiSuit.coupes, 2),
-          c(RamiSuit.coupes, 3),
+          c(Suit.coupes, 1),
+          c(Suit.coupes, 2),
+          c(Suit.coupes, 3),
         ]),
         isTrue,
       );
@@ -54,9 +54,9 @@ void main() {
     test('As haut : Q-K-A est valide', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 12),
-          c(RamiSuit.coupes, 13),
-          c(RamiSuit.coupes, 1),
+          c(Suit.coupes, 12),
+          c(Suit.coupes, 13),
+          c(Suit.coupes, 1),
         ]),
         isTrue,
       );
@@ -65,9 +65,9 @@ void main() {
     test('R-A-2 ne boucle pas et est refusé', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 13),
-          c(RamiSuit.coupes, 1),
-          c(RamiSuit.coupes, 2),
+          c(Suit.coupes, 13),
+          c(Suit.coupes, 1),
+          c(Suit.coupes, 2),
         ]),
         isFalse,
       );
@@ -76,9 +76,9 @@ void main() {
     test('suite de couleurs mélangées refusée', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 4),
-          c(RamiSuit.epees, 5),
-          c(RamiSuit.coupes, 6),
+          c(Suit.coupes, 4),
+          c(Suit.epees, 5),
+          c(Suit.coupes, 6),
         ]),
         isFalse,
       );
@@ -87,9 +87,9 @@ void main() {
     test('brelan de trois couleurs différentes valide', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 9),
-          c(RamiSuit.epees, 9),
-          c(RamiSuit.batons, 9),
+          c(Suit.coupes, 9),
+          c(Suit.epees, 9),
+          c(Suit.batons, 9),
         ]),
         isTrue,
       );
@@ -98,39 +98,39 @@ void main() {
     test('brelan avec une couleur répétée refusé', () {
       expect(
         isValidMeld([
-          c(RamiSuit.coupes, 9, 'a'),
-          c(RamiSuit.coupes, 9, 'b'),
-          c(RamiSuit.epees, 9),
+          c(Suit.coupes, 9, 'a'),
+          c(Suit.coupes, 9, 'b'),
+          c(Suit.epees, 9),
         ]),
         isFalse,
       );
     });
 
     test('carré de quatre couleurs valide, cinq cartes refusées', () {
-      final four = [for (final s in RamiSuit.values) c(s, 5)];
+      final four = [for (final s in Suit.values) c(s, 5)];
       expect(isValidMeld(four), isTrue);
       expect(isValidMeld([...four, joker]), isFalse);
     });
 
     test('un joker comble un trou dans une suite', () {
       expect(
-        isValidMeld([c(RamiSuit.batons, 4), joker, c(RamiSuit.batons, 6)]),
+        isValidMeld([c(Suit.batons, 4), joker, c(Suit.batons, 6)]),
         isTrue,
       );
     });
 
     test('moins de deux cartes naturelles refusé', () {
-      expect(isValidMeld([c(RamiSuit.batons, 4), joker, joker]), isFalse);
+      expect(isValidMeld([c(Suit.batons, 4), joker, joker]), isFalse);
     });
   });
 
   group('meldGroups', () {
     test('trouve la suite dans une main triée', () {
       final hand = [
-        c(RamiSuit.epees, 2),
-        c(RamiSuit.epees, 3),
-        c(RamiSuit.epees, 4),
-        c(RamiSuit.batons, 12),
+        c(Suit.epees, 2),
+        c(Suit.epees, 3),
+        c(Suit.epees, 4),
+        c(Suit.batons, 12),
       ];
       final groups = meldGroups(hand);
       expect(groups.length, 1);
@@ -178,14 +178,14 @@ void main() {
         fixedDeal(),
         hands: [
           [
-            c(RamiSuit.epees, 7, 'a'),
-            c(RamiSuit.epees, 8, 'b'),
-            c(RamiSuit.epees, 9, 'c'),
-            c(RamiSuit.batons, 2),
+            c(Suit.epees, 7, 'a'),
+            c(Suit.epees, 8, 'b'),
+            c(Suit.epees, 9, 'c'),
+            c(Suit.batons, 2),
           ],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       s = poseMeld(s, ['a', 'b', 'c']);
@@ -199,14 +199,14 @@ void main() {
         fixedDeal(),
         hands: [
           [
-            c(RamiSuit.epees, 7, 'a'),
-            c(RamiSuit.epees, 8, 'b'),
-            c(RamiSuit.epees, 9, 'c'),
-            c(RamiSuit.batons, 2),
+            c(Suit.epees, 7, 'a'),
+            c(Suit.epees, 8, 'b'),
+            c(Suit.epees, 9, 'c'),
+            c(Suit.batons, 2),
           ],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       final staged = poseMeld(before, ['a', 'b', 'c']);
@@ -222,18 +222,18 @@ void main() {
         fixedDeal(),
         hands: [
           [
-            c(RamiSuit.epees, 13, 'k1'),
-            c(RamiSuit.coupes, 13, 'k2'),
-            c(RamiSuit.deniers, 13, 'k3'),
-            c(RamiSuit.batons, 13, 'k4'),
-            c(RamiSuit.epees, rank, 'f1'),
-            c(RamiSuit.coupes, rank, 'f2'),
-            c(RamiSuit.deniers, rank, 'f3'),
-            c(RamiSuit.epees, 2, 'x'),
+            c(Suit.epees, 13, 'k1'),
+            c(Suit.coupes, 13, 'k2'),
+            c(Suit.deniers, 13, 'k3'),
+            c(Suit.batons, 13, 'k4'),
+            c(Suit.epees, rank, 'f1'),
+            c(Suit.coupes, rank, 'f2'),
+            c(Suit.deniers, rank, 'f3'),
+            c(Suit.epees, 2, 'x'),
           ],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       return poseMeld(poseMeld(s, ['k1', 'k2', 'k3']), ['f1', 'f2', 'f3']);
@@ -279,10 +279,10 @@ void main() {
     test('la main ne se vide jamais par un ajout', () {
       final s = stagedPair().copyWith(
         hands: [
-          [c(RamiSuit.batons, 13, 'k4')],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.batons, 13, 'k4')],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       final kings = s.table.firstWhere((m) => m.cards.first.rank == 13).id;
@@ -297,18 +297,19 @@ void main() {
         fixedDeal(),
         hands: [
           [
-            c(RamiSuit.epees, 13, 'k1'),
-            c(RamiSuit.coupes, 13, 'k2'),
-            c(RamiSuit.deniers, 13, 'k3'),
-            c(RamiSuit.batons, 13, 'k4'),
-            c(RamiSuit.epees, rank, 'f1'),
-            c(RamiSuit.coupes, rank, 'f2'),
-            c(RamiSuit.deniers, rank, 'f3'),
-            c(RamiSuit.epees, 2, 'x'),
+            c(Suit.epees, 13, 'k1'),
+            c(Suit.coupes, 13, 'k2'),
+            c(Suit.deniers, 13, 'k3'),
+            c(Suit.batons, 13, 'k4'),
+            c(Suit.epees, rank, 'f1'),
+            c(Suit.coupes, rank, 'f2'),
+            c(Suit.deniers, rank, 'f3'),
+            c(Suit.epees, 2, 'x'),
+            c(Suit.batons, 5, 'y'),
           ],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       return poseMeld(poseMeld(s, ['k1', 'k2', 'k3']), ['f1', 'f2', 'f3']);
@@ -353,19 +354,19 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [c(RamiSuit.epees, 2), c(RamiSuit.batons, 5)],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.epees, 2), c(Suit.batons, 5)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       ).copyWith(
         table: [
           Meld(
             id: 'old',
             cards: [
-              c(RamiSuit.batons, 7, 'a'),
-              c(RamiSuit.batons, 8, 'b'),
-              c(RamiSuit.batons, 9, 'd'),
+              c(Suit.batons, 7, 'a'),
+              c(Suit.batons, 8, 'b'),
+              c(Suit.batons, 9, 'd'),
             ],
           ),
         ],
@@ -392,10 +393,10 @@ void main() {
         fixedDeal(),
         takenId: 'taken',
         hands: [
-          [c(RamiSuit.epees, 2, 'taken'), c(RamiSuit.batons, 5)],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.epees, 2, 'taken'), c(Suit.batons, 5)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       expect(identical(discardCard(s, 'taken'), s), isTrue);
@@ -405,10 +406,10 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [c(RamiSuit.epees, 2), c(RamiSuit.batons, 5)],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.epees, 2), c(Suit.batons, 5)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       final next = discardCard(s, 'epees-2');
@@ -424,17 +425,17 @@ void main() {
         fixedDeal(),
         hands: [
           [
-            c(RamiSuit.epees, 13, 'k1'),
-            c(RamiSuit.coupes, 13, 'k2'),
-            c(RamiSuit.batons, 13, 'k3'),
-            c(RamiSuit.epees, 12, 'q1'),
-            c(RamiSuit.coupes, 12, 'q2'),
-            c(RamiSuit.deniers, 12, 'q3'),
-            c(RamiSuit.deniers, 2, 'z'),
+            c(Suit.epees, 13, 'k1'),
+            c(Suit.coupes, 13, 'k2'),
+            c(Suit.batons, 13, 'k3'),
+            c(Suit.epees, 12, 'q1'),
+            c(Suit.coupes, 12, 'q2'),
+            c(Suit.deniers, 12, 'q3'),
+            c(Suit.deniers, 2, 'z'),
           ],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       );
       final next = poseMeld(
@@ -460,9 +461,9 @@ void main() {
           fixedDeal(),
           hands: [
             hand,
-            [c(RamiSuit.coupes, 2)],
-            [c(RamiSuit.coupes, 3)],
-            [c(RamiSuit.coupes, 4)],
+            [c(Suit.coupes, 2)],
+            [c(Suit.coupes, 3)],
+            [c(Suit.coupes, 4)],
           ],
         ).copyWith(
           opened: [true, false, false, false],
@@ -470,10 +471,10 @@ void main() {
             Meld(
               id: 'm1',
               cards: [
-                c(RamiSuit.batons, 4, 'b4'),
-                c(RamiSuit.batons, 5, 'b5'),
+                c(Suit.batons, 4, 'b4'),
+                c(Suit.batons, 5, 'b5'),
                 joker,
-                c(RamiSuit.batons, 7, 'b7'),
+                c(Suit.batons, 7, 'b7'),
               ],
             ),
           ],
@@ -481,8 +482,8 @@ void main() {
 
     test('la carte naturelle prend la place du joker, le joker revient', () {
       final s = withRun([
-        c(RamiSuit.batons, 6, 'b6'),
-        c(RamiSuit.coupes, 9, 'x'),
+        c(Suit.batons, 6, 'b6'),
+        c(Suit.coupes, 9, 'x'),
       ]);
       final next = layOff(s, 'b6', 'm1');
       expect(next.table.single.cards.length, 4);
@@ -493,8 +494,8 @@ void main() {
 
     test('une carte qui ne convient pas au paquet ne reprend rien', () {
       final s = withRun([
-        c(RamiSuit.coupes, 9, 'x'),
-        c(RamiSuit.coupes, 2, 'y'),
+        c(Suit.coupes, 9, 'x'),
+        c(Suit.coupes, 2, 'y'),
       ]);
       final next = layOff(s, 'x', 'm1');
       expect(identical(next, s), isTrue);
@@ -505,9 +506,9 @@ void main() {
           fixedDeal(),
           hands: [
             hand,
-            [c(RamiSuit.coupes, 2)],
-            [c(RamiSuit.coupes, 3)],
-            [c(RamiSuit.coupes, 4)],
+            [c(Suit.coupes, 2)],
+            [c(Suit.coupes, 3)],
+            [c(Suit.coupes, 4)],
           ],
         ).copyWith(
           opened: [true, false, false, false],
@@ -515,8 +516,8 @@ void main() {
             Meld(
               id: 'm1',
               cards: [
-                c(RamiSuit.batons, 12, 'd1'),
-                c(RamiSuit.coupes, 12, 'd2'),
+                c(Suit.batons, 12, 'd1'),
+                c(Suit.coupes, 12, 'd2'),
                 joker,
               ],
             ),
@@ -525,8 +526,8 @@ void main() {
 
     test('brelan dame dame joker : une dame posée ne reprend pas le joker', () {
       final s = withSet([
-        c(RamiSuit.epees, 12, 'd3'),
-        c(RamiSuit.deniers, 2, 'x'),
+        c(Suit.epees, 12, 'd3'),
+        c(Suit.deniers, 2, 'x'),
       ]);
       final next = takeJoker(s, 'd3', 'm1');
       expect(identical(next, s), isTrue);
@@ -536,14 +537,17 @@ void main() {
     });
 
     test('carré dame dame dame joker : une dame posée reprend le joker', () {
-      final s = withSet([c(RamiSuit.epees, 12, 'd3')]).copyWith(
+      final s = withSet([
+        c(Suit.epees, 12, 'd3'),
+        c(Suit.coupes, 5, 'z'),
+      ]).copyWith(
         table: [
           Meld(
             id: 'm1',
             cards: [
-              c(RamiSuit.batons, 12, 'd1'),
-              c(RamiSuit.coupes, 12, 'd2'),
-              c(RamiSuit.deniers, 12, 'd4'),
+              c(Suit.batons, 12, 'd1'),
+              c(Suit.coupes, 12, 'd2'),
+              c(Suit.deniers, 12, 'd4'),
               joker,
             ],
           ),
@@ -556,7 +560,7 @@ void main() {
     });
 
     test('pas de reprise avant ouverture', () {
-      final s = withRun([c(RamiSuit.batons, 6, 'b6')]).copyWith(
+      final s = withRun([c(Suit.batons, 6, 'b6')]).copyWith(
         opened: [false, false, false, false],
       );
       final next = takeJoker(s, 'b6', 'm1');
@@ -566,9 +570,9 @@ void main() {
 
   group('première tournée', () {
     final run = [
-      c(RamiSuit.epees, 7, 'a'),
-      c(RamiSuit.epees, 8, 'b'),
-      c(RamiSuit.epees, 9, 'c'),
+      c(Suit.epees, 7, 'a'),
+      c(Suit.epees, 8, 'b'),
+      c(Suit.epees, 9, 'c'),
     ];
 
     test('la donne commence en première tournée', () {
@@ -579,10 +583,10 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [...run, c(RamiSuit.batons, 2)],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [...run, c(Suit.batons, 2)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
         firstTour: true,
       );
@@ -593,10 +597,10 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [c(RamiSuit.batons, 2)],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.batons, 2)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
         firstTour: true,
       ).copyWith(phase: RamiPhase.draw);
@@ -607,12 +611,12 @@ void main() {
     test('la première tournée se termine au passage du donneur', () {
       RamiState playAt(int seat) {
         final hands = [
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
-          [c(RamiSuit.coupes, 5)],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
+          [c(Suit.coupes, 5)],
         ];
-        hands[seat] = [c(RamiSuit.epees, 2, 'x'), c(RamiSuit.coupes, 6, 'y')];
+        hands[seat] = [c(Suit.epees, 2, 'x'), c(Suit.coupes, 6, 'y')];
         final s = inPlay(fixedDeal(), hands: hands, firstTour: true);
         return s.copyWith(turn: seat);
       }
@@ -644,10 +648,10 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [c(RamiSuit.batons, 2, 'z')],
-          [c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.batons, 2, 'z')],
+          [c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       ).copyWith(scores: [0, 0, 0, 0]);
       final next = discardCard(s, 'z');
@@ -659,10 +663,10 @@ void main() {
       final s = inPlay(
         fixedDeal(),
         hands: [
-          [c(RamiSuit.batons, 2, 'z')],
-          [joker, c(RamiSuit.coupes, 10), c(RamiSuit.coupes, 2)],
-          [c(RamiSuit.coupes, 3)],
-          [c(RamiSuit.coupes, 4)],
+          [c(Suit.batons, 2, 'z')],
+          [joker, c(Suit.coupes, 10), c(Suit.coupes, 2)],
+          [c(Suit.coupes, 3)],
+          [c(Suit.coupes, 4)],
         ],
       ).copyWith(scores: [0, 0, 0, 0], opened: [false, true, false, false]);
       final next = discardCard(s, 'z');

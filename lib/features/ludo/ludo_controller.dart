@@ -5,6 +5,7 @@ import 'dart:async';
 import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
 import '../../game/ludo.dart';
+import 'ludo_layout.dart';
 
 /// Couleurs humaines dans l'ordre du source : les N premières sont jouées par l'humain.
 const ludoHumanOrder = [
@@ -17,15 +18,20 @@ const ludoHumanOrder = [
 /// Délai de l'IA quand la fin de partie est accélérée (#387).
 const ludoFastAiDelay = Duration(milliseconds: 150);
 
+/// Pause après un lancer sans coup possible (ou trois 6) : le dé secoue la tête
+/// « non » et le tour ne passe qu'ensuite, pour que le joueur comprenne (#855).
+const ludoNoMoveHold = Duration(milliseconds: 1500);
+
+/// Durée du lancer 3D du dé (ludo_die_3d) : aucun pion n'est jouable ni le dé relançable
+/// avant qu'il soit posé (calée sur `dice.wav`, #998).
+const Duration kLudoDieRollDuration = Duration(milliseconds: 1090);
+
 /// Délai avant qu'un pion unique jouable avance seul (#388).
 const ludoAutoMoveDelay = Duration(milliseconds: 700);
 
-/// Délai d'un tour de l'IA selon le niveau (valeurs du source : 1100 / 850 / 600 ms).
-Duration ludoRollDelay(LudoAiLevel level) => switch (level) {
-      LudoAiLevel.facile => const Duration(milliseconds: 1100),
-      LudoAiLevel.moyen => const Duration(milliseconds: 850),
-      LudoAiLevel.difficile => const Duration(milliseconds: 600),
-    };
+/// Délai d'un tour de l'IA : même tempo pour tous les niveaux, celui du facile.
+/// 1100 ms dépasse la durée du dé 3D, donc l'IA ne joue pas pendant que le dé tourne.
+Duration ludoRollDelay(AiLevel level) => const Duration(milliseconds: 1100);
 
 /// État et actions d'une partie de Ludo (logique de LudoGameScreen.tsx).
 /// Les règles restent dans lib/game/ludo.dart ; ce contrôleur ne fait que
@@ -42,14 +48,32 @@ class LudoController extends PersistentGameController {
 
   /// Nombre de joueurs humains (1 à 4).
   final int playerCount;
-  final LudoAiLevel difficulty;
+  final AiLevel difficulty;
   final RandomDouble? _random;
 
   LudoState _game;
   Timer? _timer;
   bool _disposed = false;
 
+  /// Animation du dernier coup en cours : personne ne lance ni ne joue (#778).
+  Timer? _settleTimer;
+  bool get _settling => _settleTimer != null;
+
   LudoState get game => _game;
+
+  /// Joueur dont le tour est affiché : pendant la pause « non », c'est encore celui qui a lancé.
+  LudoColor? _holdColor;
+  LudoColor get shownTurn => _holdColor ?? _game.turn;
+
+  /// Joueur qui a lancé sans coup possible, pendant la pause ; null sinon.
+  LudoColor? get refusedColor => _holdColor;
+
+  /// Attente (ms) avant la galipette de la victime du dernier coup : l'attaquant arrive d'abord (#882).
+  int _victimDelayMs = 0;
+  int get victimDelayMs => _victimDelayMs;
+
+  /// Son de capture, joué au départ de la galipette de la victime (#882).
+  Timer? _captureSfxTimer;
 
   List<LudoColor> get humans => ludoHumanOrder.take(playerCount).toList();
 
@@ -58,17 +82,52 @@ class LudoController extends PersistentGameController {
 
   bool get humanTurn => humans.contains(_game.turn);
 
-  bool get roundOver => _game.phase == LudoPhase.end;
+  /// Fin affichée seulement quand le dernier pion est arrivé (#1089) :
+  /// le phase « end » est posé dès le calcul du coup, avant l'animation.
+  bool get roundOver =>
+      _game.phase == LudoPhase.end &&
+      !_settling &&
+      (_revealDone || !humansDone);
 
   /// Tous les joueurs humains sont arrivés : l'IA finit seule (#387).
   bool get humansDone =>
       humans.every((color) => _game.rankings.contains(color));
 
-  /// Proposer le choix « finir la partie » ou « voir la fin ».
-  bool get choiceOpen => humansDone && !roundOver && !_choiceMade;
+  /// Délai après l'arrivée du dernier pion humain : ses pions dorent, puis l'écran s'ouvre (#1332).
+  static const Duration ludoRevealDelay = Duration(seconds: 3);
+
+  Timer? _revealTimer;
+
+  /// Un humain est arrivé en dernier : la fin attend l'animation puis [ludoRevealDelay].
+  bool _revealArmed = false;
+
+  /// Le délai est écoulé : l'écran de choix (ou de fin) peut s'afficher, et ne disparaît plus.
+  bool _revealDone = false;
+
+  /// Pions des humains arrivés dorés pendant l'attente.
+  bool get goldenFinish => _revealArmed && !_revealDone;
+
+  /// Proposer le choix « finir la partie » ou « voir la fin » (#1332 : ouvert une seule fois).
+  bool get choiceOpen =>
+      _revealDone && _game.phase != LudoPhase.end && !_choiceMade;
 
   bool _choiceMade = false;
   bool _fastAi = false;
+
+  /// Arme le délai qui mène à l'écran de fin, une seule fois par partie.
+  void _armReveal(int settleMs) {
+    if (_revealArmed || _revealDone) return;
+    _revealArmed = true;
+    _revealTimer?.cancel();
+    _revealTimer = Timer(
+      Duration(milliseconds: settleMs) + ludoRevealDelay,
+      () {
+        _revealTimer = null;
+        _revealDone = true;
+        notifyListeners();
+      },
+    );
+  }
 
   /// L'IA enchaîne vite jusqu'à la fin (#387).
   void finishGame() {
@@ -88,13 +147,16 @@ class LudoController extends PersistentGameController {
   }
 
   /// Pions jouables au tour de l'humain.
-  Set<String> get legalIds =>
-      humanTurn ? legalTokenIds(_game).toSet() : const <String>{};
+  Set<String> get legalIds {
+    if (!humanTurn || _settling) return const <String>{};
+    return legalTokenIds(_game).toSet();
+  }
 
-  bool get canRoll => humanTurn && _game.phase == LudoPhase.roll;
+  bool get canRoll => humanTurn && !_settling && _game.phase == LudoPhase.roll;
 
   /// Le joueur lance le dé.
   void roll() {
+    if (_settling) return;
     final next = rollDice(_game, _random);
     if (!identical(next, _game)) Sounds.play(Sfx.dice);
     _setGame(next);
@@ -102,13 +164,22 @@ class LudoController extends PersistentGameController {
 
   /// Le joueur touche un pion (sans effet si le coup n'est pas légal).
   void tapToken(String tokenId) {
+    if (_settling) return;
     final next = moveToken(_game, tokenId);
-    if (!identical(next, _game)) Sounds.play(Sfx.place);
     _setGame(next);
   }
 
   /// Nouvelle partie, mêmes joueurs et niveau.
   void restart() {
+    _settleTimer?.cancel();
+    _settleTimer = null;
+    _revealTimer?.cancel();
+    _revealTimer = null;
+    _revealArmed = false;
+    _revealDone = false;
+    _captureSfxTimer?.cancel();
+    _captureSfxTimer = null;
+    _holdColor = null;
     _choiceMade = false;
     _fastAi = false;
     _lastFaces.clear();
@@ -123,12 +194,49 @@ class LudoController extends PersistentGameController {
 
   void _setGame(LudoState next) {
     if (identical(next, _game)) return;
+    final humansWereDone = humansDone;
     if (next.dice != null &&
         next.diceOwner != null &&
         next.rollId != _game.rollId) {
       _lastFaces[next.diceOwner!] = next.dice!;
     }
+    final sfx = ludoMoveSfx(_game, next);
+    if (sfx != null) Sounds.play(sfx);
+    _victimDelayMs = ludoVictimDelayFor(_game.tokens, next.tokens);
+    if (next.note is CapturedNote) {
+      _captureSfxTimer?.cancel();
+      _captureSfxTimer = Timer(
+        Duration(milliseconds: _victimDelayMs),
+        () => Sounds.play(Sfx.capture),
+      );
+    }
+    final settle = ludoMoveSettleMs(_game.tokens, next.tokens);
+    final refused = next.note is NoMoveNote || next.note is ThreeSixesNote;
+    final freshRoll = next.rollId != _game.rollId && next.diceOwner != null;
     _game = next;
+    if (!humansWereDone && humansDone) _armReveal(settle);
+    if (settle > 0) {
+      _settleTimer?.cancel();
+      _settleTimer = Timer(Duration(milliseconds: settle), _endSettle);
+    } else if (refused && freshRoll) {
+      // Lancer sans coup : le dé dit « non » et le tour reste à ce joueur un instant (#855).
+      Sounds.play(Sfx.pass);
+      _holdColor = next.diceOwner;
+      _settleTimer?.cancel();
+      _settleTimer = Timer(ludoNoMoveHold, _endSettle);
+    } else if (freshRoll && humans.contains(next.diceOwner)) {
+      // Le dé de l'humain roule encore : pions non jouables et pas de relance avant qu'il soit posé.
+      _settleTimer?.cancel();
+      _settleTimer = Timer(kLudoDieRollDuration, _endSettle);
+    }
+    _reschedule();
+    notifyListeners();
+  }
+
+  /// Fin de l'animation du coup : le tour suivant peut enfin démarrer.
+  void _endSettle() {
+    _settleTimer = null;
+    _holdColor = null;
     _reschedule();
     notifyListeners();
   }
@@ -137,7 +245,7 @@ class LudoController extends PersistentGameController {
   void _reschedule() {
     _timer?.cancel();
     _timer = null;
-    if (_disposed) return;
+    if (_disposed || _settling) return;
     if (humanTurn) {
       // Un seul pion jouable : il avance tout seul après un court instant (#388).
       if (_game.phase != LudoPhase.move || legalIds.length != 1) return;
@@ -165,8 +273,10 @@ class LudoController extends PersistentGameController {
       _game.phase == LudoPhase.end ? null : _game.toJson();
 
   @override
-  void applySnapshot(Map<String, dynamic> json) =>
-      _game = LudoState.fromJson(json);
+  void applySnapshot(Map<String, dynamic> json) {
+    _game = LudoState.fromJson(json);
+    if (humansDone && _game.phase != LudoPhase.end) _armReveal(0);
+  }
 
   @override
   void startFresh() => _reschedule();
@@ -179,6 +289,27 @@ class LudoController extends PersistentGameController {
     _disposed = true;
     _timer?.cancel();
     _timer = null;
+    _settleTimer?.cancel();
+    _settleTimer = null;
+    _revealTimer?.cancel();
+    _revealTimer = null;
+    _captureSfxTimer?.cancel();
+    _captureSfxTimer = null;
     super.dispose();
   }
+}
+
+/// Son d'un coup de Ludo (issue #794) : pion joué, entrée maison, sinon pas de pion.
+/// Une capture joue d'abord le pion qui avance ; le son de capture part avec la galipette (#882).
+/// Null si aucun pion n'a bougé (lancer de dé seul, tour passé).
+Sfx? ludoMoveSfx(LudoState before, LudoState after) {
+  if (!_anyTokenMoved(before.tokens, after.tokens)) return null;
+  final note = after.note;
+  if (note is FinishedNote) return Sfx.pawnHome;
+  return Sfx.pawnMove;
+}
+
+bool _anyTokenMoved(List<Token> before, List<Token> after) {
+  final oldProgress = {for (final t in before) t.id: t.progress};
+  return after.any((t) => oldProgress[t.id] != t.progress);
 }

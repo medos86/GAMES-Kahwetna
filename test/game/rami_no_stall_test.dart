@@ -6,7 +6,7 @@ import 'rami_sim.dart';
 
 void main() {
   group('Rami : aucune partie IA bloquée', () {
-    for (final level in RamiAiLevel.values) {
+    for (final level in AiLevel.values) {
       test('niveau ${level.name} : 30 matchs complets sans blocage', () {
         for (var seed = 0; seed < 30; seed++) {
           playRamiMatch(level, seed % 4, seed + 1);

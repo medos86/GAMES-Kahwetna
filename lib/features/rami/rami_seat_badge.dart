@@ -3,28 +3,56 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/comic_palette.dart';
 
 import '../../core/avatars/avatar_catalog.dart';
-import '../../widgets/avatar_view.dart';
+import '../../widgets/turn_avatar.dart';
+import 'rami_hand_layout.dart';
 
 /// Ordre de distribution : une carte à gauche, en haut, à droite, puis à moi en bas (#532, #589).
 /// Les indices sont ceux des sièges (0 = moi, 1 = Ali à gauche, 2 = Karim en haut, 3 = Sami à droite).
 const ramiDealSeatOrder = [1, 2, 3, 0];
 
-/// Côté du tapis où s'affiche le badge d'un adversaire (#589).
-/// Sens horaire depuis moi (en bas) : le joueur suivant est à ma gauche.
-Alignment ramiSeatAlignment(int seat) {
+/// Position de départ d'un siège adverse sur son bord, de -1 (haut ou gauche) à 1 (bas ou droite).
+/// Gauche et droite sont remontés d'un quart de la hauteur du tapis (-0,5) ; le haut est au centre.
+const ramiSeatEdgeDefault = {1: -0.5, 2: 0.0, 3: -0.5};
+
+/// Alignement d'un siège adverse sur son bord, à la position [t] (glisser le long du bord).
+Alignment ramiSeatEdgeAlignment(int seat, double t) {
   switch (seat) {
     case 1:
-      return Alignment.centerLeft;
+      return Alignment(-1, t);
     case 2:
-      return Alignment.topCenter;
+      return Alignment(t, -1);
     case 3:
-      return Alignment.centerRight;
+      return Alignment(1, t);
     default:
       throw ArgumentError.value(
         seat,
         'seat',
         'siège adverse attendu (1 à 3)',
       );
+  }
+}
+
+/// Nouvelle position d'un siège adverse après un glissé de [delta] sur un tapis de taille [table].
+/// Gauche et droite glissent verticalement, le haut horizontalement ; bornée au bord.
+double ramiSeatEdgeMove(int seat, double t, Offset delta, Size table) {
+  final half = seat == 2 ? table.width / 2 : table.height / 2;
+  if (half <= 0) return t;
+  final along = seat == 2 ? delta.dx : delta.dy;
+  return (t + along / half).clamp(-1.0, 1.0);
+}
+
+/// Côté du tapis où s'affiche le badge d'un siège (#589, #838).
+/// Sens horaire depuis moi : le joueur suivant est à ma gauche. Mon badge est en bas, à droite de la défausse (#861).
+Alignment ramiSeatAlignment(int seat) {
+  switch (seat) {
+    case 0:
+      return Alignment.bottomRight;
+    case 1:
+    case 2:
+    case 3:
+      return ramiSeatEdgeAlignment(seat, ramiSeatEdgeDefault[seat]!);
+    default:
+      throw ArgumentError.value(seat, 'seat', 'siège attendu (0 à 3)');
   }
 }
 
@@ -36,7 +64,9 @@ int ramiSeatQuarterTurns(int seat) {
   return 0;
 }
 
-/// Badge d'un adversaire posé sur le bord du tapis : nom et nombre de cartes (#532).
+/// Badge d'un siège posé sur le tapis : médaillon d'avatar, agrandi quand c'est son tour (#838).
+/// Le pseudo et le nombre de cartes ne sont plus affichés à côté de l'avatar (#887) : ils
+/// sont dans le popup ouvert par [onTap], et restent lus par les lecteurs d'écran.
 /// Passif et superposé, il ne prend aucune place dans la mise en page.
 class RamiSeatBadge extends StatelessWidget {
   const RamiSeatBadge({
@@ -46,6 +76,8 @@ class RamiSeatBadge extends StatelessWidget {
     this.avatarId,
     this.avatarState = AvatarState.neutral,
     this.quarterTurns = 0,
+    this.active = false,
+    this.onTap,
   });
 
   final String name;
@@ -58,41 +90,54 @@ class RamiSeatBadge extends StatelessWidget {
   /// Quarts de tour appliqués au badge (#666) : 3 à gauche, 1 à droite, 0 en haut.
   final int quarterTurns;
 
+  /// Joueur dont c'est le tour : médaillon agrandi et pastille dorée (#838).
+  final bool active;
+
+  /// Touche sur l'avatar : ouvre le popup du siège (#887).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final id = avatarId;
-    final badge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E7),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ComicPalette.ink, width: 2),
-      ),
-      child: Text(
-        '$name ×$cards',
-        style: const TextStyle(
-          color: Color(0xFF20284B),
-          fontSize: 11,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-    );
     final content = id == null
-        ? badge
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AvatarView(
-                avatarId: id,
-                state: avatarState,
-                size: 26,
-                semanticLabel: name,
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: active ? const Color(0xFFFFE16B) : const Color(0xFFFFF8E7),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ComicPalette.ink, width: 2),
+            ),
+            child: Text(
+              name,
+              style: const TextStyle(
+                color: Color(0xFF20284B),
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
               ),
-              const SizedBox(width: 4),
-              badge,
-            ],
+            ),
+          )
+        : TurnAvatar(
+            tone: ComicPalette.ink,
+            active: active,
+            avatarId: id,
+            state: avatarState,
+            semanticLabel: name,
+            baseSize: ramiMySeatBaseAvatarSize,
+            activeSize: ramiMySeatActiveAvatarSize,
           );
-    if (quarterTurns == 0) return content;
-    return RotatedBox(quarterTurns: quarterTurns, child: content);
+    final labelled = Semantics(
+      label: '$name, $cards cartes',
+      button: onTap != null,
+      child: ExcludeSemantics(child: content),
+    );
+    final tappable = onTap == null
+        ? labelled
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: labelled,
+          );
+    if (quarterTurns == 0) return tappable;
+    return RotatedBox(quarterTurns: quarterTurns, child: tappable);
   }
 }

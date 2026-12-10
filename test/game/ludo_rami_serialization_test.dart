@@ -29,9 +29,9 @@ void main() {
     if (ids.isNotEmpty) {
       moveToken(rolled, ids.first);
     }
-    chooseMove(rolled, LudoAiLevel.difficile, () => 0.2);
-    chooseMove(rolled, LudoAiLevel.moyen, () => 0.7);
-    chooseMove(rolled, LudoAiLevel.facile, () => 0.1);
+    chooseMove(rolled, AiLevel.difficile, () => 0.2);
+    chooseMove(rolled, AiLevel.moyen, () => 0.7);
+    chooseMove(rolled, AiLevel.facile, () => 0.1);
   });
 
   test('Ludo : cases du parcours et colonne d\'arrivée', () {
@@ -51,19 +51,19 @@ void main() {
   });
 
   test('Rami : carte, combinaison et valeur des points', () {
-    const card = rules.RamiCard(id: 'c5', suit: rules.RamiSuit.coupes, rank: 5);
+    const card = rules.RamiCard(id: 'c5', suit: rules.Suit.coupes, rank: 5);
     final back = rules.RamiCard.fromJson(card.toJson());
     expect(back.rank, 5);
-    expect(back.suit, rules.RamiSuit.coupes);
+    expect(back.suit, rules.Suit.coupes);
     expect(rules.isJoker(card), isFalse);
     expect(rules.cardValue(card), 5);
     expect(rules.nextSeat(3), 0);
     expect(rules.pointsOf([card]), 5);
 
     const run = [
-      rules.RamiCard(id: 'a', suit: rules.RamiSuit.epees, rank: 4),
-      rules.RamiCard(id: 'b', suit: rules.RamiSuit.epees, rank: 5),
-      rules.RamiCard(id: 'c', suit: rules.RamiSuit.epees, rank: 6),
+      rules.RamiCard(id: 'a', suit: rules.Suit.epees, rank: 4),
+      rules.RamiCard(id: 'b', suit: rules.Suit.epees, rank: 5),
+      rules.RamiCard(id: 'c', suit: rules.Suit.epees, rank: 6),
     ];
     expect(rules.isValidMeld(run), isTrue);
     expect(rules.arrangeMeld(run), hasLength(3));

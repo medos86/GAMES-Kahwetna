@@ -2,7 +2,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/coinche/coinche_controller.dart';
-import 'package:kahwetne/features/menu/menu_models.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/game/coinche.dart';
 
 /// Tirage constant : donne déterministe, sans dépendre du hasard.

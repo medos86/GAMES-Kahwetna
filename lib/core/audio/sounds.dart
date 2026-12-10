@@ -1,25 +1,73 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
-/// Effets sonores du jeu. Pose, pioche, passe, victoire et défaite sont dans assets/sounds/domino/ ;
-/// capture et dé sont dans assets/sounds/common/.
-enum Sfx { place, draw, pass, win, lose, capture, dice }
+/// Effets sonores du jeu (issue #820). Domino : assets/sounds/domino/ ;
+/// capture et dé : assets/sounds/common/ ; menu, cartes et pions : leurs dossiers.
+enum Sfx {
+  place,
+  draw,
+  pass,
+  win,
+  lose,
+  capture,
+  dice,
+  uiClick,
+  uiOpen,
+  cardDeal,
+  cardFlip,
+  pawnMove,
+  pawnHome,
+  pawnStep,
+  bell,
+}
 
 extension SfxPath on Sfx {
   String get assetPath => switch (this) {
-        Sfx.capture || Sfx.dice => 'assets/sounds/common/$name.wav',
+        Sfx.capture => 'assets/sounds/common/capture.wav',
+        Sfx.dice => 'assets/sounds/common/dice.wav',
+        Sfx.uiClick => 'assets/sounds/menu/ui_click.wav',
+        Sfx.uiOpen => 'assets/sounds/menu/ui_open.wav',
+        Sfx.cardDeal => 'assets/sounds/cards/card_deal.wav',
+        Sfx.cardFlip => 'assets/sounds/cards/card_flip.wav',
+        Sfx.pawnMove => 'assets/sounds/ludo/pawn_move.wav',
+        Sfx.pawnHome => 'assets/sounds/ludo/pawn_home.wav',
+        Sfx.pawnStep => 'assets/sounds/ludo/step.wav',
+        Sfx.bell => 'assets/sounds/common/bell.wav',
         _ => 'assets/sounds/domino/$name.wav',
       };
 }
 
 /// Effets prévus par jeu (issue #24). Un fichier absent laisse le jeu silencieux, sans erreur bloquante.
 const gameSfx = <String, List<Sfx>>{
-  'chkobba': [Sfx.place, Sfx.draw, Sfx.win, Sfx.lose],
-  'coinche': [Sfx.place, Sfx.win, Sfx.lose],
-  'ludo': [Sfx.dice, Sfx.place, Sfx.capture, Sfx.win],
-  'rami': [Sfx.place, Sfx.draw, Sfx.win, Sfx.lose],
+  'chkobba': [Sfx.place, Sfx.draw, Sfx.cardDeal, Sfx.win, Sfx.lose, Sfx.bell],
+  'coinche': [Sfx.place, Sfx.cardDeal, Sfx.win, Sfx.lose],
+  'ludo': [
+    Sfx.dice,
+    Sfx.pass,
+    Sfx.place,
+    Sfx.pawnMove,
+    Sfx.pawnHome,
+    Sfx.pawnStep,
+    Sfx.capture,
+    Sfx.win,
+  ],
+  'rami': [Sfx.place, Sfx.draw, Sfx.cardDeal, Sfx.win, Sfx.lose],
   'domino': [Sfx.place, Sfx.draw, Sfx.pass, Sfx.win, Sfx.lose],
 };
+
+/// Écart entre deux sons de carte distribuée (issue #938).
+const dealGap = Duration(milliseconds: 90);
+
+/// Nombre maximal de sons joués pour une distribution, pour rester court même avec beaucoup de cartes.
+const maxDealSounds = 8;
+
+/// Instants (depuis le début de la distribution) où jouer le son d'une carte : un son par carte, plafonné.
+List<Duration> dealSoundDelays(int cards, {Duration gap = dealGap}) {
+  final count = cards.clamp(0, maxDealSounds);
+  return [for (var i = 0; i < count; i++) gap * i];
+}
 
 /// Lecture avec flutter_soloud : le moteur audio tourne en natif, sur son propre fil, donc peu de latence.
 /// Les sons sont chargés une fois au démarrage. Si un fichier manque ou que l'audio est indisponible,
@@ -48,6 +96,28 @@ class Sounds {
     } catch (e) {
       debugPrint('Audio indisponible : $e');
     }
+  }
+
+  /// Distribution de [cards] cartes : un son de carte par carte, espacés de [dealGap].
+  static void playDeal(int cards) => playDealAt(dealSoundDelays(cards));
+
+  static final List<Timer> _dealTimers = [];
+
+  /// Un son de carte à chaque instant de [delays] (depuis maintenant), sans plafond : le son suit toute la distribution.
+  /// Remplace la distribution précédente encore en cours.
+  static void playDealAt(Iterable<Duration> delays) {
+    cancelDeal();
+    for (final delay in delays) {
+      _dealTimers.add(Timer(delay, () => play(Sfx.cardDeal)));
+    }
+  }
+
+  /// Coupe les sons de distribution encore programmés (écran quitté, nouvelle donne).
+  static void cancelDeal() {
+    for (final timer in _dealTimers) {
+      timer.cancel();
+    }
+    _dealTimers.clear();
   }
 
   static Future<void> play(Sfx sfx) async {

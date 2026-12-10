@@ -47,7 +47,7 @@ void main() {
         () {
       final controller = ChkobbaController(
         targetScore: 11,
-        level: ChkobbaAiLevel.facile,
+        level: AiLevel.facile,
         initialState: chkobbaDemoChoiceState(),
       );
       addTearDown(controller.dispose);

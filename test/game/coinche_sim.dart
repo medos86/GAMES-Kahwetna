@@ -18,11 +18,11 @@ RandomDouble _seeded(int seed) {
 }
 
 /// Niveau joué par [seat] : celui testé pour l'équipe [levelTeam], moyen pour l'autre.
-CoincheAiLevel _levelOf(Seat seat, Team levelTeam, CoincheAiLevel level) =>
-    teamOf(seat) == levelTeam ? level : CoincheAiLevel.moyen;
+AiLevel _levelOf(Seat seat, Team levelTeam, AiLevel level) =>
+    teamOf(seat) == levelTeam ? level : AiLevel.moyen;
 
 /// Enchères jusqu'au contrat, ou jusqu'au redeal si personne n'annonce.
-RoundState _bid(RoundState round, Team levelTeam, CoincheAiLevel level) {
+RoundState _bid(RoundState round, Team levelTeam, AiLevel level) {
   var current = round;
   var steps = 0;
   while (current.phase == CoinchePhase.bidding) {
@@ -43,7 +43,7 @@ RoundState _bid(RoundState round, Team levelTeam, CoincheAiLevel level) {
 RoundState _play(
   RoundState round,
   Team levelTeam,
-  CoincheAiLevel level,
+  AiLevel level,
   RandomDouble rnd,
 ) {
   var current = round;
@@ -59,7 +59,7 @@ RoundState _play(
     final id = chooseCard(
       current,
       seat,
-      seatLevel == CoincheAiLevel.facile,
+      seatLevel == AiLevel.facile,
       rnd,
       seatLevel,
     );
@@ -75,7 +75,7 @@ RoundState _play(
 RoundState simPlayRound(
   RoundState dealt,
   Team levelTeam,
-  CoincheAiLevel level,
+  AiLevel level,
   RandomDouble rnd,
 ) {
   final bid = _bid(dealt, levelTeam, level);
@@ -86,7 +86,7 @@ RoundState simPlayRound(
 /// Joue une partie complète jusqu'à [target]. L'équipe [levelTeam] joue au niveau [level],
 /// l'autre équipe au niveau moyen. Retourne l'équipe gagnante.
 Team playCoincheMatch(
-  CoincheAiLevel level,
+  AiLevel level,
   Team levelTeam,
   int seed, {
   int target = coincheSimTargetScore,
@@ -109,7 +109,7 @@ Team playCoincheMatch(
 }
 
 /// Taux de victoire de [level] contre le niveau moyen, équipes alternées une partie sur deux.
-double coincheWinRate(CoincheAiLevel level, {required int games}) {
+double coincheWinRate(AiLevel level, {required int games}) {
   var wins = 0;
   for (var i = 0; i < games; i++) {
     final levelTeam = i.isEven ? Team.ns : Team.ew;

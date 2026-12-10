@@ -11,9 +11,9 @@ const _games = 300;
 void main() {
   group('Rami : taux de victoire des niveaux IA (issue #305)', () {
     final targets = {
-      RamiAiLevel.facile: 0.10,
-      RamiAiLevel.moyen: 0.25,
-      RamiAiLevel.difficile: 0.65,
+      AiLevel.facile: 0.10,
+      AiLevel.moyen: 0.25,
+      AiLevel.difficile: 0.65,
     };
 
     for (final entry in targets.entries) {
