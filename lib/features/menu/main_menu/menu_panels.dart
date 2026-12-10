@@ -348,22 +348,3 @@ class _GlassPanel extends StatelessWidget {
     );
   }
 }
-
-class _Dot extends StatelessWidget {
-  const _Dot({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: Colors.white, blurRadius: 10)],
-      ),
-    );
-  }
-}
