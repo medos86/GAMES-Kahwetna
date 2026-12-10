@@ -54,6 +54,9 @@ jobs:
       - name: Test vérification tag de version (#1513)
         run: bash tool/test_check_version_tag.sh
 
+      - name: Test version minimale iOS (#1574)
+        run: bash tool/test_set_ios_min_version.sh
+
   test:
     runs-on: ubuntu-latest
     strategy:
