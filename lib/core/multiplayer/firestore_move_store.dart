@@ -20,8 +20,8 @@ class FirestoreMoveStore implements MoveStore {
 
   @override
   Future<void> append(MoveRecord move) async {
-    // create (et non set) : un index déjà pris fait échouer l'écriture.
-    await _moves.doc(moveDocId(move.index)).create(move.toJson());
+    // Un index déjà pris ne peut pas être réécrit : les règles interdisent update.
+    await _moves.doc(moveDocId(move.index)).set(move.toJson());
   }
 
   @override
