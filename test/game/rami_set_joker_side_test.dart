@@ -78,7 +78,7 @@ void main() {
       expect(next.hands[0].any((card) => card.id == 'joker-0'), isTrue);
     });
 
-    test('brelan de 3 (joker gardé) : le 9 se pose à droite, le joker reste', () {
+    test('brelan de 3 : le 9 se pose à droite, le joker reste', () {
       final state = base(
         hand: [c(Suit.epees, 9, 'p9'), c(Suit.epees, 2, 'x2')],
         opened: [true, false, false, false],
