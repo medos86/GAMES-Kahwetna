@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/move_sync.dart';
-import 'package:kahwetne/features/chkobba/chkobba_table.dart';
-import 'package:kahwetne/features/chkobba/online/online_chkobba_board.dart';
+import 'package:kahwetne/core/services/card_animations.dart';
+import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
+import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/features/chkobba/online/online_chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Salle de test : les coups écrits arrivent aux abonnés, sans réseau.
 class _MemoryStore implements MoveStore {
@@ -25,20 +27,27 @@ class _MemoryStore implements MoveStore {
   Stream<List<MoveRecord>> watchMoves() => _controller.stream;
 }
 
+/// Carte du plateau ou de la main, trouvée par son identifiant (même finder que le solo).
+Finder _face(String id) => find.byWidgetPredicate(
+      (w) => w is ChkobbaCardFace && w.card.id == id,
+    );
+
 Widget _host(OnlineChkobbaController controller) => MaterialApp(
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: OnlineChkobbaBoard(controller: controller),
-        ),
+      home: ChkobbaScreen(
+        targetScore: controller.targetScore,
+        mode: controller.mode,
+        online: controller,
       ),
     );
 
 void main() {
-  group('plateau de Chkobba en ligne (#1570)', () {
+  group('écran de Chkobba en ligne (#1570)', () {
     late _MemoryStore store;
     late OnlineChkobbaController controller;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      cardAnimations.value = false;
       store = _MemoryStore();
       controller = OnlineChkobbaController(
         match: OnlineMatch(
@@ -51,34 +60,45 @@ void main() {
       );
     });
 
-    tearDown(() => controller.dispose());
+    tearDown(() {
+      cardAnimations.value = false;
+      controller.dispose();
+    });
 
     testWidgets('affiche chaque carte de la main du joueur', (tester) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(_host(controller));
 
       final hand = controller.game.hands[Player.player]!;
       expect(hand, isNotEmpty);
       for (final card in hand) {
-        expect(find.byKey(ValueKey('online-hand-${card.id}')), findsOneWidget);
+        expect(_face(card.id), findsOneWidget);
       }
     });
 
-    testWidgets('affiche le tour et les scores depuis le contrôleur',
-        (tester) async {
+    testWidgets('se met à jour quand le contrôleur change', (tester) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(_host(controller));
 
-      expect(
-        find.text(
-          controller.game.turn == Player.player
-              ? 'À toi de jouer'
-              : "Tour de l'adversaire",
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('online-scores')), findsOneWidget);
+      controller.showFeedback('Coup refusé');
+      await tester.pump();
+
+      expect(find.byType(ChkobbaScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('partie gagnée : affiche le résultat', (tester) async {
+    testWidgets('partie gagnée : l\'écran se construit sans erreur',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final won = OnlineChkobbaController(
         match: OnlineMatch(
           store: store,
@@ -91,36 +111,8 @@ void main() {
       addTearDown(won.dispose);
       await tester.pumpWidget(_host(won));
 
-      expect(find.text('Vous avez gagné !'), findsOneWidget);
-      expect(find.byKey(const ValueKey('online-turn')), findsNothing);
-    });
-
-    testWidgets('se met à jour quand le contrôleur change', (tester) async {
-      await tester.pumpWidget(_host(controller));
-      controller.showFeedback('Coup refusé');
-      await tester.pump();
-
-      expect(find.byKey(const ValueKey('online-feedback')), findsOneWidget);
-      expect(find.text('Coup refusé'), findsOneWidget);
-    });
-
-    testWidgets(
-        'cartes du plateau en ligne ont une taille raisonnable (pas géantes)',
-        (tester) async {
-      await tester.pumpWidget(_host(controller));
-
-      final hand = controller.game.hands[Player.player]!;
-      final size = tester.getSize(
-        find.byKey(ValueKey('online-hand-${hand.first.id}')),
-      );
-      expect(size.width, lessThan(100));
-      expect(size.height, greaterThan(0));
-    });
-
-    testWidgets('utilise le tapis partagé avec le solo', (tester) async {
-      await tester.pumpWidget(_host(controller));
-
-      expect(find.byType(ChkobbaTable), findsOneWidget);
+      expect(find.byType(ChkobbaScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

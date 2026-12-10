@@ -26,7 +26,7 @@ import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
 import '../../core/menu/menu_models.dart';
 import 'chkobba_card_face.dart';
-import 'chkobba_controller.dart';
+import 'chkobba_board.dart';
 import 'chkobba_opponent_name.dart';
 import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
@@ -62,12 +62,16 @@ AiLevel chkobbaLevelFor(Difficulty d) => AiLevel.difficile;
 class ChkobbaScreen extends StatefulWidget {
   const ChkobbaScreen({
     super.key,
-    required this.difficulty,
+    this.difficulty = Difficulty.difficile,
     required this.targetScore,
     this.demoChoice = false,
     this.initialState,
     this.mode = ChkobbaMode.automatique,
+    this.online,
   });
+
+  /// Partie en ligne pilotée par la salle. Null : partie solo locale (IA, sauvegarde).
+  final OnlineChkobbaController? online;
 
   /// Mode de jeu : automatique (un clic = prise) ou manuel (le joueur choisit les cartes).
   final ChkobbaMode mode;
@@ -75,6 +79,7 @@ class ChkobbaScreen extends StatefulWidget {
   /// État de départ imposé (tests) : remplace la donne aléatoire.
   final ChkobbaState? initialState;
 
+  /// Niveau de l'IA en solo ; sans effet en ligne.
   final Difficulty difficulty;
   final int targetScore;
 
@@ -87,7 +92,11 @@ class ChkobbaScreen extends StatefulWidget {
 
 class _ChkobbaScreenState extends State<ChkobbaScreen>
     with CardMotionMixin<ChkobbaScreen> {
-  late final ChkobbaController _controller;
+  /// Contrôleur solo (IA, sauvegarde) ; null en ligne.
+  ChkobbaController? _solo;
+  /// Source de la partie affichée : solo ou en ligne (même écran).
+  late final ChkobbaBoardLogic _board;
+  late final Listenable _listen;
 
   /// Avatars [joueur, adversaire] (issue #551) ; remplacés une fois le profil lu.
   List<String> _avatarIds = [defaultAvatar.id, 'lion'];
@@ -106,16 +115,25 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       final name = profile.name.trim();
       if (mounted && name.isNotEmpty) setState(() => _playerName = name);
     });
-    _controller = ChkobbaController(
-      store: const SharedPreferencesSavedGameStore(),
-      targetScore: widget.targetScore,
-      level: _levelFor(widget.difficulty),
-      mode: widget.mode,
-      initialState: widget.initialState ??
-          (kDebugMode && widget.demoChoice
-              ? chkobbaDemoChoiceState(targetScore: widget.targetScore)
-              : null),
-    );
+    final online = widget.online;
+    if (online != null) {
+      _board = online;
+      _listen = online;
+    } else {
+      final solo = ChkobbaController(
+        store: const SharedPreferencesSavedGameStore(),
+        targetScore: widget.targetScore,
+        level: _levelFor(widget.difficulty),
+        mode: widget.mode,
+        initialState: widget.initialState ??
+            (kDebugMode && widget.demoChoice
+                ? chkobbaDemoChoiceState(targetScore: widget.targetScore)
+                : null),
+      );
+      _solo = solo;
+      _board = solo;
+      _listen = solo;
+    }
     _snapshotCaptures();
     // Issue #471 : l'interstitiel entre deux parties est préchargé.
     InterstitialService.instance.preload();
@@ -123,21 +141,23 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) precacheChkobbaCards(context);
     });
-    _controller.addListener(_onChanged);
-    _controller.restore().then((_) {
+    _listen.addListener(_onChanged);
+    final solo = _solo;
+    final restored = solo?.restore() ?? Future<void>.value();
+    restored.then((_) {
       _snapshotCaptures();
       _ready = true;
       // Partie neuve : la donne initiale est animée.
       if (!_restored) _distribute();
-      if (mounted) offerResume(context, _controller);
+      if (mounted && solo != null) offerResume(context, solo);
     });
   }
 
   @override
   void dispose() {
     _endSeq.dispose();
-    _controller.removeListener(_onChanged);
-    _controller.dispose();
+    _listen.removeListener(_onChanged);
+    _solo?.dispose();
     super.dispose();
   }
 
@@ -171,7 +191,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   Map<Player, int> _lastWon = const {};
 
   void _snapshotCaptures() {
-    final game = _controller.game;
+    final game = _board.game;
     _lastGame = game;
     _lastTable = game.table;
     _lastPlayer = game.hands[Player.player] ?? const [];
@@ -247,7 +267,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   final GameEndSequence _endSeq = GameEndSequence();
 
   void _onChanged() {
-    final game = _controller.game;
+    final game = _board.game;
     if (identical(game, _lastGame)) return;
     if (!_ready) {
       _restored = true;
@@ -352,8 +372,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     if (taker != null && arrivals.isNotEmpty) _spinAvatar(taker, arrivals);
     // L'adversaire attend l'arrivée de toutes les cartes sur le tas.
     if (arrivals.isNotEmpty) {
-      _controller.beginMotion();
-      unawaited(Future.wait(arrivals).whenComplete(_controller.endMotion));
+      _board.beginMotion();
+      unawaited(Future.wait(arrivals).whenComplete(_board.endMotion));
     }
 
     // Cartes posées sans capture : vers leur case du tapis (après le rendu).
@@ -372,18 +392,18 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           ),
         );
       }
-      _controller.beginMotion();
-      flyAfterRender(flights, onSettled: _controller.endMotion);
+      _board.beginMotion();
+      flyAfterRender(flights, onSettled: _board.endMotion);
     }
 
     // Nouvelle donne (bouton ou redonne automatique en cours de manche) : la distribution est animée.
-    final dealt = _controller.takeDeal();
+    final dealt = _board.takeDeal();
     if (_dealPending || dealt) _distribute();
   }
 
   /// Destination exacte d'une carte : sa case du tapis, ou le tas de celui qui l'a prise.
   Rect? _targetFor(String id) {
-    final game = _controller.game;
+    final game = _board.game;
     if (game.table.any((c) => c.id == id)) {
       return rectOfKey(_key('tbl:$id'));
     }
@@ -400,7 +420,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     final from = rectOfKey(_key('deck'));
     if (from == null) return;
     // Cases masquées dès le premier rendu de la donne : la carte n'apparaît qu'à l'arrivée du vol (#993).
-    final game = _controller.game;
+    final game = _board.game;
     final flights = <CardFlight>[];
     for (final card in game.hands[Player.player]!) {
       flights.add(
@@ -428,15 +448,15 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         ),
       );
     }
-    _controller.beginMotion();
-    flyAfterRender(flights, onSettled: _controller.endMotion);
+    _board.beginMotion();
+    flyAfterRender(flights, onSettled: _board.endMotion);
   }
 
   static AiLevel _levelFor(Difficulty d) => chkobbaLevelFor(d);
 
   Future<void> _onPlayerCard(String cardId) async {
-    _controller.tapPlayerCard(cardId);
-    final pending = _controller.pendingCapture;
+    _board.tapPlayerCard(cardId);
+    final pending = _board.pendingCapture;
     if (pending == null) return;
     final option = await showModalBottomSheet<List<ChkobbaCard>>(
       context: context,
@@ -445,9 +465,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     );
     if (!mounted) return;
     if (option == null) {
-      _controller.cancelPendingCapture();
+      _board.cancelPendingCapture();
     } else {
-      _controller.choosePendingCapture(option);
+      _board.choosePendingCapture(option);
     }
   }
 
@@ -462,12 +482,13 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
     return ListenableBuilder(
       listenable: Listenable.merge([
-        _controller,
+        _listen,
         AdFreeService.instance.active,
       ]),
       builder: (context, _) => ExitGuard(
         child: GameScaffold(
-          showAd: !AdFreeService.instance.active.value,
+          // Pas de publicité pendant une partie en ligne.
+          showAd: widget.online == null && !AdFreeService.instance.active.value,
           background: background,
           child: _buildBoard(context, columns, cardHeight),
         ),
@@ -476,10 +497,10 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   }
 
   Widget _buildBoard(BuildContext context, int columns, double cardHeight) {
-    final game = _controller.game;
-    final summary = _controller.roundSummary;
+    final game = _board.game;
+    final summary = _board.roundSummary;
     final over = summary != null;
-    final revealed = _controller.revealedCardId;
+    final revealed = _board.revealedCardId;
     final canPlay = !over && game.winner == null && game.turn == Player.player;
     final cardWidth = cardHeight * 0.7;
     // Main du joueur agrandie (#chkobba-hand) : lisible sans toucher au tapis.
@@ -489,7 +510,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
     // Emplacements du tapis : au moins 12, multiple du nombre de colonnes (comme TABLE_MIN_SLOTS).
     // Cartes posées au centre du tapis : chaque carte garde sa place tant qu'elle est sur la table.
-    final assigned = _controller.tableSlots();
+    final assigned = _board.tableSlots();
     final used = assigned.values.fold<int>(
       0,
       (max, index) => math.max(max, index + 1),
@@ -500,7 +521,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     // Mode automatique seulement : en mode manuel, choisir une carte n'allume rien.
     final focusId = widget.mode == ChkobbaMode.manuel
         ? null
-        : _controller.pendingCapture?.cardId ?? _previewId;
+        : _board.pendingCapture?.cardId ?? _previewId;
     final targets = chkobbaCaptureTargetIds(game, Player.player, focusId);
     for (final card in game.table) {
       final index = assigned[card.id]!;
@@ -512,10 +533,10 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         child: manual
             ? GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _controller.tapTableCard(card.id),
+                onTap: () => _board.tapTableCard(card.id),
                 child: ChkobbaCardFace(
                   card: card,
-                  highlight: _controller.manualTableIds.contains(card.id),
+                  highlight: _board.manualTableIds.contains(card.id),
                   ringColor: _missedRing(card.id),
                 ),
               )
@@ -534,7 +555,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       key: _key('table'),
       cards: slots,
       columns: columns,
-      onEmptyTap: inManual ? _controller.discardManual : null,
+      onEmptyTap: inManual ? _board.discardManual : null,
     );
     // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
     final Widget centre;
@@ -560,7 +581,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                     if (game.winner != null)
                       IconButton(
                         tooltip: t('newGame'),
-                        onPressed: () => _deal(_controller.startNewGame),
+                        onPressed: () => _deal(_board.startNewGame),
                         icon: const Icon(Icons.refresh, color: Colors.white),
                       ),
                     TrophyBadge(
@@ -582,7 +603,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                               value: game.scores[p]!,
                               avatarId: _avatarIds[p.index],
                               rounds: [
-                                for (final r in _controller.roundHistory)
+                                for (final r in _board.roundHistory)
                                   roundPointsOf(r, p),
                               ],
                             ),
@@ -706,7 +727,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                     revealed: _endSeq.revealed,
                     summary: summary,
                     avatarIds: _avatarIds,
-                    onContinue: () => _deal(_controller.continueAfterRound),
+                    onContinue: () => _deal(_board.continueAfterRound),
                   ),
                 ),
               ),
@@ -768,7 +789,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
   /// Célébration plein tapis (#1189) : Chkobba ou 7 de carreau, au centre du tapis.
   List<Widget> _tableShowcase() {
-    final showcase = _controller.showcase;
+    final showcase = _board.showcase;
     return [
       Align(
         child: AnimatedSwitcher(
@@ -778,7 +799,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               : ChkobbaShowcaseOverlay(
                   key: ValueKey(showcase),
                   showcase: showcase,
-                  trigger: _controller.showcaseSerial,
+                  trigger: _board.showcaseSerial,
                   lifetime: showcase.lifetime,
                 ),
         ),
@@ -789,14 +810,14 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   /// Carte choisie en mode manuel (#1176).
   bool _isChosen(String id) {
     final manual = widget.mode == ChkobbaMode.manuel;
-    return manual && _controller.manualCardId == id;
+    return manual && _board.manualCardId == id;
   }
 
   /// Anneau rouge pendant la séquence d'une prise ratée (#1181).
   Color? _missedRing(String id) {
-    if (!_controller.missedRingOn) return null;
-    if (_controller.missedCardId == id) return _missedRed;
-    return _controller.missedTableIds.contains(id) ? _missedRed : null;
+    if (!_board.missedRingOn) return null;
+    if (_board.missedCardId == id) return _missedRed;
+    return _board.missedTableIds.contains(id) ? _missedRed : null;
   }
 
   static const Color _missedRed = Color(0xFFDC2626);

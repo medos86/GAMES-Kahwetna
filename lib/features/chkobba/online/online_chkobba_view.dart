@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/room_snapshot.dart';
-import 'online_chkobba_board.dart';
+import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
 
@@ -152,12 +152,11 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller != null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Chkobba en ligne')),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: OnlineChkobbaBoard(controller: controller),
-        ),
+      // Même écran que le solo : seule la source de la partie change.
+      return ChkobbaScreen(
+        online: controller,
+        targetScore: controller.targetScore,
+        mode: controller.mode,
       );
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;
