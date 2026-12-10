@@ -25,14 +25,16 @@ class OnlineChkobbaBoard extends StatelessWidget {
         final hand = game.hands[Player.player] ?? const <ChkobbaCard>[];
         final opp = game.hands[Player.opponent] ?? const <ChkobbaCard>[];
         final pending = controller.pendingCapture;
+        final me = game.scores[Player.player] ?? 0;
+        final them = game.scores[Player.opponent] ?? 0;
+        final scores = 'Moi $me  -  Adversaire $them';
 
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Moi ${game.scores[Player.player] ?? 0}'
-              '  -  Adversaire ${game.scores[Player.opponent] ?? 0}',
+              scores,
               key: const ValueKey('online-scores'),
               textAlign: TextAlign.center,
             ),
@@ -59,9 +61,7 @@ class OnlineChkobbaBoard extends StatelessWidget {
                     'online-capture-${option.map((c) => c.id).join('-')}',
                   ),
                   onPressed: () => controller.choosePendingCapture(option),
-                  child: Text(
-                    option.map(chkobbaCardLabel).join(' + '),
-                  ),
+                  child: Text(option.map(chkobbaCardLabel).join(' + ')),
                 )
             else
               _CardRow(
