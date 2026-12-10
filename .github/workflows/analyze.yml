@@ -35,6 +35,13 @@ jobs:
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .
 
+      - name: DIAG format diff (temporaire)
+        if: failure()
+        run: |
+          cp lib/features/chkobba/chkobba_screen.dart /tmp/before.dart
+          dart format lib/features/chkobba/chkobba_screen.dart
+          diff /tmp/before.dart lib/features/chkobba/chkobba_screen.dart || true
+
       - name: Analyse statique (erreurs de compilation)
         # Les infos (ex. dépréciations de material.dart) ne bloquent pas : seules les erreurs et avertissements comptent.
         run: flutter analyze --no-fatal-infos
