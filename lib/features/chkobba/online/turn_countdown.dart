@@ -17,12 +17,24 @@ class TurnCountdown extends StatelessWidget {
   /// Vrai quand c'est au joueur de jouer ; sinon le libellé désigne l'adversaire.
   final bool myTurn;
 
+  /// Sous ce seuil, l'adversaire voit aussi le chiffre (au-dessus, il ne voit que l'anneau).
+  static const revealForOpponentSeconds = 5;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final urgent = secondsLeft <= chkobbaWarningSeconds;
-    final color = urgent ? scheme.error : scheme.primary;
+    final warning = secondsLeft <= revealForOpponentSeconds;
+    final Color color;
+    if (urgent) {
+      color = scheme.error;
+    } else if (warning) {
+      color = scheme.tertiary;
+    } else {
+      color = scheme.primary;
+    }
     final label = myTurn ? 'À toi' : 'Adversaire';
+    final showNumber = myTurn || warning;
     final total = chkobbaTurnLimit.inSeconds;
 
     return Semantics(
@@ -39,27 +51,34 @@ class TurnCountdown extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox.square(
-              dimension: 28,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CircularProgressIndicator(
-                    value: secondsLeft / total,
-                    strokeWidth: 3,
-                    color: color,
-                    backgroundColor: color.withValues(alpha: 0.2),
-                  ),
-                  Text(
-                    '$secondsLeft',
-                    key: const Key('turn-countdown-value'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+            // Pulsation légère à chaque seconde dans les 3 dernières secondes.
+            AnimatedScale(
+              scale: urgent ? 1.12 : 1,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              child: SizedBox.square(
+                dimension: 28,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: secondsLeft / total,
+                      strokeWidth: 3,
                       color: color,
+                      backgroundColor: color.withValues(alpha: 0.2),
                     ),
-                  ),
-                ],
+                    if (showNumber)
+                      Text(
+                        '$secondsLeft',
+                        key: const Key('turn-countdown-value'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 8),

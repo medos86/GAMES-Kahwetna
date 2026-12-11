@@ -133,6 +133,9 @@ void turnTimerTests() {
         expect(store.sent.single.auto, isTrue);
         // Le second voit le tour passer, sans avoir joué à la place d'Alice.
         expect(bob.game.turn, Player.player);
+        // Les deux appareils reçoivent le même message, selon leur place.
+        expect(alice.feedback, contains('Temps écoulé'));
+        expect(bob.feedback, contains('adversaire'));
 
         alice.dispose();
         bob.dispose();

@@ -159,6 +159,14 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     ChkobbaMoveResult roomResult,
   ) {
     commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
+    if (match.lastMoveAuto) {
+      // Sur les deux appareils : même son et même message, selon la place de chacun.
+      Sounds.play(Sfx.pass);
+      final mine = roomWho == match.seats[match.myUid];
+      showFeedback(mine
+          ? 'Temps écoulé : carte jouée au hasard'
+          : 'Temps écoulé pour l\'adversaire : carte jouée au hasard');
+    }
     _startTurnClock();
   }
 
@@ -190,8 +198,6 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   /// pour qu'un seul coup soit écrit dans la salle.
   void _onTurnExpired() {
     if (!isMyTurn || match.state.winner != null) return;
-    Sounds.play(Sfx.pass);
-    showFeedback('Temps écoulé : carte jouée au hasard');
     final sent = match.playAuto(_random);
     unawaited(sent.then<void>(_onSent, onError: _onSendError));
   }

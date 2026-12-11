@@ -150,6 +150,9 @@ class OnlineMatch {
 
   ChkobbaState state;
 
+  /// Vrai quand le dernier coup appliqué était un coup automatique (temps écoulé).
+  bool lastMoveAuto = false;
+
   /// Appelé après chaque coup appliqué, local ou reçu, avec sa place et son résultat (#1570).
   void Function(Player who, String cardId, ChkobbaMoveResult result)? onMove;
 
@@ -202,6 +205,7 @@ class OnlineMatch {
       applied--;
       rethrow;
     }
+    lastMoveAuto = auto;
     onMove?.call(me, cardId, result);
     return null;
   }
@@ -236,6 +240,7 @@ class OnlineMatch {
       );
       state = result.state;
       applied++;
+      lastMoveAuto = move.auto;
       onMove?.call(who, move.cardId, result);
     }
   }

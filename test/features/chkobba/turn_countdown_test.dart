@@ -24,6 +24,31 @@ void main() {
       expect(find.text('Adversaire'), findsOneWidget);
     });
 
+    testWidgets('adversaire : pas de chiffre avant 5 secondes', (tester) async {
+      await tester.pumpWidget(
+        _host(const TurnCountdown(secondsLeft: 9, myTurn: false)),
+      );
+      expect(find.text('9'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpWidget(
+        _host(const TurnCountdown(secondsLeft: 4, myTurn: false)),
+      );
+      expect(find.text('4'), findsOneWidget);
+    });
+
+    testWidgets('couleur ambre à 5 secondes, rouge à 3', (tester) async {
+      await tester.pumpWidget(
+        _host(const TurnCountdown(secondsLeft: 5, myTurn: true)),
+      );
+      final scheme = Theme.of(tester.element(find.byType(TurnCountdown)))
+          .colorScheme;
+      final amber = tester.widget<Text>(
+        find.byKey(const Key('turn-countdown-value')),
+      );
+      expect(amber.style!.color, scheme.tertiary);
+    });
+
     testWidgets('anneau proportionnel au temps restant', (tester) async {
       await tester.pumpWidget(
         _host(const TurnCountdown(secondsLeft: 3, myTurn: true)),
