@@ -4,6 +4,7 @@ import '../../../core/multiplayer/deal_flow.dart';
 import '../../../core/multiplayer/deal_sync.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
+import '../../../core/multiplayer/reveal_sync.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_online.dart';
 import '../../../game/common.dart';
@@ -33,6 +34,7 @@ const int kDealMaxAttempts = 30;
 Future<OnlineChkobbaController> startOnlineChkobba({
   required DealStore dealStore,
   required MoveStore moveStore,
+  RevealStore? revealStore,
   required String myUid,
   required List<String> players,
   int targetScore = chkobbaDefaultTarget,
@@ -63,6 +65,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     seats: {for (final uid in players) uid: seatOf(players, uid)!},
     state: onlineStartState(deck, targetScore: targetScore),
     roundSeed: onlineRoundSeed(deck),
+    reveals: revealStore,
   );
   return OnlineChkobbaController(
     match: match,

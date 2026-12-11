@@ -97,6 +97,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
   /// Le joueur local joue [cardId] (avec la prise [chosenIds] si elle est choisie).
   void commitPlayerMove(String cardId, List<String>? chosenIds);
 
+  /// Le joueur local choisit une carte en mode manuel (#1616). Par défaut rien ; en ligne, la carte est montrée.
+  void onManualChoice(String? cardId) {}
+
   /// Programme le tour de l'adversaire quand c'est à lui (IA en solo, rien en ligne).
   void scheduleOpponentTurn();
 
@@ -268,6 +271,7 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
       }
       _manualCardId = cardId;
       _manualTableIds.clear();
+      onManualChoice(cardId);
       notifyListeners();
       return;
     }

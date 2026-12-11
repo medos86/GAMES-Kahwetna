@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/audio/sounds.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/online_link.dart';
+import '../../../core/multiplayer/reveal_sync.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_perspective.dart';
@@ -45,6 +46,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     match.onMove = _onMatchMove;
     initBoard(_viewOf(match.state));
     _sub = match.listen();
+    _revealSub = match.listenReveal(_onReveal);
     _linkSub = onlineStatus?.listen(_onOnlineStatus);
     _startTurnClock();
   }
@@ -55,6 +57,9 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   final int targetScore;
 
   StreamSubscription<List<MoveRecord>>? _sub;
+
+  /// Carte que l'adversaire montre avant de jouer (#1616), comme la phase 1 du solo.
+  StreamSubscription<RevealRecord?>? _revealSub;
 
   /// Suivi de la coupure (#1347, #1561) : la reprise dure au plus la fenêtre de [ReconnectPolicy].
   final OnlineLink _link;
@@ -144,8 +149,27 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   @override
   void scheduleOpponentTurn() {}
 
+  /// Notre carte choisie est montrée à l'adversaire (#1616).
+  @override
+  void onManualChoice(String? cardId) {
+    unawaited(match.reveal(cardId).catchError((_) {}));
+  }
+
+  /// Révélation de l'adversaire : sa carte est montrée dans sa main, comme au solo.
+  /// Une révélation périmée (autre coup, ou la nôtre) n'est pas montrée.
+  void _onReveal(RevealRecord? reveal) {
+    final cardId = reveal?.cardId;
+    final live = reveal != null &&
+        reveal.playerId != match.myUid &&
+        reveal.index == match.applied &&
+        !isMyTurn;
+    opponentChoiceId = live ? cardId : null;
+    notifyListeners();
+  }
+
   @override
   void commitPlayerMove(String cardId, List<String>? chosenIds) {
+    unawaited(match.reveal(null).catchError((_) {}));
     final sent = match.play(cardId, chosenIds ?? const <String>[]);
     unawaited(sent.then<void>(_onSent, onError: _onSendError));
   }
@@ -218,6 +242,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   @override
   void dispose() {
     _sub?.cancel();
+    _revealSub?.cancel();
     _linkSub?.cancel();
     _retry?.cancel();
     _turnTimer?.cancel();

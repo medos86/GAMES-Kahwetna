@@ -5,6 +5,7 @@ import '../../game/chkobba.dart';
 import '../../game/chkobba_online.dart';
 import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
+import 'reveal_sync.dart';
 
 /// Synchronisation des coups en temps réel (issue #1346).
 ///
@@ -165,12 +166,16 @@ class OnlineMatch {
     required this.state,
     this.onIllegal,
     this.roundSeed = 0,
+    this.reveals,
   });
 
   /// Graine de la partie (donne agréée) : fixe la donne de chaque manche suivante (#1614).
   final int roundSeed;
 
   final MoveStore store;
+
+  /// Révélation de la carte choisie (#1616). Null : pas de révélation (tests anciens).
+  final RevealStore? reveals;
 
   /// Identifiant de ce joueur, tel qu'écrit dans chaque coup.
   final String myUid;
@@ -316,5 +321,26 @@ class OnlineMatch {
   /// Écoute la salle et applique les coups adverses au fur et à mesure.
   StreamSubscription<List<MoveRecord>> listen() {
     return store.watchMoves().listen(receive);
+  }
+
+  /// Montre la carte choisie à l'adversaire (#1616). Seul le joueur dont c'est le tour écrit.
+  /// `null` efface la révélation. Sans [reveals], ne fait rien.
+  Future<void> reveal(String? cardId) async {
+    final store = reveals;
+    if (store == null) return;
+    final me = seats[myUid];
+    final publish = cardId != null && me != null && state.turn == me;
+    await store.publish(publish
+        ? RevealRecord(index: applied, playerId: myUid, cardId: cardId)
+        : null);
+  }
+
+  /// Écoute les révélations de la salle. Renvoie null sans [reveals].
+  StreamSubscription<RevealRecord?>? listenReveal(
+    void Function(RevealRecord? reveal) onReveal,
+  ) {
+    final store = reveals;
+    if (store == null) return null;
+    return store.watchReveal().listen(onReveal);
   }
 }

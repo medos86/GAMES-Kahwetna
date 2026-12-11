@@ -59,6 +59,17 @@ service cloud.firestore {
           && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
 
+      // Carte choisie et montrée par le joueur dont c'est le tour (#1616) : écrite par son auteur.
+      match /reveal/{revealId} {
+        allow read: if signedIn()
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow create, update: if signedIn()
+          && request.resource.data.playerId == request.auth.uid
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow delete: if signedIn()
+          && resource.data.playerId == request.auth.uid;
+      }
+
       match /hands/{uid} {
         allow read, write: if signedIn()
           && request.auth.uid == uid
