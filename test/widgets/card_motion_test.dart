@@ -13,8 +13,12 @@ class _Probe extends StatefulWidget {
 }
 
 class _ProbeState extends State<_Probe> with CardMotionMixin<_Probe> {
+  // Nombre de reconstructions de l'écran : doit rester bas pendant les vols (#1598).
+  int builds = 0;
+
   @override
   Widget build(BuildContext context) {
+    builds++;
     return Column(
       children: [
         MaskedSlot(
@@ -91,5 +95,26 @@ void main() {
     expect(find.text('vol'), findsNothing);
     expect(state.landing, isEmpty);
     expect(maskedSlots(), findsNothing);
+  });
+
+  testWidgets('trois arrivées : un seul rafraîchissement', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: _Probe())));
+    final state = tester.state<_ProbeState>(find.byType(_Probe));
+    CardFlight flight(String id) => CardFlight(
+          from: const Rect.fromLTWH(0, 0, 40, 40),
+          to: () => const Rect.fromLTWH(200, 200, 40, 40),
+          child: Text('vol $id'),
+          duration: const Duration(milliseconds: 300),
+          landingId: id,
+        );
+
+    state.flyAfterRender([flight('x'), flight('y'), flight('z')]);
+    await tester.pump();
+    await tester.pump();
+    final before = state.builds;
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(state.landing, isEmpty);
+    expect(state.builds - before, 1);
   });
 }

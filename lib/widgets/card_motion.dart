@@ -51,6 +51,24 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
   /// Identifiants des cartes en route : leur case reste vide jusqu'à l'arrivée.
   final Set<String> landing = {};
 
+  /// Cartes arrivées pas encore retirées de [landing] (#1598).
+  final Set<String> _landed = {};
+
+  /// Retire [id] de [landing] avec un seul rafraîchissement pour tous les vols
+  /// terminés dans le même tour d'événements : un setState par carte reconstruisait l'écran à chaque atterrissage.
+  void _releaseLanding(String id) {
+    if (!mounted) return;
+    final scheduled = _landed.isNotEmpty;
+    _landed.add(id);
+    if (scheduled) return;
+    scheduleMicrotask(() {
+      final ids = Set<String>.of(_landed);
+      _landed.clear();
+      if (!mounted) return;
+      setState(() => landing.removeAll(ids));
+    });
+  }
+
   /// Lance [flights] après le rendu, quand les destinations existent.
   /// Les cases [CardFlight.landingId] sont masquées dès cet appel.
   /// [onSettled] est appelé quand tous les vols sont finis (ou tout de suite si le widget a disparu).
@@ -79,12 +97,7 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
         );
         flown.add(done);
         if (id == null) continue;
-        unawaited(
-          done.whenComplete(() {
-            if (!mounted) return;
-            setState(() => landing.remove(id));
-          }),
-        );
+        unawaited(done.whenComplete(() => _releaseLanding(id)));
       }
       if (onSettled != null) {
         unawaited(Future.wait(flown).whenComplete(onSettled));

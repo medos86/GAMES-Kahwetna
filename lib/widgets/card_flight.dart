@@ -14,7 +14,8 @@ Rect? rectOfKey(GlobalKey key) {
 /// Fait voler [child] de [from] vers la position courante de [to] (#224).
 /// [to] est relue à chaque image : si la mise en page bouge pendant le vol
 /// (main qui se recentre, pile qui change), la carte suit sa vraie place.
-/// [delay] retarde le départ (distributions échelonnées), sans second minuteur.
+/// [delay] retarde le départ (distributions échelonnées) ; aucun tween ne tourne
+/// pendant ce temps, et le minuteur est annulé si l'écran disparaît avant.
 /// [hold] garde la carte visible à [from] pendant le délai, au lieu de la cacher.
 /// [occluder] : zone (ex. tableau de score) que la carte traverse sans la
 /// recouvrir ; sa partie au-dessus du bord bas de la zone est masquée (#357).
@@ -39,51 +40,134 @@ Future<void> flyCard({
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return Future<void>.value();
 
-  final total = delay + duration;
-  // Part du temps d'attente : la courbe reste à 0 pendant le délai.
-  final wait = delay.inMicroseconds / total.inMicroseconds;
-  final Curve motion = wait == 0 ? curve : Interval(wait, 1, curve: curve);
-  var lastTo = start;
   final done = Completer<void>();
+  var lastTo = start;
   late final OverlayEntry entry;
-  entry = OverlayEntry(
-    builder: (_) => TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: total,
-      curve: motion,
-      onEnd: () {
-        entry.remove();
-        done.complete();
-      },
-      builder: (context, t, _) {
-        // Avant le départ la courbe vaut 0 : la carte n'est pas encore lancée.
-        // hold : la carte reste visible à sa place pendant le délai (captures).
-        if (t == 0 && wait > 0 && !hold) return const SizedBox.shrink();
-        // Cible relue à chaque image ; on garde la dernière connue si elle disparaît.
-        final target = to() ?? lastTo;
-        lastTo = target;
-        final r = Rect.lerp(from, target, t)!;
-        final occ = occluder?.call();
-        Widget card = IgnorePointer(child: child);
-        if (occ != null) {
+  OverlayEntry? waiting;
+
+  void launch() {
+    waiting?.remove();
+    waiting = null;
+    if (!overlay.mounted) {
+      done.complete();
+      return;
+    }
+    entry = OverlayEntry(
+      builder: (_) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: duration,
+        curve: curve,
+        onEnd: () {
+          entry.remove();
+          done.complete();
+        },
+        builder: (context, t, _) {
+          // Cible relue à chaque image ; on garde la dernière connue si elle disparaît.
+          final target = to() ?? lastTo;
+          lastTo = target;
+          final r = Rect.lerp(from, target, t)!;
+          final occ = occluder?.call();
+          if (occ == null) {
+            // Position fixe (taille de départ) + transformation : pas de relayout par image.
+            return Positioned.fromRect(
+              rect: from,
+              child: IgnorePointer(
+                child: Transform(
+                  alignment: Alignment.topLeft,
+                  transform: Matrix4.identity()
+                    ..translate(r.left - from.left, r.top - from.top)
+                    ..scale(r.width / from.width, r.height / from.height),
+                  child: child,
+                ),
+              ),
+            );
+          }
           // Coupe la carte sous le bord bas de la zone : elle semble y entrer.
-          card = ClipRect(
+          final card = ClipRect(
             clipper: _BelowEdgeClipper(occ.bottom - r.top),
+            child: IgnorePointer(child: child),
+          );
+          return Positioned(
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height,
             child: card,
           );
-        }
-        return Positioned(
-          left: r.left,
-          top: r.top,
-          width: r.width,
-          height: r.height,
-          child: card,
-        );
-      },
-    ),
-  );
-  overlay.insert(entry);
+        },
+      ),
+    );
+    overlay.insert(entry);
+  }
+
+  if (delay > Duration.zero) {
+    // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
+    final held = Positioned.fromRect(
+      rect: from,
+      child: IgnorePointer(child: child),
+    );
+    waiting = OverlayEntry(
+      builder: (_) => _FlyDelay(
+        delay: delay,
+        onFire: launch,
+        onCancel: () {
+          if (!done.isCompleted) done.complete();
+        },
+        builder: (_) => hold ? held : const SizedBox.shrink(),
+      ),
+    );
+    overlay.insert(waiting!);
+  } else {
+    launch();
+  }
   return done.future;
+}
+
+/// Attend [delay] puis appelle [onFire]. Le minuteur est annulé au démontage
+/// (écran fermé ou test terminé avant la fin du délai) : [onCancel] est alors
+/// appelé, pour que le vol ne reste pas bloqué.
+class _FlyDelay extends StatefulWidget {
+  const _FlyDelay({
+    required this.delay,
+    required this.onFire,
+    required this.onCancel,
+    required this.builder,
+  });
+
+  final Duration delay;
+  final VoidCallback onFire;
+  final VoidCallback onCancel;
+  final WidgetBuilder builder;
+
+  @override
+  State<_FlyDelay> createState() => _FlyDelayState();
+}
+
+class _FlyDelayState extends State<_FlyDelay> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.delay, () {
+      _timer = null;
+      widget.onFire();
+    });
+  }
+
+  @override
+  void dispose() {
+    final pending = _timer;
+    if (pending != null) {
+      pending.cancel();
+      _timer = null;
+      widget.onCancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
 
 /// Garde la partie de la carte située sous [y] (coordonnées locales de la carte).
