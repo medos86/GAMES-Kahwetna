@@ -164,7 +164,8 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
         final extendsKeepingJokers =
             isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards);
         // Une carte qui reprend le joker à sa place est un coup valable (cas A1 : 9 sur 7-J-J-10).
-        final takesJoker = !identical(takeJoker(state, card.id, meld.id), state);
+        final takesJoker =
+            !identical(takeJoker(state, card.id, meld.id), state);
         if (extendsKeepingJokers || takesJoker)
           return (cardId: card.id, meldId: meld.id);
       }
