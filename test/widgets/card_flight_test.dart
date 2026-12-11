@@ -20,6 +20,15 @@ Future<BuildContext> _pumpApp(WidgetTester tester) async {
   return context;
 }
 
+// Avance le temps par pas de 50 ms, comme des images réelles : une grosse
+// avance d'un coup ne laisse pas le vol démarrer à l'heure de son minuteur.
+Future<void> _pumpFor(WidgetTester tester, Duration total) async {
+  final steps = total.inMilliseconds ~/ 50;
+  for (var i = 0; i < steps; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -75,7 +84,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const ValueKey('retard')), findsNothing);
-    await tester.pump(const Duration(seconds: 1));
+    await _pumpFor(tester, const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('retard')), findsNothing);
     await done;
@@ -177,7 +186,7 @@ void main() {
       tester.getTopLeft(find.byKey(const ValueKey('tient'))),
       const Offset(10, 10),
     );
-    await tester.pump(const Duration(seconds: 1));
+    await _pumpFor(tester, const Duration(seconds: 1));
     await done;
     expect(find.byKey(const ValueKey('tient')), findsNothing);
   });

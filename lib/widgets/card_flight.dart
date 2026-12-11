@@ -14,7 +14,8 @@ Rect? rectOfKey(GlobalKey key) {
 /// Fait voler [child] de [from] vers la position courante de [to] (#224).
 /// [to] est relue à chaque image : si la mise en page bouge pendant le vol
 /// (main qui se recentre, pile qui change), la carte suit sa vraie place.
-/// [delay] retarde le départ (distributions échelonnées), sans second minuteur.
+/// [delay] retarde le départ (distributions échelonnées) ; aucun tween ne tourne
+/// pendant ce temps, et le minuteur est annulé si l'écran disparaît avant.
 /// [hold] garde la carte visible à [from] pendant le délai, au lieu de la cacher.
 /// [occluder] : zone (ex. tableau de score) que la carte traverse sans la
 /// recouvrir ; sa partie au-dessus du bord bas de la zone est masquée (#357).
@@ -42,20 +43,11 @@ Future<void> flyCard({
   final done = Completer<void>();
   var lastTo = start;
   late final OverlayEntry entry;
-  // Pendant le délai : aucun tween ne tourne (#1598). hold garde la carte posée à [from].
   OverlayEntry? waiting;
-  if (delay > Duration.zero && hold) {
-    waiting = OverlayEntry(
-      builder: (_) => Positioned.fromRect(
-        rect: from,
-        child: IgnorePointer(child: child),
-      ),
-    );
-    overlay.insert(waiting);
-  }
 
   void launch() {
     waiting?.remove();
+    waiting = null;
     if (!overlay.mounted) {
       done.complete();
       return;
@@ -109,11 +101,73 @@ Future<void> flyCard({
   }
 
   if (delay > Duration.zero) {
-    Timer(delay, launch);
+    // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
+    final held = Positioned.fromRect(
+      rect: from,
+      child: IgnorePointer(child: child),
+    );
+    waiting = OverlayEntry(
+      builder: (_) => _FlyDelay(
+        delay: delay,
+        onFire: launch,
+        onCancel: () {
+          if (!done.isCompleted) done.complete();
+        },
+        builder: (_) => hold ? held : const SizedBox.shrink(),
+      ),
+    );
+    overlay.insert(waiting!);
   } else {
     launch();
   }
   return done.future;
+}
+
+/// Attend [delay] puis appelle [onFire]. Le minuteur est annulé au démontage
+/// (écran fermé ou test terminé avant la fin du délai) : [onCancel] est alors
+/// appelé, pour que le vol ne reste pas bloqué.
+class _FlyDelay extends StatefulWidget {
+  const _FlyDelay({
+    required this.delay,
+    required this.onFire,
+    required this.onCancel,
+    required this.builder,
+  });
+
+  final Duration delay;
+  final VoidCallback onFire;
+  final VoidCallback onCancel;
+  final WidgetBuilder builder;
+
+  @override
+  State<_FlyDelay> createState() => _FlyDelayState();
+}
+
+class _FlyDelayState extends State<_FlyDelay> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.delay, () {
+      _timer = null;
+      widget.onFire();
+    });
+  }
+
+  @override
+  void dispose() {
+    final pending = _timer;
+    if (pending != null) {
+      pending.cancel();
+      _timer = null;
+      widget.onCancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
 }
 
 /// Garde la partie de la carte située sous [y] (coordonnées locales de la carte).
