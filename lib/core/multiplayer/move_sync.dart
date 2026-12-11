@@ -122,6 +122,32 @@ ChkobbaState applyMove(
 ) =>
     applyMoveResult(state, who, cardId, tableIds).state;
 
+/// Redonne de la salle : quand les deux mains sont vides et que le paquet n'est pas épuisé,
+/// les 6 cartes suivantes sont distribuées. Calculée dans le repère de la salle, sur l'état
+/// partagé : chaque appareil obtient la même main, sans coup écrit (issue Chkobba en ligne).
+ChkobbaState dealIfHandsEmpty(ChkobbaState state) {
+  if (state.hands[Player.player]!.isNotEmpty ||
+      state.hands[Player.opponent]!.isNotEmpty) {
+    return state;
+  }
+  if (state.deck.isEmpty) return state;
+  return dealHands(state);
+}
+
+/// Applique la redonne au résultat d'un coup. Renvoie le même objet si rien n'est distribué.
+ChkobbaMoveResult dealAfterMove(ChkobbaMoveResult result) {
+  final dealt = dealIfHandsEmpty(result.state);
+  if (identical(dealt, result.state)) return result;
+  return ChkobbaMoveResult(
+    state: dealt,
+    captured: result.captured,
+    chkobba: result.chkobba,
+    haya: result.haya,
+    missed: result.missed,
+    refused: result.refused,
+  );
+}
+
 /// Où les coups sont écrits et lus (implémentation : firestore_move_store.dart).
 abstract interface class MoveStore {
   Future<void> append(MoveRecord move);
@@ -152,6 +178,9 @@ class OnlineMatch {
 
   /// Vrai quand le dernier coup appliqué était un coup automatique (temps écoulé).
   bool lastMoveAuto = false;
+
+  /// Vrai quand le dernier coup appliqué a déclenché une redonne (mains vidées).
+  bool lastDealt = false;
 
   /// Appelé après chaque coup appliqué, local ou reçu, avec sa place et son résultat (#1570).
   void Function(Player who, String cardId, ChkobbaMoveResult result)? onMove;
@@ -188,7 +217,9 @@ class OnlineMatch {
   }) async {
     final previous = state;
     final index = applied;
-    final result = resolveMove(state, me, cardId, tableIds, auto: auto);
+    final resolved = resolveMove(state, me, cardId, tableIds, auto: auto);
+    final result = dealAfterMove(resolved);
+    lastDealt = !identical(result, resolved);
     state = result.state;
     applied++;
     try {
@@ -231,13 +262,15 @@ class OnlineMatch {
         }
         throw error;
       }
-      final result = resolveMove(
+      final resolved = resolveMove(
         state,
         who,
         move.cardId,
         move.tableIds,
         auto: move.auto,
       );
+      final result = dealAfterMove(resolved);
+      lastDealt = !identical(result, resolved);
       state = result.state;
       applied++;
       lastMoveAuto = move.auto;
