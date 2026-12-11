@@ -508,8 +508,28 @@ class RamiController extends PersistentGameController {
     _timer = Timer(ramiAiDelay, _aiStep);
   }
 
+  /// Animations de coups adverses en cours (#1586) : l'IA n'enchaîne pas tant qu'elles ne sont pas finies.
+  int _animating = 0;
+  bool _aiWaiting = false;
+
+  /// Un vol d'un coup adverse démarre : l'IA attend sa fin avant son coup suivant.
+  void beginAnimation() => _animating++;
+
+  /// Un vol d'un coup adverse est fini ; si l'IA attendait, son tour reprend.
+  void endAnimation() {
+    if (_animating > 0) _animating--;
+    if (_animating == 0 && _aiWaiting) {
+      _aiWaiting = false;
+      if (!_disposed) _reschedule();
+    }
+  }
+
   void _aiStep() {
     _timer = null;
+    if (_animating > 0) {
+      _aiWaiting = true;
+      return;
+    }
     final next = rules.aiStep(_game, difficulty, _random);
     // Sans progrès, on s'arrête : le même état relancerait la même action.
     if (identical(next, _game)) return;
