@@ -161,7 +161,12 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
         // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
         if (!identical(_firstWithId(state.table, meld.id), meld)) continue;
         final cards = arrangeMeld(extendMeld(meld.cards, card));
-        if (isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards))
+        final extendsKeepingJokers =
+            isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards);
+        // Une carte qui reprend le joker à sa place est un coup valable (cas A1 : 9 sur 7-J-J-10).
+        final takesJoker =
+            !identical(takeJoker(state, card.id, meld.id), state);
+        if (extendsKeepingJokers || takesJoker)
           return (cardId: card.id, meldId: meld.id);
       }
     }

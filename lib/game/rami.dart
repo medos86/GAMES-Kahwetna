@@ -932,31 +932,37 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
   final card = hand[cardIndex];
   if (card.isJoker) return state;
   final meld = state.table[meldIndex];
-  final jokerIndex = meld.cards.indexWhere((item) => item.isJoker);
-  if (jokerIndex < 0) return state;
+  if (!meld.cards.any((item) => item.isJoker)) return state;
   // Un brelan de 3 cartes (joker compris) garde son joker : on ne le reprend qu'à partir de 4 (#443).
   if (meld.cards.length < 4 && _isSet(meld.cards)) return state;
-  final joker = meld.cards[jokerIndex];
 
-  final replaced = [...meld.cards]..[jokerIndex] = card;
-  // La carte doit tomber exactement à la place du joker, sinon le joker bougerait (#1602).
-  if (!_sameOrder(arrangeMeld(replaced), replaced)) return state;
-  final cards = arrangeMeld(replaced);
-  if (!isValidMeld(cards)) return state;
+  // Chaque joker d'une suite occupe une seule position connue : la carte ne peut reprendre que
+  // le joker situé à sa place, pas un autre joker du même paquet (cas A1 : 9 sur 7-J-J-10).
+  for (var jokerIndex = 0; jokerIndex < meld.cards.length; jokerIndex++) {
+    final joker = meld.cards[jokerIndex];
+    if (!joker.isJoker) continue;
 
-  final table = [
-    for (final item in state.table)
-      item.id == meldId
-          ? Meld(id: item.id, cards: cards, owner: item.owner)
-          : item,
-  ];
-  final newHand = [
-    for (final item in hand)
-      if (item.id != cardId) item,
-    joker,
-  ];
-  final result = _setHand(state.copyWith(table: table), seat, newHand);
-  return meld.owner == seat ? result : _freezeTurn(state, result);
+    final replaced = [...meld.cards]..[jokerIndex] = card;
+    // La carte doit tomber exactement à la place du joker, sinon le joker bougerait (#1602).
+    if (!_sameOrder(arrangeMeld(replaced), replaced)) continue;
+    final cards = arrangeMeld(replaced);
+    if (!isValidMeld(cards)) continue;
+
+    final table = [
+      for (final item in state.table)
+        item.id == meldId
+            ? Meld(id: item.id, cards: cards, owner: item.owner)
+            : item,
+    ];
+    final newHand = [
+      for (final item in hand)
+        if (item.id != cardId) item,
+      joker,
+    ];
+    final result = _setHand(state.copyWith(table: table), seat, newHand);
+    return meld.owner == seat ? result : _freezeTurn(state, result);
+  }
+  return state;
 }
 
 /// Vrai si le joueur peut défausser maintenant. Avant ouverture, dès qu'un paquet est posé ce
