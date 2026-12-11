@@ -19,10 +19,19 @@ class _MemoryReveal implements RevealStore {
     _controller.add(reveal);
   }
 
+  /// Comme Firestore : chaque abonné reçoit d'abord la valeur courante, puis les suivantes.
   @override
-  Stream<RevealRecord?> watchReveal() async* {
-    yield current;
-    yield* _controller.stream;
+  Stream<RevealRecord?> watchReveal() {
+    StreamSubscription<RevealRecord?>? sub;
+    late final StreamController<RevealRecord?> out;
+    out = StreamController<RevealRecord?>(
+      onListen: () {
+        out.add(current);
+        sub = _controller.stream.listen(out.add);
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return out.stream;
   }
 }
 
