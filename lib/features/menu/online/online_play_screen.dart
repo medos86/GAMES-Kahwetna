@@ -54,6 +54,7 @@ OnlineDeps liveOnlineDeps() {
           roomCode: code,
         ),
         moveStore: moves,
+        revealStore: moves,
         myUid: uid,
         players: players,
         onlineStatus: moves.watchOnline(),
