@@ -48,7 +48,8 @@ void main() {
     });
 
     test('sans prise, le coup auto est une simple pose', () {
-      final state = chkobbaDemoChoiceState();
+      // Tapis vide : aucune carte ne peut prendre (la démo a une prise pour chaque carte).
+      final state = chkobbaDemoChoiceState().copyWith(table: const []);
       final card = state.hands[Player.player]!.firstWhere(
         (c) => getCaptureOptions(state, Player.player, c.id).isEmpty,
       );
