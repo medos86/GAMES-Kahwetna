@@ -117,7 +117,12 @@ class _RamiScreenState extends State<RamiScreen>
     InterstitialService.instance.preload();
     // Faces et dos en cache avant le premier coup adverse (#1056).
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) precacheRamiCards(context);
+      if (mounted) {
+        precacheRamiCards(
+          context,
+          _handCardWidthFor(MediaQuery.sizeOf(context)),
+        );
+      }
     });
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
@@ -374,11 +379,16 @@ class _RamiScreenState extends State<RamiScreen>
         child: _buildScreen(context),
       );
 
+  /// Largeur d'une carte de la main, en dp : même calcul pour l'écran et le précache (#1625).
+  /// Cartes agrandies sur l'écran Rami (la formule de DeviceMetrics reste celle du source).
+  double _handCardWidthFor(Size size) {
+    final metrics = DeviceMetrics(width: size.width, height: size.height);
+    return metrics.ramiHandCardWidth * _ramiCardScale;
+  }
+
   Widget _buildScreen(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final metrics = DeviceMetrics(width: size.width, height: size.height);
-    // Cartes agrandies sur l'écran Rami (la formule de DeviceMetrics reste celle du source).
-    final handWidth = metrics.ramiHandCardWidth * _ramiCardScale;
+    final handWidth = _handCardWidthFor(size);
 
     return ExitGuard(
       child: ListenableBuilder(

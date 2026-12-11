@@ -30,8 +30,12 @@ String ramiBackAssetOf(rules.RamiCard? card) {
   return card.id.endsWith('-0') ? ramiCardBackBlueAsset : ramiCardBackAsset;
 }
 
-/// Largeur de décodage des PNG (1500 px d'origine) : suffisant pour l'affichage, sans gonfler la mémoire.
-const int _ramiCacheWidth = 600;
+/// Largeur de décodage (en pixels) d'une face affichée à [widthDp] dp : sa taille réelle à la
+/// densité de l'écran (#1625). Une face décodée à 600 px pesait ~2 Mo ; à la taille affichée,
+/// elle pèse le quart ou moins, et le cache d'images de Flutter (100 Mo) ne se vide plus.
+int ramiCardDecodeWidth(BuildContext context, double widthDp) {
+  return (widthDp * MediaQuery.devicePixelRatioOf(context)).ceil();
+}
 
 /// Libellé d'une valeur : As, Valet, Dame, Roi, ou le chiffre.
 String ramiRankLabel(int rank) => switch (rank) {
@@ -91,9 +95,10 @@ List<String> ramiCardAssets() => <String>[
 
 /// Précharge les 54 faces et les 2 dos, à la même largeur de décodage que [RamiCardView] :
 /// le premier coup adverse n'attend plus le décodage d'une image (#1056).
-void precacheRamiCards(BuildContext context) {
+void precacheRamiCards(BuildContext context, double handWidthDp) {
+  final width = ramiCardDecodeWidth(context, handWidthDp);
   for (final path in ramiCardAssets()) {
-    final provider = ResizeImage(AssetImage(path), width: _ramiCacheWidth);
+    final provider = ResizeImage(AssetImage(path), width: width);
     unawaited(precacheImage(provider, context).catchError((Object _) {}));
   }
 }
@@ -148,7 +153,7 @@ class RamiCardView extends StatelessWidget {
                 ramiCardAsset(card),
                 fit: BoxFit.fill,
                 gaplessPlayback: true,
-                cacheWidth: _ramiCacheWidth,
+                cacheWidth: ramiCardDecodeWidth(context, width),
                 excludeFromSemantics: true,
               ),
               if (selected) ColoredBox(color: const Color(0x33FFF4B0)),
@@ -189,7 +194,7 @@ class RamiBackView extends StatelessWidget {
           asset,
           fit: BoxFit.fill,
           gaplessPlayback: true,
-          cacheWidth: _ramiCacheWidth,
+          cacheWidth: ramiCardDecodeWidth(context, width),
           excludeFromSemantics: true,
         ),
       ),
