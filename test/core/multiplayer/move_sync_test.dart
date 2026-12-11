@@ -55,12 +55,21 @@ void main() {
       expect(match.state.turn, Player.player);
     });
 
-    test('pose sans prendre alors qu\'une prise existe : refusé', () async {
+    test('pose sans prendre alors qu\'une prise existe : permise', () async {
       final store = _MemoryMoveStore();
       final match = _match(store);
       final rejection = await match.play('epees-7', []);
-      expect(rejection, MoveRejection.illegalCapture);
-      expect(store.sent, isEmpty);
+      expect(rejection, isNull);
+      expect(store.sent.single.tableIds, isEmpty);
+      expect(match.state.turn, Player.opponent);
+    });
+
+    test('carte à une seule prise : jouée en envoyant sa prise', () async {
+      final store = _MemoryMoveStore();
+      final match = _match(store);
+      final rejection = await match.play('epees-7', ['epees-3', 'batons-4']);
+      expect(rejection, isNull);
+      expect(store.sent, hasLength(1));
     });
 
     test('carte absente de la main : refusé', () async {

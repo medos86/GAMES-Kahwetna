@@ -1,8 +1,7 @@
-import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/features/chkobba/chkobba_board_logic.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
-import 'package:kahwetne/game/chkobba_showcase.dart';
 import 'package:kahwetne/game/common.dart';
 
 ChkobbaCard _card(int rank, [Suit suit = Suit.batons]) =>
@@ -89,39 +88,18 @@ void main() {
       expect(ctrl.manualCardId, isNull);
     });
 
-    test(
-      'somme fausse : clignotement rouge puis carte à l\'adversaire, message affiché',
-      () async {
-        final ctrl = _manualController();
-        addTearDown(ctrl.dispose);
-        ctrl.tapPlayerCard('batons-7');
-        ctrl.tapTableCard('deniers-3');
-        ctrl.validateManual();
-        expect(ctrl.missedFlash, isTrue);
-        await Future<void>.delayed(const Duration(milliseconds: 1300));
-        expect(
-          ctrl.game.won[Player.opponent]!.map((c) => c.id),
-          containsAll(['batons-7', 'deniers-3', 'coupes-4']),
-        );
-        expect(ctrl.feedback, contains('Prise ratée'));
-      },
-    );
-
-    test('prise ratée : iguane joué jusqu\'au bout, puis fondu', () {
-      fakeAsync((async) {
-        final ctrl = _manualController();
-        ctrl.tapPlayerCard('batons-7');
-        ctrl.tapTableCard('deniers-3');
-        ctrl.validateManual();
-        // 1,2 s de clignotement rouge, puis l'iguane part avec son animation entière.
-        async.elapse(const Duration(milliseconds: 1200));
-        expect(ctrl.showcase, ChkobbaShowcase.missed);
-        async.elapse(missedAnimationDuration - const Duration(milliseconds: 1));
-        expect(ctrl.showcase, ChkobbaShowcase.missed);
-        async.elapse(showcaseExitDuration + const Duration(milliseconds: 1));
-        expect(ctrl.showcase, isNull);
-        ctrl.dispose();
-      });
+    test('somme fausse : refusée, la sélection du tapis est effacée', () {
+      final ctrl = _manualController();
+      addTearDown(ctrl.dispose);
+      ctrl.tapPlayerCard('batons-7');
+      ctrl.tapTableCard('deniers-3');
+      ctrl.validateManual();
+      expect(ctrl.feedback, chkobbaRefusedText);
+      expect(ctrl.missedFlash, isFalse);
+      expect(ctrl.manualTableIds, isEmpty);
+      expect(ctrl.manualCardId, 'batons-7');
+      expect(ctrl.game.hands[Player.player]!.map((c) => c.id), ['batons-7']);
+      expect(ctrl.game.turn, Player.player);
     });
 
     test('toucher le tapis vide pose la carte choisie', () {

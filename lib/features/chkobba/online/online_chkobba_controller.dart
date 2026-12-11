@@ -18,7 +18,7 @@ String rejectionText(MoveRejection rejection) {
     case MoveRejection.cardNotInHand:
       return 'Cette carte n\'est plus dans ta main';
     case MoveRejection.illegalCapture:
-      return 'Prise illégale : vérifie la capture obligatoire';
+      return 'Somme incorrecte : prise refusée';
   }
 }
 
@@ -96,8 +96,9 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   ChkobbaMoveResult _viewResult(ChkobbaMoveResult roomResult) =>
       _flipped ? flipResult(roomResult) : roomResult;
 
+  /// En ligne : mode manuel comme le solo manuel (le joueur choisit sa carte et ses cartes du tapis).
   @override
-  ChkobbaMode get mode => ChkobbaMode.automatique;
+  ChkobbaMode get mode => ChkobbaMode.manuel;
 
   @override
   RandomDouble? get dealRandom => null;
