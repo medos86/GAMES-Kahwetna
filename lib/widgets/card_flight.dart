@@ -66,33 +66,28 @@ Future<void> flyCard({
           final target = to() ?? lastTo;
           lastTo = target;
           final r = Rect.lerp(from, target, t)!;
+          // Position fixe (taille de départ) + transformation : aucun relayout par image (#1624).
+          final transform = Matrix4.identity()
+            ..translate(r.left - from.left, r.top - from.top)
+            ..scale(r.width / from.width, r.height / from.height);
           final occ = occluder?.call();
-          if (occ == null) {
-            // Position fixe (taille de départ) + transformation : pas de relayout par image.
-            return Positioned.fromRect(
-              rect: from,
-              child: IgnorePointer(
-                child: Transform(
-                  alignment: Alignment.topLeft,
-                  transform: Matrix4.identity()
-                    ..translate(r.left - from.left, r.top - from.top)
-                    ..scale(r.width / from.width, r.height / from.height),
-                  child: child,
-                ),
-              ),
-            );
+          Widget content = child;
+          if (occ != null) {
+            // Coupe sous le bord bas de la zone : exprimée dans l'espace de la carte,
+            // donc seul le clip change par image, sans relayout (#357).
+            final scaleY = r.height / from.height;
+            final clipY = scaleY == 0 ? 0.0 : (occ.bottom - r.top) / scaleY;
+            content = ClipRect(clipper: _BelowEdgeClipper(clipY), child: child);
           }
-          // Coupe la carte sous le bord bas de la zone : elle semble y entrer.
-          final card = ClipRect(
-            clipper: _BelowEdgeClipper(occ.bottom - r.top),
-            child: IgnorePointer(child: child),
-          );
-          return Positioned(
-            left: r.left,
-            top: r.top,
-            width: r.width,
-            height: r.height,
-            child: card,
+          return Positioned.fromRect(
+            rect: from,
+            child: IgnorePointer(
+              child: Transform(
+                alignment: Alignment.topLeft,
+                transform: transform,
+                child: content,
+              ),
+            ),
           );
         },
       ),
