@@ -18,6 +18,8 @@ class _SidePanel extends StatelessWidget {
     required this.avatarId,
     this.spinTick = 0,
     required this.avatarKey,
+    this.countdown,
+    this.countdownMine = false,
   });
 
   final ChkobbaState game;
@@ -31,6 +33,12 @@ class _SidePanel extends StatelessWidget {
 
   /// Repère des cartes gagnées : elles volent vers l'avatar et s'y cachent (#1018).
   final GlobalKey avatarKey;
+
+  /// Secondes restantes du tour en ligne ; null hors ligne ou pour le joueur qui ne joue pas.
+  final int? countdown;
+
+  /// Vrai quand cet avatar est celui du joueur de cet appareil.
+  final bool countdownMine;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +103,15 @@ class _SidePanel extends StatelessWidget {
           key: avatarKey,
           width: _sideAvatarActiveSize + 8,
           height: _sideAvatarActiveSize + 8,
-          child: Center(child: ring),
+          child: Center(
+            child: countdown != null && active
+                ? TurnCountdownRing(
+                    secondsLeft: countdown!,
+                    myTurn: countdownMine,
+                    child: ring,
+                  )
+                : ring,
+          ),
         ),
       ),
     );

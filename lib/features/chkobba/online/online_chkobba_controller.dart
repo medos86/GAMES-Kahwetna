@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/audio/sounds.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/online_link.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_perspective.dart';
+import '../../../game/chkobba_turn_clock.dart';
 import '../../../game/common.dart';
 import '../chkobba_board_logic.dart';
 
@@ -35,12 +38,15 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     Stream<bool>? onlineStatus,
     ReconnectPolicy policy = const ReconnectPolicy(),
     Duration Function()? clock,
+    Random? random,
   })  : _link = OnlineLink(policy: policy),
-        _clock = clock {
+        _clock = clock,
+        _random = random ?? Random() {
     match.onMove = _onMatchMove;
     initBoard(_viewOf(match.state));
     _sub = match.listen();
     _linkSub = onlineStatus?.listen(_onOnlineStatus);
+    _startTurnClock();
   }
 
   final OnlineMatch match;
@@ -56,6 +62,23 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   final Stopwatch _watch = Stopwatch()..start();
   StreamSubscription<bool>? _linkSub;
   Timer? _retry;
+
+  /// Minuteur de tour (15 s) : à zéro, un coup au hasard est joué à la place du joueur.
+  final Random _random;
+  Timer? _turnTimer;
+  Timer? _ticker;
+  Duration? _turnEndsAt;
+  int _lastSeconds = -1;
+
+  /// Secondes restantes pour le tour en cours, ou null quand la partie est finie.
+  int? get turnSecondsLeft {
+    final end = _turnEndsAt;
+    if (end == null) return null;
+    return secondsUntil(end - _now);
+  }
+
+  /// Vrai quand c'est à cet appareil de jouer (repère de la salle).
+  bool get isMyTurn => match.state.turn == match.seats[match.myUid];
 
   Duration get _now => _clock?.call() ?? _watch.elapsed;
 
@@ -136,6 +159,47 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     ChkobbaMoveResult roomResult,
   ) {
     commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
+    if (match.lastMoveAuto) {
+      // Sur les deux appareils : même son et même message, selon la place de chacun.
+      Sounds.play(Sfx.pass);
+      final mine = roomWho == match.seats[match.myUid];
+      showFeedback(mine
+          ? 'Temps écoulé : carte jouée au hasard'
+          : 'Temps écoulé pour l\'adversaire : carte jouée au hasard');
+    }
+    _startTurnClock();
+  }
+
+  /// Repart à 15 secondes à chaque coup (local ou reçu) ; plus rien quand la partie est finie.
+  void _startTurnClock() {
+    _turnTimer?.cancel();
+    _ticker?.cancel();
+    _lastSeconds = -1;
+    if (match.state.winner != null) {
+      _turnEndsAt = null;
+      return;
+    }
+    _turnEndsAt = _now + chkobbaTurnLimit;
+    _turnTimer = Timer(chkobbaTurnLimit, _onTurnExpired);
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+  }
+
+  /// Signal sonore à 3 secondes restantes, puis mise à jour de l'affichage.
+  void _onTick() {
+    final left = turnSecondsLeft ?? 0;
+    if (left == chkobbaWarningSeconds && _lastSeconds != left) {
+      Sounds.play(Sfx.uiClick);
+    }
+    _lastSeconds = left;
+    notifyListeners();
+  }
+
+  /// Temps écoulé : seul l'appareil du joueur en retard joue le coup automatique,
+  /// pour qu'un seul coup soit écrit dans la salle.
+  void _onTurnExpired() {
+    if (!isMyTurn || match.state.winner != null) return;
+    final sent = match.playAuto(_random);
+    unawaited(sent.then<void>(_onSent, onError: _onSendError));
   }
 
   @override
@@ -143,6 +207,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     _sub?.cancel();
     _linkSub?.cancel();
     _retry?.cancel();
+    _turnTimer?.cancel();
+    _ticker?.cancel();
     match.onMove = null;
     super.dispose();
   }

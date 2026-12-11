@@ -29,6 +29,7 @@ import 'chkobba_card_face.dart';
 import 'chkobba_board_logic.dart';
 import 'chkobba_controller.dart';
 import 'online/online_chkobba_controller.dart';
+import 'online/turn_countdown.dart';
 import 'chkobba_opponent_name.dart';
 import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
@@ -832,6 +833,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     required String name,
     required Color color,
   }) {
+    // Minuteur en ligne : anneau autour de l'avatar du joueur dont c'est le tour.
+    final online = widget.online;
+    final active = game.winner == null && game.turn == player;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: _SidePanel(
@@ -843,6 +847,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         avatarId: _avatarIds[player.index],
         spinTick: _spinTick[player]!,
         avatarKey: _key('won:${player.name}'),
+        countdown: online != null && active ? online.turnSecondsLeft : null,
+        countdownMine: online?.isMyTurn ?? false,
       ),
     );
   }
