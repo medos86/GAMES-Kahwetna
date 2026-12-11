@@ -749,15 +749,21 @@ RamiState layOff(RamiState state, String cardId, String meldId,
   // Carte posée du côté opposé au joker en bout de suite : elle étend la suite, le joker
   // garde sa place (#1421), on ne le reprend pas.
   // Un brelan n'a pas de côté : le joker se reprend quel que soit le côté touché.
+  // Côté opposé : la pose sans reprise n'est retenue que si elle tient et garde le joker à sa
+  // place ; sinon la carte peut tomber à la place du joker, et on le reprend (#1602).
   final isSet = _isSet(meld.cards);
   final awayFromJoker =
       !isSet && (left ? meld.cards.last.isJoker : meld.cards.first.isJoker);
-  if (!awayFromJoker) {
+  final extended = arrangeMeld(extendMeld(meld.cards, card, left: left));
+  final extendsKeepingJoker = isValidMeld(extended) &&
+      (!card.isJoker || _jokerSideOk(extended, left)) &&
+      jokerKeepsPlace(meld.cards, extended);
+  if (!(awayFromJoker && extendsKeepingJoker)) {
     final taken = takeJoker(state, cardId, meldId);
     if (!identical(taken, state)) return taken;
   }
 
-  final cards = arrangeMeld(extendMeld(meld.cards, card, left: left));
+  final cards = extended;
   if (!isValidMeld(cards)) return state;
   if (card.isJoker && !_jokerSideOk(cards, left)) return state;
   if (!jokerKeepsPlace(meld.cards, cards)) return state;
@@ -933,6 +939,8 @@ RamiState takeJoker(RamiState state, String cardId, String meldId) {
   final joker = meld.cards[jokerIndex];
 
   final replaced = [...meld.cards]..[jokerIndex] = card;
+  // La carte doit tomber exactement à la place du joker, sinon le joker bougerait (#1602).
+  if (!_sameOrder(arrangeMeld(replaced), replaced)) return state;
   final cards = arrangeMeld(replaced);
   if (!isValidMeld(cards)) return state;
 
