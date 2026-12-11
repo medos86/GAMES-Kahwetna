@@ -62,6 +62,10 @@ const _fallbackPlayerName = 'Joueur';
 /// L'IA joue toujours au niveau difficile (#1175) : le choix du joueur est le mode (automatique / manuel).
 AiLevel chkobbaLevelFor(Difficulty d) => AiLevel.difficile;
 
+
+/// Règle d'affichage de la bannière pub, partagée solo et en ligne (#chkobba-ad).
+bool chkobbaShowsAd({required bool adFree}) => !adFree;
+
 class ChkobbaScreen extends StatefulWidget {
   const ChkobbaScreen({
     super.key,
@@ -491,8 +495,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       ]),
       builder: (context, _) => ExitGuard(
         child: GameScaffold(
-          // Pas de publicité pendant une partie en ligne.
-          showAd: widget.online == null && !AdFreeService.instance.active.value,
+          // Même règle qu'en solo : la pub disparaît seulement en mode sans pub.
+          showAd: chkobbaShowsAd(adFree: AdFreeService.instance.active.value),
           background: background,
           child: _buildBoard(context, columns, cardHeight),
         ),
