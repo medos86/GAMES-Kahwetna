@@ -42,3 +42,35 @@ jobs:
             echo "## Calibration IA $GAME"
             grep "^$GAME " calibration.log || echo "Aucun résultat."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Garde-fou ordre des niveaux Rami (#1607) : retiré de la PR (trop long), exécuté chaque nuit.
+  # Échec bloquant : le job est rouge, et une issue d'alerte est ouverte automatiquement.
+  rami-levels:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Ordre des niveaux Rami (facile < difficile)
+        run: flutter test test/game/rami_levels_smoke_test.dart
+
+      - name: Alerte en cas d'échec
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/issues \
+            -f title="Alerte nuit : ordre des niveaux Rami inversé" \
+            -f body="Le garde-fou nocturne (run ${{ github.run_id }}) a échoué : difficile ne bat plus facile. Voir ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}." \
+            -f 'labels[]=ia' -f 'labels[]=rami' -f 'labels[]=tests'
