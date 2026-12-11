@@ -40,7 +40,8 @@ void main() {
   ];
 
   for (final level in AiLevel.values) {
-    test('IA ${level.name} ne défausse pas une carte posable sans double (#1594)',
+    test(
+        'IA ${level.name} ne défausse pas une carte posable sans double (#1594)',
         () {
       // Le 5 de épées se pose sur la suite du tapis, sans double en main.
       final state = _base(
