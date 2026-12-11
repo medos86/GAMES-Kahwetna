@@ -130,6 +130,19 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ),
                     const Padding(
+                      padding: EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'v$kAppVersion',
+                        key: ValueKey('splash_version'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0x99FFFFFF),
+                        ),
+                      ),
+                    ),
+                    const Padding(
                       padding: EdgeInsets.only(bottom: 16),
                       child: Text(
                         'MB Technologies',
