@@ -96,6 +96,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     with CardMotionMixin<ChkobbaScreen> {
   /// Contrôleur solo (IA, sauvegarde) ; null en ligne.
   ChkobbaController? _solo;
+
   /// Source de la partie affichée : solo ou en ligne (même écran).
   late final ChkobbaBoardLogic _board;
   late final Listenable _listen;
