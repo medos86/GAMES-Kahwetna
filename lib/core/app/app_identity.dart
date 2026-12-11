@@ -4,3 +4,7 @@ const String kAppName = 'Igua Fans';
 
 /// Nom en majuscules utilisé dans les en-têtes de jeu.
 const String kAppNameUpper = 'IGUA FANS';
+
+/// Version affichée sur l'écran d'ouverture. Doit rester identique à `version:` dans pubspec.yaml
+/// (vérifié par test/core/app_version_test.dart).
+const String kAppVersion = '1.0.0+1';
