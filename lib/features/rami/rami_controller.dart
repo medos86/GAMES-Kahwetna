@@ -29,6 +29,13 @@ final class RamiDropHand extends RamiDropTarget {
 
   final String id;
   final bool after;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RamiDropHand && other.id == id && other.after == after;
+
+  @override
+  int get hashCode => Object.hash(id, after);
 }
 
 /// Sur un paquet du tapis ; [right] = relâchée à droite du milieu du paquet (#1092).
@@ -37,6 +44,13 @@ final class RamiDropMeld extends RamiDropTarget {
 
   final String id;
   final bool right;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RamiDropMeld && other.id == id && other.right == right;
+
+  @override
+  int get hashCode => Object.hash(id, right);
 }
 
 /// Côté choisi par un tap sur un paquet : vrai si le tap est dans la moitié droite (#1327).

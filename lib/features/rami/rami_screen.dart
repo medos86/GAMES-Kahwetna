@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderStack;
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
@@ -84,7 +84,11 @@ class _RamiScreenState extends State<RamiScreen>
   final Map<String, GlobalKey> _keys = {};
   final GlobalKey _bodyKey = GlobalKey();
   _Press? _press;
-  _Drag? _drag;
+  // Glisser en cours : notifié seulement si la carte ou la cible change (#1622).
+  // La position est séparée, lue par l'overlay seul.
+  final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
+  final ValueNotifier<Offset> _dragPointer = ValueNotifier<Offset>(Offset.zero);
+  _Drag? get _drag => _dragNotifier.value;
   // Largeur réelle des cartes de la main (la carte glissée garde cette taille).
   double _handCardWidth = 0;
   // Pseudo du joueur (siège 0) : tiré du profil local, « Toi » par défaut (#838).
@@ -142,6 +146,8 @@ class _RamiScreenState extends State<RamiScreen>
     _c.removeListener(_endWatcher.check);
     _c.removeListener(_onRamiChanged);
     _c.dispose();
+    _dragNotifier.dispose();
+    _dragPointer.dispose();
     super.dispose();
   }
 
@@ -261,6 +267,23 @@ class _RamiScreenState extends State<RamiScreen>
     return box is RenderBox ? box.globalToLocal(global) : global;
   }
 
+  /// Met à jour le glisser. Un déplacement ne reconstruit que l'overlay (#1622).
+  void _setDrag(_Drag? next) {
+    final current = _dragNotifier.value;
+    if (next == null) {
+      if (current != null) _dragNotifier.value = null;
+      return;
+    }
+    _dragPointer.value = next.local;
+    if (current != null &&
+        current.id == next.id &&
+        identical(current.card, next.card) &&
+        current.target == next.target) {
+      return;
+    }
+    _dragNotifier.value = next;
+  }
+
   void _onPointerDown(
     PointerDownEvent event,
     String id, {
@@ -271,7 +294,7 @@ class _RamiScreenState extends State<RamiScreen>
     // Un appui précédent resté sans relâchement (tap sur un paquet posé) ne doit pas
     // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
     _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
-    if (_drag != null) setState(() => _drag = null);
+    _setDrag(null);
   }
 
   void _onPointerMove(PointerMoveEvent event) {
@@ -285,8 +308,8 @@ class _RamiScreenState extends State<RamiScreen>
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
     }
-    setState(
-      () => _drag = _Drag(
+    _setDrag(
+      _Drag(
         press.id,
         _toLocal(event.position),
         _previewAt(event.position, press),
@@ -307,7 +330,7 @@ class _RamiScreenState extends State<RamiScreen>
   void _onPointerUp(PointerUpEvent event) {
     final press = _press;
     _press = null;
-    setState(() => _drag = null);
+    _setDrag(null);
     if (press == null) return;
     final from = press.fromMeld;
     if (press.active) {
@@ -336,7 +359,7 @@ class _RamiScreenState extends State<RamiScreen>
 
   void _onPointerCancel() {
     _press = null;
-    setState(() => _drag = null);
+    _setDrag(null);
   }
 
   // -------------------------------------------------------------------------
@@ -384,11 +407,18 @@ class _RamiScreenState extends State<RamiScreen>
                     children: [
                       _header(g),
                       const SizedBox(height: 6),
-                      Expanded(child: _tableWithScores(handWidth, g)),
+                      Expanded(
+                        child: ValueListenableBuilder<_Drag?>(
+                          valueListenable: _dragNotifier,
+                          builder: (context, _, __) {
+                            return _tableWithScores(handWidth, g);
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (_drag != null) _dragOverlay(handWidth),
+                _dragOverlay(handWidth),
               ],
             ),
           );
@@ -1485,25 +1515,43 @@ class _RamiScreenState extends State<RamiScreen>
 
   /// Carte suivant le doigt pendant le glisser.
   Widget _dragOverlay(double handWidth) {
-    final drag = _drag!;
-    final c = _c;
-    // Même taille que la carte dans la main (pas d'agrandissement pendant le glissement).
-    final width = _handCardWidth > 0 ? _handCardWidth : handWidth;
-    rules.RamiCard? card = drag.card;
-    for (final item in c.hand) {
-      if (item.id == drag.id) card = item;
-    }
-    // Pas de compteur du paquet pendant le glisser depuis la main (#889).
-    return Positioned(
-      left: drag.local.dx - width / 2,
-      top: drag.local.dy - width * 1.4 * 0.75,
-      child: IgnorePointer(
-        child: Transform.rotate(
-          angle: -0.09,
-          child: card == null
-              ? const SizedBox.shrink()
-              : RamiCardView(card: card, width: width),
-        ),
+    // Couche plein écran : seule elle se reconstruit pendant le glisser (#1622).
+    return Positioned.fill(
+      child: ValueListenableBuilder<_Drag?>(
+        valueListenable: _dragNotifier,
+        builder: (context, drag, _) {
+          if (drag == null) return const SizedBox.shrink();
+          final c = _c;
+          // Même taille que la carte dans la main (pas d'agrandissement pendant le glissement).
+          final width = _handCardWidth > 0 ? _handCardWidth : handWidth;
+          rules.RamiCard? card = drag.card;
+          for (final item in c.hand) {
+            if (item.id == drag.id) card = item;
+          }
+          // Pas de compteur du paquet pendant le glisser depuis la main (#889).
+          return ValueListenableBuilder<Offset>(
+            valueListenable: _dragPointer,
+            builder: (context, local, _) {
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: local.dx - width / 2,
+                    top: local.dy - width * 1.4 * 0.75,
+                    child: IgnorePointer(
+                      child: Transform.rotate(
+                        angle: -0.09,
+                        child: card == null
+                            ? const SizedBox.shrink()
+                            : RamiCardView(card: card, width: width),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }
