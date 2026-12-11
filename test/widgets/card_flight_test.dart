@@ -138,4 +138,47 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await done;
   });
+
+  testWidgets('vol en transformation : position et taille', (tester) async {
+    cardAnimations.value = true;
+    final context = await _pumpApp(tester);
+    final done = flyCard(
+      context: context,
+      from: const Rect.fromLTWH(0, 0, 40, 60),
+      to: () => const Rect.fromLTWH(200, 0, 80, 60),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.linear,
+      child: const SizedBox(key: ValueKey('mi'), width: 40, height: 60),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final rect = tester.getRect(find.byKey(const ValueKey('mi')));
+    expect(rect.left, closeTo(100, 2));
+    expect(rect.width, closeTo(60, 2));
+    await tester.pump(const Duration(seconds: 1));
+    await done;
+  });
+
+  testWidgets('maintien : la carte reste à sa place pendant le délai', (
+    tester,
+  ) async {
+    cardAnimations.value = true;
+    final context = await _pumpApp(tester);
+    final done = flyCard(
+      context: context,
+      from: const Rect.fromLTWH(10, 10, 40, 60),
+      to: () => const Rect.fromLTWH(200, 200, 40, 60),
+      delay: const Duration(milliseconds: 200),
+      hold: true,
+      child: const SizedBox(key: ValueKey('tient'), width: 40, height: 60),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('tient'))),
+      const Offset(10, 10),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await done;
+    expect(find.byKey(const ValueKey('tient')), findsNothing);
+  });
 }
