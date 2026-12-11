@@ -6,6 +6,14 @@ Widget _host(Widget child) => MaterialApp(
       home: Scaffold(body: Center(child: child)),
     );
 
+Widget _ring({required int seconds, required bool mine}) {
+  return TurnCountdownRing(
+    secondsLeft: seconds,
+    myTurn: mine,
+    child: const Text('AVATAR'),
+  );
+}
+
 void main() {
   group('Règles du minuteur en ligne', () {
     test('couleur : principale, ambre à 5 s, rouge à 3 s', () {
@@ -16,7 +24,7 @@ void main() {
       expect(turnCountdownColor(scheme, 0), scheme.error);
     });
 
-    test('chiffre : toujours pour soi, pour l\'adversaire sous 5 s', () {
+    test('chiffre : pour soi, et pour l\'adversaire sous 5 s', () {
       expect(turnCountdownShowsNumber(myTurn: true, secondsLeft: 15), isTrue);
       expect(turnCountdownShowsNumber(myTurn: false, secondsLeft: 9), isFalse);
       expect(turnCountdownShowsNumber(myTurn: false, secondsLeft: 5), isTrue);
@@ -24,47 +32,25 @@ void main() {
   });
 
   group('Anneau autour de l\'avatar', () {
-    testWidgets('garde l\'avatar et affiche le chiffre pour soi',
-        (tester) async {
-      await tester.pumpWidget(_host(const TurnCountdownRing(
-        secondsLeft: 12,
-        myTurn: true,
-        child: Text('AVATAR'),
-      )));
+    testWidgets('garde l\'avatar et montre le chiffre', (tester) async {
+      await tester.pumpWidget(_host(_ring(seconds: 12, mine: true)));
       expect(find.text('AVATAR'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
     });
 
-    testWidgets('adversaire : pas de chiffre avant 5 secondes',
-        (tester) async {
-      await tester.pumpWidget(_host(const TurnCountdownRing(
-        secondsLeft: 9,
-        myTurn: false,
-        child: Text('AVATAR'),
-      )));
+    testWidgets('adversaire : pas de chiffre avant 5 s', (tester) async {
+      await tester.pumpWidget(_host(_ring(seconds: 9, mine: false)));
       expect(find.text('9'), findsNothing);
       expect(find.text('AVATAR'), findsOneWidget);
 
-      await tester.pumpWidget(_host(const TurnCountdownRing(
-        secondsLeft: 4,
-        myTurn: false,
-        child: Text('AVATAR'),
-      )));
+      await tester.pumpWidget(_host(_ring(seconds: 4, mine: false)));
       expect(find.text('4'), findsOneWidget);
     });
 
-    testWidgets('annonce le temps restant aux lecteurs d\'écran',
-        (tester) async {
+    testWidgets('annonce le temps aux lecteurs d\'écran', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(_host(const TurnCountdownRing(
-        secondsLeft: 3,
-        myTurn: true,
-        child: Text('AVATAR'),
-      )));
-      expect(
-        find.bySemanticsLabel('À toi, 3 secondes'),
-        findsOneWidget,
-      );
+      await tester.pumpWidget(_host(_ring(seconds: 3, mine: true)));
+      expect(find.bySemanticsLabel('À toi, 3 secondes'), findsOneWidget);
       handle.dispose();
     });
   });

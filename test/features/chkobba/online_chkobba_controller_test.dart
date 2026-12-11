@@ -105,8 +105,7 @@ void main() {
 /// Minuteur de tour : à 15 secondes sans coup, le coup au hasard part de l'appareil du joueur.
 void turnTimerTests() {
   group('Chkobba en ligne : minuteur de tour (15 s)', () {
-    test('temps écoulé : seul le joueur en retard joue le coup automatique',
-        () {
+    test('temps écoulé : coup auto du joueur en retard', () {
       fakeAsync((async) {
         final store = _SharedStore();
         OnlineChkobbaController controllerFor(String uid, int seed) =>
@@ -142,8 +141,7 @@ void turnTimerTests() {
       });
     });
 
-    test('un coup joué à temps relance le minuteur, sans coup automatique',
-        () {
+    test('coup à temps : pas de coup automatique', () {
       fakeAsync((async) {
         final store = _SharedStore();
         final alice = OnlineChkobbaController(
