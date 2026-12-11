@@ -56,19 +56,24 @@ bool _jokerSideOk(List<RamiCard> arranged, bool left) {
   return true;
 }
 
-/// Position absolue (1 à 14) du joker d'une suite, ou null si pas de joker ou suite invalide.
-int? _jokerPosition(List<RamiCard> cards) {
+/// Positions absolues (1 à 14) de tous les jokers d'une suite, liste vide si pas de joker ou suite invalide.
+List<int> _jokerPositions(List<RamiCard> cards) {
   final span = _runSpan(cards);
-  if (span == null) return null;
-  final at = span.order.indexWhere((c) => c.isJoker);
-  return at < 0 ? null : span.low + at;
+  if (span == null) return const [];
+  return [
+    for (var i = 0; i < span.order.length; i++)
+      if (span.order[i].isJoker) span.low + i,
+  ];
 }
 
-/// Vrai si, après ajout, le joker de la suite garde sa position (issue #1518).
+/// Vrai si, après ajout, chaque joker de la suite garde sa position (issue #1518).
 /// Un joker en bout de suite ne doit pas glisser vers un trou intérieur.
+/// Chaque joker occupe une position connue : tous doivent rester à leur place.
 bool jokerKeepsPlace(List<RamiCard> before, List<RamiCard> after) {
-  final was = _jokerPosition(before);
-  return was == null || was == _jokerPosition(after);
+  final was = _jokerPositions(before);
+  if (was.isEmpty) return true;
+  final now = _jokerPositions(after);
+  return was.every(now.contains);
 }
 
 /// Brelan ou carré : même valeur, couleurs différentes.
