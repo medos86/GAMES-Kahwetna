@@ -55,7 +55,8 @@ class MoveRecord {
 enum MoveRejection { notYourTurn, cardNotInHand, illegalCapture }
 
 /// Vérifie un coup selon les règles de la Chkobba. Renvoie null si le coup est légal.
-/// Une carte qui peut prendre doit prendre (capture obligatoire) : on ne pose pas à côté.
+/// Pas de capture obligatoire : une pose (sans carte du tapis) est toujours permise.
+/// Une sélection du tapis doit être une prise légale pour la carte.
 MoveRejection? checkMove(
   ChkobbaState state,
   Player who,
@@ -65,10 +66,8 @@ MoveRejection? checkMove(
   if (state.turn != who) return MoveRejection.notYourTurn;
   final inHand = state.hands[who]!.any((c) => c.id == cardId);
   if (!inHand) return MoveRejection.cardNotInHand;
+  if (tableIds.isEmpty) return null;
   final options = getCaptureOptions(state, who, cardId);
-  if (tableIds.isEmpty) {
-    return options.isEmpty ? null : MoveRejection.illegalCapture;
-  }
   final legal = options.any(
     (option) =>
         option.length == tableIds.length &&
@@ -84,12 +83,7 @@ ChkobbaMoveResult applyMoveResult(
   String cardId,
   List<String> tableIds,
 ) {
-  return playCard(
-    state,
-    who,
-    cardId,
-    chosenIds: tableIds.isEmpty ? null : tableIds,
-  );
+  return playManual(state, who, cardId, tableIds);
 }
 
 /// Applique un coup déjà vérifié par [checkMove].

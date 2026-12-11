@@ -62,6 +62,20 @@ class ChkobbaController extends PersistentGameController
 
   @override
   void commitPlayerMove(String cardId, List<String>? chosenIds) {
+    if (mode == ChkobbaMode.manuel) {
+      final manual = playManual(
+        game,
+        Player.player,
+        cardId,
+        chosenIds ?? const [],
+      );
+      if (manual.refused) {
+        showFeedback(chkobbaRefusedText);
+        return;
+      }
+      commitMove(Player.player, cardId, manual);
+      return;
+    }
     final result = playCard(game, Player.player, cardId, chosenIds: chosenIds);
     commitMove(Player.player, cardId, result);
   }

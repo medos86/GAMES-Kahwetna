@@ -17,6 +17,7 @@ const Duration chkobbaMissedBlinkInterval = Duration(milliseconds: 150);
 const int chkobbaMissedBlinkToggles = 8;
 const String chkobbaMissedText =
     'Prise ratée : carte capturée par l\'adversaire';
+const String chkobbaRefusedText = 'Somme incorrecte : prise refusée';
 
 /// Mode de jeu du joueur : automatique (un clic = meilleure prise) ou manuel (il choisit les cartes).
 enum ChkobbaMode { automatique, manuel }
@@ -328,71 +329,26 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     validateManual();
   }
 
-  /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
-  /// (la carte part à l'adversaire). Sans carte du tapis choisie, c'est une pose.
+  /// Mode manuel : valide la sélection. Une somme fausse est refusée (rien ne bouge, le joueur
+  /// rechoisit). Sinon le coup part par [commitPlayerMove] : pose sans carte du tapis, ou prise.
   void validateManual() {
     final cardId = _manualCardId;
     if (cardId == null) return;
     if (_game.winner != null || _game.turn != Player.player) return;
-    final result = playManual(
-      _game,
-      Player.player,
-      cardId,
-      _manualTableIds.toList(),
-    );
-    _manualCardId = null;
-    _manualTableIds.clear();
+    final tableIds = _manualTableIds.toList();
     final card = _game.hands[Player.player]!.where((c) => c.id == cardId);
-    _feedback = null;
-    if (result.missed) {
-      _feedback = chkobbaMissedText;
-    } else if (card.isNotEmpty) {
-      _feedback = describeMove(card.first, result.captured, byPlayer: true);
-    }
-    final actor = result.missed ? Player.opponent : Player.player;
-    void commit() {
-      applyBoard(
-        result.state,
-        haya: result.haya ? actor : null,
-        chkobba: result.chkobba ? actor : null,
-        capturer: _capturerOf(_game, result.state),
-        sfx: Sfx.place,
-        missed: result.missed,
-      );
-    }
-
-    if (result.missed) {
-      // Séquence (#1181) : la carte jetée et la prise adverse clignotent en rouge 1 s,
-      // puis elles partent vers l'adversaire.
-      _resolvingMiss = true;
-      _missedFlash = true;
-      _missedCardId = cardId;
-      _missedTableIds = bestCaptureIds(
-        _game.table,
-        card.isNotEmpty ? card.first.rank : 0,
-      );
-      _missedLit = true;
+    if (tableIds.isNotEmpty &&
+        card.isNotEmpty &&
+        !isLegalManualCapture(_game.table, card.first.rank, tableIds)) {
+      _manualTableIds.clear();
+      _feedback = chkobbaRefusedText;
       notifyListeners();
-      var toggles = 0;
-      _missedTimer?.cancel();
-      _missedTimer = Timer.periodic(chkobbaMissedBlinkInterval, (timer) {
-        toggles++;
-        _missedLit = !_missedLit;
-        if (toggles < chkobbaMissedBlinkToggles) {
-          notifyListeners();
-          return;
-        }
-        timer.cancel();
-        _resolvingMiss = false;
-        _missedFlash = false;
-        _missedLit = false;
-        _missedCardId = null;
-        _missedTableIds = {};
-        commit();
-      });
       return;
     }
-    commit();
+    _manualCardId = null;
+    _manualTableIds.clear();
+    _feedback = null;
+    commitPlayerMove(cardId, tableIds.isEmpty ? null : tableIds);
   }
 
   // ---- Coups et plateau ----

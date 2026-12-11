@@ -47,17 +47,14 @@ void main() {
       expect(r.state.turn, Player.opponent);
     });
 
-    test('jeter en ayant une prise : la carte va à l\'adversaire', () {
+    test('jeter en ayant une prise : pose permise, sans capture obligatoire', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
-      expect(r.missed, isTrue);
-      expect(
-        _ids(r.state.won[Player.opponent]!),
-        containsAll(['batons-5', 'coupes-5']),
-      );
+      expect(r.missed, isFalse);
+      expect(r.refused, isFalse);
+      expect(r.captured, isEmpty);
+      expect(_ids(r.state.table), containsAll(['batons-5', 'coupes-5']));
       expect(r.state.won[Player.player], isEmpty);
-      expect(r.state.table, isEmpty);
-      // Plus de carte en main : le tour passe à l'adversaire, sinon le jeu serait bloqué (#1225).
       expect(r.state.turn, Player.opponent);
     });
 
@@ -80,27 +77,28 @@ void main() {
       expect(_ids(r.state.table), ['coupes-9']);
     });
 
-    test('somme fausse : l\'adversaire prend carte et meilleure prise', () {
-      final s = _state(
+    test('somme fausse : refusée, rien ne change', () {
+      final s0 = _state(
         playerHand: [_card(7)],
         table: [deniers3, coupes4, coupes9],
       );
-      final r = playManual(s, Player.player, 'batons-7', const ['deniers-3']);
-      expect(r.missed, isTrue);
-      expect(
-        _ids(r.state.won[Player.opponent]!),
-        containsAll(['batons-7', 'deniers-3', 'coupes-4']),
-      );
-      expect(_ids(r.state.table), ['coupes-9']);
-      expect(r.state.chkobbas[Player.opponent], 0);
+      final r = playManual(s0, Player.player, 'batons-7', const ['deniers-3']);
+      expect(r.refused, isTrue);
+      expect(r.missed, isFalse);
+      expect(r.state, same(s0));
+      expect(r.state.turn, Player.player);
+      expect(_ids(r.state.hands[Player.player]!), ['batons-7']);
     });
 
-    test('prise ratée qui vide le tapis : chkobba pour l\'adversaire', () {
-      final s = _state(playerHand: [_card(5)], table: [coupes5]);
-      final r = playManual(s, Player.player, 'batons-5', const []);
-      expect(r.chkobba, isTrue);
-      expect(r.state.chkobbas[Player.opponent], 1);
-      expect(r.state.chkobbas[Player.player], 0);
+    test('prise avec une seule possibilité : acceptée sans sélection extra', () {
+      final s0 = _state(playerHand: [_card(5)], table: [coupes5]);
+      final r = playManual(s0, Player.player, 'batons-5', const ['coupes-5']);
+      expect(r.refused, isFalse);
+      expect(
+        _ids(r.state.won[Player.player]!),
+        containsAll(['batons-5', 'coupes-5']),
+      );
+      expect(r.state.table, isEmpty);
     });
   });
 }
