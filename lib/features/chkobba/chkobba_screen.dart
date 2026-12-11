@@ -496,7 +496,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       builder: (context, _) => ExitGuard(
         child: GameScaffold(
           // Même règle qu'en solo : la pub disparaît seulement en mode sans pub.
-          showAd: chkobbaShowsAd(adFree: AdFreeService.instance.active.value),
+          showAd: chkobbaShowsAd(
+            adFree: AdFreeService.instance.active.value,
+          ),
           background: background,
           child: _buildBoard(context, columns, cardHeight),
         ),
