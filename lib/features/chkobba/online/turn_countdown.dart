@@ -50,8 +50,10 @@ class TurnCountdownRing extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = turnCountdownColor(scheme, secondsLeft);
     final urgent = secondsLeft <= chkobbaWarningSeconds;
-    final showNumber =
-        turnCountdownShowsNumber(myTurn: myTurn, secondsLeft: secondsLeft);
+    final showNumber = turnCountdownShowsNumber(
+      myTurn: myTurn,
+      secondsLeft: secondsLeft,
+    );
     final target = secondsLeft / chkobbaTurnLimit.inSeconds;
 
     return Semantics(
@@ -153,8 +155,6 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) {
-    return old.progress != progress ||
-        old.color != color ||
-        old.glow != glow;
+    return old.progress != progress || old.color != color || old.glow != glow;
   }
 }
