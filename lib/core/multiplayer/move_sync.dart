@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import '../../game/chkobba.dart';
+import '../../game/chkobba_online.dart';
 import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
 
@@ -163,7 +164,11 @@ class OnlineMatch {
     required this.seats,
     required this.state,
     this.onIllegal,
+    this.roundSeed = 0,
   });
+
+  /// Graine de la partie (donne agréée) : fixe la donne de chaque manche suivante (#1614).
+  final int roundSeed;
 
   final MoveStore store;
 
@@ -179,8 +184,12 @@ class OnlineMatch {
   /// Vrai quand le dernier coup appliqué était un coup automatique (temps écoulé).
   bool lastMoveAuto = false;
 
-  /// Vrai quand le dernier coup appliqué a déclenché une redonne (mains vidées).
+  /// Vrai quand le dernier coup appliqué a déclenché une redonne (mains vidées)
+  /// ou le début d'une manche suivante.
   bool lastDealt = false;
+
+  /// Manche terminée par le dernier coup (score de la salle), ou null (#1614).
+  ChkobbaRoundScore? lastRound;
 
   /// Appelé après chaque coup appliqué, local ou reçu, avec sa place et son résultat (#1570).
   void Function(Player who, String cardId, ChkobbaMoveResult result)? onMove;
@@ -218,8 +227,7 @@ class OnlineMatch {
     final previous = state;
     final index = applied;
     final resolved = resolveMove(state, me, cardId, tableIds, auto: auto);
-    final result = dealAfterMove(resolved);
-    lastDealt = !identical(result, resolved);
+    final result = _settle(resolved);
     state = result.state;
     applied++;
     try {
@@ -239,6 +247,34 @@ class OnlineMatch {
     lastMoveAuto = auto;
     onMove?.call(me, cardId, result);
     return null;
+  }
+
+  /// Redonne puis fin de manche, dans le même coup (#1614) : même résultat sur les deux appareils,
+  /// sans attendre le clic « Continuer ». Met à jour [lastDealt] et [lastRound].
+  ChkobbaMoveResult _settle(ChkobbaMoveResult resolved) {
+    lastRound = null;
+    final dealt = dealAfterMove(resolved);
+    lastDealt = !identical(dealt, resolved);
+    final s = dealt.state;
+    final roundOver = s.winner == null &&
+        s.deck.isEmpty &&
+        s.hands[Player.player]!.isEmpty &&
+        s.hands[Player.opponent]!.isEmpty;
+    if (!roundOver) return dealt;
+    final scored = scoreRound(s);
+    lastRound = scored;
+    final next = scored.state.winner == null
+        ? onlineNextRound(scored.state, roundSeed)
+        : scored.state;
+    lastDealt = next.winner == null;
+    return ChkobbaMoveResult(
+      state: next,
+      captured: dealt.captured,
+      chkobba: dealt.chkobba,
+      haya: dealt.haya,
+      missed: dealt.missed,
+      refused: dealt.refused,
+    );
   }
 
   /// Applique les coups reçus, dans l'ordre. Un trou dans les index attend le coup manquant.
@@ -269,8 +305,7 @@ class OnlineMatch {
         move.tableIds,
         auto: move.auto,
       );
-      final result = dealAfterMove(resolved);
-      lastDealt = !identical(result, resolved);
+      final result = _settle(resolved);
       state = result.state;
       applied++;
       lastMoveAuto = move.auto;
