@@ -244,6 +244,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     return dealt;
   }
 
+  /// Signale une redonne venue de la salle (en ligne) : l'écran l'anime comme une redonne locale.
+  void markDealt() => _dealt = true;
+
   // ---- Actions du joueur local ----
 
   /// Le joueur clique sur une de ses cartes.

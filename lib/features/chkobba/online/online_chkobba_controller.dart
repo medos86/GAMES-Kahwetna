@@ -159,6 +159,11 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     ChkobbaMoveResult roomResult,
   ) {
     commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
+    if (match.lastDealt) {
+      // Redonne décidée par la salle : même son et même animation sur les deux appareils.
+      Sounds.playDeal(6);
+      markDealt();
+    }
     if (match.lastMoveAuto) {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
       Sounds.play(Sfx.pass);
