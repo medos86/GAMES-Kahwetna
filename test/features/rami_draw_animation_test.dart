@@ -144,13 +144,18 @@ void main() {
     );
     await tester.pump();
     // Milieu de la donne (#876 : environ 2 s) : des cartes sont encore en vol.
-    await tester.pump(const Duration(milliseconds: 900));
+    // Par pas de 50 ms, comme des images réelles : chaque vol démarre à l'heure de son délai.
+    for (var i = 0; i < 18; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     // Les cartes volent en dos (adversaires) ou de face (moi) : on compte les deux.
     final flying = find.byWidgetPredicate(
       (w) => w is RamiCardView || w is RamiBackView,
     );
     final during = flying.evaluate().length;
-    await tester.pump(const Duration(seconds: 6));
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(tester.takeException(), isNull);
     final settled = flying.evaluate().length;
     // Pendant la donne, des copies volent en plus des cartes déjà posées.
