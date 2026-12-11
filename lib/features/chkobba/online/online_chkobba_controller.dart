@@ -130,9 +130,22 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   ChkobbaState newGameState() =>
       throw StateError('partie en ligne : pas de nouvelle partie locale');
 
-  /// v1 : pas de manche suivante en ligne (il faut une donne par manche, à traiter à part).
+  /// La salle a déjà lancé la manche suivante au coup qui a fini la précédente (#1614) :
+  /// « Continuer » n'affiche que son état courant. Null seulement si la partie est finie.
   @override
-  ChkobbaState? nextRoundState(ChkobbaState finished) => null;
+  ChkobbaState? nextRoundState(ChkobbaState finished) =>
+      match.state.winner == null ? _viewOf(match.state) : null;
+
+  /// Fin de manche dans le repère de cet appareil (#1614).
+  ChkobbaRoundScore _viewRound(ChkobbaRoundScore roomRound) => ChkobbaRoundScore(
+        state: _viewOf(roomRound.state),
+        points: _flipped
+            ? {
+                for (final entry in roomRound.points.entries)
+                  flipPlayer(entry.key): entry.value,
+              }
+            : roomRound.points,
+      );
 
   /// L'adversaire joue par la salle : rien à programmer localement.
   @override
@@ -164,6 +177,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       Sounds.playDeal(6);
       markDealt();
     }
+    final round = match.lastRound;
+    if (round != null) showRoundSummary(_viewRound(round));
     if (match.lastMoveAuto) {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
       Sounds.play(Sfx.pass);

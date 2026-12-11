@@ -403,6 +403,18 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     _update();
   }
 
+  /// Fin de manche venue de la salle (en ligne, #1614) : même affichage que la fin locale.
+  void showRoundSummary(ChkobbaRoundScore summary) {
+    _roundSummary = summary;
+    _history.add(summary);
+    if (summary.state.winner != null) {
+      Sounds.play(
+        summary.state.winner == Player.player ? Sfx.win : Sfx.lose,
+      );
+    }
+    notifyListeners();
+  }
+
   void startNewGame() {
     _manualCardId = null;
     _manualTableIds.clear();

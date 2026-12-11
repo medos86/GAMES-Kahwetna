@@ -62,6 +62,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     myUid: myUid,
     seats: {for (final uid in players) uid: seatOf(players, uid)!},
     state: onlineStartState(deck, targetScore: targetScore),
+    roundSeed: onlineRoundSeed(deck),
   );
   return OnlineChkobbaController(
     match: match,
