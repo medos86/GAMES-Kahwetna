@@ -47,7 +47,7 @@ void main() {
       expect(r.state.turn, Player.opponent);
     });
 
-    test('jeter en ayant une prise : pose permise, sans capture obligatoire', () {
+    test('jeter avec une prise possible : pose permise', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
       expect(r.missed, isFalse);
@@ -90,7 +90,7 @@ void main() {
       expect(_ids(r.state.hands[Player.player]!), ['batons-7']);
     });
 
-    test('prise avec une seule possibilité : acceptée sans sélection extra', () {
+    test('prise à une seule possibilité : acceptée', () {
       final s0 = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s0, Player.player, 'batons-5', const ['coupes-5']);
       expect(r.refused, isFalse);
