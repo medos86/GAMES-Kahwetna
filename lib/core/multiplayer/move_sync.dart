@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import '../../game/chkobba.dart';
+import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
 
 /// Synchronisation des coups en temps réel (issue #1346).
@@ -15,6 +17,7 @@ class MoveRecord {
     required this.playerId,
     required this.cardId,
     required this.tableIds,
+    this.auto = false,
   });
 
   final int index;
@@ -22,11 +25,15 @@ class MoveRecord {
   final String cardId;
   final List<String> tableIds;
 
+  /// Vrai quand le coup a été joué à la place du joueur (temps écoulé) : sa prise est pénalisée.
+  final bool auto;
+
   Map<String, dynamic> toJson() => {
         'index': index,
         'playerId': playerId,
         'cardId': cardId,
         'tableIds': tableIds,
+        'auto': auto,
       };
 
   /// Lève [FormatException] si la donnée reçue n'est pas un coup valide.
@@ -47,6 +54,7 @@ class MoveRecord {
       playerId: playerId,
       cardId: cardId,
       tableIds: tableIds.cast<String>(),
+      auto: json['auto'] == true,
     );
   }
 }
@@ -84,6 +92,25 @@ ChkobbaMoveResult applyMoveResult(
   List<String> tableIds,
 ) {
   return playManual(state, who, cardId, tableIds);
+}
+
+/// Résultat d'un coup, local ou reçu. Un coup automatique (temps écoulé) pénalise sa prise.
+/// Déterministe : chaque appareil obtient le même état à partir de la même donnée.
+ChkobbaMoveResult resolveMove(
+  ChkobbaState state,
+  Player who,
+  String cardId,
+  List<String> tableIds, {
+  bool auto = false,
+}) {
+  final result = applyMoveResult(state, who, cardId, tableIds);
+  if (!auto) return result;
+  return penalizeAutoCapture(
+    result,
+    before: state,
+    who: who,
+    cardId: cardId,
+  );
 }
 
 /// Applique un coup déjà vérifié par [checkMove].
@@ -136,10 +163,29 @@ class OnlineMatch {
     if (me == null) throw StateError('joueur $myUid absent de la partie');
     final rejection = checkMove(state, me, cardId, tableIds);
     if (rejection != null) return rejection;
+    return _commit(me, cardId, tableIds, auto: false);
+  }
 
+  /// Temps écoulé : joue à la place de ce joueur une carte au hasard (prise pénalisée si elle prend).
+  /// Renvoie le motif de refus, ou null si le coup est parti.
+  Future<MoveRejection?> playAuto(Random random) async {
+    final me = seats[myUid];
+    if (me == null) throw StateError('joueur $myUid absent de la partie');
+    if (state.turn != me) return MoveRejection.notYourTurn;
+    final move = autoMoveFor(state, me, random);
+    if (move == null) return MoveRejection.cardNotInHand;
+    return _commit(me, move.cardId, move.tableIds, auto: true);
+  }
+
+  Future<MoveRejection?> _commit(
+    Player me,
+    String cardId,
+    List<String> tableIds, {
+    required bool auto,
+  }) async {
     final previous = state;
     final index = applied;
-    final result = applyMoveResult(state, me, cardId, tableIds);
+    final result = resolveMove(state, me, cardId, tableIds, auto: auto);
     state = result.state;
     applied++;
     try {
@@ -148,6 +194,7 @@ class OnlineMatch {
         playerId: myUid,
         cardId: cardId,
         tableIds: tableIds,
+        auto: auto,
       ));
     } catch (_) {
       // Coup non envoyé : on revient à l'état d'avant.
@@ -180,7 +227,13 @@ class OnlineMatch {
         }
         throw error;
       }
-      final result = applyMoveResult(state, who, move.cardId, move.tableIds);
+      final result = resolveMove(
+        state,
+        who,
+        move.cardId,
+        move.tableIds,
+        auto: move.auto,
+      );
       state = result.state;
       applied++;
       onMove?.call(who, move.cardId, result);

@@ -29,6 +29,7 @@ import 'chkobba_card_face.dart';
 import 'chkobba_board_logic.dart';
 import 'chkobba_controller.dart';
 import 'online/online_chkobba_controller.dart';
+import 'online/turn_countdown.dart';
 import 'chkobba_opponent_name.dart';
 import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
@@ -493,9 +494,37 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           // Pas de publicité pendant une partie en ligne.
           showAd: widget.online == null && !AdFreeService.instance.active.value,
           background: background,
-          child: _buildBoard(context, columns, cardHeight),
+          child: _withTurnCountdown(
+            _buildBoard(context, columns, cardHeight),
+          ),
         ),
       ),
+    );
+  }
+
+  /// Minuteur du tour, en ligne seulement : le solo garde son plateau tel quel.
+  Widget _withTurnCountdown(Widget board) {
+    final online = widget.online;
+    final secondsLeft = online?.turnSecondsLeft;
+    if (online == null || secondsLeft == null) return board;
+    return Stack(
+      children: [
+        board,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Center(
+              child: TurnCountdown(
+                secondsLeft: secondsLeft,
+                myTurn: online.isMyTurn,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
