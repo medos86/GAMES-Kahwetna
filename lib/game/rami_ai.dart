@@ -112,6 +112,19 @@ int _jokerCount(List<RamiCard> cards) => cards.where((c) => c.isJoker).length;
 int _planValue(List<RamiCard> cards) =>
     _planMelds(cards).fold<int>(0, (sum, meld) => sum + pointsOf(meld));
 
+/// Vrai si [card] se pose sur une combinaison du tapis (#1594).
+bool _fitsTable(RamiCard card, List<Meld> table) =>
+    table.any((meld) => isValidMeld([...meld.cards, card]));
+
+/// Vrai si la main contient une autre copie identique de [card] (même couleur et valeur) (#1594).
+bool _hasDouble(RamiCard card, List<RamiCard> hand) => hand.any(
+      (other) =>
+          other.id != card.id &&
+          !other.isJoker &&
+          other.suit == card.suit &&
+          other.rank == card.rank,
+    );
+
 /// Première combinaison de la table portant cet id (celle que layOff cible).
 Meld? _firstWithId(List<Meld> table, String id) {
   for (final meld in table) {
@@ -139,14 +152,18 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
   int seat,
   String? onlyCardId,
 ) {
-  for (final card in state.hands[seat]) {
-    if (onlyCardId != null && card.id != onlyCardId) continue;
-    for (final meld in state.table) {
-      // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
-      if (!identical(_firstWithId(state.table, meld.id), meld)) continue;
-      final cards = arrangeMeld(extendMeld(meld.cards, card));
-      if (isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards))
-        return (cardId: card.id, meldId: meld.id);
+  // Les combinaisons avec un joker passent en premier : reprendre le joker est prioritaire (#1594).
+  for (final withJoker in const [true, false]) {
+    for (final card in state.hands[seat]) {
+      if (onlyCardId != null && card.id != onlyCardId) continue;
+      for (final meld in state.table) {
+        if (meld.cards.any((item) => item.isJoker) != withJoker) continue;
+        // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
+        if (!identical(_firstWithId(state.table, meld.id), meld)) continue;
+        final cards = arrangeMeld(extendMeld(meld.cards, card));
+        if (isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards))
+          return (cardId: card.id, meldId: meld.id);
+      }
     }
   }
   return null;
@@ -175,7 +192,13 @@ List<String> _rankDiscards(RamiState state, int seat, AiLevel level) {
   final candidates = pool.isNotEmpty ? pool : hand;
   // Le joker ne se défausse jamais tant qu'une autre carte peut partir (#1356).
   final nonJokers = candidates.where((card) => !card.isJoker).toList();
-  final options = nonJokers.isNotEmpty ? nonJokers : candidates;
+  final base = nonJokers.isNotEmpty ? nonJokers : candidates;
+  // Une carte posable sur le tapis reste en main, sauf si l'IA en a un double (#1594, tous niveaux).
+  final kept = [
+    for (final card in base)
+      if (!_fitsTable(card, state.table) || _hasDouble(card, hand)) card,
+  ];
+  final options = kept.isNotEmpty ? kept : base;
 
   double score(RamiCard card) {
     // Facile : évaluation simple, sans défausse ni notion de cartes utiles à la table (#281).
