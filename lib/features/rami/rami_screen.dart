@@ -20,6 +20,7 @@ import 'rami_pose_slot.dart';
 import 'rami_direct_plate.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
+import 'rami_hand_spread.dart';
 import 'rami_round_summary.dart';
 import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
@@ -1458,18 +1459,18 @@ class _RamiScreenState extends State<RamiScreen>
           key: _key('handrow'),
           width: maxW,
           height: height,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
+          // Une seule animation pour la main, peinte sans relayout (#1623).
+          child: RamiHandSpread(
+            duration: const Duration(milliseconds: 180),
+            slots: [
               for (final j in order)
-                AnimatedPositioned(
-                  key: ValueKey('pos:${shown[j].id}'),
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
+                RamiHandSlot(
+                  id: shown[j].id,
                   left: (gapAt >= 0 ? spreadPad : pad) +
                       j * (gapAt >= 0 ? spreadStep : step) +
                       ramiGapOffset(j, gapAt, width),
                   top: lift + ramiHandArcDrop(arcAngle(j), width),
+                  angle: arcAngle(j),
                   child: Transform.rotate(
                     angle: arcAngle(j),
                     alignment: Alignment.bottomCenter,
