@@ -7,7 +7,8 @@ import 'package:kahwetne/core/app/app_identity.dart';
 void main() {
   test('kAppVersion correspond à version: dans pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final match = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
+    final match =
+        RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
     expect(match, isNotNull);
     expect(kAppVersion, match!.group(1));
   });
