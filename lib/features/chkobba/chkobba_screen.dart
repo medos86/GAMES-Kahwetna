@@ -494,37 +494,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           // Pas de publicité pendant une partie en ligne.
           showAd: widget.online == null && !AdFreeService.instance.active.value,
           background: background,
-          child: _withTurnCountdown(
-            _buildBoard(context, columns, cardHeight),
-          ),
+          child: _buildBoard(context, columns, cardHeight),
         ),
       ),
-    );
-  }
-
-  /// Minuteur du tour, en ligne seulement : le solo garde son plateau tel quel.
-  Widget _withTurnCountdown(Widget board) {
-    final online = widget.online;
-    final secondsLeft = online?.turnSecondsLeft;
-    if (online == null || secondsLeft == null) return board;
-    return Stack(
-      children: [
-        board,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            bottom: false,
-            child: Center(
-              child: TurnCountdown(
-                secondsLeft: secondsLeft,
-                myTurn: online.isMyTurn,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -861,6 +833,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     required String name,
     required Color color,
   }) {
+    // Minuteur en ligne : anneau autour de l'avatar du joueur dont c'est le tour.
+    final online = widget.online;
+    final active = game.winner == null && game.turn == player;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: _SidePanel(
@@ -872,6 +847,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         avatarId: _avatarIds[player.index],
         spinTick: _spinTick[player]!,
         avatarKey: _key('won:${player.name}'),
+        countdown: online != null && active ? online.turnSecondsLeft : null,
+        countdownMine: online?.isMyTurn ?? false,
       ),
     );
   }

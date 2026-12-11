@@ -7,77 +7,65 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
-  group('Minuteur du tour en ligne', () {
-    testWidgets('affiche les secondes et qui doit jouer', (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 12, myTurn: true)),
-      );
-      expect(find.text('12'), findsOneWidget);
-      expect(find.text('À toi'), findsOneWidget);
+  group('Règles du minuteur en ligne', () {
+    test('couleur : principale, ambre à 5 s, rouge à 3 s', () {
+      const scheme = ColorScheme.light();
+      expect(turnCountdownColor(scheme, 12), scheme.primary);
+      expect(turnCountdownColor(scheme, 5), scheme.tertiary);
+      expect(turnCountdownColor(scheme, 3), scheme.error);
+      expect(turnCountdownColor(scheme, 0), scheme.error);
     });
 
-    testWidgets('désigne l\'adversaire quand ce n\'est pas son tour',
+    test('chiffre : toujours pour soi, pour l\'adversaire sous 5 s', () {
+      expect(turnCountdownShowsNumber(myTurn: true, secondsLeft: 15), isTrue);
+      expect(turnCountdownShowsNumber(myTurn: false, secondsLeft: 9), isFalse);
+      expect(turnCountdownShowsNumber(myTurn: false, secondsLeft: 5), isTrue);
+    });
+  });
+
+  group('Anneau autour de l\'avatar', () {
+    testWidgets('garde l\'avatar et affiche le chiffre pour soi',
         (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 9, myTurn: false)),
-      );
-      expect(find.text('Adversaire'), findsOneWidget);
+      await tester.pumpWidget(_host(const TurnCountdownRing(
+        secondsLeft: 12,
+        myTurn: true,
+        child: Text('AVATAR'),
+      )));
+      expect(find.text('AVATAR'), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
     });
 
-    testWidgets('adversaire : pas de chiffre avant 5 secondes', (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 9, myTurn: false)),
-      );
+    testWidgets('adversaire : pas de chiffre avant 5 secondes',
+        (tester) async {
+      await tester.pumpWidget(_host(const TurnCountdownRing(
+        secondsLeft: 9,
+        myTurn: false,
+        child: Text('AVATAR'),
+      )));
       expect(find.text('9'), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('AVATAR'), findsOneWidget);
 
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 4, myTurn: false)),
-      );
+      await tester.pumpWidget(_host(const TurnCountdownRing(
+        secondsLeft: 4,
+        myTurn: false,
+        child: Text('AVATAR'),
+      )));
       expect(find.text('4'), findsOneWidget);
     });
 
-    testWidgets('couleur ambre à 5 secondes, rouge à 3', (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 5, myTurn: true)),
-      );
-      final scheme = Theme.of(tester.element(find.byType(TurnCountdown)))
-          .colorScheme;
-      final amber = tester.widget<Text>(
-        find.byKey(const Key('turn-countdown-value')),
-      );
-      expect(amber.style!.color, scheme.tertiary);
-    });
-
-    testWidgets('anneau proportionnel au temps restant', (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 3, myTurn: true)),
-      );
-      final ring = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
-      );
-      expect(ring.value, closeTo(3 / 15, 1e-9));
-    });
-
-    testWidgets('passe en couleur d\'alerte dans les 3 dernières secondes',
+    testWidgets('annonce le temps restant aux lecteurs d\'écran',
         (tester) async {
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 10, myTurn: true)),
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(const TurnCountdownRing(
+        secondsLeft: 3,
+        myTurn: true,
+        child: Text('AVATAR'),
+      )));
+      expect(
+        find.bySemanticsLabel('À toi, 3 secondes'),
+        findsOneWidget,
       );
-      final scheme = Theme.of(tester.element(find.byType(TurnCountdown)))
-          .colorScheme;
-      final calm = tester.widget<Text>(
-        find.byKey(const Key('turn-countdown-value')),
-      );
-      expect(calm.style!.color, scheme.primary);
-
-      await tester.pumpWidget(
-        _host(const TurnCountdown(secondsLeft: 3, myTurn: true)),
-      );
-      final urgent = tester.widget<Text>(
-        find.byKey(const Key('turn-countdown-value')),
-      );
-      expect(urgent.style!.color, scheme.error);
+      handle.dispose();
     });
   });
 }
