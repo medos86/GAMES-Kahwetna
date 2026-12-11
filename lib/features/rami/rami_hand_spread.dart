@@ -69,6 +69,13 @@ class _RamiHandSpreadState extends State<RamiHandSpread>
   Map<String, _Offset> _from = {};
 
   @override
+  void initState() {
+    super.initState();
+    // Sans cela, la première mise à jour ne voit pas les cartes déjà posées et saute.
+    _targets = {for (final slot in widget.slots) slot.id: slot};
+  }
+
+  @override
   void didUpdateWidget(RamiHandSpread oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Facteur encore à résorber dans le trajet en cours (1 au départ, 0 à l'arrivée).
