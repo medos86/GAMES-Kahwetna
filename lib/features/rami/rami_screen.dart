@@ -268,8 +268,10 @@ class _RamiScreenState extends State<RamiScreen>
     rules.RamiCard? card,
   }) {
     _closeScores();
-    if (_press != null) return;
+    // Un appui précédent resté sans relâchement (tap sur un paquet posé) ne doit pas
+    // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
     _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
+    if (_drag != null) setState(() => _drag = null);
   }
 
   void _onPointerMove(PointerMoveEvent event) {
