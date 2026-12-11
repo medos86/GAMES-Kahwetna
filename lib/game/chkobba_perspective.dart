@@ -35,3 +35,8 @@ ChkobbaMoveResult flipResult(ChkobbaMoveResult r) => ChkobbaMoveResult(
       haya: r.haya,
       missed: r.missed,
     );
+
+ChkobbaRoundScore flipRoundScore(ChkobbaRoundScore r) => ChkobbaRoundScore(
+      state: flipState(r.state),
+      points: _flipMap(r.points),
+    );

@@ -70,7 +70,7 @@ void main() {
       bob.dispose();
     });
 
-    // Pose la première carte de la main du joueur dont c'est le tour (sans prise : toujours légal).
+    // Pose la première carte de la main de celui dont c'est le tour.
     Future<void> playOne() async {
       final mover = alice.game.turn == Player.player ? alice : bob;
       final cardId = mover.game.hands[Player.player]!.first.id;
@@ -78,16 +78,27 @@ void main() {
       await _settle();
     }
 
-    test('les deux appareils affichent la fin de manche, puis la manche 2', () async {
-      // 36 cartes se jouent dans une manche (40 moins les 4 du tapis de départ).
+    Future<void> playRound() async {
+      // 36 cartes se jouent dans une manche (40 moins les 4 du tapis).
       for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
         await playOne();
       }
+    }
+
+    test('les deux appareils affichent la fin de manche', () async {
+      await playRound();
+
       expect(alice.roundSummary, isNotNull);
       expect(bob.roundSummary, isNotNull);
       expect(alice.roundSummary!.state.round, 1);
-      expect(flipState(bob.roundSummary!.state).toJson(),
-          alice.roundSummary!.state.toJson());
+      expect(
+        flipState(bob.roundSummary!.state).toJson(),
+        alice.roundSummary!.state.toJson(),
+      );
+    });
+
+    test('« Continuer » passe les deux appareils à la manche 2', () async {
+      await playRound();
 
       alice.continueAfterRound();
       bob.continueAfterRound();
@@ -100,14 +111,13 @@ void main() {
       expect(flipState(bob.game).toJson(), alice.game.toJson());
     });
 
-    test('la manche 2 se joue sans blocage après « Continuer »', () async {
-      for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
-        await playOne();
-      }
+    test('la manche 2 se joue sans blocage', () async {
+      await playRound();
       alice.continueAfterRound();
       bob.continueAfterRound();
 
       await playOne();
+
       expect(store.sent.last.index, 36);
       expect(alice.game.round, 2);
       expect(flipPlayer(bob.game.turn), alice.game.turn);

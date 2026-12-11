@@ -137,15 +137,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       match.state.winner == null ? _viewOf(match.state) : null;
 
   /// Fin de manche dans le repère de cet appareil (#1614).
-  ChkobbaRoundScore _viewRound(ChkobbaRoundScore roomRound) => ChkobbaRoundScore(
-        state: _viewOf(roomRound.state),
-        points: _flipped
-            ? {
-                for (final entry in roomRound.points.entries)
-                  flipPlayer(entry.key): entry.value,
-              }
-            : roomRound.points,
-      );
+  ChkobbaRoundScore _viewRound(ChkobbaRoundScore roomRound) =>
+      _flipped ? flipRoundScore(roomRound) : roomRound;
 
   /// L'adversaire joue par la salle : rien à programmer localement.
   @override
