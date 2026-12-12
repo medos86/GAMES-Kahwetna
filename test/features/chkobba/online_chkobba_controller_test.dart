@@ -47,6 +47,7 @@ Future<void> _settle() async {
 
 void main() {
   turnTimerTests();
+  opponentPauseTests();
   group('Chkobba en ligne : deux appareils (#1570)', () {
     late _SharedStore store;
     late OnlineChkobbaController alice;
@@ -189,6 +190,63 @@ void turnTimerTests() {
         // Le coup manuel est parti ; aucun coup automatique n'a suivi.
         expect(store.sent.length, 1);
         expect(store.sent.single.auto, isFalse);
+        alice.dispose();
+      });
+    });
+  });
+}
+
+/// Temps de lecture (#1677) : le coup adverse s'affiche après [kOpponentMoveDelay].
+void opponentPauseTests() {
+  group('Chkobba en ligne : temps de lecture du coup adverse (#1677)', () {
+    test('le coup adverse n\'apparaît qu\'après le délai', () {
+      fakeAsync((async) {
+        final store = _SharedStore();
+        OnlineChkobbaController controllerFor(String uid, Duration delay) =>
+            OnlineChkobbaController(
+              match: OnlineMatch(
+                store: store,
+                myUid: uid,
+                seats: _seats,
+                state: chkobbaDemoChoiceState(),
+              ),
+              targetScore: 11,
+              opponentMoveDelay: delay,
+            );
+        final alice = controllerFor('alice', Duration.zero);
+        final bob = controllerFor('bob', kOpponentMoveDelay);
+        final before = bob.game.toJson();
+
+        alice.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
+        async.flushMicrotasks();
+        expect(bob.game.toJson(), before, reason: 'pas encore affiché');
+
+        async.elapse(kOpponentMoveDelay);
+        async.flushMicrotasks();
+        expect(bob.game.turn, Player.player);
+        expect(bob.game.toJson(), flipState(alice.game).toJson());
+
+        alice.dispose();
+        bob.dispose();
+      });
+    });
+
+    test('le coup local reste immédiat', () {
+      fakeAsync((async) {
+        final store = _SharedStore();
+        final alice = OnlineChkobbaController(
+          match: OnlineMatch(
+            store: store,
+            myUid: 'alice',
+            seats: _seats,
+            state: chkobbaDemoChoiceState(),
+          ),
+          targetScore: 11,
+          opponentMoveDelay: kOpponentMoveDelay,
+        );
+        alice.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
+        async.flushMicrotasks();
+        expect(alice.game.turn, Player.opponent);
         alice.dispose();
       });
     });

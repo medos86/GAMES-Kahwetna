@@ -72,5 +72,6 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     targetScore: targetScore,
     onlineStatus: onlineStatus,
     policy: policy,
+    opponentMoveDelay: kOpponentMoveDelay,
   );
 }
