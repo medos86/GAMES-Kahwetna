@@ -245,21 +245,22 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     ChkobbaCard card,
     Rect from,
     Rect landing,
-    GlobalKey winnerKey,
-  ) async {
+    GlobalKey winnerKey, {
+    bool highlight = false,
+  }) async {
     try {
       await flyCard(
         context: context,
         from: from,
         to: () => landing,
-        child: ChkobbaCardFace(card: card),
+        child: ChkobbaCardFace(card: card, highlight: highlight),
         duration: _landDuration,
       );
       await flyCard(
         context: context,
         from: landing,
         to: () => rectOfKey(winnerKey),
-        child: ChkobbaCardFace(card: card),
+        child: ChkobbaCardFace(card: card, highlight: highlight),
         occluder: _scoreboardRect,
       );
     } finally {
@@ -296,6 +297,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     final beforeWon = _lastWon;
     final beforePlayer = _lastPlayer;
     final beforeOpp = _lastOpp;
+    // Prise locale éclairée pendant l'envol (#1632), solo comme en ligne.
+    final lit = _board.litCaptureIds;
     _snapshotCaptures();
 
     Player? taker;
@@ -327,7 +330,10 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             context: context,
             from: from,
             to: () => rectOfKey(winnerKey),
-            child: ChkobbaCardFace(card: card),
+            child: ChkobbaCardFace(
+              card: card,
+              highlight: lit.contains(card.id),
+            ),
             delay: landing == null ? _capturePause : _landDuration,
             hold: true,
             occluder: _scoreboardRect,
@@ -367,13 +373,24 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
             context: context,
             from: from,
             to: () => rectOfKey(winnerKey),
-            child: ChkobbaCardFace(card: card),
+            child: ChkobbaCardFace(
+              card: card,
+              highlight: lit.contains(card.id),
+            ),
             occluder: _scoreboardRect,
           ).whenComplete(() => _release(card.id)),
         );
         continue;
       }
-      arrivals.add(_landThenPile(card, from, landing, winnerKey));
+      arrivals.add(
+        _landThenPile(
+          card,
+          from,
+          landing,
+          winnerKey,
+          highlight: lit.contains(card.id),
+        ),
+      );
     }
 
     if (taker != null && arrivals.isNotEmpty) _spinAvatar(taker, arrivals);
