@@ -59,8 +59,8 @@ const _fallbackPlayerName = 'Joueur';
 
 /// Écran de jeu de la Chkobba, fidèle à GameScreen.tsx : scores, pioche, tapis, mains,
 /// bannière de tour, Haya, choix de prise et récapitulatif de manche.
-/// L'IA joue toujours au niveau difficile (#1175) : le choix du joueur est le mode (automatique / manuel).
-AiLevel chkobbaLevelFor(Difficulty d) => AiLevel.difficile;
+/// L'IA joue au niveau choisi par le joueur (facile, moyen ou difficile ; révise #1175, issue #1648).
+AiLevel chkobbaLevelFor(Difficulty d) => AiLevel.values.byName(d.name);
 
 /// Règle d'affichage de la bannière pub, partagée solo et en ligne (#chkobba-ad).
 bool chkobbaShowsAd({required bool adFree}) => !adFree;
