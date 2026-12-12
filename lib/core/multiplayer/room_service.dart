@@ -20,10 +20,11 @@ JoinOutcome decideJoin(List<String>? players, String uid) {
 /// Accès aux salles. L'implémentation réelle est dans firestore_roomgateway.dart.
 abstract interface class RoomGateway {
   /// Crée la salle si ce code est libre. Renvoie false si le code est déjà pris.
-  Future<bool> createRoom(String code, String uid);
+  /// [playerId] est l'identifiant interne du joueur, jamais affiché (#1635).
+  Future<bool> createRoom(String code, String uid, String playerId);
 
   /// Fait rejoindre la salle si elle a une place libre.
-  Future<JoinOutcome> joinRoom(String code, String uid);
+  Future<JoinOutcome> joinRoom(String code, String uid, String playerId);
 }
 
 /// Aucun code libre trouvé après plusieurs tirages.
@@ -43,18 +44,22 @@ class RoomService {
   final int maxAttempts;
 
   /// Crée une salle et renvoie son code.
-  Future<String> createRoom(String uid) async {
+  Future<String> createRoom(String uid, String playerId) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
-      if (await gateway.createRoom(code, uid)) return code;
+      if (await gateway.createRoom(code, uid, playerId)) return code;
     }
     throw const RoomCodeUnavailableException();
   }
 
   /// Rejoint une salle par son code, tel que le joueur l'a tapé.
   /// Un code mal formé n'atteint jamais la base.
-  Future<JoinOutcome> joinRoom(String rawCode, String uid) async {
+  Future<JoinOutcome> joinRoom(
+    String rawCode,
+    String uid,
+    String playerId,
+  ) async {
     if (!isValidRoomCode(rawCode)) return JoinOutcome.invalidCode;
-    return gateway.joinRoom(normalizeRoomCode(rawCode), uid);
+    return gateway.joinRoom(normalizeRoomCode(rawCode), uid, playerId);
   }
 }
