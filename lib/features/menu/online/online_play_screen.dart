@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
-import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
+import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
+import '../../../core/services/active_room_store.dart';
 import '../../../core/services/profile_store.dart';
+import '../../../core/services/recent_opponents_store.dart';
 import '../../../core/theme/game_style.dart';
 import '../../../widgets/comic/comic_backdrop.dart';
 import '../../../widgets/comic/comic_panel.dart';
@@ -83,6 +87,8 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   String? _error;
   String? _uid;
   String _pseudo = '';
+  String? _activeRoom;
+  List<RecentOpponent> _recents = const [];
 
   @override
   void initState() {
@@ -103,6 +109,18 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     setState(() {
       _pseudo = profile.name.trim();
       _loaded = true;
+    });
+    await _reloadLists();
+  }
+
+  /// Relit la salle active et les récents (#1638).
+  Future<void> _reloadLists() async {
+    final active = await loadActiveRoom();
+    final recents = await loadRecentOpponents();
+    if (!mounted) return;
+    setState(() {
+      _activeRoom = active;
+      _recents = recents;
     });
   }
 
@@ -141,7 +159,11 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       final uid = await _ensureUid(deps);
       if (uid == null) return;
       final playerId = await ensureOnlineId();
-      final code = await deps.roomService.createRoom(uid, playerId);
+      final code = await deps.roomService.createRoom(
+        uid,
+        playerId,
+        name: _pseudo,
+      );
       _open(code, OnlinePhase.waitingOpponent, deps, autoShare: true);
     });
   }
@@ -157,6 +179,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         code,
         uid,
         playerId,
+        name: _pseudo,
       );
       final message = _joinMessage(outcome);
       if (message != null) {
@@ -190,15 +213,20 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     if (!mounted) return;
     final uid = _uid;
     final starter = deps.startChkobba;
-    Navigator.of(context).push(
+    unawaited(saveActiveRoom(code));
+    final room = deps.watchRoom?.call(code);
+    final route = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => OnlineChkobbaView(
           roomCode: code,
           phase: phase,
-          room: deps.watchRoom?.call(code),
+          room: uid == null ? room : _rememberOpponent(room, uid),
           autoShare: autoShare,
           onCancel: phase == OnlinePhase.waitingOpponent
-              ? () => deps.roomService.cancelRoom(code)
+              ? () async {
+                  await deps.roomService.cancelRoom(code);
+                  await clearActiveRoom();
+                }
               : null,
           startGame: uid == null || starter == null
               ? null
@@ -206,7 +234,66 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         ),
       ),
     );
+    unawaited(route.then((_) => _reloadLists()));
   }
+
+  /// Mémorise l'adversaire dès que la salle est pleine (#1638).
+  Stream<RoomSnapshot?>? _rememberOpponent(
+    Stream<RoomSnapshot?>? source,
+    String uid,
+  ) {
+    if (source == null) return null;
+    var remembered = false;
+    return source.map((snapshot) {
+      if (!remembered && snapshot != null && snapshot.started) {
+        final index = snapshot.players.indexWhere((p) => p != uid);
+        if (index >= 0 && index < snapshot.names.length) {
+          final name = snapshot.names[index];
+          if (name.isNotEmpty) {
+            remembered = true;
+            unawaited(
+              rememberOpponent(
+                RecentOpponent(id: snapshot.players[index], name: name),
+              ),
+            );
+          }
+        }
+      }
+      return snapshot;
+    });
+  }
+
+  /// « Reprendre la partie » : rejoindre la salle active, si le joueur y est encore.
+  Future<void> _resume() {
+    return _run((deps) async {
+      final code = _activeRoom;
+      if (code == null) return;
+      final uid = await _ensureUid(deps);
+      if (uid == null) return;
+      final playerId = await ensureOnlineId();
+      final outcome = await deps.roomService.joinRoom(
+        code,
+        uid,
+        playerId,
+        name: _pseudo,
+      );
+      if (outcome == JoinOutcome.joined || outcome == JoinOutcome.rejoined) {
+        _open(code, OnlinePhase.connecting, deps);
+        return;
+      }
+      // La salle n'existe plus, ou elle est pleine sans nous : on oublie la salle active.
+      await clearActiveRoom();
+      if (mounted) {
+        setState(() {
+          _activeRoom = null;
+          _error = _joinMessage(outcome);
+        });
+      }
+    });
+  }
+
+  /// « Défier » un récent : crée une table, le partage s'ouvre à l'arrivée (#1638).
+  Future<void> _challenge(RecentOpponent opponent) => _create();
 
   @override
   Widget build(BuildContext context) {
@@ -318,6 +405,44 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           onPressed: canPlay ? _join : null,
           child: const Text('Rejoindre'),
         ),
+        if (_activeRoom != null) ...[
+          const SizedBox(height: 24),
+          FilledButton(
+            key: const Key('resume-room'),
+            onPressed: canPlay ? _resume : null,
+            child: const Text('Reprendre la partie'),
+          ),
+        ],
+        if (_recents.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          Text(
+            'Récents',
+            style: TextStyle(
+              color: GameStyle.current.outline,
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
+          ),
+          for (final opponent in _recents)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    opponent.name,
+                    style: TextStyle(
+                      color: GameStyle.current.outline,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                OutlinedButton(
+                  key: Key('challenge-${opponent.id}'),
+                  onPressed: canPlay ? () => _challenge(opponent) : null,
+                  child: const Text('Défier'),
+                ),
+              ],
+            ),
+        ],
         if (_error != null) _errorText(),
       ],
     );
