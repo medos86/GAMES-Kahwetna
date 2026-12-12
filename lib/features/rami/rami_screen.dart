@@ -542,7 +542,13 @@ class _RamiScreenState extends State<RamiScreen>
             ),
           ),
         // Plaque RAMI DIRECTE (#1331) : le joueur pose avant le minimum.
-        if (g.turn == 0 && g.staged.isNotEmpty && !g.opened[0])
+        if (RamiDirectPlate.visible(
+          myTurn: g.turn == 0,
+          hasStaged: g.staged.isNotEmpty,
+          opened: g.opened[0],
+          stagedPoints: _c.stagedPoints,
+          openMinimum: _c.openMinimum,
+        ))
           const Align(
             alignment: Alignment.bottomCenter,
             child: Padding(
@@ -786,14 +792,13 @@ class _RamiScreenState extends State<RamiScreen>
   Widget? _avatarCornerAction() {
     final c = _c;
     if (!c.canReturnTaken) return null;
-    final button = RamiActionButton(
+    // Bouton rouge 3D à flèche grasse, comme l'orbe Annuler (cible tactile 44 dp).
+    return RamiCancelOrb(
       label: Strings.actReturnTaken,
       icon: Icons.undo,
       onTap: c.returnTaken,
-      iconOnly: true,
+      size: 44,
     );
-    // Cible tactile de 44 dp minimum.
-    return SizedBox(width: 44, height: 44, child: button);
   }
 
   /// Annuler pendant la pose (#1656) : mon avatar devient lui-même un bouton rouge 3D pulsant.

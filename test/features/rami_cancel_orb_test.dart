@@ -73,4 +73,20 @@ void main() {
     expect(find.text('Moi'), findsOneWidget);
     expect(find.byType(RamiCancelOrb), findsNothing);
   });
+
+  testWidgets('avec une icône, l\'orbe affiche la flèche au lieu du ✕',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RamiCancelOrb(
+          label: 'Remettre',
+          icon: Icons.undo,
+          onTap: () {},
+        ),
+      ),
+    );
+    expect(find.text('✕'), findsNothing);
+    expect(find.byKey(const Key('ramiOrbIcon')), findsOneWidget);
+    expect(find.byIcon(Icons.undo), findsOneWidget);
+  });
 }

@@ -7,6 +7,16 @@ class RamiDirectPlate extends StatelessWidget {
 
   static const String label = 'RAMI DIRECTE';
 
+  /// Affichée seulement quand le joueur commence à poser et n'a pas encore atteint la mise minimale.
+  static bool visible({
+    required bool myTurn,
+    required bool hasStaged,
+    required bool opened,
+    required int stagedPoints,
+    required int openMinimum,
+  }) =>
+      myTurn && hasStaged && !opened && stagedPoints < openMinimum;
+
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(

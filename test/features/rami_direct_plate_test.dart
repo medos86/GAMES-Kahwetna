@@ -24,4 +24,21 @@ void main() {
       findsWidgets,
     );
   });
+
+  test('la plaque RAMI DIRECTE ne s\'affiche qu\'en posant sous la mise min', () {
+    bool v({bool myTurn = true, bool staged = true, bool opened = false,
+            int points = 20, int min = 51}) =>
+        RamiDirectPlate.visible(
+          myTurn: myTurn,
+          hasStaged: staged,
+          opened: opened,
+          stagedPoints: points,
+          openMinimum: min,
+        );
+    expect(v(), isTrue);
+    expect(v(staged: false), isFalse);
+    expect(v(opened: true), isFalse);
+    expect(v(points: 51), isFalse);
+    expect(v(myTurn: false), isFalse);
+  });
 }
