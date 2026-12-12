@@ -12,6 +12,7 @@ import '../../core/audio/sounds.dart';
 import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
 import '../../core/menu/menu_models.dart';
+import 'rami_cancel_orb.dart';
 import 'rami_card_view.dart';
 import 'rami_card_corner.dart';
 import 'rami_discard_shown.dart';
@@ -741,6 +742,7 @@ class _RamiScreenState extends State<RamiScreen>
                   avatarState: _avatarStateOf(0, g),
                   active: _c.myTurn,
                   cornerAction: _avatarCornerAction(),
+                  replacement: _avatarCancelOrb(),
                   pointsChip: _stagedPointsChip(),
                   onTap: () => _showSeatInfo(0),
                 ),
@@ -780,29 +782,29 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Pastille annuler / reprendre sur mon avatar (#1619) : visible seulement pendant la pose.
+  /// Pastille reprendre sur mon avatar (#1619) : visible seulement quand une carte prise est à reprendre.
   Widget? _avatarCornerAction() {
     final c = _c;
-    final RamiActionButton button;
-    if (c.canCancel) {
-      button = RamiActionButton(
-        label: Strings.actCancel,
-        icon: Icons.close,
-        onTap: c.cancel,
-        iconOnly: true,
-      );
-    } else if (c.canReturnTaken) {
-      button = RamiActionButton(
-        label: Strings.actReturnTaken,
-        icon: Icons.undo,
-        onTap: c.returnTaken,
-        iconOnly: true,
-      );
-    } else {
-      return null;
-    }
+    if (!c.canReturnTaken) return null;
+    final button = RamiActionButton(
+      label: Strings.actReturnTaken,
+      icon: Icons.undo,
+      onTap: c.returnTaken,
+      iconOnly: true,
+    );
     // Cible tactile de 44 dp minimum.
     return SizedBox(width: 44, height: 44, child: button);
+  }
+
+  /// Annuler pendant la pose (#1656) : mon avatar devient lui-même un bouton rouge 3D pulsant.
+  Widget? _avatarCancelOrb() {
+    final c = _c;
+    if (!c.canCancel) return null;
+    return RamiCancelOrb(
+      label: Strings.actCancel,
+      onTap: c.cancel,
+      size: ramiMySeatActiveAvatarSize,
+    );
   }
 
   /// Pioche : la carte-dos vole vers le bas de l'écran si les animations sont activées (#224).
