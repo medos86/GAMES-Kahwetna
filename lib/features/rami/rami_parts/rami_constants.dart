@@ -12,7 +12,17 @@ const _inkColor = ComicPalette.ink;
 const _goldColor = ComicPalette.gold;
 const _dragThreshold = 8.0;
 
-const _seatNames = ['Toi', 'Ali', 'Karim', 'Sami'];
+/// Pseudos des sièges : « Toi » pour le joueur, puis le pseudo fixe de l'avatar de chaque adversaire.
+/// Mis à jour quand les avatars de la partie sont connus (voir rami_screen.dart).
+List<String> _seatNames = const ['Toi', 'Ali', 'Karim', 'Sami'];
+
+/// Remplace les pseudos des sièges à partir de leurs identifiants d'avatar.
+void setRamiSeatNames(List<String> avatarIds) {
+  _seatNames = [
+    'Toi',
+    for (var seat = 1; seat < 4; seat++) pseudoForAvatar(avatarIds[seat]),
+  ];
+}
 
 /// Couleur de chaque siège : bordure du paquet et étiquette du joueur qui l'a posé (#537).
 const _seatColors = [

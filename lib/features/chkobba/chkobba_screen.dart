@@ -108,15 +108,20 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   /// Avatars [joueur, adversaire] (issue #551) ; remplacés une fois le profil lu.
   List<String> _avatarIds = [defaultAvatar.id, 'lion'];
 
-  /// Pseudo du joueur (profil) et nom tiré au hasard pour l'adversaire (#766).
+  /// Pseudo du joueur (profil) ; le nom de l'adversaire suit son avatar (#766).
   String _playerName = _fallbackPlayerName;
-  final String _opponentName = pickOpponentName(math.Random());
+  String _opponentName = pickOpponentName(math.Random());
 
   @override
   void initState() {
     super.initState();
     loadGameAvatars(seats: 2).then((ids) {
-      if (mounted) setState(() => _avatarIds = ids);
+      if (mounted) {
+        setState(() {
+          _avatarIds = ids;
+          _opponentName = pseudoForAvatar(ids[1]);
+        });
+      }
     });
     loadProfile().then((profile) {
       final name = profile.name.trim();
