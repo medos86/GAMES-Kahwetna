@@ -48,6 +48,7 @@ Future<void> _settle() async {
 void main() {
   turnTimerTests();
   opponentPauseTests();
+  motionWaitTests();
   group('Chkobba en ligne : deux appareils (#1570)', () {
     late _SharedStore store;
     late OnlineChkobbaController alice;
@@ -248,6 +249,49 @@ void opponentPauseTests() {
         async.flushMicrotasks();
         expect(alice.game.turn, Player.opponent);
         alice.dispose();
+      });
+    });
+  });
+}
+
+/// Animations (#1678) : un coup adverse ne s'affiche pas tant qu'une animation tourne.
+void motionWaitTests() {
+  group('Chkobba en ligne : attente des animations (#1678)', () {
+    test('le coup adverse attend la fin de l\'animation en cours', () {
+      fakeAsync((async) {
+        final store = _SharedStore();
+        final alice = OnlineChkobbaController(
+          match: OnlineMatch(
+            store: store,
+            myUid: 'alice',
+            seats: _seats,
+            state: chkobbaDemoChoiceState(),
+          ),
+          targetScore: 11,
+        );
+        final bob = OnlineChkobbaController(
+          match: OnlineMatch(
+            store: store,
+            myUid: 'bob',
+            seats: _seats,
+            state: chkobbaDemoChoiceState(),
+          ),
+          targetScore: 11,
+          opponentMoveDelay: kOpponentMoveDelay,
+        );
+        final before = bob.game.toJson();
+
+        bob.beginMotion();
+        alice.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
+        async.elapse(kOpponentMoveDelay + const Duration(seconds: 2));
+        expect(bob.game.toJson(), before, reason: 'animation en cours');
+
+        bob.endMotion();
+        async.elapse(const Duration(milliseconds: 100));
+        expect(bob.game.turn, Player.player);
+
+        alice.dispose();
+        bob.dispose();
       });
     });
   });

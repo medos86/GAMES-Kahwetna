@@ -17,6 +17,9 @@ import '../chkobba_board_logic.dart';
 /// Temps de lecture avant d'afficher un coup adverse (#1677), comme la pause du solo.
 const Duration kOpponentMoveDelay = Duration(milliseconds: 1000);
 
+/// Fréquence de vérification de la fin des animations avant un coup (#1678).
+const Duration _motionPollInterval = Duration(milliseconds: 50);
+
 /// Message affiché quand un coup est refusé par les règles ou par la salle (#1570).
 String rejectionText(MoveRejection rejection) {
   switch (rejection) {
@@ -213,15 +216,25 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
     final mine = roomWho == match.seats[match.myUid];
     final wait = mine ? Duration.zero : opponentMoveDelay;
-    if (_queued == 0 && wait == Duration.zero) {
+    if (_queued == 0 && wait == Duration.zero && !motionBusy) {
       show();
       return;
     }
     _queued++;
-    _queue = _queue.then((_) => Future<void>.delayed(wait)).then((_) {
+    _queue = _queue
+        .then((_) => Future<void>.delayed(wait))
+        .then((_) => _waitForMotion())
+        .then((_) {
       _queued--;
       if (!_disposed) show();
     });
+  }
+
+  /// Attend la fin des animations en cours, comme le solo qui attend avant de jouer (#1678).
+  Future<void> _waitForMotion() async {
+    while (motionBusy && !_disposed) {
+      await Future<void>.delayed(_motionPollInterval);
+    }
   }
 
   void _show(
