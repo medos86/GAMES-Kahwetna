@@ -3,11 +3,11 @@ enum AvatarState { neutral, happy, angry }
 
 /// Un personnage : un identifiant stable, un pseudo fixe et une image par état.
 class Avatar {
-  const Avatar(this.id, this.pseudo);
+  const Avatar(this.id, [this.pseudo = '']);
 
   final String id;
 
-  /// Pseudo affiché pour ce personnage dans toutes les parties.
+  /// Pseudo affiché pour ce personnage dans toutes les parties ('' si non renseigné).
   final String pseudo;
 
   /// Chemin de l'image de ce personnage pour un état donné.
@@ -43,7 +43,10 @@ const List<Avatar> avatarCatalog = [
 const Avatar defaultAvatar = Avatar('cat', 'Toi');
 
 /// Pseudo fixe de l'avatar d'identifiant [id] (repli : pseudo de [defaultAvatar]).
-String pseudoForAvatar(String? id) => avatarById(id).pseudo;
+String pseudoForAvatar(String? id) {
+  final pseudo = avatarById(id).pseudo;
+  return pseudo.isEmpty ? defaultAvatar.pseudo : pseudo;
+}
 
 /// Retourne l'avatar d'identifiant [id], ou [defaultAvatar] si inconnu.
 Avatar avatarById(String? id) {
