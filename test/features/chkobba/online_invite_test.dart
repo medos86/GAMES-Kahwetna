@@ -29,7 +29,7 @@ Widget _app({Future<void> Function()? onCancel}) {
 }
 
 void main() {
-  testWidgets('table en attente : code et boutons', 
+  testWidgets('table en attente : code et boutons',
       (tester) async {
     await tester.pumpWidget(_app(onCancel: () async {}));
     await tester.tap(find.byKey(const Key('open')));
