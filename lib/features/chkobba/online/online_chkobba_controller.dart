@@ -14,6 +14,9 @@ import '../../../game/chkobba_turn_clock.dart';
 import '../../../game/common.dart';
 import '../chkobba_board_logic.dart';
 
+/// Temps de lecture avant d'afficher un coup adverse (#1677), comme la pause du solo.
+const Duration kOpponentMoveDelay = Duration(milliseconds: 1000);
+
 /// Message affiché quand un coup est refusé par les règles ou par la salle (#1570).
 String rejectionText(MoveRejection rejection) {
   switch (rejection) {
@@ -40,6 +43,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     ReconnectPolicy policy = const ReconnectPolicy(),
     Duration Function()? clock,
     Random? random,
+    this.opponentMoveDelay = Duration.zero,
   })  : _link = OnlineLink(policy: policy),
         _clock = clock,
         _random = random ?? Random() {
@@ -55,6 +59,14 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   @override
   final int targetScore;
+
+  /// Pause avant d'afficher un coup adverse. Zéro : affichage immédiat.
+  final Duration opponentMoveDelay;
+
+  /// Coups à afficher, dans l'ordre (#1677) : le suivant attend la fin du précédent.
+  Future<void> _queue = Future<void>.value();
+  int _queued = 0;
+  bool _disposed = false;
 
   StreamSubscription<List<MoveRecord>>? _sub;
 
@@ -186,20 +198,48 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   }
 
   /// Un coup vient d'être appliqué à la salle : le nôtre (après envoi) ou celui de l'autre.
+  /// Le coup adverse attend son temps de lecture ; le nôtre suit la file sans délai (#1677).
   void _onMatchMove(
     Player roomWho,
     String cardId,
     ChkobbaMoveResult roomResult,
   ) {
+    // Lu tout de suite : le coup suivant de la salle peut changer ces indicateurs.
+    final dealt = match.lastDealt;
+    final round = match.lastRound;
+    final auto = match.lastMoveAuto;
+    void show() => _show(roomWho, cardId, roomResult,
+        dealt: dealt, round: round, auto: auto);
+
+    final mine = roomWho == match.seats[match.myUid];
+    final wait = mine ? Duration.zero : opponentMoveDelay;
+    if (_queued == 0 && wait == Duration.zero) {
+      show();
+      return;
+    }
+    _queued++;
+    _queue = _queue.then((_) => Future<void>.delayed(wait)).then((_) {
+      _queued--;
+      if (!_disposed) show();
+    });
+  }
+
+  void _show(
+    Player roomWho,
+    String cardId,
+    ChkobbaMoveResult roomResult, {
+    required bool dealt,
+    required ChkobbaRoundScore? round,
+    required bool auto,
+  }) {
     commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
-    if (match.lastDealt) {
+    if (dealt) {
       // Redonne décidée par la salle : même son et même animation sur les deux appareils.
       Sounds.playDeal(6);
       markDealt();
     }
-    final round = match.lastRound;
     if (round != null) showRoundSummary(_viewRound(round));
-    if (match.lastMoveAuto) {
+    if (auto) {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
       Sounds.play(Sfx.pass);
       final mine = roomWho == match.seats[match.myUid];
@@ -244,6 +284,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   @override
   void dispose() {
+    _disposed = true;
     _sub?.cancel();
     _revealSub?.cancel();
     _linkSub?.cancel();
