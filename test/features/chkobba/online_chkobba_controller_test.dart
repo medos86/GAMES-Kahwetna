@@ -197,33 +197,36 @@ void turnTimerTests() {
   });
 }
 
-/// Temps de lecture (#1677) : le coup adverse s'affiche après [kOpponentMoveDelay].
+/// Affichage immédiat du coup adverse (#1685) : plus de délai de lecture.
 void opponentPauseTests() {
-  group('Chkobba en ligne : temps de lecture du coup adverse (#1677)', () {
-    test('le coup adverse n\'apparaît qu\'après le délai', () {
+  group('Chkobba en ligne : affichage immédiat du coup adverse (#1685)', () {
+    test('le coup adverse s\'affiche dès réception, sans délai', () {
       fakeAsync((async) {
         final store = _SharedStore();
-        OnlineChkobbaController controllerFor(String uid, Duration delay) =>
-            OnlineChkobbaController(
-              match: OnlineMatch(
-                store: store,
-                myUid: uid,
-                seats: _seats,
-                state: chkobbaDemoChoiceState(),
-              ),
-              targetScore: 11,
-              opponentMoveDelay: delay,
-            );
-        final alice = controllerFor('alice', Duration.zero);
-        final bob = controllerFor('bob', kOpponentMoveDelay);
-        final before = bob.game.toJson();
+        final alice = OnlineChkobbaController(
+          match: OnlineMatch(
+            store: store,
+            myUid: 'alice',
+            seats: _seats,
+            state: chkobbaDemoChoiceState(),
+          ),
+          targetScore: 11,
+          opponentMoveDelay: kOpponentMoveDelay,
+        );
+        final bob = OnlineChkobbaController(
+          match: OnlineMatch(
+            store: store,
+            myUid: 'bob',
+            seats: _seats,
+            state: chkobbaDemoChoiceState(),
+          ),
+          targetScore: 11,
+          opponentMoveDelay: kOpponentMoveDelay,
+        );
 
         alice.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
         async.flushMicrotasks();
-        expect(bob.game.toJson(), before, reason: 'pas encore affiché');
-
-        async.elapse(kOpponentMoveDelay);
-        async.flushMicrotasks();
+        expect(kOpponentMoveDelay, Duration.zero);
         expect(bob.game.turn, Player.player);
         expect(bob.game.toJson(), flipState(alice.game).toJson());
 
