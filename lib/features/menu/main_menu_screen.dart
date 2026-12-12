@@ -416,7 +416,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final isDomino = _selected.name == 'Domino';
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
-    final label = isChkobba ? Strings.menuLaunch : difficultyLabel;
+    final label = difficultyLabel;
 
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
@@ -438,15 +438,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Chkobba : l'IA joue toujours au niveau difficile (#1175),
-                        // le sélecteur de difficulté n'a donc pas d'effet et n'est pas affiché.
-                        if (!isChkobba) ...[
-                          _sectionLabel(Strings.menuDifficultyTitle),
-                          const SizedBox(height: 8),
-                          _difficultyRow(wide: wide),
-                        ],
+                        _sectionLabel(Strings.menuDifficultyTitle),
+                        const SizedBox(height: 8),
+                        _difficultyRow(wide: wide),
                         if (isChkobba || isDomino) ...[
-                          if (isDomino) const SizedBox(height: 16),
+                          const SizedBox(height: 16),
                           _sectionLabel('Mode de jeu'),
                           const SizedBox(height: 8),
                           _modeRow(),
