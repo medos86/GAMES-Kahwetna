@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/comic_palette.dart';
 import '../../widgets/pulse_glow.dart';
 
 /// Bouton Annuler qui remplace l'avatar pendant la pose (#1656) : disque rouge 3D,
@@ -17,8 +18,6 @@ class RamiCancelOrb extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
 
-  static const Color _glow = Color(0xFFFF3B3B);
-  static const Color _rim = Color(0xFF5A0E14);
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +31,7 @@ class RamiCancelOrb extends StatelessWidget {
           message: label,
           child: PulseGlow(
             active: true,
-            color: _glow,
+            color: ComicPalette.red,
             radius: size / 2,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -43,19 +42,19 @@ class RamiCancelOrb extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      center: Alignment(-0.3, -0.4),
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.3, -0.4),
                       colors: [
-                        Color(0xFFFF7A7A),
-                        Color(0xFFE63946),
-                        Color(0xFF9E1B24),
+                        ComicPalette.red,
+                        ComicPalette.red,
+                        ComicPalette.ink.withValues(alpha: 0.6),
                       ],
-                      stops: [0, 0.55, 1],
+                      stops: const [0, 0.6, 1],
                     ),
-                    border: Border.all(color: _rim, width: 2),
+                    border: Border.all(color: ComicPalette.ink, width: 2),
                     boxShadow: const [
                       BoxShadow(
-                        color: _rim,
+                        color: ComicPalette.ink,
                         offset: Offset(0, 3),
                         blurRadius: 0,
                       ),
@@ -72,19 +71,19 @@ class RamiCancelOrb extends StatelessWidget {
                           height: size * 0.18,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.45),
+                            color: ComicPalette.white.withValues(alpha: 0.45),
                           ),
                         ),
                       ),
                       Text(
                         '✕',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: ComicPalette.white,
                           fontSize: size * 0.5,
                           fontWeight: FontWeight.w900,
                           height: 1,
                           shadows: const [
-                            Shadow(color: _rim, offset: Offset(0, 1.5)),
+                            Shadow(color: ComicPalette.ink, offset: Offset(0, 1.5)),
                           ],
                         ),
                       ),
