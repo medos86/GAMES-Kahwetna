@@ -42,7 +42,7 @@ class ChkobbaController extends PersistentGameController
   static const hayaDuration = chkobbaHayaDuration;
 
   /// Célébration plein tapis (#1189) : durée d'affichage.
-  static const showcaseDuration = shortShowcaseLifetime;
+  static const showcaseDuration = showcaseLifetimeDuration;
 
   @override
   RandomDouble? get dealRandom => _random;
