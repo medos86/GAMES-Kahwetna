@@ -1075,7 +1075,9 @@ class _RamiScreenState extends State<RamiScreen>
     }
     // Un son par carte qui vole, sur toute la durée de la distribution (#1446).
     Sounds.playDealAt(ramiDealDelays(handSizes, ramiDealSeatOrder));
-    flyAfterRender(flights);
+    // Les IA ne piochent qu'une fois toute la distribution finie (#1665).
+    _c.beginAnimation();
+    flyAfterRender(flights, onSettled: _c.endAnimation);
   }
 
   void _drawFromStock(double width) {
