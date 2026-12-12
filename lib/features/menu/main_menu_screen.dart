@@ -438,6 +438,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (isChkobba) ...[
+                          _sectionLabel('Type de partie'),
+                          const SizedBox(height: 8),
+                          const ChkobbaTableCards(),
+                          const SizedBox(height: 16),
+                        ],
                         _sectionLabel(Strings.menuDifficultyTitle),
                         const SizedBox(height: 8),
                         _difficultyRow(wide: wide),
@@ -468,10 +474,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               color: Color(0x99FFFFFF),
                             ),
                           ),
-                        ],
-                        if (isChkobba) ...[
-                          const SizedBox(height: 16),
-                          const ChkobbaTableCards(),
                         ],
                         const SizedBox(height: 16),
                         _LaunchButton(label: label, sm: sm, onTap: _launch),
