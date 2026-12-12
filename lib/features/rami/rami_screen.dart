@@ -746,8 +746,7 @@ class _RamiScreenState extends State<RamiScreen>
                   avatarId: _avatarIds[0],
                   avatarState: _avatarStateOf(0, g),
                   active: _c.myTurn,
-                  cornerAction: _avatarCornerAction(),
-                  replacement: _avatarCancelOrb(),
+                  replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                   pointsChip: _stagedPointsChip(),
                   onTap: () => _showSeatInfo(0),
                 ),
@@ -787,16 +786,16 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Pastille reprendre sur mon avatar (#1619) : visible seulement quand une carte prise est à reprendre.
-  Widget? _avatarCornerAction() {
+  /// Remettre la carte prise (#1619) : remplace mon avatar, à sa place exacte, quand une carte prise est à reprendre.
+  Widget? _avatarReturnOrb() {
     final c = _c;
     if (!c.canReturnTaken) return null;
-    // Bouton rouge 3D à flèche grasse, comme l'orbe Annuler (cible tactile 44 dp).
+    // Bouton rouge 3D à flèche grasse, à la taille de mon avatar actif.
     return RamiCancelOrb(
       label: Strings.actReturnTaken,
       icon: Icons.undo,
       onTap: c.returnTaken,
-      size: 44,
+      size: ramiMySeatActiveAvatarSize,
     );
   }
 
