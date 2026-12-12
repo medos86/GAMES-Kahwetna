@@ -25,8 +25,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     tester.takeException();
 
-    final type = tester.getTopLeft(find.text('Type de partie'));
-    final level = tester.getTopLeft(find.text(Strings.menuDifficultyTitle));
+    final type = tester.getTopLeft(find.text('TYPE DE PARTIE'));
+    final level = tester.getTopLeft(find.text(Strings.menuDifficultyTitle.toUpperCase()));
     expect(type.dy, lessThan(level.dy));
     expect(find.byKey(const ValueKey('table-card-solo')), findsOneWidget);
 
