@@ -18,10 +18,11 @@ class ForfeitOutcome {
   final String loserUid;
 
   /// Message affiché au joueur resté connecté.
-  String get message => 'L\'autre joueur s\'est déconnecté, tu gagnes par forfait.';
+  String get message =>
+      'L\'autre joueur s\'est déconnecté, tu gagnes par forfait.';
 }
 
-/// Renvoie l'issue par forfait si l'adversaire de [myUid] est hors-ligne, sinon null.
+/// Issue par forfait si l'adversaire de [myUid] est hors-ligne, sinon null.
 ///
 /// [opponentUid] est l'autre joueur de la salle. Null si la partie n'est pas à
 /// deux joueurs connus, ou si l'adversaire est encore en ligne.
