@@ -379,11 +379,10 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     _feedback = _describeMove(who, cardId, result);
     // Notre sélection manuelle (#1632) : éclairée pendant l'envol, puis oubliée.
     final pending = _pendingLit;
-    final lit = who == Player.player &&
-            pending != null &&
-            pending.contains(cardId)
-        ? pending
-        : const <String>{};
+    final lit =
+        who == Player.player && pending != null && pending.contains(cardId)
+            ? pending
+            : const <String>{};
     _pendingLit = null;
     _litCaptureIds = lit;
     applyBoard(
