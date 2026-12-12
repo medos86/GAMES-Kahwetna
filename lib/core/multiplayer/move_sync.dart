@@ -146,7 +146,6 @@ ChkobbaMoveResult dealAfterMove(ChkobbaMoveResult result) {
     chkobba: result.chkobba,
     haya: result.haya,
     missed: result.missed,
-    refused: result.refused,
   );
 }
 
@@ -278,7 +277,6 @@ class OnlineMatch {
       chkobba: dealt.chkobba,
       haya: dealt.haya,
       missed: dealt.missed,
-      refused: dealt.refused,
     );
   }
 

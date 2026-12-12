@@ -69,10 +69,6 @@ class ChkobbaController extends PersistentGameController
         cardId,
         chosenIds ?? const [],
       );
-      if (manual.refused) {
-        showFeedback(chkobbaRefusedText);
-        return;
-      }
       commitMove(Player.player, cardId, manual);
       return;
     }

@@ -146,7 +146,6 @@ class ChkobbaMoveResult {
     required this.chkobba,
     required this.haya,
     this.missed = false,
-    this.refused = false,
   });
 
   final ChkobbaState state;
@@ -154,11 +153,8 @@ class ChkobbaMoveResult {
   final bool chkobba;
   final bool haya;
 
-  /// Prise ratée (plus produite : pas de capture obligatoire, une somme fausse est refusée).
+  /// Prise ratée en mode manuel : la carte jouée part à l'adversaire, avec sa meilleure prise.
   final bool missed;
-
-  /// Prise refusée en mode manuel (somme fausse) : rien ne change, le joueur rechoisit.
-  final bool refused;
 }
 
 class RoundPoint {
@@ -496,9 +492,9 @@ ChkobbaMoveResult playCard(
   );
 }
 
-/// Coup en mode manuel (solo et en ligne). [tableIds] vide = pose de la carte, toujours permise :
-/// le joueur joue ce qu'il veut, il n'y a pas de capture obligatoire. Sinon, la sélection doit
-/// être une prise légale ; une somme fausse est refusée (rien ne change).
+/// Coup en mode manuel (solo et en ligne). [tableIds] vide = pose de la carte : sans prise possible
+/// c'est une pose simple, sinon c'est une prise ratée (#1181). Une sélection qui n'est pas une prise
+/// légale est aussi une prise ratée.
 ChkobbaMoveResult playManual(
   ChkobbaState state,
   Player who,
@@ -514,23 +510,59 @@ ChkobbaMoveResult playManual(
       haya: false,
     );
   }
+  final legal = _captureOptions(state.table, card.rank);
   if (tableIds.isEmpty) {
-    return playCard(state, who, cardId, discardOnly: true);
+    if (legal.isEmpty) return playCard(state, who, cardId);
+    return _missedCapture(state, who, card);
   }
-  final matches = _captureOptions(state.table, card.rank).any(
+  final matches = legal.any(
     (o) =>
         o.length == tableIds.length && o.every((c) => tableIds.contains(c.id)),
   );
-  if (!matches) {
-    return ChkobbaMoveResult(
-      state: state,
-      captured: const [],
-      chkobba: false,
-      haya: false,
-      refused: true,
-    );
-  }
+  if (!matches) return _missedCapture(state, who, card);
   return playCard(state, who, cardId, chosenIds: tableIds);
+}
+
+/// La carte ratée et la meilleure prise de l'adversaire sur le tapis vont à l'adversaire.
+/// C'est alors au joueur de jouer.
+ChkobbaMoveResult _missedCapture(
+  ChkobbaState state,
+  Player who,
+  ChkobbaCard card,
+) {
+  final taker = other(who);
+  final hands = {
+    ...state.hands,
+    who: state.hands[who]!.where((c) => c.id != card.id).toList(),
+  };
+  final bestTable = _bestCapture(state.table, card.rank);
+  final takenIds = bestTable.map((c) => c.id).toSet();
+  final table = state.table.where((c) => !takenIds.contains(c.id)).toList();
+  final taken = [card, ...bestTable];
+  final isLastPlay = state.deck.isEmpty &&
+      hands[Player.player]!.isEmpty &&
+      hands[Player.opponent]!.isEmpty;
+  final chkobba = table.isEmpty && !isLastPlay;
+
+  return ChkobbaMoveResult(
+    state: state.copyWith(
+      hands: hands,
+      table: table,
+      won: {
+        ...state.won,
+        taker: [...state.won[taker]!, ...taken],
+      },
+      chkobbas: chkobba
+          ? {...state.chkobbas, taker: state.chkobbas[taker]! + 1}
+          : state.chkobbas,
+      lastCapturer: taker,
+      turn: taker,
+    ),
+    captured: taken,
+    chkobba: chkobba,
+    haya: taken.any((c) => c.isHaya),
+    missed: true,
+  );
 }
 
 /// Fin de manche : la table revient au dernier qui a ramassé, puis les points sont comptés.

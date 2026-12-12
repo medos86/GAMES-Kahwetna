@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_board_logic.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
@@ -88,18 +89,29 @@ void main() {
       expect(ctrl.manualCardId, isNull);
     });
 
-    test('somme fausse : refusée, la sélection du tapis est effacée', () {
-      final ctrl = _manualController();
-      addTearDown(ctrl.dispose);
-      ctrl.tapPlayerCard('batons-7');
-      ctrl.tapTableCard('deniers-3');
-      ctrl.validateManual();
-      expect(ctrl.feedback, chkobbaRefusedText);
-      expect(ctrl.missedFlash, isFalse);
-      expect(ctrl.manualTableIds, isEmpty);
-      expect(ctrl.manualCardId, 'batons-7');
-      expect(ctrl.game.hands[Player.player]!.map((c) => c.id), ['batons-7']);
-      expect(ctrl.game.turn, Player.player);
+    test('poser une carte avec une prise possible : prise ratée (#1181)', () {
+      fakeAsync((async) {
+        final ctrl = _manualController();
+        addTearDown(ctrl.dispose);
+        ctrl.tapPlayerCard('batons-7');
+        ctrl.discardManual();
+        // Séquence rouge : la carte reste sur le tapis le temps du clignotement.
+        expect(ctrl.feedback, chkobbaMissedText);
+        expect(ctrl.missedFlash, isTrue);
+        expect(ctrl.missedCardId, 'batons-7');
+        expect(ctrl.missedTableIds, containsAll(['deniers-3', 'coupes-4']));
+        expect(ctrl.game.hands[Player.player]!.map((c) => c.id), ['batons-7']);
+        expect(ctrl.game.turn, Player.player);
+        // Fin du clignotement : la carte et la prise partent vers l'adversaire.
+        async.elapse(const Duration(milliseconds: 1400));
+        expect(ctrl.missedFlash, isFalse);
+        expect(ctrl.missedCardId, isNull);
+        expect(ctrl.game.hands[Player.player], isEmpty);
+        expect(ctrl.game.won[Player.opponent]!.map((c) => c.id),
+            containsAll(['batons-7', 'deniers-3', 'coupes-4']));
+        expect(ctrl.game.table.map((c) => c.id), ['coupes-9']);
+        expect(ctrl.game.turn, Player.opponent);
+      });
     });
 
     test('toucher le tapis vide pose la carte choisie', () {
