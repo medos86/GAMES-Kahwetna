@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../avatars/avatar_catalog.dart';
+import 'pseudo.dart';
 
 /// Profil local du joueur (issue #542) : pseudo et avatar, gardés sur l'appareil.
 class PlayerProfile {
@@ -55,5 +56,27 @@ Future<void> saveProfile(PlayerProfile profile) async {
     await prefs.setString(profileAvatarPrefsKey, profile.avatarId);
   } catch (_) {
     // Préférence non sauvegardée : le profil vaut pour la session en cours.
+  }
+}
+
+/// Ancienne clé du pseudo en ligne, remplacée par le profil (#1634).
+const legacyOnlinePseudoPrefsKey = 'online_pseudo';
+
+/// Migration unique (#1634) : l'ancien pseudo en ligne devient le pseudo du profil
+/// s'il n'y en a pas encore et s'il passe les règles actuelles ; la clé est ensuite effacée.
+Future<void> migrateLegacyOnlinePseudo() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final legacy = prefs.getString(legacyOnlinePseudoPrefsKey);
+    if (legacy == null) return;
+    final name = legacy.trim();
+    final hasProfile = prefs.containsKey(profileAvatarPrefsKey);
+    if (!hasProfile && validatePseudo(name) == null) {
+      await prefs.setString(profileNamePrefsKey, name);
+      await prefs.setString(profileAvatarPrefsKey, defaultProfile.avatarId);
+    }
+    await prefs.remove(legacyOnlinePseudoPrefsKey);
+  } catch (_) {
+    // Pas de préférence lisible : l'ancienne valeur reste sans effet.
   }
 }
