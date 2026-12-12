@@ -30,8 +30,7 @@ class ChkobbaShowcaseOverlay extends StatefulWidget {
   final Duration lifetime;
 
   /// Animation entière (3 s) puis fondu : jamais coupée (#1660).
-  static const defaultLifetime =
-      showcaseAnimationDuration + showcaseExitDuration;
+  static const defaultLifetime = showcaseLifetimeDuration;
   static const enterDuration = Duration(milliseconds: 450);
   static const exitDuration = showcaseExitDuration;
   static const tilt = -0.05;

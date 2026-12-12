@@ -62,7 +62,7 @@ void main() {
     );
     expect(
       ChkobbaShowcaseOverlay.defaultLifetime,
-      showcaseAnimationDuration + showcaseExitDuration,
+      showcaseLifetimeDuration,
     );
   });
 

@@ -69,6 +69,7 @@ void main() {
           showcase.lifetime,
           showcaseAnimationDuration + showcaseExitDuration,
         );
+        expect(showcaseLifetimeDuration, showcase.lifetime);
         expect(
           showcase.lifetime.inMilliseconds,
           greaterThan(webpAnimationMs(asset)),

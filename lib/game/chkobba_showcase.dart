@@ -8,10 +8,13 @@ const Duration showcaseAnimationDuration = Duration(milliseconds: 3000);
 /// Fondu de sortie d'une célébration, joué après la fin de l'animation.
 const Duration showcaseExitDuration = Duration(milliseconds: 300);
 
+/// Durée totale affichée : l'animation entière puis le fondu (#1660).
+/// Constante littérale : `Duration + Duration` n'est pas évaluable en `const`.
+const Duration showcaseLifetimeDuration = Duration(milliseconds: 3300);
+
 extension ChkobbaShowcaseLifetime on ChkobbaShowcase {
-  /// Durée totale affichée : l'animation entière puis le fondu, sans la couper.
-  /// Toutes les célébrations sont concernées (#1660) : aucune n'est tronquée.
-  Duration get lifetime => showcaseAnimationDuration + showcaseExitDuration;
+  /// Toutes les célébrations sont concernées : aucune n'est tronquée.
+  Duration get lifetime => showcaseLifetimeDuration;
 }
 
 /// Choisit la célébration à afficher pour une prise.
