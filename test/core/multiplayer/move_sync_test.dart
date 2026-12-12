@@ -23,6 +23,23 @@ class _MemoryMoveStore implements MoveStore {
   void push(List<MoveRecord> moves) => _controller.add(moves);
 }
 
+/// Écriture bloquée jusqu'à [gate] : permet de voir l'état avant confirmation.
+class _GatedStore implements MoveStore {
+  _GatedStore(this.gate);
+
+  final Completer<void> gate;
+  final List<MoveRecord> sent = [];
+
+  @override
+  Future<void> append(MoveRecord move) async {
+    await gate.future;
+    sent.add(move);
+  }
+
+  @override
+  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+}
+
 const _seats = {'alice': Player.player, 'bob': Player.opponent};
 
 /// Donne fixe : Alice a 7 d'épées, 10 de bâtons, 9 de coupes ; c'est son tour.
@@ -104,6 +121,48 @@ void main() {
         match.play('epees-7', ['epees-3', 'batons-4']),
         throwsA(isA<StateError>()),
       );
+      expect(match.state.turn, Player.player);
+      expect(match.applied, 0);
+    });
+  });
+
+  group('Coup local : affiché avant l\'envoi (#1676)', () {
+    test('onMove part avant la confirmation de l\'écriture', () async {
+      final gate = Completer<void>();
+      final store = _GatedStore(gate);
+      final match = OnlineMatch(
+        store: store,
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+      );
+      var displayed = false;
+      match.onMove = (who, cardId, result) => displayed = true;
+
+      final sent = match.play('epees-7', ['epees-3', 'batons-4']);
+      expect(displayed, isTrue, reason: 'affiché sans attendre le serveur');
+      expect(match.state.turn, Player.opponent);
+      expect(store.sent, isEmpty, reason: 'écriture encore en attente');
+
+      gate.complete();
+      expect(await sent, isNull);
+      expect(store.sent.single.cardId, 'epees-7');
+    });
+
+    test('échec d\'envoi : état rétabli après l\'affichage', () async {
+      final match = OnlineMatch(
+        store: _FailingStore(),
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+      );
+      var shown = 0;
+      match.onMove = (who, cardId, result) => shown++;
+      await expectLater(
+        match.play('epees-7', ['epees-3', 'batons-4']),
+        throwsA(isA<StateError>()),
+      );
+      expect(shown, 1);
       expect(match.state.turn, Player.player);
       expect(match.applied, 0);
     });

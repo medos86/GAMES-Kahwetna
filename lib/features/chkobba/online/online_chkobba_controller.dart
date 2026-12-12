@@ -178,7 +178,10 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     if (rejection != null) showFeedback(rejectionText(rejection));
   }
 
+  /// Le coup n'a pas été écrit : l'écran revient à l'état de la salle (#1676).
   void _onSendError(Object error, StackTrace stack) {
+    initBoard(_viewOf(match.state));
+    notifyListeners();
     showFeedback('Coup non envoyé, réessaie');
   }
 

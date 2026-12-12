@@ -234,6 +234,9 @@ class OnlineMatch {
     final result = _settle(resolved);
     state = result.state;
     applied++;
+    lastMoveAuto = auto;
+    // Affiché tout de suite (#1676) : l'écriture part ensuite, sans attendre le serveur.
+    onMove?.call(me, cardId, result);
     try {
       await store.append(MoveRecord(
         index: index,
@@ -243,13 +246,12 @@ class OnlineMatch {
         auto: auto,
       ));
     } catch (_) {
-      // Coup non envoyé : on revient à l'état d'avant.
+      // Coup non envoyé : on revient à l'état d'avant. L'écran se resynchronise
+      // avec [state] (voir OnlineChkobbaController).
       state = previous;
       applied--;
       rethrow;
     }
-    lastMoveAuto = auto;
-    onMove?.call(me, cardId, result);
     return null;
   }
 
