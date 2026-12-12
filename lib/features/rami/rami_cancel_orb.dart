@@ -11,7 +11,11 @@ class RamiCancelOrb extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.size = 40,
+    this.icon,
   });
+
+  /// Symbole au centre ; ✕ par défaut, une flèche (ex. Icons.undo) pour « Remettre ».
+  final IconData? icon;
 
   /// Libellé lu par les lecteurs d'écran et affiché en infobulle.
   final String label;
@@ -74,21 +78,35 @@ class RamiCancelOrb extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        '✕',
-                        style: TextStyle(
+                      if (icon != null)
+                        Icon(
+                          icon,
+                          key: const Key('ramiOrbIcon'),
                           color: ComicPalette.white,
-                          fontSize: size * 0.5,
-                          fontWeight: FontWeight.w900,
-                          height: 1,
+                          size: size * 0.55,
                           shadows: const [
                             Shadow(
                               color: ComicPalette.ink,
                               offset: Offset(0, 1.5),
                             ),
                           ],
+                        )
+                      else
+                        Text(
+                          '✕',
+                          style: TextStyle(
+                            color: ComicPalette.white,
+                            fontSize: size * 0.5,
+                            fontWeight: FontWeight.w900,
+                            height: 1,
+                            shadows: const [
+                              Shadow(
+                                color: ComicPalette.ink,
+                                offset: Offset(0, 1.5),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
