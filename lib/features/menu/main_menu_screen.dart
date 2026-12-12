@@ -33,7 +33,7 @@ import '../../widgets/resume_game.dart';
 import '../../core/services/toast.dart';
 import '../../widgets/game_safe_area.dart';
 import 'main_menu/game_carousel.dart';
-import 'online/online_play_button.dart';
+import 'online/chkobba_table_cards.dart';
 import '../stats/game_stats_entry.dart';
 
 part 'main_menu/menu_background.dart';
@@ -471,7 +471,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         ],
                         if (isChkobba) ...[
                           const SizedBox(height: 16),
-                          const OnlinePlayButton(),
+                          const ChkobbaTableCards(),
                         ],
                         const SizedBox(height: 16),
                         _LaunchButton(label: label, sm: sm, onTap: _launch),

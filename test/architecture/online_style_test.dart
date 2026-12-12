@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const onlineFiles = [
     'lib/features/menu/online/online_play_screen.dart',
+    'lib/features/menu/online/chkobba_table_cards.dart',
   ];
 
   for (final path in onlineFiles) {
