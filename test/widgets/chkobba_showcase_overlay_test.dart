@@ -10,7 +10,12 @@ Widget host(ChkobbaShowcase showcase) => MaterialApp(
       home: Scaffold(
         body: Stack(
           alignment: Alignment.center,
-          children: [ChkobbaShowcaseOverlay(showcase: showcase)],
+          children: [
+            ChkobbaShowcaseOverlay(
+              showcase: showcase,
+              lifetime: showcase.lifetime,
+            ),
+          ],
         ),
       ),
     );
@@ -55,6 +60,10 @@ void main() {
           ChkobbaShowcaseOverlay.exitDuration,
       lessThan(ChkobbaShowcaseOverlay.defaultLifetime),
     );
+    expect(
+      ChkobbaShowcaseOverlay.defaultLifetime,
+      showcaseAnimationDuration + showcaseExitDuration,
+    );
   });
 
   for (final showcase in ChkobbaShowcase.values) {
@@ -81,17 +90,17 @@ void main() {
     ) async {
       await tester.pumpWidget(host(showcase));
 
-      // Pendant le maintien : pleinement visible.
-      await tester.pump(const Duration(milliseconds: 800));
+      // Pendant le maintien (animation entière) : pleinement visible.
+      await tester.pump(const Duration(milliseconds: 2000));
       expect(opacityOf(tester), 1.0);
 
       // Sortie en cours : déjà en fondu, sans disparition brutale.
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 1150));
       expect(opacityOf(tester), lessThan(1.0));
       expect(opacityOf(tester), greaterThan(0.0));
 
       // Fin de la durée de vie : entièrement sortie.
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(showcaseExitDuration);
       expect(opacityOf(tester), 0.0);
       expect(tester.takeException(), isNull);
     });

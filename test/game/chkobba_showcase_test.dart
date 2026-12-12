@@ -46,23 +46,34 @@ void main() {
     });
   });
 
-  group('iguane « raté » : durée', () {
-    const asset = 'assets/images/chkobba_reactions/lizard_missed.webp';
+  group('animations : durée complète (#1660)', () {
+    final assets = <ChkobbaShowcase, String>{
+      ChkobbaShowcase.chkobba:
+          'assets/images/chkobba_reactions/chkobba_logo.webp',
+      ChkobbaShowcase.seven:
+          'assets/images/chkobba_reactions/lizard_seven.webp',
+      ChkobbaShowcase.missed:
+          'assets/images/chkobba_reactions/lizard_missed.webp',
+    };
 
-    test('WebP = missedAnimationDuration', () {
-      expect(webpAnimationMs(asset), missedAnimationDuration.inMilliseconds);
-    });
+    assets.forEach((showcase, asset) {
+      test('${showcase.name} : WebP joué en entier', () {
+        expect(
+          webpAnimationMs(asset),
+          showcaseAnimationDuration.inMilliseconds,
+        );
+      });
 
-    test('vie = animation entière puis fondu', () {
-      expect(
-        ChkobbaShowcase.missed.lifetime,
-        missedAnimationDuration + showcaseExitDuration,
-      );
-    });
-
-    test('les célébrations courtes gardent 1500 ms', () {
-      expect(ChkobbaShowcase.chkobba.lifetime, shortShowcaseLifetime);
-      expect(ChkobbaShowcase.seven.lifetime, shortShowcaseLifetime);
+      test('${showcase.name} : vie = animation entière puis fondu', () {
+        expect(
+          showcase.lifetime,
+          showcaseAnimationDuration + showcaseExitDuration,
+        );
+        expect(
+          showcase.lifetime.inMilliseconds,
+          greaterThan(webpAnimationMs(asset)),
+        );
+      });
     });
   });
 }
