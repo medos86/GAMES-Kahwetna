@@ -83,7 +83,10 @@ class RamiCancelOrb extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                           height: 1,
                           shadows: const [
-                            Shadow(color: ComicPalette.ink, offset: Offset(0, 1.5)),
+                            Shadow(
+                              color: ComicPalette.ink,
+                              offset: Offset(0, 1.5),
+                            ),
                           ],
                         ),
                       ),

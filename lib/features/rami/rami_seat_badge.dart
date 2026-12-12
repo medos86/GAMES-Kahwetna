@@ -137,12 +137,16 @@ class RamiSeatBadge extends StatelessWidget {
             baseSize: ramiMySeatBaseAvatarSize,
             activeSize: ramiMySeatActiveAvatarSize,
           );
-    final labelled = replacement ??
-        Semantics(
-          label: '$name, $cards cartes',
-          button: onTap != null,
-          child: ExcludeSemantics(child: content),
-        );
+    final Widget labelled;
+    if (replacement != null) {
+      labelled = replacement!;
+    } else {
+      labelled = Semantics(
+        label: '$name, $cards cartes',
+        button: onTap != null,
+        child: ExcludeSemantics(child: content),
+      );
+    }
     final body = cornerAction == null && pointsChip == null
         ? labelled
         : Stack(
