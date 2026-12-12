@@ -79,6 +79,7 @@ class RamiSeatBadge extends StatelessWidget {
     this.active = false,
     this.onTap,
     this.cornerAction,
+    this.pointsChip,
   });
 
   final String name;
@@ -99,6 +100,9 @@ class RamiSeatBadge extends StatelessWidget {
 
   /// Pastille d'action posée dans le coin haut-droit de l'avatar (#1619), absente hors pose.
   final Widget? cornerAction;
+
+  /// Valeur des paquets posés, sous l'avatar (#1620) ; absente hors pose avant ouverture.
+  final Widget? pointsChip;
 
   @override
   Widget build(BuildContext context) {
@@ -134,13 +138,21 @@ class RamiSeatBadge extends StatelessWidget {
       button: onTap != null,
       child: ExcludeSemantics(child: content),
     );
-    final body = cornerAction == null
+    final body = cornerAction == null && pointsChip == null
         ? labelled
         : Stack(
             clipBehavior: Clip.none,
             children: [
               labelled,
-              Positioned(top: -14, right: -14, child: cornerAction!),
+              if (cornerAction != null)
+                Positioned(top: -14, right: -14, child: cornerAction!),
+              if (pointsChip != null)
+                Positioned(
+                  left: -12,
+                  right: -12,
+                  bottom: -10,
+                  child: Center(child: pointsChip!),
+                ),
             ],
           );
     final tappable = onTap == null
