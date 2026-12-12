@@ -45,5 +45,4 @@ class RtdbPresence {
     await _mine.onDisconnect().cancel();
     await _mine.set(presenceOffline);
   }
-
 }

@@ -55,7 +55,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '28128883399',
     projectId: 'igua-fans',
     storageBucket: 'igua-fans.firebasestorage.app',
-    databaseURL: 'https://igua-fans-default-rtdb.europe-west1.firebasedatabase.app',
+    databaseURL:
+        'https://igua-fans-default-rtdb.europe-west1.firebasedatabase.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -65,6 +66,7 @@ class DefaultFirebaseOptions {
     projectId: 'igua-fans',
     storageBucket: 'igua-fans.firebasestorage.app',
     iosBundleId: 'com.kahwetne.kahwetne',
-    databaseURL: 'https://igua-fans-default-rtdb.europe-west1.firebasedatabase.app',
+    databaseURL:
+        'https://igua-fans-default-rtdb.europe-west1.firebasedatabase.app',
   );
 }
