@@ -78,7 +78,7 @@ void main() {
       expect(find.text('Jouer en ligne'), findsOneWidget);
     });
 
-    testWidgets('pas d\'étape de saisie : le pseudo du profil est affiché', (tester) async {
+    testWidgets('pseudo du profil affiché sans saisie', (tester) async {
       await _pumpPlay(tester);
       expect(find.byKey(const Key('pseudo-field')), findsNothing);
       expect(find.byKey(const Key('online-pseudo')), findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
       expect(find.byKey(const Key('join-room')), findsOneWidget);
     });
 
-    testWidgets('profil sans pseudo : message et actions désactivées', (tester) async {
+    testWidgets('profil sans pseudo : actions désactivées', (tester) async {
       SharedPreferences.setMockInitialValues({
         'kahwetne.profile.name': '',
         'kahwetne.profile.avatarId': 'lion',

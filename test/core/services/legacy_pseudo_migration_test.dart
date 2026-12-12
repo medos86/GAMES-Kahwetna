@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/profile_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Issue #1634 : l'ancien pseudo en ligne est repris une seule fois par le profil.
+/// Issue #1634 : ancien pseudo en ligne repris une seule fois par le profil.
 void main() {
-  test('ancien pseudo valide, sans profil : devient le profil, clé effacée', () async {
-    SharedPreferences.setMockInitialValues({legacyOnlinePseudoPrefsKey: 'Karim'});
+  test('pseudo migré si aucun profil', () async {
+    SharedPreferences.setMockInitialValues({
+      legacyOnlinePseudoPrefsKey: 'Karim',
+    });
     await migrateLegacyOnlinePseudo();
     final profile = await loadProfile();
     expect(profile.name, 'Karim');
@@ -14,7 +16,7 @@ void main() {
     expect(prefs.containsKey(legacyOnlinePseudoPrefsKey), isFalse);
   });
 
-  test('profil déjà présent : il n\'est pas remplacé, clé effacée', () async {
+  test('profil existant conservé', () async {
     SharedPreferences.setMockInitialValues({
       legacyOnlinePseudoPrefsKey: 'Karim',
       profileNamePrefsKey: 'Sfaxi_Lion',
@@ -26,8 +28,10 @@ void main() {
     expect(prefs.containsKey(legacyOnlinePseudoPrefsKey), isFalse);
   });
 
-  test('ancien pseudo qui ne passe plus les règles : ignoré, clé effacée', () async {
-    SharedPreferences.setMockInitialValues({legacyOnlinePseudoPrefsKey: 'ab'});
+  test('pseudo invalide ignoré', () async {
+    SharedPreferences.setMockInitialValues({
+      legacyOnlinePseudoPrefsKey: 'ab',
+    });
     await migrateLegacyOnlinePseudo();
     expect(await hasSavedProfile(), isFalse);
     final prefs = await SharedPreferences.getInstance();
