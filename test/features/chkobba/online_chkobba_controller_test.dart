@@ -26,6 +26,15 @@ class _SharedStore implements MoveStore {
   Stream<List<MoveRecord>> watchMoves() => _controller.stream;
 }
 
+/// Salle injoignable : toute écriture échoue.
+class _FailingMoveStore implements MoveStore {
+  @override
+  Future<void> append(MoveRecord move) async => throw StateError('réseau');
+
+  @override
+  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+}
+
 /// Le créateur de la salle est la place [Player.player] ; le second est [Player.opponent].
 const _seats = {'alice': Player.player, 'bob': Player.opponent};
 
@@ -89,6 +98,23 @@ void main() {
       await _settle();
       expect(alice.feedback, contains('Tu'));
       expect(bob.feedback, contains('adversaire'));
+    });
+
+    test('envoi refusé : le plateau revient à l\'état de la salle', () async {
+      final failing = OnlineChkobbaController(
+        match: OnlineMatch(
+          store: _FailingMoveStore(),
+          myUid: 'alice',
+          seats: _seats,
+          state: chkobbaDemoChoiceState(),
+        ),
+        targetScore: 11,
+      );
+      failing.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
+      await _settle();
+      expect(failing.game.toJson(), chkobbaDemoChoiceState().toJson());
+      expect(failing.feedback, 'Coup non envoyé, réessaie');
+      failing.dispose();
     });
 
     test('coup hors de son tour : refusé, rien n\'est envoyé', () async {
