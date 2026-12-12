@@ -47,8 +47,9 @@ class RamiDirectPlate extends StatelessWidget {
   }
 }
 
-/// Filigrane « RAMI DIRECTE » en fond de tout le tapis (#1671) : grand texte doré très
-/// transparent, passif (aucun clic), sous les cartes.
+/// Filigrane « RAMI DIRECTE » en fond de tout le tapis (#1676) : texte doré incliné, traversant
+/// le tapis en diagonale pour rester lisible même quand beaucoup de paquets sont posés.
+/// Passif (aucun clic), sous les cartes.
 class RamiDirectWatermark extends StatelessWidget {
   const RamiDirectWatermark({super.key});
 
@@ -59,16 +60,26 @@ class RamiDirectWatermark extends StatelessWidget {
         label: RamiDirectPlate.label,
         excludeSemantics: true,
         child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              key: const Key('ramiDirectWatermark'),
-              RamiDirectPlate.label,
-              style: TextStyle(
-                color: const Color(0x33C9A24A),
-                fontSize: 64,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 4,
+          child: Transform.rotate(
+            angle: -0.25,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                key: const Key('ramiDirectWatermark'),
+                RamiDirectPlate.label,
+                style: const TextStyle(
+                  color: Color(0x80F2C94C),
+                  fontSize: 56,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3,
+                  shadows: [
+                    Shadow(
+                      color: Color(0x59000000),
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
