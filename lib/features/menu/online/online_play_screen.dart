@@ -139,7 +139,8 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     return _run((deps) async {
       final uid = await _ensureUid(deps);
       if (uid == null) return;
-      final code = await deps.roomService.createRoom(uid);
+      final playerId = await ensureOnlineId();
+      final code = await deps.roomService.createRoom(uid, playerId);
       _open(code, OnlinePhase.waitingOpponent, deps);
     });
   }
@@ -148,7 +149,12 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     return _run((deps) async {
       final uid = await _ensureUid(deps);
       if (uid == null) return;
-      final outcome = await deps.roomService.joinRoom(_code.text, uid);
+      final playerId = await ensureOnlineId();
+      final outcome = await deps.roomService.joinRoom(
+        _code.text,
+        uid,
+        playerId,
+      );
       final message = _joinMessage(outcome);
       if (message != null) {
         if (mounted) setState(() => _error = message);

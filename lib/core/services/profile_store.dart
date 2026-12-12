@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../avatars/avatar_catalog.dart';
@@ -78,5 +80,35 @@ Future<void> migrateLegacyOnlinePseudo() async {
     await prefs.remove(legacyOnlinePseudoPrefsKey);
   } catch (_) {
     // Pas de préférence lisible : l'ancienne valeur reste sans effet.
+  }
+}
+
+/// Identifiant interne du joueur en ligne (#1635) : créé une fois, jamais affiché.
+const profileOnlineIdPrefsKey = 'kahwetne.profile.onlineId';
+const _onlineIdChars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const _onlineIdLength = 12;
+final RegExp _onlineIdPattern = RegExp(r'^[a-z0-9]{12}$');
+
+String _randomOnlineId(Random random) {
+  return List.generate(
+    _onlineIdLength,
+    (_) => _onlineIdChars[random.nextInt(_onlineIdChars.length)],
+  ).join();
+}
+
+/// Identifiant interne stable de ce joueur, relu d'une session à l'autre (#1635).
+/// Il sert à distinguer deux joueurs au même pseudo ; il n'est affiché nulle part.
+Future<String> ensureOnlineId({Random? random}) async {
+  final rng = random ?? Random.secure();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(profileOnlineIdPrefsKey);
+    if (saved != null && _onlineIdPattern.hasMatch(saved)) return saved;
+    final id = _randomOnlineId(rng);
+    await prefs.setString(profileOnlineIdPrefsKey, id);
+    return id;
+  } catch (_) {
+    // Préférence illisible : identifiant valable pour cette session seulement.
+    return _randomOnlineId(rng);
   }
 }
