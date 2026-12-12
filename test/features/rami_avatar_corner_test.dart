@@ -50,8 +50,7 @@ void main() {
     expect(seatTaps, 1);
   });
 
-  testWidgets('badge : sans pastille, aucun bouton hors pose',
-      (tester) async {
+  testWidgets('badge : sans pastille, aucun bouton hors pose', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: RamiSeatBadge(name: 'Moi', cards: 5)),
     );
