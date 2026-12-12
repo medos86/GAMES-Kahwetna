@@ -75,6 +75,39 @@ void main() {
     },
   );
 
+  test(
+    "la distribution et un vol en cours bloquent l'IA jusqu'à la fin des deux (#1665)",
+    () {
+      fakeAsync((async) {
+        final c = RamiController(
+          targetScore: 100,
+          difficulty: rules.AiLevel.facile,
+          random: () => 0.0,
+        );
+        c.drawFromStock();
+        c.discardOne(c.hand.first.id);
+        expect(c.game.turn, 1);
+
+        // Distribution puis vol qui se chevauchent : l'IA attend les deux.
+        c.beginAnimation();
+        c.beginAnimation();
+        async.elapse(const Duration(seconds: 5));
+        expect(c.game.phase, rules.RamiPhase.draw);
+
+        // Un seul vol fini : l'IA attend encore l'autre.
+        c.endAnimation();
+        async.elapse(const Duration(seconds: 5));
+        expect(c.game.phase, rules.RamiPhase.draw);
+
+        // Les deux finis : l'IA joue ramiAiDelay plus tard.
+        c.endAnimation();
+        async.elapse(ramiAiDelay);
+        expect(c.game.phase, rules.RamiPhase.play);
+        c.dispose();
+      });
+    },
+  );
+
   test("dispose annule le minuteur de l'IA", () {
     fakeAsync((async) {
       final c = RamiController(
