@@ -17,7 +17,12 @@ class _FakeGateway implements RoomGateway {
   final Map<String, List<String>> playerIds = {};
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId) async {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
     if (refuseCreates > 0) {
       refuseCreates--;
       return false;
@@ -29,7 +34,12 @@ class _FakeGateway implements RoomGateway {
   }
 
   @override
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId) async {
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
     joinCalls++;
     final players = rooms[code];
     final outcome = decideJoin(players, uid);

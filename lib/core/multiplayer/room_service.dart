@@ -21,10 +21,21 @@ JoinOutcome decideJoin(List<String>? players, String uid) {
 abstract interface class RoomGateway {
   /// Crée la salle si ce code est libre. Renvoie false si le code est déjà pris.
   /// [playerId] est l'identifiant interne du joueur, jamais affiché (#1635).
-  Future<bool> createRoom(String code, String uid, String playerId);
+  /// [name] est le pseudo, écrit dans la salle pour les récents (#1638).
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  );
 
   /// Fait rejoindre la salle si elle a une place libre.
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId);
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  );
 
   /// Supprime la salle (table annulée par son hôte, #1637).
   Future<void> deleteRoom(String code);
@@ -47,10 +58,14 @@ class RoomService {
   final int maxAttempts;
 
   /// Crée une salle et renvoie son code.
-  Future<String> createRoom(String uid, String playerId) async {
+  Future<String> createRoom(
+    String uid,
+    String playerId, {
+    String name = '',
+  }) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
-      if (await gateway.createRoom(code, uid, playerId)) return code;
+      if (await gateway.createRoom(code, uid, playerId, name)) return code;
     }
     throw const RoomCodeUnavailableException();
   }
@@ -60,10 +75,11 @@ class RoomService {
   Future<JoinOutcome> joinRoom(
     String rawCode,
     String uid,
-    String playerId,
-  ) async {
+    String playerId, {
+    String name = '',
+  }) async {
     if (!isValidRoomCode(rawCode)) return JoinOutcome.invalidCode;
-    return gateway.joinRoom(normalizeRoomCode(rawCode), uid, playerId);
+    return gateway.joinRoom(normalizeRoomCode(rawCode), uid, playerId, name);
   }
 
   /// Annule une table en attente : la salle disparaît.

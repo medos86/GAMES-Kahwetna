@@ -14,14 +14,24 @@ class _FakeGateway implements RoomGateway {
   final Map<String, List<String>> rooms = {};
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId) async {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
     if (rooms.containsKey(code)) return false;
     rooms[code] = [uid];
     return true;
   }
 
   @override
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId) async {
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
     final players = rooms[code];
     final outcome = decideJoin(players, uid);
     if (outcome == JoinOutcome.joined) rooms[code] = [...players!, uid];

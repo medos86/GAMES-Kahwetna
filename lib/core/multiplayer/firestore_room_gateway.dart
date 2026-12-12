@@ -12,7 +12,12 @@ class FirestoreRoomGateway implements RoomGateway {
   final FirebaseFirestore db;
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId) {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) {
     return db.runTransaction<bool>((tx) async {
       final ref = db.collection('rooms').doc(code);
       final snap = await tx.get(ref);
@@ -20,6 +25,7 @@ class FirestoreRoomGateway implements RoomGateway {
       tx.set(ref, {
         'players': [uid],
         'playerIds': [playerId],
+        'names': [name],
         'status': 'waiting'
       });
       return true;
@@ -27,7 +33,12 @@ class FirestoreRoomGateway implements RoomGateway {
   }
 
   @override
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId) async {
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
     try {
       return await db.runTransaction<JoinOutcome>((tx) async {
         final ref = db.collection('rooms').doc(code);
@@ -38,9 +49,12 @@ class FirestoreRoomGateway implements RoomGateway {
         if (outcome == JoinOutcome.joined) {
           final rawIds = snap.data()?['playerIds'] as List<dynamic>?;
           final ids = rawIds?.cast<String>() ?? const <String>[];
+          final rawNames = snap.data()?['names'] as List<dynamic>?;
+          final names = rawNames?.cast<String>() ?? const <String>[];
           tx.update(ref, {
             'players': [...players!, uid],
             'playerIds': [...ids, playerId],
+            'names': [...names, name],
             'status': 'playing'
           });
         }
