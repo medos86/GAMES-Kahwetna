@@ -25,6 +25,9 @@ abstract interface class RoomGateway {
 
   /// Fait rejoindre la salle si elle a une place libre.
   Future<JoinOutcome> joinRoom(String code, String uid, String playerId);
+
+  /// Supprime la salle (table annulée par son hôte, #1637).
+  Future<void> deleteRoom(String code);
 }
 
 /// Aucun code libre trouvé après plusieurs tirages.
@@ -62,4 +65,7 @@ class RoomService {
     if (!isValidRoomCode(rawCode)) return JoinOutcome.invalidCode;
     return gateway.joinRoom(normalizeRoomCode(rawCode), uid, playerId);
   }
+
+  /// Annule une table en attente : la salle disparaît.
+  Future<void> cancelRoom(String code) => gateway.deleteRoom(code);
 }

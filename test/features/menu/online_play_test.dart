@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Salles en mémoire, pour ne pas toucher Firestore dans les tests.
 class _FakeGateway implements RoomGateway {
+  @override
+  Future<void> deleteRoom(String code) async {}
+
   final Map<String, List<String>> rooms = {};
 
   @override
