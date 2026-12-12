@@ -7,15 +7,16 @@ class RamiDirectPlate extends StatelessWidget {
 
   static const String label = 'RAMI DIRECTE';
 
-  /// Affichée seulement quand le joueur commence à poser et n'a pas encore atteint la mise minimale.
+  /// Affichée seulement quand le joueur pose une carte sur un paquet qui n'est pas le sien,
+  /// avant d'avoir atteint la mise minimale (#1673).
   static bool visible({
     required bool myTurn,
-    required bool hasStaged,
+    required bool hasLayOff,
     required bool opened,
     required int stagedPoints,
     required int openMinimum,
   }) =>
-      myTurn && hasStaged && !opened && stagedPoints < openMinimum;
+      myTurn && hasLayOff && !opened && stagedPoints < openMinimum;
 
   @override
   Widget build(BuildContext context) {
