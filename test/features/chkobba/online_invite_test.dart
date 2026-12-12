@@ -29,8 +29,7 @@ Widget _app({Future<void> Function()? onCancel}) {
 }
 
 void main() {
-  testWidgets('table en attente : code et boutons',
-      (tester) async {
+  testWidgets('table en attente : code et boutons', (tester) async {
     await tester.pumpWidget(_app(onCancel: () async {}));
     await tester.tap(find.byKey(const Key('open')));
     await tester.pumpAndSettle();
@@ -41,8 +40,7 @@ void main() {
     expect(find.byKey(const Key('invite-cancel')), findsOneWidget);
   });
 
-  testWidgets('annuler la table appelle onCancel et revient à l\'accueil',
-      (tester) async {
+  testWidgets('annuler la table appelle onCancel', (tester) async {
     var cancelled = false;
     await tester.pumpWidget(_app(onCancel: () async => cancelled = true));
     await tester.tap(find.byKey(const Key('open')));
