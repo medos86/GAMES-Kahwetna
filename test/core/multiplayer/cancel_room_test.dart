@@ -10,7 +10,11 @@ class _RecordingGateway implements RoomGateway {
       true;
 
   @override
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId) async =>
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+  ) async =>
       JoinOutcome.notFound;
 
   @override
