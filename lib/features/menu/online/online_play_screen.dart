@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/multiplayer/firebase_anonymous.dart';
@@ -8,6 +9,7 @@ import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/invite_text.dart';
+import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
@@ -49,6 +51,13 @@ OnlineDeps liveOnlineDeps() {
     signIn: firebaseAnonymousSignIn,
     watchRoom: (code) => watchRoomInFirestore(FirebaseFirestore.instance, code),
     startChkobba: (code, uid, players) {
+      // Présence RTDB : quitter ou perdre la connexion déclenche le forfait (#1688).
+      final presence = RtdbPresence(
+        db: FirebaseDatabase.instance,
+        roomCode: code,
+        uid: uid,
+      );
+      unawaited(presence.start().catchError((_) {}));
       final moves = FirestoreMoveStore(
         db: FirebaseFirestore.instance,
         roomCode: code,

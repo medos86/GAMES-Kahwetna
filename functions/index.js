@@ -1,0 +1,61 @@
+// Forfait Chkobba quand un joueur quitte une partie en ligne (issue #1688).
+//
+// Le client écrit presence/{salle}/{uid} = "online", et le serveur RTDB le passe à
+// "offline" à la coupure (onDisconnect). Cette fonction lit ce passage à "offline",
+// attend la fenêtre de reconnexion, puis déclare le forfait si le joueur n'est pas revenu
+// et si l'adversaire est encore présent. Même règle que lib/core/multiplayer/forfeit.dart.
+
+const { onValueWritten } = require('firebase-functions/v2/database');
+const { initializeApp } = require('firebase-admin/app');
+const { getDatabase } = require('firebase-admin/database');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+
+initializeApp();
+
+// Fenêtre de reconnexion, alignée sur ReconnectPolicy (10 s) côté client, avec une marge.
+const RECONNECT_WINDOW_MS = 15000;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+exports.forfeitOnDisconnect = onValueWritten(
+  {
+    ref: '/presence/{room}/{uid}',
+    region: 'europe-west1',
+  },
+  async (event) => {
+    const after = event.data.after.val();
+    if (after !== 'offline') return null;
+
+    const { room, uid: leaver } = event.params;
+    await wait(RECONNECT_WINDOW_MS);
+
+    const db = getDatabase();
+    const stillOffline = (await db.ref(`presence/${room}/${leaver}`).get()).val();
+    if (stillOffline !== 'offline') return null; // reconnecté à temps
+
+    const roomRef = getFirestore().collection('rooms').doc(room);
+    return getFirestore().runTransaction(async (tx) => {
+      const snap = await tx.get(roomRef);
+      if (!snap.exists) return null;
+      const data = snap.data();
+      if (data.status !== 'playing' || data.forfeit) return null;
+
+      const opponent = (data.players || []).find((id) => id !== leaver);
+      if (!opponent) return null;
+
+      // Les deux joueurs hors ligne : pas de gagnant, la salle reste en l'état.
+      const opponentPresence = (await db.ref(`presence/${room}/${opponent}`).get()).val();
+      if (opponentPresence === 'offline') return null;
+
+      tx.update(roomRef, {
+        status: 'finished',
+        forfeit: {
+          winnerUid: opponent,
+          loserUid: leaver,
+          at: FieldValue.serverTimestamp(),
+        },
+      });
+      return null;
+    });
+  },
+);
