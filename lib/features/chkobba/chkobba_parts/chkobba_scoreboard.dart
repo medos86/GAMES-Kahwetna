@@ -181,6 +181,41 @@ class _ChkobbaHole extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _hole(),
+        if (chkobbas > 0) _stars(),
+      ],
+    );
+  }
+
+  /// Une étoile par Chkobba, sur le bord bas du cercle (#1300).
+  Widget _stars() {
+    return Positioned(
+      bottom: -6,
+      left: 0,
+      right: 0,
+      child: Row(
+        key: const ValueKey('chkobba-avatar-stars'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < chkobbas; i++)
+            const Text(
+              '★',
+              style: TextStyle(
+                color: ComicPalette.gold,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hole() {
     return DecoratedBox(
       key: const ValueKey('chkobba-avatar-hole'),
       decoration: BoxDecoration(
