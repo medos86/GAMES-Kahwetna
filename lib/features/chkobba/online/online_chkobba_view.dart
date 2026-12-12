@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
@@ -20,6 +23,8 @@ class OnlineChkobbaView extends StatefulWidget {
     this.iWon,
     this.room,
     this.startGame,
+    this.onCancel,
+    this.autoShare = false,
   });
 
   final String roomCode;
@@ -34,6 +39,12 @@ class OnlineChkobbaView extends StatefulWidget {
   /// Crée la partie une fois la salle pleine. Null : pas de plateau (tests).
   final Future<OnlineChkobbaController> Function(List<String> players)?
       startGame;
+
+  /// Annule la table en attente (#1637). Null : pas de bouton « Annuler ».
+  final Future<void> Function()? onCancel;
+
+  /// Ouvre la feuille de partage dès l'arrivée en attente (#1637).
+  final bool autoShare;
 
   @override
   State<OnlineChkobbaView> createState() => _OnlineChkobbaViewState();
@@ -51,6 +62,37 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   void initState() {
     super.initState();
     _subscribe();
+    if (widget.autoShare) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _share();
+      });
+    }
+  }
+
+  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  /// Ouvre la feuille de partage native avec le texte d'invitation (#1637).
+  Future<void> _share() async {
+    try {
+      await Share.share(buildInviteText(widget.roomCode, arabic: _arabic));
+    } catch (error) {
+      // Pas de feuille de partage (plateforme sans support) : le code reste affiché.
+      debugPrint('Partage impossible ($error)');
+    }
+  }
+
+  Future<void> _cancel() async {
+    final cancel = widget.onCancel;
+    if (cancel == null) return;
+    try {
+      await cancel();
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      debugPrint('Annulation impossible ($error)');
+      if (mounted) {
+        setState(() => _startError = 'Annulation impossible : réessaie');
+      }
+    }
   }
 
   @override
@@ -179,6 +221,25 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
                 key: const Key('online-room-code'),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const Key('invite-share'),
+                onPressed: _share,
+                child: const Text('Partager l\'invitation'),
+              ),
+              TextButton(
+                key: const Key('invite-copy'),
+                onPressed: () => Clipboard.setData(
+                  ClipboardData(text: widget.roomCode),
+                ),
+                child: const Text('Copier le code'),
+              ),
+              if (widget.onCancel != null)
+                OutlinedButton(
+                  key: const Key('invite-cancel'),
+                  onPressed: _cancel,
+                  child: const Text('Annuler la table'),
+                ),
             ],
           ],
         ),

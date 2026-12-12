@@ -53,4 +53,9 @@ class FirestoreRoomGateway implements RoomGateway {
       rethrow;
     }
   }
+
+  @override
+  Future<void> deleteRoom(String code) {
+    return db.collection('rooms').doc(code).delete();
+  }
 }

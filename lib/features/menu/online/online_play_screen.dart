@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
+import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
@@ -141,7 +142,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       if (uid == null) return;
       final playerId = await ensureOnlineId();
       final code = await deps.roomService.createRoom(uid, playerId);
-      _open(code, OnlinePhase.waitingOpponent, deps);
+      _open(code, OnlinePhase.waitingOpponent, deps, autoShare: true);
     });
   }
 
@@ -150,8 +151,10 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       final uid = await _ensureUid(deps);
       if (uid == null) return;
       final playerId = await ensureOnlineId();
+      // Le code peut venir d'un message collé : on extrait le code du texte.
+      final code = extractRoomCode(_code.text) ?? _code.text;
       final outcome = await deps.roomService.joinRoom(
-        _code.text,
+        code,
         uid,
         playerId,
       );
@@ -178,7 +181,12 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     }
   }
 
-  void _open(String code, OnlinePhase phase, OnlineDeps deps) {
+  void _open(
+    String code,
+    OnlinePhase phase,
+    OnlineDeps deps, {
+    bool autoShare = false,
+  }) {
     if (!mounted) return;
     final uid = _uid;
     final starter = deps.startChkobba;
@@ -188,6 +196,10 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           roomCode: code,
           phase: phase,
           room: deps.watchRoom?.call(code),
+          autoShare: autoShare,
+          onCancel: phase == OnlinePhase.waitingOpponent
+              ? () => deps.roomService.cancelRoom(code)
+              : null,
           startGame: uid == null || starter == null
               ? null
               : (players) => starter(code, uid, players),

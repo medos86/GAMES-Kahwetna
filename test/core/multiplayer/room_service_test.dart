@@ -6,6 +6,9 @@ import 'package:kahwetne/core/multiplayer/room_service.dart';
 
 /// Salles en mémoire. [refuseCreates] simule des codes déjà pris.
 class _FakeGateway implements RoomGateway {
+  @override
+  Future<void> deleteRoom(String code) async {}
+
   _FakeGateway({this.refuseCreates = 0});
 
   int refuseCreates;

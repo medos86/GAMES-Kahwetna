@@ -8,6 +8,9 @@ import 'package:kahwetne/features/menu/online/online_play_screen.dart';
 
 class _FakeGateway implements RoomGateway {
   @override
+  Future<void> deleteRoom(String code) async {}
+
+  @override
   Future<bool> createRoom(String code, String uid, String playerId) {
     return Future.value(true);
   }

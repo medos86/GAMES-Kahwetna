@@ -17,6 +17,7 @@ dependencies:
   google_mobile_ads: any
   material_ui: ^1.0.0
   shared_preferences: any
+  share_plus: ^10.1.4
   crypto: ^3.0.3
   firebase_core: any
   firebase_auth: any
