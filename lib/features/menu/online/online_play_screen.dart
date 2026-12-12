@@ -198,35 +198,32 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Scaffold(
-        key: const Key('online-play-screen'),
-        backgroundColor: ComicPalette.paper,
-        body: ComicBackdrop(
-          child: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: ComicPanel(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Jouer en ligne',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 22,
-                          color: ComicPalette.ink,
-                        ),
+    return Scaffold(
+      key: const Key('online-play-screen'),
+      backgroundColor: ComicPalette.paper,
+      body: ComicBackdrop(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ComicPanel(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Jouer en ligne',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 22,
+                        color: ComicPalette.ink,
                       ),
-                      const SizedBox(height: 16),
-                      _loaded ? _roomStep() : const SizedBox(height: 120),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 16),
+                    _loaded ? _roomStep() : const SizedBox(height: 120),
+                  ],
                 ),
               ),
             ),
