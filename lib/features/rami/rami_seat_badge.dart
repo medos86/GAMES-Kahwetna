@@ -78,6 +78,7 @@ class RamiSeatBadge extends StatelessWidget {
     this.quarterTurns = 0,
     this.active = false,
     this.onTap,
+    this.cornerAction,
   });
 
   final String name;
@@ -95,6 +96,9 @@ class RamiSeatBadge extends StatelessWidget {
 
   /// Touche sur l'avatar : ouvre le popup du siège (#887).
   final VoidCallback? onTap;
+
+  /// Pastille d'action posée dans le coin haut-droit de l'avatar (#1619), absente hors pose.
+  final Widget? cornerAction;
 
   @override
   Widget build(BuildContext context) {
@@ -130,12 +134,21 @@ class RamiSeatBadge extends StatelessWidget {
       button: onTap != null,
       child: ExcludeSemantics(child: content),
     );
-    final tappable = onTap == null
+    final body = cornerAction == null
         ? labelled
+        : Stack(
+            clipBehavior: Clip.none,
+            children: [
+              labelled,
+              Positioned(top: -14, right: -14, child: cornerAction!),
+            ],
+          );
+    final tappable = onTap == null
+        ? body
         : GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
-            child: labelled,
+            child: body,
           );
     if (quarterTurns == 0) return tappable;
     return RotatedBox(quarterTurns: quarterTurns, child: tappable);

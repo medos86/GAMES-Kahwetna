@@ -717,26 +717,6 @@ class _RamiScreenState extends State<RamiScreen>
               },
             ),
           ),
-          // Boutons d'action à gauche ; pioche et défausse sont posées sur le tapis (#1236).
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // Boutons d'action à gauche seulement quand il y en a (#1168).
-                if (ramiActionsVisible(_actions().length))
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomLeft,
-                      child: _contextActions(g),
-                    ),
-                  )
-                else
-                  const Spacer(),
-              ],
-            ),
-          ),
           // Ma main est posée dans le même tapis : un seul grand tapis (#838).
           // Débordement sous la bordure du tapis (#1076) : visuel seulement, la mise en page ne bouge pas.
           Padding(
@@ -760,6 +740,7 @@ class _RamiScreenState extends State<RamiScreen>
                   avatarId: _avatarIds[0],
                   avatarState: _avatarStateOf(0, g),
                   active: _c.myTurn,
+                  cornerAction: _avatarCornerAction(),
                   onTap: () => _showSeatInfo(0),
                 ),
               ),
@@ -770,23 +751,29 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Boutons d'action de la table pendant la phase de pose : le bouton rouge de défausse
-  /// reste visible (#885), désactivé tant qu'une seule carte n'est pas sélectionnée.
-  Widget _contextActions(rules.RamiState g) {
+  /// Pastille annuler / reprendre sur mon avatar (#1619) : visible seulement pendant la pose.
+  Widget? _avatarCornerAction() {
     final c = _c;
-    if (!c.canPlay) return const SizedBox.shrink();
-    // Zone tactile haute de 48 dp pour chaque bouton, largeur naturelle (#522).
-    return Padding(
-      padding: const EdgeInsets.only(left: 10, bottom: 4),
-      child: Wrap(
-        alignment: WrapAlignment.start,
-        spacing: 4,
-        runSpacing: 4,
-        children: [
-          for (final button in _actions()) SizedBox(height: 48, child: button),
-        ],
-      ),
-    );
+    final RamiActionButton button;
+    if (c.canCancel) {
+      button = RamiActionButton(
+        label: Strings.actCancel,
+        icon: Icons.close,
+        onTap: c.cancel,
+        iconOnly: true,
+      );
+    } else if (c.canReturnTaken) {
+      button = RamiActionButton(
+        label: Strings.actReturnTaken,
+        icon: Icons.undo,
+        onTap: c.returnTaken,
+        iconOnly: true,
+      );
+    } else {
+      return null;
+    }
+    // Cible tactile de 44 dp minimum.
+    return SizedBox(width: 44, height: 44, child: button);
   }
 
   /// Pioche : la carte-dos vole vers le bas de l'écran si les animations sont activées (#224).
@@ -1382,30 +1369,6 @@ class _RamiScreenState extends State<RamiScreen>
       onTap: c.canPoseSelection ? c.pose : null,
       child: table,
     );
-  }
-
-  /// Pied : seulement la main (#121 : plus de tri, de compteur ni de libellé de paquets).
-  /// Main posée sur le tapis (#831) : fond vert, pas crème.
-  List<Widget> _actions() {
-    final c = _c;
-    // Pas de bouton « Poser » : un paquet se forme en glissant les cartes sur le tapis (#874).
-    final returnTaken = RamiActionButton(
-      label: Strings.actReturnTaken,
-      icon: Icons.undo,
-      onTap: c.returnTaken,
-      enabled: c.canReturnTaken,
-      iconOnly: true,
-    );
-    final cancel = RamiActionButton(
-      label: Strings.actCancel,
-      icon: Icons.close,
-      onTap: c.cancel,
-      enabled: c.canCancel,
-      iconOnly: true,
-    );
-    if (c.canCancel) return [cancel];
-    if (c.canReturnTaken) return [returnTaken];
-    return const [];
   }
 
   /// Main du joueur (#141) : les cartes se chevauchent. La carte sélectionnée ou déplacée
