@@ -14,8 +14,8 @@ import '../../../game/chkobba_turn_clock.dart';
 import '../../../game/common.dart';
 import '../chkobba_board_logic.dart';
 
-/// Temps de lecture avant d'afficher un coup adverse (#1677), comme la pause du solo.
-const Duration kOpponentMoveDelay = Duration(milliseconds: 1000);
+/// Délai avant d'afficher un coup adverse. Nul depuis #1685 : affichage dès réception.
+const Duration kOpponentMoveDelay = Duration.zero;
 
 /// Fréquence de vérification de la fin des animations avant un coup (#1678).
 const Duration _motionPollInterval = Duration(milliseconds: 50);
