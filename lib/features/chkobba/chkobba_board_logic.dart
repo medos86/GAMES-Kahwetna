@@ -113,6 +113,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
 
   String? _manualCardId;
   final Set<String> _manualTableIds = {};
+  // Prise locale (#1632) : sélection gardée jusqu'à son envol, en solo comme en ligne.
+  Set<String>? _pendingLit;
+  Set<String> _litCaptureIds = const {};
   String? _feedback;
   bool _missedFlash = false;
   Timer? _missedTimer;
@@ -164,6 +167,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
 
   String? get manualCardId => _manualCardId;
   Set<String> get manualTableIds => Set.unmodifiable(_manualTableIds);
+
+  /// Cartes de la prise locale à éclairer pendant leur envol vers le tas (#1632).
+  Set<String> get litCaptureIds => _litCaptureIds;
   String? get feedback => _feedback;
 
   /// Vrai pendant ~1 s après une prise ratée : les cartes concernées clignotent en rouge.
@@ -355,6 +361,8 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     _manualCardId = null;
     _manualTableIds.clear();
     _feedback = null;
+    // La sélection reste éclairée jusqu'à l'envol de la prise (#1632), solo comme en ligne.
+    _pendingLit = {cardId, ...tableIds};
     commitPlayerMove(cardId, tableIds.isEmpty ? null : tableIds);
   }
 
@@ -369,6 +377,14 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
   /// Applique un coup déjà joué, par le joueur local ou par l'autre : message, tapis, tas, son.
   void commitMove(Player who, String cardId, ChkobbaMoveResult result) {
     _feedback = _describeMove(who, cardId, result);
+    // Notre sélection manuelle (#1632) : éclairée pendant l'envol, puis oubliée.
+    final pending = _pendingLit;
+    final lit =
+        who == Player.player && pending != null && pending.contains(cardId)
+            ? pending
+            : const <String>{};
+    _pendingLit = null;
+    _litCaptureIds = lit;
     applyBoard(
       result.state,
       haya: result.haya ? who : null,
@@ -376,6 +392,7 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
       capturer: _capturerOf(_game, result.state),
       sfx: Sfx.place,
     );
+    _litCaptureIds = const {};
   }
 
   String? _describeMove(Player who, String cardId, ChkobbaMoveResult result) {
