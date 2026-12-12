@@ -60,7 +60,7 @@ void main() {
       expect(online.state.deck, solo.deck);
     });
 
-    test('pas de redistribution tant qu une main contient encore une carte', () {
+    test('pas de redistribution tant qu une main a encore une carte', () {
       final start = _emptyHandsState().copyWith(
         hands: {
           Player.player: [_card(Suit.deniers, 1)],
@@ -73,7 +73,7 @@ void main() {
       expect(identical(online, start), isTrue);
     });
 
-    test('une redistribution déjà faite n est pas refaite (pas de double donne)', () {
+    test('une redistribution déjà faite n est pas refaite', () {
       final start = _emptyHandsState();
 
       final once = dealIfHandsEmpty(start);
