@@ -47,7 +47,7 @@ void main() {
       expect(r.state.turn, Player.opponent);
     });
 
-    test('jeter avec une prise possible : prise ratée, carte et prise à l\'adversaire', () {
+    test('jeter avec une prise possible : prise ratée', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
       expect(r.missed, isTrue);
