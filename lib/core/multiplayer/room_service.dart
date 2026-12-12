@@ -60,9 +60,9 @@ class RoomService {
   /// Crée une salle et renvoie son code.
   Future<String> createRoom(
     String uid,
-    String playerId,
-    {String name = ''},
-  ) async {
+    String playerId, {
+    String name = '',
+  }) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
       if (await gateway.createRoom(code, uid, playerId, name)) return code;
