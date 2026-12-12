@@ -9,7 +9,7 @@ import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/services/profile_store.dart';
-import '../../../core/theme/comic_palette.dart';
+import '../../../core/theme/game_style.dart';
 import '../../../widgets/comic/comic_backdrop.dart';
 import '../../../widgets/comic/comic_panel.dart';
 import '../../chkobba/online/online_chkobba_session.dart';
@@ -200,7 +200,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('online-play-screen'),
-      backgroundColor: ComicPalette.paper,
+      backgroundColor: GameStyle.current.surface,
       body: ComicBackdrop(
         child: SafeArea(
           child: Center(
@@ -218,7 +218,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 22,
-                        color: ComicPalette.ink,
+                        color: GameStyle.current.outline,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -236,20 +236,20 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   InputDecoration _fieldDecoration(String label, {String? errorText}) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: ComicPalette.ink),
+      labelStyle: const TextStyle(color: GameStyle.current.outline),
       floatingLabelStyle: const TextStyle(
-        color: ComicPalette.ink,
+        color: GameStyle.current.outline,
         fontWeight: FontWeight.w700,
       ),
       errorText: errorText,
       counterText: '',
       filled: true,
-      fillColor: ComicPalette.white,
+      fillColor: GameStyle.current.surface,
       enabledBorder: const OutlineInputBorder(
-        borderSide: BorderSide(color: ComicPalette.ink, width: 2),
+        borderSide: BorderSide(color: GameStyle.current.outline, width: 2),
       ),
       focusedBorder: const OutlineInputBorder(
-        borderSide: BorderSide(color: ComicPalette.tunisBlue, width: 3),
+        borderSide: BorderSide(color: GameStyle.current.accent, width: 3),
       ),
     );
   }
@@ -266,7 +266,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
             key: const Key('online-no-pseudo'),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: ComicPalette.red,
+              color: GameStyle.current.felt,
               fontWeight: FontWeight.w700,
             ),
           )
@@ -276,7 +276,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
             key: const Key('online-pseudo'),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: ComicPalette.ink,
+              color: GameStyle.current.outline,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -293,11 +293,11 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           maxLength: kRoomCodeMaxLength,
           textCapitalization: TextCapitalization.characters,
           style: const TextStyle(
-            color: ComicPalette.ink,
+            color: GameStyle.current.outline,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
-          cursorColor: ComicPalette.ink,
+          cursorColor: GameStyle.current.outline,
           decoration: _fieldDecoration('Code de la salle'),
         ),
         const SizedBox(height: 8),
@@ -319,7 +319,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         key: const Key('online-error'),
         textAlign: TextAlign.center,
         style: const TextStyle(
-          color: ComicPalette.red,
+          color: GameStyle.current.felt,
           fontWeight: FontWeight.w700,
         ),
       ),
