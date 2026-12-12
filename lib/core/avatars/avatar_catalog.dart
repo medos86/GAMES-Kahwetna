@@ -1,11 +1,14 @@
 /// États visuels d'un avatar (issue #541).
 enum AvatarState { neutral, happy, angry }
 
-/// Un personnage : un identifiant stable et une image par état.
+/// Un personnage : un identifiant stable, un pseudo fixe et une image par état.
 class Avatar {
-  const Avatar(this.id);
+  const Avatar(this.id, this.pseudo);
 
   final String id;
+
+  /// Pseudo affiché pour ce personnage dans toutes les parties.
+  final String pseudo;
 
   /// Chemin de l'image de ce personnage pour un état donné.
   String assetFor(AvatarState state) =>
@@ -18,26 +21,29 @@ class Avatar {
 /// cowboy, astronaute, magicien, chef, rockeur, roi, basketball, hipster,
 /// ninja, vacances.
 const List<Avatar> avatarCatalog = [
-  Avatar('boy_tn'),
-  Avatar('girl_scarf'),
-  Avatar('young_man'),
-  Avatar('girl_hat'),
-  Avatar('boy_glasses'),
-  Avatar('redhead'),
-  Avatar('man_keffiyeh'),
-  Avatar('woman_hijab'),
-  Avatar('lion'),
-  Avatar('horse'),
-  Avatar('camel'),
-  Avatar('dolphin'),
-  Avatar('panda'),
-  Avatar('penguin'),
-  Avatar('tiger'),
-  Avatar('cat'),
+  Avatar('boy_tn', 'Ahmed'),
+  Avatar('girl_scarf', 'Salma'),
+  Avatar('young_man', 'Youssef'),
+  Avatar('girl_hat', 'Ines'),
+  Avatar('boy_glasses', 'Mehdi'),
+  Avatar('redhead', 'Amira'),
+  Avatar('man_keffiyeh', 'Hedi'),
+  Avatar('woman_hijab', 'Leila'),
+  Avatar('lion', 'Karim'),
+  Avatar('horse', 'Sami'),
+  Avatar('camel', 'Rami'),
+  Avatar('dolphin', 'Nour'),
+  Avatar('panda', 'Ali'),
+  Avatar('penguin', 'Hamza'),
+  Avatar('tiger', 'Walid'),
+  Avatar('cat', 'Toi'),
 ];
 
 /// Repli quand l'identifiant demandé est absent ou inconnu (ex. ancienne sauvegarde).
-const Avatar defaultAvatar = Avatar('cat');
+const Avatar defaultAvatar = Avatar('cat', 'Toi');
+
+/// Pseudo fixe de l'avatar d'identifiant [id] (repli : pseudo de [defaultAvatar]).
+String pseudoForAvatar(String? id) => avatarById(id).pseudo;
 
 /// Retourne l'avatar d'identifiant [id], ou [defaultAvatar] si inconnu.
 Avatar avatarById(String? id) {

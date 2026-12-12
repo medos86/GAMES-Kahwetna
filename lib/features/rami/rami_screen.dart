@@ -125,7 +125,10 @@ class _RamiScreenState extends State<RamiScreen>
       }
     });
     loadGameAvatars(seats: 4).then((ids) {
-      if (mounted) setState(() => _avatarIds = ids);
+      if (mounted) {
+        setRamiSeatNames(ids);
+        setState(() => _avatarIds = ids);
+      }
     });
     loadProfile().then((profile) {
       if (mounted && profile.name.trim().isNotEmpty) {
