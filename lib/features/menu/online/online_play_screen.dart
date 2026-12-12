@@ -5,10 +5,10 @@ import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
-import '../../../core/multiplayer/pseudo.dart';
 import '../../../core/multiplayer/room_code.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
+import '../../../core/services/profile_store.dart';
 import '../../../core/theme/comic_palette.dart';
 import '../../../widgets/comic/comic_backdrop.dart';
 import '../../../widgets/comic/comic_panel.dart';
@@ -63,29 +63,25 @@ OnlineDeps liveOnlineDeps() {
   );
 }
 
-/// Accès au mode en ligne : pseudo, puis créer ou rejoindre une salle (issue #1349, réécrit #1426).
+/// Accès au mode en ligne : créer ou rejoindre une salle (issue #1349, réécrit #1426).
+/// Le pseudo vient du profil de l'appli (issue #1634).
 class OnlinePlayScreen extends StatefulWidget {
-  const OnlinePlayScreen({
-    super.key,
-    this.deps,
-    this.pseudoStore = const SharedPrefsPseudoStore(),
-  });
+  const OnlinePlayScreen({super.key, this.deps});
 
   /// Fabrique des dépendances, injectable pour les tests.
   final OnlineDeps Function()? deps;
-  final PseudoStore pseudoStore;
 
   @override
   State<OnlinePlayScreen> createState() => _OnlinePlayScreenState();
 }
 
 class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
-  final TextEditingController _pseudo = TextEditingController();
   final TextEditingController _code = TextEditingController();
-  bool _askedPseudo = true;
   bool _busy = false;
+  bool _loaded = false;
   String? _error;
   String? _uid;
+  String _pseudo = '';
 
   @override
   void initState() {
@@ -95,51 +91,21 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
 
   @override
   void dispose() {
-    _pseudo.dispose();
     _code.dispose();
     super.dispose();
   }
 
+  /// Pseudo du profil de l'appli : seule source du pseudo en ligne (#1634).
   Future<void> _loadPseudo() async {
-    try {
-      final saved = await widget.pseudoStore.read();
-      if (!mounted || saved == null) return;
-      _pseudo.text = saved;
-    } catch (_) {
-      // Pas de pseudo enregistré : le joueur le saisit.
-    }
+    final profile = await loadProfile();
+    if (!mounted) return;
+    setState(() {
+      _pseudo = profile.name.trim();
+      _loaded = true;
+    });
   }
 
   OnlineDeps _deps() => widget.deps?.call() ?? liveOnlineDeps();
-
-  String _pseudoMessage(PseudoError error) {
-    switch (error) {
-      case PseudoError.empty:
-        return 'Saisis un pseudo';
-      case PseudoError.tooShort:
-        return 'Pseudo trop court (2 caractères minimum)';
-      case PseudoError.tooLong:
-        return 'Pseudo trop long ($kPseudoMaxLength caractères maximum)';
-    }
-  }
-
-  Future<void> _continueFromPseudo() async {
-    final error = validatePseudo(_pseudo.text);
-    if (error != null) {
-      setState(() => _error = _pseudoMessage(error));
-      return;
-    }
-    try {
-      await widget.pseudoStore.write(_pseudo.text.trim());
-    } catch (_) {
-      // Le pseudo reste utilisable pour cette session même sans sauvegarde.
-    }
-    if (!mounted) return;
-    setState(() {
-      _askedPseudo = false;
-      _error = null;
-    });
-  }
 
   /// Connexion anonyme une seule fois ; renvoie null si elle échoue.
   Future<String?> _ensureUid(OnlineDeps deps) async {
@@ -252,7 +218,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      _askedPseudo ? _pseudoStep() : _roomStep(),
+                      _loaded ? _roomStep() : const SizedBox(height: 120),
                     ],
                   ),
                 ),
@@ -285,42 +251,36 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
     );
   }
 
-  Widget _pseudoStep() {
+  Widget _roomStep() {
+    final canPlay = !_busy && _pseudo.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('pseudo-field'),
-          controller: _pseudo,
-          maxLength: kPseudoMaxLength,
-          style: const TextStyle(
-            color: ComicPalette.ink,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+        if (_pseudo.isEmpty)
+          Text(
+            'Ton pseudo est vide : ajoute-le dans ton profil',
+            key: const Key('online-no-pseudo'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: ComicPalette.red,
+              fontWeight: FontWeight.w700,
+            ),
+          )
+        else
+          Text(
+            'Tu joues en tant que $_pseudo',
+            key: const Key('online-pseudo'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: ComicPalette.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          cursorColor: ComicPalette.ink,
-          decoration: _fieldDecoration('Ton pseudo'),
-        ),
-        if (_error != null) _errorText(),
         const SizedBox(height: 16),
         FilledButton(
-          key: const Key('pseudo-continue'),
-          onPressed: _continueFromPseudo,
-          child: const Text('Continuer'),
-        ),
-      ],
-    );
-  }
-
-  Widget _roomStep() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FilledButton(
           key: const Key('create-room'),
-          onPressed: _busy ? null : _create,
+          onPressed: canPlay ? _create : null,
           child: const Text('Créer une salle'),
         ),
         const SizedBox(height: 24),
@@ -340,7 +300,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         const SizedBox(height: 8),
         OutlinedButton(
           key: const Key('join-room'),
-          onPressed: _busy ? null : _join,
+          onPressed: canPlay ? _join : null,
           child: const Text('Rejoindre'),
         ),
         if (_error != null) _errorText(),

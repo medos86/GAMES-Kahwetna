@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/core/multiplayer/pseudo.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
 import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
@@ -27,16 +26,6 @@ class _FakeGateway implements RoomGateway {
   }
 }
 
-class _MemoryPseudoStore implements PseudoStore {
-  String? value;
-
-  @override
-  Future<String?> read() async => value;
-
-  @override
-  Future<void> write(String pseudo) async => value = pseudo.trim();
-}
-
 OnlineDeps _deps() {
   return OnlineDeps(
     roomService: RoomService(gateway: _FakeGateway()),
@@ -44,25 +33,17 @@ OnlineDeps _deps() {
   );
 }
 
-Future<void> _pumpPlay(WidgetTester tester) {
-  return tester.pumpWidget(
+Future<void> _pumpPlay(WidgetTester tester) async {
+  await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: const [
         DefaultMaterialLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      home: OnlinePlayScreen(
-        deps: _deps,
-        pseudoStore: _MemoryPseudoStore(),
-      ),
+      home: OnlinePlayScreen(deps: _deps),
     ),
   );
-}
-
-Future<void> _enterPseudo(WidgetTester tester, String pseudo) async {
-  await tester.enterText(find.byKey(const Key('pseudo-field')), pseudo);
-  await tester.tap(find.byKey(const Key('pseudo-continue')));
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -87,7 +68,7 @@ void main() {
     });
   });
 
-  group('Mode en ligne : pseudo puis salle (#1349)', () {
+  group('Mode en ligne : pseudo du profil puis salle (#1349, #1634)', () {
     testWidgets('fond : style comic (#1430)', (tester) async {
       await _pumpPlay(tester);
       final scaffold = tester.widget<Scaffold>(
@@ -97,23 +78,30 @@ void main() {
       expect(find.text('Jouer en ligne'), findsOneWidget);
     });
 
-    testWidgets('pseudo trop court : message seulement', (tester) async {
+    testWidgets('pas d\'étape de saisie : le pseudo du profil est affiché', (tester) async {
       await _pumpPlay(tester);
-      await _enterPseudo(tester, 'a');
-      expect(find.byKey(const Key('online-error')), findsOneWidget);
-      expect(find.byKey(const Key('create-room')), findsNothing);
-    });
-
-    testWidgets('pseudo valide : choix créer ou rejoindre', (tester) async {
-      await _pumpPlay(tester);
-      await _enterPseudo(tester, 'Karim');
+      expect(find.byKey(const Key('pseudo-field')), findsNothing);
+      expect(find.byKey(const Key('online-pseudo')), findsOneWidget);
+      expect(find.text('Tu joues en tant que Sfaxi_Lion'), findsOneWidget);
       expect(find.byKey(const Key('create-room')), findsOneWidget);
       expect(find.byKey(const Key('join-room')), findsOneWidget);
     });
 
+    testWidgets('profil sans pseudo : message et actions désactivées', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'kahwetne.profile.name': '',
+        'kahwetne.profile.avatarId': 'lion',
+      });
+      await _pumpPlay(tester);
+      expect(find.byKey(const Key('online-no-pseudo')), findsOneWidget);
+      final create = tester.widget<FilledButton>(
+        find.byKey(const Key('create-room')),
+      );
+      expect(create.onPressed, isNull);
+    });
+
     testWidgets('code mal formé : refusé avec un message', (tester) async {
       await _pumpPlay(tester);
-      await _enterPseudo(tester, 'Karim');
       await tester.enterText(find.byKey(const Key('room-code-field')), '0I');
       await tester.tap(find.byKey(const Key('join-room')));
       await tester.pumpAndSettle();
@@ -122,7 +110,6 @@ void main() {
 
     testWidgets('code inconnu : salle introuvable', (tester) async {
       await _pumpPlay(tester);
-      await _enterPseudo(tester, 'Karim');
       await tester.enterText(find.byKey(const Key('room-code-field')), 'ZZZZ');
       await tester.tap(find.byKey(const Key('join-room')));
       await tester.pumpAndSettle();
@@ -131,7 +118,6 @@ void main() {
 
     testWidgets('créer une salle : attente et code', (tester) async {
       await _pumpPlay(tester);
-      await _enterPseudo(tester, 'Karim');
       await tester.tap(find.byKey(const Key('create-room')));
       await tester.pumpAndSettle();
       expect(find.text('En attente de l\'adversaire…'), findsOneWidget);
