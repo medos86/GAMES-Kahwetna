@@ -215,7 +215,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
                     Text(
                       'Jouer en ligne',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 22,
                         color: GameStyle.current.outline,
@@ -236,8 +236,8 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   InputDecoration _fieldDecoration(String label, {String? errorText}) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: GameStyle.current.outline),
-      floatingLabelStyle: const TextStyle(
+      labelStyle: TextStyle(color: GameStyle.current.outline),
+      floatingLabelStyle: TextStyle(
         color: GameStyle.current.outline,
         fontWeight: FontWeight.w700,
       ),
@@ -245,10 +245,10 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
       counterText: '',
       filled: true,
       fillColor: GameStyle.current.surface,
-      enabledBorder: const OutlineInputBorder(
+      enabledBorder: OutlineInputBorder(
         borderSide: BorderSide(color: GameStyle.current.outline, width: 2),
       ),
-      focusedBorder: const OutlineInputBorder(
+      focusedBorder: OutlineInputBorder(
         borderSide: BorderSide(color: GameStyle.current.accent, width: 3),
       ),
     );
@@ -265,7 +265,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
             'Ton pseudo est vide : ajoute-le dans ton profil',
             key: const Key('online-no-pseudo'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: GameStyle.current.felt,
               fontWeight: FontWeight.w700,
             ),
@@ -275,7 +275,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
             'Tu joues en tant que $_pseudo',
             key: const Key('online-pseudo'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: GameStyle.current.outline,
               fontWeight: FontWeight.w700,
             ),
@@ -292,7 +292,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
           controller: _code,
           maxLength: kRoomCodeMaxLength,
           textCapitalization: TextCapitalization.characters,
-          style: const TextStyle(
+          style: TextStyle(
             color: GameStyle.current.outline,
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -318,7 +318,7 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
         _error!,
         key: const Key('online-error'),
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           color: GameStyle.current.felt,
           fontWeight: FontWeight.w700,
         ),

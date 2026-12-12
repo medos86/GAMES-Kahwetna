@@ -24,5 +24,4 @@ void main() {
       expect(source, isNot(contains('TextDirection.ltr')));
     });
   }
-
 }
