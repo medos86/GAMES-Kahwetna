@@ -49,4 +49,20 @@ void main() {
     expect(visible(points: 51), isFalse);
     expect(visible(myTurn: false), isFalse);
   });
+
+  testWidgets('le filigrane RAMI DIRECTE ne bloque aucun clic', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Stack(children: [RamiDirectWatermark()])),
+      ),
+    );
+    expect(find.text(RamiDirectPlate.label), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('ramiDirectWatermark')),
+        matching: find.byType(IgnorePointer),
+      ),
+      findsWidgets,
+    );
+  });
 }

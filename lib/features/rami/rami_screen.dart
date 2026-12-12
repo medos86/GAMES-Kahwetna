@@ -540,21 +540,6 @@ class _RamiScreenState extends State<RamiScreen>
               ),
             ),
           ),
-        // Plaque RAMI DIRECTE (#1331) : le joueur pose avant le minimum.
-        if (RamiDirectPlate.visible(
-          myTurn: g.turn == 0,
-          hasStaged: g.staged.isNotEmpty,
-          opened: g.opened[0],
-          stagedPoints: _c.stagedPoints,
-          openMinimum: _c.openMinimum,
-        ))
-          const Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: RamiDirectPlate(),
-            ),
-          ),
         // Voile qui s'estompe avec le panneau (#591) ; toucher le tapis hors du
         // panneau le referme (sans jouer le coup).
         Positioned.fill(
@@ -646,6 +631,15 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
+  /// Filigrane RAMI DIRECTE : seulement en posant sous la mise min (#1671).
+  bool _directVisible(rules.RamiState g) => RamiDirectPlate.visible(
+        myTurn: g.turn == 0,
+        hasStaged: g.staged.isNotEmpty,
+        opened: g.opened[0],
+        stagedPoints: _c.stagedPoints,
+        openMinimum: _c.openMinimum,
+      );
+
   Widget _tableSection(double handWidth, rules.RamiState g) {
     return Container(
       padding: const EdgeInsets.all(8),
@@ -689,6 +683,8 @@ class _RamiScreenState extends State<RamiScreen>
                 return Stack(
                   fit: StackFit.expand,
                   children: [
+                    if (_directVisible(g))
+                      Positioned.fill(child: const RamiDirectWatermark()),
                     Positioned.fill(
                       child: _tableCards(
                         meldWidth,
