@@ -29,14 +29,14 @@ void main() {
       () {
     bool visible({
       bool myTurn = true,
-      bool staged = true,
+      bool layOff = true,
       bool opened = false,
       int points = 20,
       int min = 51,
     }) {
       return RamiDirectPlate.visible(
         myTurn: myTurn,
-        hasStaged: staged,
+        hasLayOff: layOff,
         opened: opened,
         stagedPoints: points,
         openMinimum: min,
@@ -44,7 +44,7 @@ void main() {
     }
 
     expect(visible(), isTrue);
-    expect(visible(staged: false), isFalse);
+    expect(visible(layOff: false), isFalse);
     expect(visible(opened: true), isFalse);
     expect(visible(points: 51), isFalse);
     expect(visible(myTurn: false), isFalse);

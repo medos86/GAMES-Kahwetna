@@ -634,7 +634,7 @@ class _RamiScreenState extends State<RamiScreen>
   /// Filigrane RAMI DIRECTE : seulement en posant sous la mise min (#1671).
   bool _directVisible(rules.RamiState g) => RamiDirectPlate.visible(
         myTurn: g.turn == 0,
-        hasStaged: g.staged.isNotEmpty,
+        hasLayOff: g.layOffs.isNotEmpty,
         opened: g.opened[0],
         stagedPoints: _c.stagedPoints,
         openMinimum: _c.openMinimum,
