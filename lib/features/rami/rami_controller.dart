@@ -240,6 +240,12 @@ class RamiController extends PersistentGameController {
   int get _stagedPoints =>
       _game.staged.fold(0, (sum, group) => sum + rules.pointsOf(group));
 
+  /// Valeur des paquets posés ce tour, avant ouverture (#1620) : chip « 37 / 51 ».
+  int get stagedPoints => _stagedPoints;
+
+  /// Chip de valeur visible pendant la pose avant ouverture (#1620).
+  bool get showStagedPoints => canPlay && !opened && _game.staged.isNotEmpty;
+
   /// Défausse visible et active : masquée tant qu'un paquet posé avant ouverture reste en attente.
   bool get canDiscard => canPlay && rules.canDiscard(_game);
 

@@ -741,12 +741,41 @@ class _RamiScreenState extends State<RamiScreen>
                   avatarState: _avatarStateOf(0, g),
                   active: _c.myTurn,
                   cornerAction: _avatarCornerAction(),
+                  pointsChip: _stagedPointsChip(),
                   onTap: () => _showSeatInfo(0),
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Chip « valeur / minimum » des paquets posés, sous mon avatar (#1620).
+  Widget? _stagedPointsChip() {
+    final c = _c;
+    if (!c.showStagedPoints) return null;
+    final reached = c.stagedPoints >= c.openMinimum;
+    return Semantics(
+      label: 'Paquets posés : ${c.stagedPoints} sur ${c.openMinimum} points',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(
+            color: reached ? const Color(0xFF2E7D32) : const Color(0xFFFFF8E7),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: ComicPalette.ink, width: 1.5),
+          ),
+          child: Text(
+            '${c.stagedPoints} / ${c.openMinimum}',
+            style: TextStyle(
+              color: reached ? Colors.white : const Color(0xFF20284B),
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
       ),
     );
   }
