@@ -18,7 +18,6 @@ class RamiCancelOrb extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
 
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
