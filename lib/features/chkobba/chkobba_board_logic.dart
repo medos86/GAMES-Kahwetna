@@ -17,7 +17,6 @@ const Duration chkobbaMissedBlinkInterval = Duration(milliseconds: 150);
 const int chkobbaMissedBlinkToggles = 8;
 const String chkobbaMissedText =
     'Prise ratée : carte capturée par l\'adversaire';
-const String chkobbaRefusedText = 'Somme incorrecte : prise refusée';
 
 /// Mode de jeu du joueur : automatique (un clic = meilleure prise) ou manuel (il choisit les cartes).
 enum ChkobbaMode { automatique, manuel }
@@ -342,22 +341,13 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     validateManual();
   }
 
-  /// Mode manuel : valide la sélection. Une somme fausse est refusée (rien ne bouge, le joueur
-  /// rechoisit). Sinon le coup part par [commitPlayerMove] : pose sans carte du tapis, ou prise.
+  /// Mode manuel : valide la sélection. Prise légale = ramassage ; sinon prise ratée
+  /// (la carte part à l'adversaire, #1181). Sans carte du tapis choisie, c'est une pose.
   void validateManual() {
     final cardId = _manualCardId;
     if (cardId == null) return;
     if (_game.winner != null || _game.turn != Player.player) return;
     final tableIds = _manualTableIds.toList();
-    final card = _game.hands[Player.player]!.where((c) => c.id == cardId);
-    if (tableIds.isNotEmpty &&
-        card.isNotEmpty &&
-        !isLegalManualCapture(_game.table, card.first.rank, tableIds)) {
-      _manualTableIds.clear();
-      _feedback = chkobbaRefusedText;
-      notifyListeners();
-      return;
-    }
     _manualCardId = null;
     _manualTableIds.clear();
     _feedback = null;
@@ -376,6 +366,10 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
 
   /// Applique un coup déjà joué, par le joueur local ou par l'autre : message, tapis, tas, son.
   void commitMove(Player who, String cardId, ChkobbaMoveResult result) {
+    if (result.missed) {
+      _playMissed(who, cardId, result);
+      return;
+    }
     _feedback = _describeMove(who, cardId, result);
     // Notre sélection manuelle (#1632) : éclairée pendant l'envol, puis oubliée.
     final pending = _pendingLit;
@@ -393,6 +387,47 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
       sfx: Sfx.place,
     );
     _litCaptureIds = const {};
+  }
+
+  /// Prise ratée (#1181) : la carte jetée et la prise adverse clignotent en rouge (~1 s),
+  /// puis elles partent vers l'adversaire. Le tapis n'est mis à jour qu'à la fin du clignotement.
+  void _playMissed(Player who, String cardId, ChkobbaMoveResult result) {
+    final taker = other(who);
+    _feedback = who == Player.player ? chkobbaMissedText : null;
+    _pendingLit = null;
+    _resolvingMiss = true;
+    _missedFlash = true;
+    _missedCardId = cardId;
+    _missedTableIds = {
+      for (final c in result.captured)
+        if (c.id != cardId) c.id,
+    };
+    _missedLit = true;
+    notifyListeners();
+    var toggles = 0;
+    _missedTimer?.cancel();
+    _missedTimer = Timer.periodic(chkobbaMissedBlinkInterval, (timer) {
+      toggles++;
+      _missedLit = !_missedLit;
+      if (toggles < chkobbaMissedBlinkToggles) {
+        notifyListeners();
+        return;
+      }
+      timer.cancel();
+      _resolvingMiss = false;
+      _missedFlash = false;
+      _missedLit = false;
+      _missedCardId = null;
+      _missedTableIds = {};
+      applyBoard(
+        result.state,
+        haya: result.haya ? taker : null,
+        chkobba: result.chkobba ? taker : null,
+        capturer: taker,
+        sfx: Sfx.place,
+        missed: true,
+      );
+    });
   }
 
   String? _describeMove(Player who, String cardId, ChkobbaMoveResult result) {

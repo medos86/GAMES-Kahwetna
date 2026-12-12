@@ -47,13 +47,15 @@ void main() {
       expect(r.state.turn, Player.opponent);
     });
 
-    test('jeter avec une prise possible : pose permise', () {
+    test('jeter avec une prise possible : prise ratée, carte et prise à l\'adversaire', () {
       final s = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s, Player.player, 'batons-5', const []);
-      expect(r.missed, isFalse);
-      expect(r.refused, isFalse);
-      expect(r.captured, isEmpty);
-      expect(_ids(r.state.table), containsAll(['batons-5', 'coupes-5']));
+      expect(r.missed, isTrue);
+      expect(r.state.table, isEmpty);
+      expect(
+        _ids(r.state.won[Player.opponent]!),
+        containsAll(['batons-5', 'coupes-5']),
+      );
       expect(r.state.won[Player.player], isEmpty);
       expect(r.state.turn, Player.opponent);
     });
@@ -77,23 +79,21 @@ void main() {
       expect(_ids(r.state.table), ['coupes-9']);
     });
 
-    test('somme fausse : refusée, rien ne change', () {
+    test('somme fausse : prise ratée, la carte part à l\'adversaire', () {
       final s0 = _state(
         playerHand: [_card(7)],
         table: [deniers3, coupes4, coupes9],
       );
       final r = playManual(s0, Player.player, 'batons-7', const ['deniers-3']);
-      expect(r.refused, isTrue);
-      expect(r.missed, isFalse);
-      expect(r.state, same(s0));
-      expect(r.state.turn, Player.player);
-      expect(_ids(r.state.hands[Player.player]!), ['batons-7']);
+      expect(r.missed, isTrue);
+      expect(_ids(r.state.won[Player.opponent]!), contains('batons-7'));
+      expect(r.state.turn, Player.opponent);
     });
 
     test('prise à une seule possibilité : acceptée', () {
       final s0 = _state(playerHand: [_card(5)], table: [coupes5]);
       final r = playManual(s0, Player.player, 'batons-5', const ['coupes-5']);
-      expect(r.refused, isFalse);
+      expect(r.missed, isFalse);
       expect(
         _ids(r.state.won[Player.player]!),
         containsAll(['batons-5', 'coupes-5']),
