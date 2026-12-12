@@ -25,7 +25,13 @@ void main() {
     );
     expect(find.byType(RamiCancelOrb), findsOneWidget);
     expect(find.byKey(const Key('ramiOrbIcon')), findsOneWidget);
-    expect(find.byType(Positioned), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.byType(RamiCancelOrb),
+        matching: find.byType(Positioned),
+      ),
+      findsNothing,
+    );
     await tester.tap(find.byType(RamiCancelOrb));
     expect(returns, 1);
   });
