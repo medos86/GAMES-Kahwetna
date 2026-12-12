@@ -24,12 +24,15 @@ void main() {
 
   // Pendant la tenue (face arrière visible), chaque Chkobba ajoute une étoile.
   for (final count in [0, 1, 3]) {
-    testWidgets('$count Chkobba(s) → $count étoile(s) au verso', (tester) async {
-      await tester.pumpWidget(_app(0, count));
-      await tester.pumpWidget(_app(1, count));
-      await tester.pump(ChkobbaAvatarFlip.duration * 0.5);
+    testWidgets(
+      '$count Chkobba(s) → $count étoile(s) au verso',
+      (tester) async {
+        await tester.pumpWidget(_app(0, count));
+        await tester.pumpWidget(_app(1, count));
+        await tester.pump(ChkobbaAvatarFlip.duration * 0.5);
 
-      expect(find.text('★'), findsNWidgets(count));
-    });
+        expect(find.text('★'), findsNWidgets(count));
+      },
+    );
   }
 }
