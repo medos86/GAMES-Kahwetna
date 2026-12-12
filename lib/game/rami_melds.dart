@@ -127,3 +127,17 @@ List<List<RamiCard>> meldGroups(List<RamiCard> hand) {
   }
   return groups;
 }
+
+/// Positions possibles (1 à 14) du joker posé à gauche ou à droite d'une suite (issue #1687).
+/// Une seule option : pas de choix à proposer. Deux options : le joueur doit trancher.
+List<List<int>> jokerPositionChoices(List<RamiCard> cards, RamiCard joker) {
+  final options = <List<int>>[];
+  final seen = <String>{};
+  for (final left in [true, false]) {
+    final cand = arrangeMeld(extendMeld(cards, joker, left: left));
+    if (!isValidMeld(cand) || !jokerKeepsPlace(cards, cand)) continue;
+    final pos = _jokerPositions(cand);
+    if (seen.add(pos.join(','))) options.add(pos);
+  }
+  return options;
+}
