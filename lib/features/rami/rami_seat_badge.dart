@@ -79,6 +79,7 @@ class RamiSeatBadge extends StatelessWidget {
     this.active = false,
     this.onTap,
     this.cornerAction,
+    this.replacement,
     this.pointsChip,
   });
 
@@ -100,6 +101,9 @@ class RamiSeatBadge extends StatelessWidget {
 
   /// Pastille d'action posée dans le coin haut-droit de l'avatar (#1619), absente hors pose.
   final Widget? cornerAction;
+
+  /// Remplace l'avatar par une commande (#1656), par ex. le bouton Annuler rouge pendant la pose.
+  final Widget? replacement;
 
   /// Valeur des paquets posés, sous l'avatar (#1620) ; absente hors pose avant ouverture.
   final Widget? pointsChip;
@@ -133,11 +137,16 @@ class RamiSeatBadge extends StatelessWidget {
             baseSize: ramiMySeatBaseAvatarSize,
             activeSize: ramiMySeatActiveAvatarSize,
           );
-    final labelled = Semantics(
-      label: '$name, $cards cartes',
-      button: onTap != null,
-      child: ExcludeSemantics(child: content),
-    );
+    final Widget labelled;
+    if (replacement != null) {
+      labelled = replacement!;
+    } else {
+      labelled = Semantics(
+        label: '$name, $cards cartes',
+        button: onTap != null,
+        child: ExcludeSemantics(child: content),
+      );
+    }
     final body = cornerAction == null && pointsChip == null
         ? labelled
         : Stack(
