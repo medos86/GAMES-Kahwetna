@@ -234,6 +234,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   static String _difficultyPrefKey(String key) => 'kahwetne-difficulty-$key';
   static String _targetPrefKey(String key) => 'kahwetne-target-$key';
 
+  /// Ouvre les statistiques du jeu choisi (bouton en haut à droite du niveau).
+  void _openSelectedStats() {
+    openGameStats(
+      context,
+      game: statsGameIdFor(_selected.route) ?? 'rami',
+      title: _selected.name,
+    );
+  }
+
   void _launch() {
     final key = savedGameKeys[_selected.route];
     final chosen = _difficulty;
@@ -352,6 +361,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                   }),
                                   profile: _profile,
                                   onProfileTap: _openProfile,
+                                  onStats: _screen == _MenuScreen.difficulty
+                                      ? _openSelectedStats
+                                      : null,
                                 ),
                                 Expanded(
                                   child: _screen == _MenuScreen.menu
@@ -477,16 +489,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         ],
                         const SizedBox(height: 16),
                         _LaunchButton(label: label, sm: sm, onTap: _launch),
-                        const SizedBox(height: 8),
-                        TextButton.icon(
-                          onPressed: () => openGameStats(
-                            context,
-                            game: statsGameIdFor(_selected.route) ?? 'rami',
-                            title: _selected.name,
-                          ),
-                          icon: const Icon(Icons.bar_chart),
-                          label: const Text('Statistiques'),
-                        ),
                       ],
                     ),
                   ),
