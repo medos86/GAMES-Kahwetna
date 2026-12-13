@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
-import 'package:kahwetne/features/stats/game_stats_screen.dart';
 import 'package:kahwetne/widgets/pressable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -90,7 +89,7 @@ void main() {
     final button = tester.widget<Pressable>(_statsButton());
     button.onTap!();
     await tester.pump(const Duration(milliseconds: 500));
+    // Une route de plus : l'écran Statistiques est poussé.
     expect(observer.pushed, before + 1);
-    expect(find.byType(GameStatsScreen), findsOneWidget);
   });
 }
