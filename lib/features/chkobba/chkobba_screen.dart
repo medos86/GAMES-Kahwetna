@@ -619,6 +619,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                       onTap: () => showGameScores(
                         context,
                         target: game.targetScore,
+                        difficulty: widget.difficulty,
                         subtitle: Text(
                           widget.mode == ChkobbaMode.manuel
                               ? 'Mode manuel'
