@@ -163,7 +163,7 @@ class _ScoreRowTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E7),
+          color: ComicPalette.paper,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: ComicPalette.ink, width: 2),
         ),
@@ -177,13 +177,13 @@ class _ScoreRowTile extends StatelessWidget {
                 semanticLabel: row.label,
               ),
             Text(
-              row.label.toUpperCase(),
+              row.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF20284B),
+                color: ComicPalette.ink,
               ),
             ),
             Text(
@@ -191,7 +191,7 @@ class _ScoreRowTile extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF20284B),
+                color: ComicPalette.ink,
               ),
             ),
             for (var i = 0; i < row.rounds.length; i++)
@@ -200,7 +200,7 @@ class _ScoreRowTile extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF20284B),
+                  color: ComicPalette.ink,
                 ),
               ),
           ],
