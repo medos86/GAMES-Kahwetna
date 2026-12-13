@@ -40,6 +40,7 @@ flutter:
     - assets/images/reactions/
     - assets/images/mascots/
     - assets/images/chkobba_reactions/
+    - assets/images/chkobba_end/
     - assets/images/avatars/neutral/
     - assets/images/avatars/happy/
     - assets/images/avatars/angry/
