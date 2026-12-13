@@ -826,19 +826,19 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   /// Célébration plein tapis (#1189) : Chkobba ou 7 de carreau, au centre du tapis.
   List<Widget> _tableShowcase() {
     final showcase = _board.showcase;
+    // Une instance par événement (clé = compteur) : chaque célébration joue une seule fois,
+    // de zéro. Pas de AnimatedSwitcher : son fondu croisé faisait repartir l'animation
+    // puis disparaître l'ancienne quand deux célébrations se suivaient.
     return [
       Align(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: showcase == null
-              ? const SizedBox.shrink(key: ValueKey('showcase-none'))
-              : ChkobbaShowcaseOverlay(
-                  key: ValueKey(showcase),
-                  showcase: showcase,
-                  trigger: _board.showcaseSerial,
-                  lifetime: showcase.lifetime,
-                ),
-        ),
+        child: showcase == null
+            ? const SizedBox.shrink(key: ValueKey('showcase-none'))
+            : ChkobbaShowcaseOverlay(
+                key: ValueKey('showcase-${_board.showcaseSerial}'),
+                showcase: showcase,
+                trigger: _board.showcaseSerial,
+                lifetime: showcase.lifetime,
+              ),
       ),
     ];
   }
