@@ -231,6 +231,7 @@ class _DominoScreenState extends State<DominoScreen>
                     onScores: () => showGameScores(
                       context,
                       target: game.targetScore,
+                      difficulty: widget.difficulty,
                       rows: [
                         GameScoreRow(
                           label: t('you'),

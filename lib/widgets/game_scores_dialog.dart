@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../core/i18n/app_language.dart';
+import '../core/menu/menu_models.dart';
 import '../core/strings.dart';
 import '../core/theme/comic_palette.dart';
 import '../core/theme/scoba_palette.dart';
 import 'avatar_view.dart';
+import 'difficulty_chip.dart';
 
 /// Une ligne du panneau des scores : un joueur (ou une équipe), son avatar, son total
 /// et, quand le jeu les garde, ses points manche par manche (#1085).
@@ -34,6 +36,7 @@ Future<void> showGameScores(
   required int target,
   required List<GameScoreRow> rows,
   Widget? subtitle,
+  Difficulty? difficulty,
   VoidCallback? onStats,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -85,6 +88,10 @@ Future<void> showGameScores(
                         color: ComicPalette.white,
                       ),
                     ),
+                    if (difficulty != null) ...[
+                      DifficultyChip(difficulty: difficulty),
+                      const SizedBox(height: 6),
+                    ],
                     if (subtitle != null) ...[
                       const SizedBox(height: 6),
                       subtitle,

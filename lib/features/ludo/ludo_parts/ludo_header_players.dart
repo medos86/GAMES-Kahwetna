@@ -67,6 +67,7 @@ class _Header extends StatelessWidget {
         onTap: () => showGameScores(
           context,
           target: 4,
+          difficulty: difficulty,
           rows: [
             for (final color in LudoColor.values)
               GameScoreRow(
