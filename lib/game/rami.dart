@@ -655,6 +655,22 @@ bool isTurnMeld(RamiState state, String meldId) =>
 bool isStagedMeld(RamiState state, String meldId) =>
     _stagedGroupIndex(state, meldId) >= 0;
 
+/// Joker à remplacer par [card] dans [cards] : celui dont la place correspond à la carte, pour
+/// que la suite reste dans son ordre (#1392). Sans ce choix, une suite à deux jokers prenait le
+/// premier, et la carte tombait à côté. Null si aucun joker ne convient ; pour un paquet déjà
+/// sur le tapis, seule la place exacte est acceptée.
+int? _swapJokerIndex(List<RamiCard> cards, RamiCard card, bool onExisting) {
+  int? fallback;
+  for (var i = 0; i < cards.length; i++) {
+    if (!cards[i].isJoker) continue;
+    final candidate = [...cards]..[i] = card;
+    if (!isValidMeld(candidate)) continue;
+    if (_sameOrder(arrangeMeld(candidate), candidate)) return i;
+    fallback ??= i;
+  }
+  return onExisting ? null : fallback;
+}
+
 /// Rami directe (#1392) : avant ouverture, une carte posée sur un paquet posé ce tour prend la
 /// place du joker, sans le prendre : le joker est caché jusqu'à l'annulation. Null si impossible.
 RamiState? _replaceStagedJoker(
@@ -665,15 +681,13 @@ RamiState? _replaceStagedJoker(
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return null;
   final meld = state.table[meldIndex];
-  final jokerIndex = meld.cards.indexWhere((item) => item.isJoker);
-  if (jokerIndex < 0) return null;
-  final joker = meld.cards[jokerIndex];
-  final replaced = [...meld.cards]..[jokerIndex] = card;
-  if (!isValidMeld(replaced)) return null;
   // Paquet existant du tapis (non posé ce tour) : la carte doit tomber exactement à la place
   // du joker, sinon le joker bougerait. Dans ce cas la carte est notée comme pose (layOffs).
   final onExisting = stagedIndex < 0;
-  if (onExisting && !_sameOrder(arrangeMeld(replaced), replaced)) return null;
+  final jokerIndex = _swapJokerIndex(meld.cards, card, onExisting);
+  if (jokerIndex == null) return null;
+  final joker = meld.cards[jokerIndex];
+  final replaced = [...meld.cards]..[jokerIndex] = card;
 
   final table = [
     for (final item in state.table)
