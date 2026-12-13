@@ -316,26 +316,27 @@ void forfeitDisplayTests() {
       );
     }
 
-    test('le gagnant voit le message de victoire par forfait', () {
+    test('le gagnant voit la fin de partie avec la victoire', () {
       final alice = controllerFor('alice');
       alice.onForfeit('alice');
-      expect(alice.feedback, contains('gagnes par forfait'));
+      expect(alice.roundSummary?.state.winner, Player.player);
+      expect(alice.game.winner, Player.player);
       alice.dispose();
     });
 
-    test('le perdant voit un message de défaite', () {
+    test('le perdant voit la fin de partie avec la défaite', () {
       final alice = controllerFor('alice');
       alice.onForfeit('bob');
-      expect(alice.feedback, contains('perdu par forfait'));
+      expect(alice.roundSummary?.state.winner, Player.opponent);
+      expect(alice.game.winner, Player.opponent);
       alice.dispose();
     });
 
-    test('le forfait ne s\'affiche qu\'une fois', () {
+    test('le forfait ne s\'applique qu\'une fois', () {
       final alice = controllerFor('alice');
       alice.onForfeit('alice');
-      alice.showFeedback(null);
-      alice.onForfeit('alice');
-      expect(alice.feedback, isNull);
+      alice.onForfeit('bob');
+      expect(alice.roundSummary?.state.winner, Player.player);
       alice.dispose();
     });
   });
