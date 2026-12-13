@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// jamais forcé en LTR, pour que l'arabe garde sa mise en page.
 void main() {
   const onlineFiles = [
-    'lib/features/menu/online/online_play_screen.dart',
+    'lib/features/menu/online/online_room_panel.dart',
     'lib/features/menu/online/chkobba_table_cards.dart',
   ];
 

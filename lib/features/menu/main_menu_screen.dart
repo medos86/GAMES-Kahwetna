@@ -34,6 +34,7 @@ import '../../core/services/toast.dart';
 import '../../widgets/game_safe_area.dart';
 import 'main_menu/game_carousel.dart';
 import 'online/chkobba_table_cards.dart';
+import 'online/online_room_panel.dart';
 import '../stats/game_stats_entry.dart';
 
 part 'main_menu/menu_background.dart';
@@ -65,6 +66,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Mode de la Chkobba choisi dans le menu : « automatique » ou « manuel ».
   String _chkobbaMode = 'automatique';
+
+  /// Chkobba : « En ligne » sélectionné (panneau salle) ou « Solo » (réglages).
+  bool _chkobbaOnline = false;
 
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
@@ -439,8 +443,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(height: sm ? 28 : 20),
-                _DifficultyTitle(vw: vw, gameName: _selected.name),
-                SizedBox(height: sm ? 28 : 20),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 672),
                   child: _GlassPanel(
@@ -453,42 +455,50 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         if (isChkobba) ...[
                           _sectionLabel('Type de partie'),
                           const SizedBox(height: 8),
-                          const ChkobbaTableCards(),
-                          const SizedBox(height: 16),
-                        ],
-                        _sectionLabel(Strings.menuDifficultyTitle),
-                        const SizedBox(height: 8),
-                        _difficultyRow(wide: wide),
-                        if (isChkobba || isDomino) ...[
-                          const SizedBox(height: 16),
-                          _sectionLabel('Mode de jeu'),
-                          const SizedBox(height: 8),
-                          _modeRow(),
-                        ],
-                        if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          _sectionLabel(Strings.menuScoreSection),
-                          const SizedBox(height: 8),
-                          _scoreRow(scoreOptions),
-                        ],
-                        if (_selected.isLudo) ...[
-                          const SizedBox(height: 16),
-                          _sectionLabel(Strings.menuHumanPlayersCount),
-                          const SizedBox(height: 8),
-                          _playerRow(),
-                          const SizedBox(height: 8),
-                          Text(
-                            Strings.menuAiSeatsNote,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0x99FFFFFF),
-                            ),
+                          ChkobbaTableCards(
+                            online: _chkobbaOnline,
+                            onChanged: (online) =>
+                                setState(() => _chkobbaOnline = online),
                           ),
+                          const SizedBox(height: 16),
                         ],
-                        const SizedBox(height: 16),
-                        _LaunchButton(label: label, sm: sm, onTap: _launch),
+                        if (isChkobba && _chkobbaOnline)
+                          const OnlineRoomPanel()
+                        else ...[
+                          _sectionLabel(Strings.menuDifficultyTitle),
+                          const SizedBox(height: 8),
+                          _difficultyRow(wide: wide),
+                          if (isChkobba || isDomino) ...[
+                            const SizedBox(height: 16),
+                            _sectionLabel('Mode de jeu'),
+                            const SizedBox(height: 8),
+                            _modeRow(),
+                          ],
+                          if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _sectionLabel(Strings.menuScoreSection),
+                            const SizedBox(height: 8),
+                            _scoreRow(scoreOptions),
+                          ],
+                          if (_selected.isLudo) ...[
+                            const SizedBox(height: 16),
+                            _sectionLabel(Strings.menuHumanPlayersCount),
+                            const SizedBox(height: 8),
+                            _playerRow(),
+                            const SizedBox(height: 8),
+                            Text(
+                              Strings.menuAiSeatsNote,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0x99FFFFFF),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          _LaunchButton(label: label, sm: sm, onTap: _launch),
+                        ],
                       ],
                     ),
                   ),

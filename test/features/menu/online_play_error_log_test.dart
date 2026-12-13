@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kahwetne/core/i18n/app_localizations.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
-import 'package:kahwetne/features/menu/online/online_play_screen.dart';
+import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 
 class _FakeGateway implements RoomGateway {
   @override
@@ -47,7 +47,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: kAppLocalizationsDelegates,
-          home: OnlinePlayScreen(
+          home: OnlineRoomPanel(
             deps: () => OnlineDeps(
               roomService: RoomService(gateway: _FakeGateway()),
               signIn: () async => throw StateError('auth-desactivee'),
