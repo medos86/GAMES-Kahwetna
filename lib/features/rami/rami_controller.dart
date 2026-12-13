@@ -42,7 +42,8 @@ final class RamiDropHand extends RamiDropTarget {
 /// Ids triés dans l'ordre de la main affichée. Le joker d'un nouveau paquet se place d'après cet ordre (#1687).
 List<String> sortIdsByHand(List<String> ids, List<rules.RamiCard> hand) {
   final rank = {for (var i = 0; i < hand.length; i++) hand[i].id: i};
-  return [...ids]..sort((a, b) => (rank[a] ?? 1 << 20).compareTo(rank[b] ?? 1 << 20));
+  int at(String id) => rank[id] ?? 1 << 20;
+  return [...ids]..sort((a, b) => at(a).compareTo(at(b)));
 }
 
 final class RamiDropMeld extends RamiDropTarget {

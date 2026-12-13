@@ -14,7 +14,7 @@ void main() {
     _c(Suit.coupes, 6),
     _c(Suit.coupes, 7),
     _joker,
-    _c(Suit.pique, 9), // reste en main : la pose ne vide pas la main
+    _c(Suit.epees, 9), // reste en main : la pose ne vide pas la main
   ];
 
   test('sortIdsByHand suit l\'ordre de la main, pas l\'ordre de glisser', () {
@@ -53,5 +53,5 @@ RamiState _stateWith(List<RamiCard> hand) => RamiState(
       scores: const [0, 0, 0, 0],
       roundResult: null,
       matchWinner: null,
-      lastOpening: null,
+      lastOpening: 0,
     );
