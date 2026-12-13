@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_localizations.dart';
-import 'package:kahwetne/features/menu/online/online_play_screen.dart';
+import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -16,7 +16,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: kAppLocalizationsDelegates,
-          home: const OnlinePlayScreen(),
+          home: const OnlineRoomPanel(),
         ),
       );
       await tester.pumpAndSettle();

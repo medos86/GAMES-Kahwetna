@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/game_style.dart';
-import 'online_play_screen.dart';
 
-/// Choix de la table : deux cartes « Solo » et « En ligne » (issue #1636).
+/// Choix du type de partie : cartes « Solo » et « En ligne » (#1636, #1714).
 ///
-/// « Solo » est le mode courant : il se lance avec le bouton du menu.
-/// « En ligne » ouvre l'écran en ligne. Couleurs et contours viennent de
-/// [GameStyle.current], comme le reste du style BD. [openOnline] est injectable.
+/// Ne navigue plus : la carte sélectionnée est affichée (active), et le menu
+/// change son contenu en conséquence. [online] indique le mode courant.
 class ChkobbaTableCards extends StatelessWidget {
-  const ChkobbaTableCards({super.key, this.openOnline});
+  const ChkobbaTableCards({
+    super.key,
+    required this.online,
+    required this.onChanged,
+  });
 
-  final WidgetBuilder? openOnline;
+  /// Vrai quand « En ligne » est sélectionné.
+  final bool online;
+
+  /// Appelé avec `true` pour « En ligne », `false` pour « Solo ».
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +30,9 @@ class ChkobbaTableCards extends StatelessWidget {
             title: 'Solo',
             hint: 'Contre l\'IA, sur cet appareil',
             icon: Icons.person,
-            active: true,
+            active: !online,
             style: style,
+            onTap: () => onChanged(false),
           ),
         ),
         const SizedBox(width: 12),
@@ -35,13 +42,9 @@ class ChkobbaTableCards extends StatelessWidget {
             title: 'En ligne',
             hint: 'Contre un copain',
             icon: Icons.wifi,
-            active: false,
+            active: online,
             style: style,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: openOnline ?? (_) => const OnlinePlayScreen(),
-              ),
-            ),
+            onTap: () => onChanged(true),
           ),
         ),
       ],
@@ -57,7 +60,7 @@ class _TableCard extends StatelessWidget {
     required this.icon,
     required this.active,
     required this.style,
-    this.onTap,
+    required this.onTap,
   });
 
   final Key cardKey;
@@ -66,13 +69,13 @@ class _TableCard extends StatelessWidget {
   final IconData icon;
   final bool active;
   final GameStyle style;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ink = active ? style.surface : style.outline;
     return Semantics(
-      button: onTap != null,
+      button: true,
       selected: active,
       label: title,
       child: Material(

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
-import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
-import 'package:kahwetne/features/menu/online/online_play_screen.dart';
+import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Salles en mémoire, pour ne pas toucher Firestore dans les tests.
@@ -53,7 +52,7 @@ Future<void> _pumpPlay(WidgetTester tester) async {
         DefaultMaterialLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      home: OnlinePlayScreen(deps: _deps),
+      home: OnlineRoomPanel(deps: _deps),
     ),
   );
   await tester.pumpAndSettle();
@@ -82,15 +81,6 @@ void main() {
   });
 
   group('Mode en ligne : pseudo du profil puis salle (#1349, #1634)', () {
-    testWidgets('fond : style comic (#1430)', (tester) async {
-      await _pumpPlay(tester);
-      final scaffold = tester.widget<Scaffold>(
-        find.byKey(const Key('online-play-screen')),
-      );
-      expect(scaffold.backgroundColor, ComicPalette.paper);
-      expect(find.text('Jouer en ligne'), findsOneWidget);
-    });
-
     testWidgets('pseudo du profil affiché sans saisie', (tester) async {
       await _pumpPlay(tester);
       expect(find.byKey(const Key('pseudo-field')), findsNothing);

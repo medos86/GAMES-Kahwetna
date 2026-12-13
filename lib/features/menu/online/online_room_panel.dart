@@ -17,8 +17,6 @@ import '../../../core/services/active_room_store.dart';
 import '../../../core/services/profile_store.dart';
 import '../../../core/services/recent_opponents_store.dart';
 import '../../../core/theme/game_style.dart';
-import '../../../widgets/comic/comic_backdrop.dart';
-import '../../../widgets/comic/comic_panel.dart';
 import '../../chkobba/online/online_chkobba_session.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
@@ -79,17 +77,17 @@ OnlineDeps liveOnlineDeps() {
 
 /// Accès au mode en ligne : créer ou rejoindre une salle (issue #1349, réécrit #1426).
 /// Le pseudo vient du profil de l'appli (issue #1634).
-class OnlinePlayScreen extends StatefulWidget {
-  const OnlinePlayScreen({super.key, this.deps});
+class OnlineRoomPanel extends StatefulWidget {
+  const OnlineRoomPanel({super.key, this.deps});
 
   /// Fabrique des dépendances, injectable pour les tests.
   final OnlineDeps Function()? deps;
 
   @override
-  State<OnlinePlayScreen> createState() => _OnlinePlayScreenState();
+  State<OnlineRoomPanel> createState() => _OnlineRoomPanelState();
 }
 
-class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
+class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   final TextEditingController _code = TextEditingController();
   bool _busy = false;
   bool _loaded = false;
@@ -304,40 +302,13 @@ class _OnlinePlayScreenState extends State<OnlinePlayScreen> {
   /// « Défier » un récent : crée une table, le partage s'ouvre à l'arrivée (#1638).
   Future<void> _challenge(RecentOpponent opponent) => _create();
 
+  /// Panneau intégré au menu Chkobba (#1714) : pas d'écran ni de Scaffold propre.
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Material(
       key: const Key('online-play-screen'),
-      backgroundColor: GameStyle.current.surface,
-      body: ComicBackdrop(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ComicPanel(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Jouer en ligne',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 22,
-                        color: GameStyle.current.outline,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _loaded ? _roomStep() : const SizedBox(height: 120),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      color: Colors.transparent,
+      child: _loaded ? _roomStep() : const SizedBox(height: 120),
     );
   }
 

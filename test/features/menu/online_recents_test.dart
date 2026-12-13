@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
-import 'package:kahwetne/features/menu/online/online_play_screen.dart';
+import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Gateway implements RoomGateway {
@@ -43,7 +43,7 @@ Future<void> _pump(WidgetTester tester, _Gateway gateway) async {
         DefaultMaterialLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
-      home: OnlinePlayScreen(
+      home: OnlineRoomPanel(
         deps: () => OnlineDeps(
           roomService: RoomService(gateway: gateway),
           signIn: () async => 'alice',
