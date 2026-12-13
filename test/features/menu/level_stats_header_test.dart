@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/features/menu/main_menu_screen.dart';
+import 'package:kahwetne/features/stats/game_stats_screen.dart';
+import 'package:kahwetne/widgets/pressable.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Le bouton « Statistiques » est en haut à droite de l'écran de niveau,
+// juste à côté de la configuration, et n'est plus en bas de l'écran.
+Future<void> _pumpMenuOnGame(WidgetTester tester, String game) async {
+  SharedPreferences.setMockInitialValues({
+    'kahwetne.profile.name': 'Sfaxi_Lion',
+    'kahwetne.profile.avatarId': 'lion',
+  });
+  tester.view.physicalSize = const Size(390, 844) * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MaterialApp(home: MainMenuScreen(onPlay: (_) {})),
+  );
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(find.text(game).first);
+  await tester.pump(const Duration(milliseconds: 500));
+  tester.takeException();
+}
+
+Finder _statsButton() => find.byWidgetPredicate(
+      (w) => w is Pressable && w.semanticLabel == 'Statistiques',
+    );
+
+void main() {
+  testWidgets('pas de bouton Statistiques sur l\'écran principal',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'kahwetne.profile.name': 'Sfaxi_Lion',
+      'kahwetne.profile.avatarId': 'lion',
+    });
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(home: MainMenuScreen(onPlay: (_) {})),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_statsButton(), findsNothing);
+  });
+
+  testWidgets('le bouton Statistiques est en haut, à côté de la configuration',
+      (tester) async {
+    await _pumpMenuOnGame(tester, 'Chkobba');
+    expect(_statsButton(), findsOneWidget);
+    final stats = tester.getRect(_statsButton());
+    final settings = tester.getRect(find.byIcon(Icons.settings));
+    // Même rangée que la configuration, placé à sa gauche.
+    expect(stats.top, closeTo(settings.top, 2));
+    expect(stats.right, lessThan(settings.left));
+    // Plus de bouton « Statistiques » texte en bas de l'écran.
+    expect(find.widgetWithText(TextButton, 'Statistiques'), findsNothing);
+  });
+
+  testWidgets('un tap sur Statistiques ouvre l\'écran des statistiques',
+      (tester) async {
+    await _pumpMenuOnGame(tester, 'Chkobba');
+    await tester.tap(_statsButton());
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(GameStatsScreen), findsOneWidget);
+  });
+}

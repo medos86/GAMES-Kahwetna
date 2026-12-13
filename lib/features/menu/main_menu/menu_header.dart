@@ -7,6 +7,7 @@ class _Header extends StatelessWidget {
     required this.onBack,
     this.profile,
     this.onProfileTap,
+    this.onStats,
   });
 
   final Difficulty difficulty;
@@ -14,6 +15,9 @@ class _Header extends StatelessWidget {
   final VoidCallback onBack;
   final PlayerProfile? profile;
   final VoidCallback? onProfileTap;
+
+  /// Statistiques du jeu choisi : affiché en haut à droite sur l'écran de niveau.
+  final VoidCallback? onStats;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +48,15 @@ class _Header extends StatelessWidget {
             ),
           ),
         const Spacer(),
-        // Seul bouton conservé en haut : configuration, au style bande dessinée.
+        if (onStats != null) ...[
+          _ComicSettingsButton(
+            icon: Icons.bar_chart,
+            semanticLabel: 'Statistiques',
+            onTap: onStats!,
+          ),
+          const SizedBox(width: 10),
+        ],
+        // Configuration, au style bande dessinée, à droite du bouton Statistiques.
         _ComicSettingsButton(
           semanticLabel: Strings.menuOpenSettings,
           onTap: () => Navigator.of(context).push(
@@ -56,16 +68,18 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Bouton configuration en style BD : case jaune, contour d'encre épais,
-/// ombre décalée franche, icône en encre.
+/// Bouton en style BD : case jaune, contour d'encre épais,
+/// ombre décalée franche, icône en encre. Par défaut : configuration.
 class _ComicSettingsButton extends StatelessWidget {
   const _ComicSettingsButton({
     required this.onTap,
     required this.semanticLabel,
+    this.icon = Icons.settings,
   });
 
   final VoidCallback onTap;
   final String semanticLabel;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +104,7 @@ class _ComicSettingsButton extends StatelessWidget {
             ),
           ],
         ),
-        child: const Icon(Icons.settings, size: 28, color: ComicPalette.ink),
+        child: Icon(icon, size: 28, color: ComicPalette.ink),
       ),
     );
   }
