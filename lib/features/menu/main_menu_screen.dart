@@ -462,9 +462,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        if (isChkobba && _chkobbaOnline)
-                          const OnlineRoomPanel()
-                        else ...[
+                        // Panneau en ligne gardé monté (masqué hors « En ligne ») :
+                        // bascule Solo/En ligne sans rechargement ni flash du panneau.
+                        if (isChkobba)
+                          Offstage(
+                            offstage: !_chkobbaOnline,
+                            child: const OnlineRoomPanel(),
+                          ),
+                        if (!(isChkobba && _chkobbaOnline)) ...[
                           _sectionLabel(Strings.menuDifficultyTitle),
                           const SizedBox(height: 8),
                           _difficultyRow(wide: wide),
