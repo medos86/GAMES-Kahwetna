@@ -39,6 +39,12 @@ final class RamiDropHand extends RamiDropTarget {
 }
 
 /// Sur un paquet du tapis ; [right] = relâchée à droite du milieu du paquet (#1092).
+/// Ids triés dans l'ordre de la main affichée. Le joker d'un nouveau paquet se place d'après cet ordre (#1687).
+List<String> sortIdsByHand(List<String> ids, List<rules.RamiCard> hand) {
+  final rank = {for (var i = 0; i < hand.length; i++) hand[i].id: i};
+  return [...ids]..sort((a, b) => (rank[a] ?? 1 << 20).compareTo(rank[b] ?? 1 << 20));
+}
+
 final class RamiDropMeld extends RamiDropTarget {
   const RamiDropMeld(this.id, {this.right = true});
 
@@ -321,7 +327,11 @@ class RamiController extends PersistentGameController {
     _draft.add(id);
     final cards = draftCards;
     if (cards.length >= 3 && rules.isValidMeld(cards)) {
-      _apply(rules.poseMeld(_game, List.of(_draft)), Strings.notAMeld);
+      // Ordre de la main affiché, pas l'ordre de glisser : sinon le joker change de côté selon le geste (#1687).
+      _apply(
+        rules.poseMeld(_game, sortIdsByHand(_draft, displayed)),
+        Strings.notAMeld,
+      );
       return;
     }
     notifyListeners();
