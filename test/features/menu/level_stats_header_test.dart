@@ -7,7 +7,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Le bouton « Statistiques » est en haut à droite de l'écran de niveau,
 // juste à côté de la configuration, et n'est plus en bas de l'écran.
-Future<void> _pumpMenuOnGame(WidgetTester tester, String game) async {
+class _RouteCounter extends NavigatorObserver {
+  int pushed = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pushed++;
+  }
+}
+
+Future<void> _pumpMenuOnGame(
+  WidgetTester tester,
+  String game, {
+  List<NavigatorObserver> observers = const [],
+}) async {
   SharedPreferences.setMockInitialValues({
     'kahwetne.profile.name': 'Sfaxi_Lion',
     'kahwetne.profile.avatarId': 'lion',
@@ -17,7 +30,10 @@ Future<void> _pumpMenuOnGame(WidgetTester tester, String game) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    MaterialApp(home: MainMenuScreen(onPlay: (_) {})),
+    MaterialApp(
+      navigatorObservers: observers,
+      home: MainMenuScreen(onPlay: (_) {}),
+    ),
   );
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(find.text(game).first);
@@ -67,11 +83,14 @@ void main() {
 
   testWidgets("un tap sur Statistiques ouvre l'écran des statistiques",
       (tester) async {
-    await _pumpMenuOnGame(tester, 'Chkobba');
+    final observer = _RouteCounter();
+    await _pumpMenuOnGame(tester, 'Chkobba', observers: [observer]);
+    final before = observer.pushed;
     // Appel direct du callback du bouton : vérifie le câblage vers l'écran.
     final button = tester.widget<Pressable>(_statsButton());
     button.onTap!();
     await tester.pump(const Duration(milliseconds: 500));
+    expect(observer.pushed, before + 1);
     expect(find.byType(GameStatsScreen), findsOneWidget);
   });
 }
