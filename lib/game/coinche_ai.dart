@@ -32,7 +32,7 @@ int _counterPointsShift(CoincheProfile profile) => switch (profile) {
     };
 
 /// Valeur hors atout d'une main pour enchérir (#1642) : as, dix et honneurs des autres couleurs
-/// que [trumpSuit], comptés à moitié (on ne maîtrise pas ces cartes sans les atouts).
+/// que [trumpSuit], comptés au quart (on ne maîtrise pas ces cartes sans les atouts).
 /// Les seuils d'enchère restent inchangés ; seule la force estimée augmente.
 int sideBidValue(List<CoincheCard> hand, Suit trumpSuit) {
   var total = 0;
@@ -40,7 +40,7 @@ int sideBidValue(List<CoincheCard> hand, Suit trumpSuit) {
     if (c.suit == trumpSuit) continue;
     total += _plainValue(c.rank);
   }
-  return total ~/ 2;
+  return total ~/ 4;
 }
 
 /// Enchères. Facile : seuil de force relevé (annonce plus rarement). Moyen et difficile : même règle.
