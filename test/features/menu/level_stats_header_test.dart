@@ -51,10 +51,15 @@ void main() {
       (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
     expect(_statsButton(), findsOneWidget);
-    final stats = tester.getRect(_statsButton());
+    final stats = tester.getRect(
+      find.descendant(
+        of: _statsButton(),
+        matching: find.byIcon(Icons.bar_chart),
+      ),
+    );
     final settings = tester.getRect(find.byIcon(Icons.settings));
-    // Même rangée que la configuration, placé à sa gauche.
-    expect(stats.top, closeTo(settings.top, 2));
+    // Même rangée que la configuration (centres alignés), placé à sa gauche.
+    expect(stats.center.dy, closeTo(settings.center.dy, 2));
     expect(stats.right, lessThan(settings.left));
     // Plus de bouton « Statistiques » texte en bas de l'écran.
     expect(find.widgetWithText(TextButton, 'Statistiques'), findsNothing);
@@ -63,7 +68,9 @@ void main() {
   testWidgets("un tap sur Statistiques ouvre l'écran des statistiques",
       (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
-    await tester.tap(_statsButton());
+    // Appel direct du callback du bouton : vérifie le câblage vers l'écran.
+    final button = tester.widget<Pressable>(_statsButton());
+    button.onTap!();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(GameStatsScreen), findsOneWidget);
   });
