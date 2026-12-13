@@ -107,7 +107,10 @@ Future<void> showGameScores(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 2,
                               ),
-                              child: _ScoreRowTile(row: row),
+                              child: _ScoreRowTile(
+                                row: row,
+                                leader: _isLeader(rows, row),
+                              ),
                             ),
                           ),
                       ],
@@ -149,11 +152,25 @@ String _roundLabel(int index, int points) {
   return '$name : $points';
 }
 
+/// Seul joueur en tête (score le plus haut, sans égalité) : sa puce passe en or, comme le joueur actif de Rami (#1700).
+bool _isLeader(List<GameScoreRow> rows, GameScoreRow row) {
+  var best = row.value;
+  var count = 0;
+  for (final r in rows) {
+    if (r.value > best) best = r.value;
+  }
+  for (final r in rows) {
+    if (r.value == best) count++;
+  }
+  return row.value == best && count == 1;
+}
+
 /// Puce d'un joueur, au format du panneau Rami : crème, avatar, nom, total et manches.
 class _ScoreRowTile extends StatelessWidget {
-  const _ScoreRowTile({required this.row});
+  const _ScoreRowTile({required this.row, this.leader = false});
 
   final GameScoreRow row;
+  final bool leader;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +180,7 @@ class _ScoreRowTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         decoration: BoxDecoration(
-          color: ComicPalette.paper,
+          color: leader ? ComicPalette.gold : ComicPalette.paper,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: ComicPalette.ink, width: 2),
         ),
