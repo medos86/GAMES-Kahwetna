@@ -25,7 +25,9 @@ void main() {
 
       await tester.tap(find.text('Chkobba').first);
       await tester.pump(const Duration(milliseconds: 500));
-      tester.takeException();
+      final menuError = tester.takeException();
+      expect(menuError, isNull, reason: 'erreur pendant l\'ouverture du menu');
+      expect(find.byKey(const ValueKey('table-card-solo')), findsOneWidget);
 
       // Panneau monté dès l'ouverture du menu Chkobba, masqué en « Solo ».
       final panel = find.byType(OnlineRoomPanel);
