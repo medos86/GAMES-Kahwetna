@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/audio/sounds.dart';
 import '../../../core/multiplayer/move_sync.dart';
-import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/online_link.dart';
 import '../../../core/multiplayer/reveal_sync.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
@@ -163,18 +162,24 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   bool _forfeitShown = false;
 
-  /// La salle annonce un forfait (#1688) : message selon la place, et plus de minuteur.
-  /// Ne s'affiche qu'une fois.
+  /// La salle annonce un forfait (#1688) : la partie est finie, avec le gagnant
+  /// désigné, et l'écran de fin est affiché comme pour une fin de partie normale.
+  /// Ne s'applique qu'une fois.
   void onForfeit(String winnerUid) {
     if (_forfeitShown || _disposed || match.state.winner != null) return;
+    final winner = match.seats[winnerUid];
+    if (winner == null) return;
     _forfeitShown = true;
     _turnTimer?.cancel();
     _ticker?.cancel();
     _turnEndsAt = null;
-    final text = winnerUid == match.myUid
-        ? ForfeitOutcome(winnerUid: winnerUid, loserUid: '').message
-        : 'Tu as perdu par forfait : tu n\'as pas repris la partie à temps.';
-    showFeedback(text);
+    match.state = match.state.copyWith(winner: winner);
+    initBoard(_viewOf(match.state));
+    final ended = ChkobbaRoundScore(
+      state: match.state,
+      points: const {Player.player: [], Player.opponent: []},
+    );
+    showRoundSummary(_viewRound(ended));
   }
 
   /// L'adversaire joue par la salle : rien à programmer localement.
