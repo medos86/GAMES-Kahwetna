@@ -57,8 +57,7 @@ void main() {
     expect(posed.opened[0], isFalse);
     expect(posed.staged.length, 1);
     expect(ids(posed.staged.single), ['d2', 'd3', 'd4']);
-    expect(posed.staged.single.fold<int>(0, (s, cd) => s + pointsOf(cd)),
-        lessThan(minOpening(state)));
+    expect(pointsOf(posed.staged.single), lessThan(minOpening(state)));
   });
 
   test('carte posée sur le paquet adverse : elle remplace le joker, sans le prendre',
