@@ -141,3 +141,14 @@ List<List<int>> jokerPositionChoices(List<RamiCard> cards, RamiCard joker) {
   }
   return options;
 }
+
+/// Vrai si un joker posé au milieu d'une suite ne comble aucun trou : la pose est refusée (#1708).
+/// Un joker en bout de suite, ou qui comble un vrai trou (5 J 7), reste valide.
+bool jokerMisplaced(List<RamiCard> picked) {
+  if (_isSet(picked)) return false;
+  final at = picked.indexWhere((c) => c.isJoker);
+  if (at <= 0 || at >= picked.length - 1) return false;
+  final arranged = arrangeMeld(picked);
+  final now = arranged.indexWhere((c) => c.isJoker);
+  return now == 0 || now == arranged.length - 1;
+}
