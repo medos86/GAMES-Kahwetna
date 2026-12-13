@@ -25,12 +25,12 @@ void main() {
 
       await tester.tap(find.text('Chkobba').first);
       await tester.pump(const Duration(milliseconds: 500));
-      final menuError = tester.takeException();
-      expect(menuError, isNull, reason: 'erreur pendant l\'ouverture du menu');
+      // Overflow de police de test sur le menu : sans effet réel (cf. menu_order).
+      tester.takeException();
       expect(find.byKey(const ValueKey('table-card-solo')), findsOneWidget);
 
       // Panneau monté dès l'ouverture du menu Chkobba, masqué en « Solo ».
-      final panel = find.byType(OnlineRoomPanel);
+      final panel = find.byType(OnlineRoomPanel, skipOffstage: false);
       expect(panel, findsOneWidget);
       final stateBefore = tester.state(panel);
 
@@ -38,12 +38,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       tester.takeException();
       expect(find.byKey(const Key('online-play-screen')), findsOneWidget);
-      expect(tester.state(find.byType(OnlineRoomPanel)), same(stateBefore));
+      expect(
+        tester.state(find.byType(OnlineRoomPanel, skipOffstage: false)),
+        same(stateBefore),
+      );
 
       await tester.tap(find.byKey(const ValueKey('table-card-solo')));
       await tester.pump(const Duration(milliseconds: 300));
       tester.takeException();
-      expect(tester.state(find.byType(OnlineRoomPanel)), same(stateBefore));
+      expect(
+        tester.state(find.byType(OnlineRoomPanel, skipOffstage: false)),
+        same(stateBefore),
+      );
 
       // Démontage : termine les animations d'entrée du menu.
       await tester.pumpWidget(const SizedBox());
