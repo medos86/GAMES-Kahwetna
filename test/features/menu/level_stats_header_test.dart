@@ -30,7 +30,7 @@ Finder _statsButton() => find.byWidgetPredicate(
     );
 
 void main() {
-  testWidgets('pas de bouton Statistiques sur l\'écran principal',
+  testWidgets("pas de bouton Statistiques sur l'écran principal",
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'kahwetne.profile.name': 'Sfaxi_Lion',
@@ -47,7 +47,7 @@ void main() {
     expect(_statsButton(), findsNothing);
   });
 
-  testWidgets('le bouton Statistiques est en haut, à côté de la configuration',
+  testWidgets("Statistiques en haut à côté de la configuration",
       (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
     expect(_statsButton(), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Statistiques'), findsNothing);
   });
 
-  testWidgets('un tap sur Statistiques ouvre l\'écran des statistiques',
+  testWidgets("un tap sur Statistiques ouvre l'écran des statistiques",
       (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
     await tester.tap(_statsButton());
