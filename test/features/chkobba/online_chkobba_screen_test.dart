@@ -79,6 +79,21 @@ void main() {
       }
     });
 
+    testWidgets('la donne initiale est animée dès l\'ouverture (#1724)',
+        (tester) async {
+      cardAnimations.value = true;
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(_host(controller));
+
+      // La distribution part après le premier rendu : une animation est en cours,
+      // sans attendre le premier coup joué.
+      expect(controller.motionBusy, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('se met à jour quand le contrôleur change', (tester) async {
       tester.view.physicalSize = const Size(390, 844) * 3;
       tester.view.devicePixelRatio = 3;
