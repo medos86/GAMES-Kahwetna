@@ -16,6 +16,19 @@ void main() {
     }
   });
 
+  test('sideBidValue compte as et dix hors atout, à moitié (#1642)', () {
+    final hand = [
+      const CoincheCard(suit: Suit.epees, rank: CoincheRank.ace, id: 'e-a'),
+      const CoincheCard(suit: Suit.coupes, rank: CoincheRank.ace, id: 'c-a'),
+      const CoincheCard(suit: Suit.batons, rank: CoincheRank.ten, id: 'b-10'),
+      const CoincheCard(suit: Suit.deniers, rank: CoincheRank.roi, id: 'd-r'),
+    ];
+    // Atout épées : l'as d'épées est exclu. (11 + 10 + 4) ~/ 2 = 12.
+    expect(sideBidValue(hand, Suit.epees), 12);
+    // Atout bâtons : le dix de bâtons est exclu. (11 + 11 + 4) ~/ 2 = 13.
+    expect(sideBidValue(hand, Suit.batons), 13);
+  });
+
   RoundState playRound(int seed) => dealRound(
         Seat.east,
         math.Random(seed).nextDouble,
