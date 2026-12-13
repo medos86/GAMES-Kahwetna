@@ -98,7 +98,20 @@ Future<void> showGameScores(
                       subtitle,
                     ],
                     const SizedBox(height: 12),
-                    for (final row in rows) _ScoreRowTile(row: row),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final row in rows)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: _ScoreRowTile(row: row),
+                            ),
+                          ),
+                      ],
+                    ),
                     if (onStats != null)
                       TextButton.icon(
                         onPressed: () {
@@ -136,6 +149,7 @@ String _roundLabel(int index, int points) {
   return '$name : $points';
 }
 
+/// Puce d'un joueur, au format du panneau Rami : crème, avatar, nom, total et manches.
 class _ScoreRowTile extends StatelessWidget {
   const _ScoreRowTile({required this.row});
 
@@ -144,70 +158,53 @@ class _ScoreRowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final avatarId = row.avatarId;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (avatarId != null) ...[
-                AvatarView(
-                  avatarId: avatarId,
-                  size: 36,
-                  semanticLabel: row.label,
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Text(
-                  row.label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: ComicPalette.white,
-                  ),
-                ),
+    return Semantics(
+      label: '${row.label} : ${row.value}',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8E7),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: ComicPalette.ink, width: 2),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (avatarId != null)
+              AvatarView(
+                avatarId: avatarId,
+                size: 26,
+                semanticLabel: row.label,
               ),
-              Text(
-                '${row.value}',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: ComicPalette.white,
-                ),
-              ),
-            ],
-          ),
-          if (row.rounds.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (var i = 0; i < row.rounds.length; i++)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ComicPalette.gold,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        _roundLabel(i, row.rounds[i]),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: ComicPalette.ink,
-                        ),
-                      ),
-                    ),
-                ],
+            Text(
+              row.label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF20284B),
               ),
             ),
-        ],
+            Text(
+              '${row.value}',
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF20284B),
+              ),
+            ),
+            for (var i = 0; i < row.rounds.length; i++)
+              Text(
+                _roundLabel(i, row.rounds[i]),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF20284B),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
