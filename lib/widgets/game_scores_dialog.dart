@@ -37,6 +37,7 @@ Future<void> showGameScores(
   required List<GameScoreRow> rows,
   Widget? subtitle,
   Difficulty? difficulty,
+  BoxDecoration? feltDecoration,
   VoidCallback? onStats,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -74,7 +75,7 @@ Future<void> showGameScores(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: DecoratedBox(
-              decoration: ScobaPalette.tapisPremiumDecoration,
+              decoration: feltDecoration ?? ScobaPalette.tapisPremiumDecoration,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                 child: Column(
