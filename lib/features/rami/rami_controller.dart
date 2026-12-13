@@ -308,10 +308,16 @@ class RamiController extends PersistentGameController {
 
   /// Pose la sélection comme combinaison. L'ordre est celui de la main affichée : un joker
   /// placé à droite prend la carte la plus haute (#838).
-  void pose() => _apply(
-        rules.poseMeld(_game, [for (final card in selectedCards) card.id]),
-        Strings.notAMeld,
-      );
+  void pose() {
+    if (rules.jokerMisplaced(selectedCards)) {
+      onMessage?.call(Strings.notAMeld);
+      return;
+    }
+    _apply(
+      rules.poseMeld(_game, [for (final card in selectedCards) card.id]),
+      Strings.notAMeld,
+    );
+  }
 
   /// Annule les poses du tour en cours : les cartes reviennent en main.
   void cancel() {
@@ -322,12 +328,23 @@ class RamiController extends PersistentGameController {
     _apply(rules.cancelStaged(_game));
   }
 
+  /// Cartes du paquet en cours, dans l'ordre de la main affichée.
+  List<rules.RamiCard> sortedDraftCards() => [
+        for (final id in sortIdsByHand(_draft, displayed))
+          for (final card in displayed)
+            if (card.id == id) card,
+      ];
+
   /// Une carte glissée sur le tapis rejoint le paquet en cours. Dès qu'il est valide, il est posé (#874).
   void _addToDraft(String id) {
     if (_draft.contains(id)) return;
     _draft.add(id);
     final cards = draftCards;
     if (cards.length >= 3 && rules.isValidMeld(cards)) {
+      if (rules.jokerMisplaced(sortedDraftCards())) {
+        onMessage?.call(Strings.notAMeld);
+        return;
+      }
       // Ordre de la main affiché, pas l'ordre de glisser : sinon le joker change de côté selon le geste (#1687).
       _apply(
         rules.poseMeld(_game, sortIdsByHand(_draft, displayed)),
