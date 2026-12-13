@@ -159,10 +159,17 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     restored.then((_) {
       _snapshotCaptures();
       _ready = true;
-      // Partie neuve : la donne initiale est animée.
-      if (!_restored) _distribute();
+      // Partie solo neuve : la donne initiale est animée (#1724 : en ligne, voir ci-dessous).
+      if (!_restored && solo != null) _distribute();
       if (mounted && solo != null) offerResume(context, solo);
     });
+    // En ligne : la donne initiale part après le premier rendu, quand les cases de la pioche
+    // et des mains existent. Lancée plus tôt, elle sort sans rien animer (#1724).
+    if (solo == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_restored) _distribute();
+      });
+    }
   }
 
   @override
