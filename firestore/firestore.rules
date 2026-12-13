@@ -97,5 +97,41 @@ service cloud.firestore {
     match /users/{uid}/private/{doc} {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
+
+    // Demandes d'ami (issue #1737). Identifiant de la demande = uid de l'expéditeur.
+    match /friendRequests/{toUid}/incoming/{fromUid} {
+      allow read: if signedIn() && request.auth.uid == toUid;
+      allow create: if signedIn()
+        && request.auth.uid == fromUid
+        && request.resource.data.fromUid == fromUid
+        && request.resource.data.toUid == toUid
+        && request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'createdAt'])
+        && !exists(/databases/$(database)/documents/blocks/$(toUid)/list/$(fromUid))
+        && !exists(/databases/$(database)/documents/friends/$(fromUid)/list/$(toUid))
+        && !exists(/databases/$(database)/documents/friends/$(toUid)/list/$(fromUid));
+      // Le destinataire accepte ou refuse (suppression), l'expéditeur annule.
+      allow delete: if signedIn() && (request.auth.uid == toUid || request.auth.uid == fromUid);
+      allow update: if false;
+    }
+
+    // Liste d'amis (issue #1737). Accepter crée les deux entrées : celle du destinataire
+    // (qui accepte) et celle de l'expéditeur, à condition qu'une demande existe.
+    match /friends/{uid}/list/{friendUid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['since'])
+        && (
+          request.auth.uid == uid
+          || (request.auth.uid == friendUid
+              && exists(/databases/$(database)/documents/friendRequests/$(request.auth.uid)/incoming/$(uid)))
+        );
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow update: if false;
+    }
+
+    // Blocages (issue #1737) : seul le joueur gère sa propre liste.
+    match /blocks/{uid}/list/{blockedUid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
   }
 }
