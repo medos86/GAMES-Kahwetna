@@ -42,5 +42,6 @@ bool canAcceptFriendRequest({
   required int acceptorFriendCount,
   required int requesterFriendCount,
 }) {
-  return acceptorFriendCount < kMaxFriends && requesterFriendCount < kMaxFriends;
+  return acceptorFriendCount < kMaxFriends &&
+      requesterFriendCount < kMaxFriends;
 }
