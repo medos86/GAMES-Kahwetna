@@ -49,6 +49,7 @@ void main() {
   turnTimerTests();
   opponentPauseTests();
   motionWaitTests();
+  forfeitDisplayTests();
   group('Chkobba en ligne : deux appareils (#1570)', () {
     late _SharedStore store;
     late OnlineChkobbaController alice;
@@ -296,6 +297,46 @@ void motionWaitTests() {
         alice.dispose();
         bob.dispose();
       });
+    });
+  });
+}
+
+/// Forfait annoncé par la salle (#1688) : message selon la place, une seule fois.
+void forfeitDisplayTests() {
+  group('Chkobba en ligne : affichage du forfait (#1688)', () {
+    OnlineChkobbaController controllerFor(String uid) {
+      return OnlineChkobbaController(
+        match: OnlineMatch(
+          store: _SharedStore(),
+          myUid: uid,
+          seats: _seats,
+          state: chkobbaDemoChoiceState(),
+        ),
+        targetScore: 11,
+      );
+    }
+
+    test('le gagnant voit le message de victoire par forfait', () {
+      final alice = controllerFor('alice');
+      alice.onForfeit('alice');
+      expect(alice.feedback, contains('gagnes par forfait'));
+      alice.dispose();
+    });
+
+    test('le perdant voit un message de défaite', () {
+      final alice = controllerFor('alice');
+      alice.onForfeit('bob');
+      expect(alice.feedback, contains('perdu par forfait'));
+      alice.dispose();
+    });
+
+    test('le forfait ne s\'affiche qu\'une fois', () {
+      final alice = controllerFor('alice');
+      alice.onForfeit('alice');
+      alice.showFeedback(null);
+      alice.onForfeit('alice');
+      expect(alice.feedback, isNull);
+      alice.dispose();
     });
   });
 }

@@ -109,6 +109,9 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     if (room == null) return;
     _sub = room.listen(
       (snapshot) {
+        // Forfait annoncé par la salle (#1688) : transmis même après le démarrage.
+        final winner = snapshot?.forfeitWinnerUid;
+        if (winner != null) _controller?.onForfeit(winner);
         if (_started || snapshot == null || !snapshot.started) return;
         if (!mounted) return;
         setState(() {

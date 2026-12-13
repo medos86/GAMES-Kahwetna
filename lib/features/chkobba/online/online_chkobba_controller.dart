@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/audio/sounds.dart';
 import '../../../core/multiplayer/move_sync.dart';
+import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/online_link.dart';
 import '../../../core/multiplayer/reveal_sync.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
@@ -159,6 +160,22 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   /// Fin de manche dans le repère de cet appareil (#1614).
   ChkobbaRoundScore _viewRound(ChkobbaRoundScore roomRound) =>
       _flipped ? flipRoundScore(roomRound) : roomRound;
+
+  bool _forfeitShown = false;
+
+  /// La salle annonce un forfait (#1688) : message selon la place, et plus de minuteur.
+  /// Ne s'affiche qu'une fois.
+  void onForfeit(String winnerUid) {
+    if (_forfeitShown || _disposed || match.state.winner != null) return;
+    _forfeitShown = true;
+    _turnTimer?.cancel();
+    _ticker?.cancel();
+    _turnEndsAt = null;
+    final text = winnerUid == match.myUid
+        ? ForfeitOutcome(winnerUid: winnerUid, loserUid: '').message
+        : 'Tu as perdu par forfait : tu n\'as pas repris la partie à temps.';
+    showFeedback(text);
+  }
 
   /// L'adversaire joue par la salle : rien à programmer localement.
   @override
