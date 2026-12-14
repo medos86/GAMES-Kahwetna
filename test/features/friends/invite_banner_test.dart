@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/invite_service.dart';
+import 'package:kahwetne/features/friends/invite_banner.dart';
+
+FriendInvite invite(String id, DateTime expiresAt) {
+  return FriendInvite(
+    id: id,
+    fromUid: 'alice',
+    game: 'rami',
+    roomId: 'ROOM1',
+    expiresAt: expiresAt,
+  );
+}
+
+Future<void> pumpBanner(
+  WidgetTester tester, {
+  required List<FriendInvite> invites,
+  required DateTime now,
+  ValueChanged<FriendInvite>? onAccept,
+  ValueChanged<FriendInvite>? onDecline,
+}) {
+  return tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: InviteBanner(
+          invites: invites,
+          now: now,
+          onAccept: onAccept ?? (_) {},
+          onDecline: onDecline ?? (_) {},
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  final now = DateTime(2026, 12, 14, 12);
+  final valid = invite('alice_rami', now.add(const Duration(minutes: 3)));
+
+  testWidgets('sans invitation, rien n\'est affiché', (tester) async {
+    await pumpBanner(tester, invites: const [], now: now);
+    expect(find.text('Rejoindre'), findsNothing);
+    expect(find.text('Refuser'), findsNothing);
+  });
+
+  testWidgets('une invitation expirée n\'est pas affichée', (tester) async {
+    final late = now.subtract(const Duration(seconds: 1));
+    final stale = invite('alice_rami', late);
+    await pumpBanner(tester, invites: [stale], now: now);
+    expect(find.text('Rejoindre'), findsNothing);
+  });
+
+  testWidgets('affiche le jeu, sans pseudo', (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now);
+    expect(find.text('Un ami t\'invite à jouer au rami'), findsOneWidget);
+    expect(find.text('Rejoindre'), findsOneWidget);
+    expect(find.text('Refuser'), findsOneWidget);
+  });
+
+  testWidgets('Rejoindre appelle onAccept avec l\'invitation', (tester) async {
+    FriendInvite? accepted;
+    await pumpBanner(
+      tester,
+      invites: [valid],
+      now: now,
+      onAccept: (i) => accepted = i,
+    );
+    await tester.tap(find.text('Rejoindre'));
+    expect(accepted?.id, 'alice_rami');
+  });
+
+  testWidgets('Refuser appelle onDecline avec l\'invitation', (tester) async {
+    FriendInvite? declined;
+    await pumpBanner(
+      tester,
+      invites: [valid],
+      now: now,
+      onDecline: (i) => declined = i,
+    );
+    await tester.tap(find.text('Refuser'));
+    expect(declined?.id, 'alice_rami');
+  });
+
+  testWidgets('une invitation valide passe devant une expirée', (tester) async {
+    final late = now.subtract(const Duration(seconds: 1));
+    final expired = invite('bob_rami', late);
+    FriendInvite? accepted;
+    await pumpBanner(
+      tester,
+      invites: [expired, valid],
+      now: now,
+      onAccept: (i) => accepted = i,
+    );
+    await tester.tap(find.text('Rejoindre'));
+    expect(accepted?.id, 'alice_rami');
+  });
+}
