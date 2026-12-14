@@ -9,6 +9,12 @@ Widget _host(Widget child) => MaterialApp(
       home: Scaffold(body: Center(child: SizedBox(width: 380, child: child))),
     );
 
+String _gifAsset(WidgetTester tester) {
+  final finder = find.byKey(const ValueKey('game-end:gif'));
+  final image = tester.widget<Image>(finder);
+  return (image.image as AssetImage).assetName;
+}
+
 void main() {
   testWidgets('affiche le score en grand et le gif gagné', (tester) async {
     await tester.pumpWidget(_host(GameEndCard(
@@ -18,9 +24,7 @@ void main() {
       onReplay: () {},
     )));
     expect(find.text('11 – 7'), findsOneWidget);
-    final image = tester.widget<Image>(find.byKey(const ValueKey('game-end:gif')));
-    expect((image.image as AssetImage).assetName,
-        'assets/images/chkobba_end/chkobba_win.webp');
+    expect(_gifAsset(tester), 'assets/images/chkobba_end/chkobba_win.webp');
   });
 
   testWidgets('gif perdu selon l\'issue', (tester) async {
@@ -30,23 +34,24 @@ void main() {
       prefix: 'belote',
       onReplay: () {},
     )));
-    final image = tester.widget<Image>(find.byKey(const ValueKey('game-end:gif')));
-    expect((image.image as AssetImage).assetName,
-        'assets/images/belote_end/belote_lose.webp');
+    expect(_gifAsset(tester), 'assets/images/belote_end/belote_lose.webp');
   });
 
-  testWidgets('exactement deux boutons ; Rejouer déclenche onReplay', (tester) async {
-    var replayed = 0;
-    await tester.pumpWidget(_host(GameEndCard(
-      won: true,
-      score: '1 – 0',
-      prefix: 'domino',
-      onReplay: () => replayed++,
-    )));
-    expect(find.byType(ComicButton), findsNWidgets(2));
-    await tester.tap(find.byType(ComicButton).first);
-    expect(replayed, 1);
-  });
+  testWidgets(
+    'exactement deux boutons ; Rejouer déclenche onReplay',
+    (tester) async {
+      var replayed = 0;
+      await tester.pumpWidget(_host(GameEndCard(
+        won: true,
+        score: '1 – 0',
+        prefix: 'domino',
+        onReplay: () => replayed++,
+      )));
+      expect(find.byType(ComicButton), findsNWidgets(2));
+      await tester.tap(find.byType(ComicButton).first);
+      expect(replayed, 1);
+    },
+  );
 
   testWidgets('Quitter sort sans seconde confirmation', (tester) async {
     await tester.pumpWidget(MaterialApp(

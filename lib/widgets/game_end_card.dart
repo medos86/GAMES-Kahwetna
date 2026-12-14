@@ -101,6 +101,8 @@ class GameEndCard extends StatelessWidget {
     );
 
     final gate = revealed;
+    // Les confettis ne captent pas les touches : les boutons restent cliquables.
+    final celebration = IgnorePointer(child: WinCelebration(won: won));
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.center,
@@ -108,11 +110,11 @@ class GameEndCard extends StatelessWidget {
         card,
         Positioned.fill(
           child: gate == null
-              ? WinCelebration(won: won)
+              ? celebration
               : ValueListenableBuilder<bool>(
                   valueListenable: gate,
                   builder: (context, shown, _) =>
-                      shown ? WinCelebration(won: won) : const SizedBox.shrink(),
+                      shown ? celebration : const SizedBox.shrink(),
                 ),
         ),
       ],

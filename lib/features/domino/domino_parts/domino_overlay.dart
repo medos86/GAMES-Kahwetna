@@ -97,6 +97,8 @@ class DominoRoundOverlay extends StatelessWidget {
     final matchOver = game.matchWinner != null;
     if (matchOver) {
       // Fin de partie (#1729) : gros score, gif, Rejouer / Quitter.
+      final me = game.scores[Player.player];
+      final them = game.scores[Player.opponent];
       return ColoredBox(
         color: Colors.black54,
         child: Center(
@@ -104,7 +106,7 @@ class DominoRoundOverlay extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: GameEndCard(
               won: game.matchWinner == Player.player,
-              score: '${game.scores[Player.player]} – ${game.scores[Player.opponent]}',
+              score: '$me – $them',
               prefix: 'domino',
               revealed: revealed,
               onReplay: onRestart,

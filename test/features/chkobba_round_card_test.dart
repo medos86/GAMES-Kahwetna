@@ -94,23 +94,26 @@ void main() {
     expect(continued, 1);
   });
 
-  testWidgets('partie finie (#1729) : gros score et Rejouer / Quitter', (tester) async {
-    var replayed = 0;
-    await tester.pumpWidget(
-      _host(
-        ChkobbaRoundCard(
-          summary: _summary(winner: Player.player),
-          onContinue: () {},
-          onReplay: () => replayed++,
+  testWidgets(
+    'partie finie (#1729) : gros score et Rejouer / Quitter',
+    (tester) async {
+      var replayed = 0;
+      await tester.pumpWidget(
+        _host(
+          ChkobbaRoundCard(
+            summary: _summary(winner: Player.player),
+            onContinue: () {},
+            onReplay: () => replayed++,
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Manche suivante →'), findsNothing);
-    expect(find.text('Voir le résultat final'), findsNothing);
-    expect(find.text('4 – 3'), findsOneWidget);
-    expect(find.byType(ComicButton), findsNWidgets(2));
-    await tester.tap(find.byType(ComicButton).first);
-    expect(replayed, 1);
-  });
+      expect(find.text('Manche suivante →'), findsNothing);
+      expect(find.text('Voir le résultat final'), findsNothing);
+      expect(find.text('4 – 3'), findsOneWidget);
+      expect(find.byType(ComicButton), findsNWidgets(2));
+      await tester.tap(find.byType(ComicButton).first);
+      expect(replayed, 1);
+    },
+  );
 }
