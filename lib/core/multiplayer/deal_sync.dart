@@ -23,6 +23,9 @@ abstract interface class DealStore {
   Future<void> putSeed(String playerId, String seedHex);
 
   Future<Map<String, DealRecord>> readAll();
+
+  /// Émet l'état courant à l'abonnement, puis à chaque écriture de la donne (#1690).
+  Stream<void> get changes;
 }
 
 /// Rejoue les engagements et révélations lus dans la salle.

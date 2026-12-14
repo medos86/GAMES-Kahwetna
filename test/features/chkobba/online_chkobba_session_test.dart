@@ -10,11 +10,35 @@ import 'package:kahwetne/game/common.dart';
 /// Donne partagée entre deux appareils, sans réseau.
 class _MemoryDeal implements DealStore {
   final Map<String, DealRecord> _records = {};
+  final List<StreamController<void>> _listeners = [];
+
+  /// Nombre de lectures de la salle (pour vérifier qu'on n'interroge pas en boucle).
+  int reads = 0;
+
+  @override
+  Stream<void> get changes {
+    late final StreamController<void> controller;
+    controller = StreamController<void>(
+      onListen: () {
+        _listeners.add(controller);
+        controller.add(null); // état courant, comme un listener Firestore
+      },
+      onCancel: () => _listeners.remove(controller),
+    );
+    return controller.stream;
+  }
+
+  void _notify() {
+    for (final listener in List.of(_listeners)) {
+      listener.add(null);
+    }
+  }
 
   @override
   Future<void> putCommitment(String playerId, String commitment) async {
     _records[playerId] =
         DealRecord(commitment: commitment, seed: _records[playerId]?.seed);
+    _notify();
   }
 
   @override
@@ -23,10 +47,14 @@ class _MemoryDeal implements DealStore {
       commitment: _records[playerId]?.commitment,
       seed: seedHex,
     );
+    _notify();
   }
 
   @override
-  Future<Map<String, DealRecord>> readAll() async => Map.of(_records);
+  Future<Map<String, DealRecord>> readAll() async {
+    reads++;
+    return Map.of(_records);
+  }
 }
 
 /// Coups partagés entre deux appareils.
@@ -60,14 +88,12 @@ void main() {
           moveStore: moves,
           myUid: 'alice',
           players: players,
-          pollInterval: Duration.zero,
         ),
         startOnlineChkobba(
           dealStore: deal,
           moveStore: moves,
           myUid: 'bob',
           players: players,
-          pollInterval: Duration.zero,
         ),
       ]);
       final alice = results[0];
@@ -87,6 +113,33 @@ void main() {
       expect(_ids(alice.game.table), _ids(bob.game.table));
     });
 
+    test('la donne se complète dès que l\'autre écrit, sans interroger', () async {
+      final deal = _MemoryDeal();
+      final moves = _MemoryMoves();
+      const players = ['alice', 'bob'];
+
+      final alice = startOnlineChkobba(
+        dealStore: deal,
+        moveStore: moves,
+        myUid: 'alice',
+        players: players,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // Une lecture pour engager, une pour l'état courant de l'écoute : pas de boucle.
+      expect(deal.reads, 2);
+
+      final bob = await startOnlineChkobba(
+        dealStore: deal,
+        moveStore: moves,
+        myUid: 'bob',
+        players: players,
+      );
+      final aliceGame = await alice;
+      addTearDown(aliceGame.dispose);
+      addTearDown(bob.dispose);
+      expect(_ids(aliceGame.game.table), _ids(bob.game.table));
+    });
+
     test('une donne qui ne se complète jamais lève une erreur', () async {
       await expectLater(
         startOnlineChkobba(
@@ -94,8 +147,7 @@ void main() {
           moveStore: _MemoryMoves(),
           myUid: 'alice',
           players: const ['alice', 'bob'],
-          pollInterval: Duration.zero,
-          maxAttempts: 3,
+          timeout: const Duration(milliseconds: 50),
         ),
         throwsA(isA<TimeoutException>()),
       );
