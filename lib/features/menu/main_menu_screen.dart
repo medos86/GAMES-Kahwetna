@@ -53,12 +53,20 @@ const _shadowSoft = Color(0x47141630); // rgba(20,22,48,0.28)
 /// Menu principal : liste des jeux, choix du niveau et du score, mode sans pub.
 /// Porte MainMenu.tsx. `onPlay` reçoit la partie choisie (la navigation passe par lib/app/game_routes.dart).
 class MainMenuScreen extends StatefulWidget {
-  const MainMenuScreen({super.key, this.onPlay, this.invites});
+  const MainMenuScreen({
+    super.key,
+    this.onPlay,
+    this.invites,
+    this.friendsScreen,
+  });
 
   final void Function(LaunchRequest request)? onPlay;
 
   /// Invitations reçues (#1741). Null en test : aucun accès Firebase.
   final InviteFeed? invites;
+
+  /// Construit l'écran Amis (issue #1741). Absent : pas de bouton Amis.
+  final Future<Widget> Function()? friendsScreen;
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -308,6 +316,17 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   }
 
   @override
+  Future<void> _openFriends() async {
+    final build = widget.friendsScreen;
+    if (build == null) return;
+    final screen = await build();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final vw = screenSize.width;
@@ -378,6 +397,24 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           },
                         );
                       },
+                    ),
+                  ),
+                ),
+              // Accès à l'écran Amis (#1741), seulement si le menu le fournit.
+              if (widget.friendsScreen != null)
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: SafeArea(
+                    bottom: false,
+                    child: ElevatedButton(
+                      key: const Key('menu-friends'),
+                      onPressed: _openFriends,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: GameStyle.current.surface,
+                        foregroundColor: GameStyle.current.outline,
+                      ),
+                      child: const Text('Amis'),
                     ),
                   ),
                 ),
