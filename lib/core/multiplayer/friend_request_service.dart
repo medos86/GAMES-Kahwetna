@@ -31,6 +31,9 @@ abstract interface class FriendGraph {
 
   /// Expéditeurs des demandes reçues par [uid], en direct.
   Stream<List<String>> incomingFrom(String uid);
+
+  /// Identifiants des amis de [uid], en direct.
+  Stream<List<String>> friendsOf(String uid);
 }
 
 enum SendOutcome {
@@ -190,6 +193,13 @@ class FirestoreFriendGraph implements FriendGraph {
         .collection('list')
         .doc(blockedUid)
         .set({'since': FieldValue.serverTimestamp()});
+  }
+
+  @override
+  Stream<List<String>> friendsOf(String uid) {
+    return _friends(uid)
+        .snapshots()
+        .map((snap) => snap.docs.map((d) => d.id).toList());
   }
 
   @override
