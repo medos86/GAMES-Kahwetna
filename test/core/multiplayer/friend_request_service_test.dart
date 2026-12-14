@@ -50,6 +50,9 @@ class _FakeGraph implements FriendGraph {
 
   @override
   Stream<List<String>> incomingFrom(String uid) => const Stream.empty();
+
+  @override
+  Stream<List<String>> friendsOf(String uid) => const Stream.empty();
 }
 
 void main() {
