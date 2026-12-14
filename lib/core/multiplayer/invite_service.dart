@@ -121,6 +121,14 @@ class InviteService {
     await rooms.cancelRoom(invite.roomId);
   }
 
+  /// Retire l'invitation sans toucher à la salle (salle pleine ou introuvable).
+  Future<void> dismiss({
+    required String uid,
+    required FriendInvite invite,
+  }) {
+    return invites.delete(uid, invite.id);
+  }
+
   /// L'expéditeur annule sa propre invitation, avant qu'elle ne soit acceptée.
   Future<void> cancel({
     required String targetUid,
