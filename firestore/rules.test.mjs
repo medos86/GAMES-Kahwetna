@@ -239,6 +239,8 @@ describe('Codes d\'ami (#1736)', () => {
     await assertSucceeds(getDoc(doc(as('alice'), 'users/alice/private/friendCode')));
     await assertFails(getDoc(doc(as('bob'), 'users/alice/private/friendCode')));
     await assertFails(setDoc(doc(as('bob'), 'users/alice/private/friendCode'), { code: 'X' }));
+  });
+});
 
 // Demandes d'ami (issue #1737) : création, acceptation, refus, blocage et plafond côté règles.
 describe('Demandes d\'ami (#1737)', () => {
