@@ -113,7 +113,7 @@ void main() {
       expect(_ids(alice.game.table), _ids(bob.game.table));
     });
 
-    test('la donne se complète dès que l\'autre écrit, sans interroger', () async {
+    test('donne complétée dès que l\'autre écrit, sans interroger', () async {
       final deal = _MemoryDeal();
       final moves = _MemoryMoves();
       const players = ['alice', 'bob'];
