@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/theme/game_style.dart';
 
 /// Carte « Mon code d'ami » (issue #1736) : affiche le code, le copie et permet
 /// de le régénérer. Le code est affiché en grand, en lettres espacées.
@@ -14,14 +17,15 @@ class FriendCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = GameStyle.current;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: style.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.black, width: 4),
-        boxShadow: const [
-          BoxShadow(color: Colors.black, offset: Offset(0, 4)),
+        border: Border.all(color: style.outline, width: 4),
+        boxShadow: [
+          BoxShadow(color: style.outline, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
