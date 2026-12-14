@@ -91,7 +91,8 @@ void main() {
   });
 
   test('au plafond de 20 amis, plus de demande', () async {
-    graph.friends['alice'] = {for (var i = 0; i < kMaxFriends; i++) 'p$i'};
+    final full = {for (var i = 0; i < kMaxFriends; i++) 'p$i'};
+    graph.friends['alice'] = full;
     final result = await service.sendByCode(fromUid: 'alice', code: 'ABC234');
     expect(result, SendOutcome.full);
   });
