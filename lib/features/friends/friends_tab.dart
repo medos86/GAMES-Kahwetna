@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/game_style.dart';
+
+/// Onglet « Amis » de l'écran Amis (issue #1741) : liste en direct des amis,
+/// avec un bouton pour retirer un ami. Sans amis, un message d'aide s'affiche.
+class FriendsTab extends StatelessWidget {
+  const FriendsTab({
+    super.key,
+    required this.friends,
+    required this.onRemove,
+  });
+
+  /// Flux des identifiants amis (voir FriendGraph.friendsOf).
+  final Stream<List<String>> friends;
+
+  /// Appelé quand le joueur retire l'ami [friendUid].
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<String>>(
+      stream: friends,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(key: Key('friends-loading')),
+          );
+        }
+        final list = snapshot.data!;
+        if (list.isEmpty) {
+          return const Center(
+            key: Key('friends-empty'),
+            child: Text(
+              "Pas encore d'amis. Partagez votre code pour en ajouter.",
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.all(16),
+          itemCount: list.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final uid = list[index];
+            return _FriendRow(
+              label: 'Ami ${index + 1}',
+              onRemove: () => onRemove(uid),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _FriendRow extends StatelessWidget {
+  const _FriendRow({required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GameStyle.current;
+    return Container(
+      key: const Key('friend-row'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: style.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: style.outline, width: 3),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          TextButton(
+            key: const Key('friend-remove'),
+            onPressed: onRemove,
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
