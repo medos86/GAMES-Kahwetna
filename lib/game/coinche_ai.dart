@@ -62,7 +62,10 @@ BidAction chooseBid(
     final trumpPoints = hand
         .where((c) => c.suit == suit)
         .fold<int>(0, (sum, c) => sum + _trumpValue(c.rank));
-    final strength = trumpPoints + sideBidValue(hand, suit);
+    // Difficile : la valeur hors atout surestime les mains faibles en atouts (calibration #1642).
+    final sidePoints =
+        level == AiLevel.difficile ? 0 : sideBidValue(hand, suit);
+    final strength = trumpPoints + sidePoints;
     if (strength > bestStrength) {
       bestStrength = strength;
       bestSuit = suit;
