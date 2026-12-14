@@ -19,6 +19,7 @@ Future<void> pumpBanner(
   required DateTime now,
   ValueChanged<FriendInvite>? onAccept,
   ValueChanged<FriendInvite>? onDecline,
+  bool hideAccept = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -26,7 +27,7 @@ Future<void> pumpBanner(
         body: InviteBanner(
           invites: invites,
           now: now,
-          onAccept: onAccept ?? (_) {},
+          onAccept: hideAccept ? null : (onAccept ?? (_) {}),
           onDecline: onDecline ?? (_) {},
         ),
       ),
@@ -94,5 +95,11 @@ void main() {
     );
     await tester.tap(find.text('Rejoindre'));
     expect(accepted?.id, 'alice_rami');
+  });
+
+  testWidgets('sans onAccept, le bouton Rejoindre est masqué', (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now, hideAccept: true);
+    expect(find.text('Rejoindre'), findsNothing);
+    expect(find.text('Refuser'), findsOneWidget);
   });
 }

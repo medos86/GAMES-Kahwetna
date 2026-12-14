@@ -16,7 +16,8 @@ class InviteBanner extends StatelessWidget {
 
   final List<FriendInvite> invites;
   final DateTime now;
-  final ValueChanged<FriendInvite> onAccept;
+  /// Null tant que l'acceptation n'est pas branchée : le bouton est alors masqué.
+  final ValueChanged<FriendInvite>? onAccept;
   final ValueChanged<FriendInvite> onDecline;
 
   @override
@@ -53,14 +54,15 @@ class InviteBanner extends StatelessWidget {
               style: TextStyle(color: Colors.white),
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF5C842),
-              foregroundColor: Colors.black,
+          if (onAccept != null)
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFF5C842),
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () => onAccept!(invite),
+              child: const Text('Rejoindre'),
             ),
-            onPressed: () => onAccept(invite),
-            child: const Text('Rejoindre'),
-          ),
         ],
       ),
     );
