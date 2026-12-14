@@ -318,9 +318,10 @@ describe('Invitations directes (#1738)', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'friends/alice/list/bob'), { since: 1 });
       await setDoc(doc(ctx.firestore(), 'friends/bob/list/alice'), { since: 1 });
+      // eve est l'amie de bob mais bob l'a bloquée.
+      await setDoc(doc(ctx.firestore(), 'friends/bob/list/eve'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'friends/eve/list/bob'), { since: 1 });
       await setDoc(doc(ctx.firestore(), 'blocks/bob/list/eve'), { since: 1 });
-      await setDoc(doc(ctx.firestore(), 'friends/alice/list/eve'), { since: 1 });
-      await setDoc(doc(ctx.firestore(), 'friends/eve/list/alice'), { since: 1 });
     });
   });
 
@@ -345,7 +346,6 @@ describe('Invitations directes (#1738)', () => {
   });
 
   it('un joueur bloqué par le destinataire ne peut pas l\'inviter', async () => {
-    await setDoc(doc(as('alice'), 'friends/alice/list/eve'), { since: 1 });
     await assertFails(setDoc(doc(as('eve'), 'users/bob/invites/eve_rami'), invite('eve')));
   });
 
