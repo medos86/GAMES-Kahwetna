@@ -108,6 +108,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     await feed.onDecline(invite);
   }
 
+  void _onAccept(FriendInvite invite) => unawaited(_acceptInvite(invite));
+
+  void _onDecline(FriendInvite invite) => unawaited(_declineInvite(invite));
+
   @override
   Widget build(BuildContext context) {
     final uid = widget.uid;
@@ -127,12 +131,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
           ? null
           : (friend) => unawaited(_invite(friend)),
       invites: feed?.stream,
-      onAcceptInvite: feed == null
-          ? null
-          : (invite) => unawaited(_acceptInvite(invite)),
-      onDeclineInvite: feed == null
-          ? null
-          : (invite) => unawaited(_declineInvite(invite)),
+      onAcceptInvite: _onAccept,
+      onDeclineInvite: _onDecline,
     );
   }
 }
