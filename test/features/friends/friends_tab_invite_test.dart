@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../lib/features/friends/friends_tab.dart';
 
 void main() {
-  testWidgets('le bouton Inviter envoie l identifiant de l ami', (tester) async {
+  testWidgets('bouton Inviter envoie uid', (tester) async {
     final invited = <String>[];
     final controller = StreamController<List<String>>();
     addTearDown(controller.close);
@@ -31,7 +31,7 @@ void main() {
     expect(invited, ['uid_a']);
   });
 
-  testWidgets('sans onInvite, aucun bouton Inviter n apparaît', (tester) async {
+  testWidgets('sans onInvite, pas de bouton', (tester) async {
     final controller = StreamController<List<String>>();
     addTearDown(controller.close);
 
