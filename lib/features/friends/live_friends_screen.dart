@@ -16,7 +16,7 @@ import 'invite_feed.dart';
 
 /// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
 /// branché ; les autres suivront le même chemin.
-const String kInviteGameChkobba = 'Chkobba';
+const String kInviteGameChkobba = 'chkobba';
 
 /// Écran Amis branché sur les données réelles (issue #1741). Les dépendances
 /// sont injectées pour que le widget soit testable sans Firebase.
@@ -96,10 +96,14 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   }
 
   /// Rejoint la salle de l'invitation reçue.
+  /// Rejoint la salle, puis ferme l'écran Amis avec son code : le menu
+  /// ouvre alors le panneau de la salle (#1741).
   Future<void> _acceptInvite(FriendInvite invite) async {
     final feed = widget.inviteFeed;
     if (feed == null) return;
-    await feed.onAccept(invite, await _displayName());
+    final code = await feed.onAccept(invite, await _displayName());
+    if (!mounted || code == null) return;
+    Navigator.of(context).pop(code);
   }
 
   Future<void> _declineInvite(FriendInvite invite) async {
