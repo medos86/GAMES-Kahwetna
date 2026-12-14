@@ -36,7 +36,7 @@ void main() {
         final dx = slot.x - ludoGoalCentre;
         final dy = slot.y - ludoGoalCentre;
         final d = math.sqrt(dx * dx + dy * dy);
-        expect(d, inInclusiveRange(0.9, 1.6), reason: '${color.name} $i');
+        expect(d, inInclusiveRange(0.75, 1.6), reason: '${color.name} $i');
       }
     }
     for (var i = 0; i < 4; i++) {
@@ -155,4 +155,50 @@ void main() {
       expect(mirrored, isTrue, reason: '${p.dx}, ${p.dy}');
     }
   });
+
+  test('chaque pion arrivé reste entièrement dans son triangle (#1755)', () {
+    // Rayon d'un pion arrivé : 0,25 case. Il doit rester à au moins ce rayon du bord de base
+    // (à 1,5 case du centre) et des deux bords diagonaux.
+    const radius = 0.25;
+    for (final color in LudoColor.values) {
+      for (var i = 0; i < 4; i++) {
+        final slot = ludoGoalSlot(color, i);
+        final dx = slot.x - ludoGoalCentre;
+        final dy = slot.y - ludoGoalCentre;
+        // Repère du triangle rouge : la base est à x = -1,5, les bords sont y = ±x.
+        final (x, y) = _toRedFrame(color, dx, dy);
+        final baseDistance = x + 1.5;
+        expect(
+          baseDistance,
+          greaterThanOrEqualTo(radius),
+          reason: '${color.name} $i',
+        );
+        final edgeDistance = (-x - y.abs()) / math.sqrt2;
+        expect(
+          edgeDistance,
+          greaterThanOrEqualTo(radius),
+          reason: '${color.name} $i',
+        );
+      }
+    }
+  });
+}
+
+/// Ramène un décalage (dx, dy) de la couleur donnée dans le repère du triangle rouge.
+(double, double) _toRedFrame(LudoColor color, double dx, double dy) {
+  var x = dx;
+  var y = dy;
+  // Inverse de la rotation horaire appliquée à la couleur (quarts de tour).
+  final turns = switch (color) {
+    LudoColor.red => 0,
+    LudoColor.green => 1,
+    LudoColor.yellow => 2,
+    LudoColor.blue => 3,
+  };
+  for (var t = 0; t < turns; t++) {
+    final nx = y;
+    y = -x;
+    x = nx;
+  }
+  return (x, y);
 }
