@@ -320,9 +320,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (build == null) return;
     final screen = await build();
     if (!mounted) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => screen),
+    // Un ami accepté dans l'écran Amis renvoie le code de la salle (#1741).
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => screen),
     );
+    if (!mounted || code == null) return;
+    setState(() => _openInviteCode = code);
   }
 
   @override
