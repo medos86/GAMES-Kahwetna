@@ -124,6 +124,9 @@ class DominoRoundOverlay extends StatelessWidget {
                 : 'MANCHE ${game.round} TERMINÉE',
             won: matchOver ? game.matchWinner == Player.player : null,
             revealed: revealed,
+            footer: matchOver
+                ? DominoEndGif(won: game.matchWinner == Player.player)
+                : null,
             rows: [
               RoundResultRow(
                 name: t('you'),

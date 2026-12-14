@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/audio/sounds.dart';
+import 'domino_end_gif.dart';
 
 import 'package:material_ui/material_ui.dart';
 
