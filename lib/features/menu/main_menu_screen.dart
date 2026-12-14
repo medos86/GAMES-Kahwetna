@@ -315,7 +315,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
-  @override
   Future<void> _openFriends() async {
     final build = widget.friendsScreen;
     if (build == null) return;

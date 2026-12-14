@@ -69,6 +69,16 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
 Future<Widget> buildLiveFriendsScreen() async {
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
+  if (uid == null) {
+    return const Scaffold(
+      body: Center(
+        child: Text(
+          'Connexion impossible. Réessayez plus tard.',
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
   final service = FriendRequestService(
     graph: FirestoreFriendGraph(db: db),
   );
