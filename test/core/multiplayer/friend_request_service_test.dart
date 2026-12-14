@@ -79,8 +79,8 @@ void main() {
   });
 
   test('on ne s\'envoie pas une demande à soi-même', () async {
-    graph.codes['MINE22'] = 'alice';
-    final result = await service.sendByCode(fromUid: 'alice', code: 'MINE22');
+    graph.codes['MNPQ22'] = 'alice';
+    final result = await service.sendByCode(fromUid: 'alice', code: 'MNPQ22');
     expect(result, SendOutcome.self);
   });
 
