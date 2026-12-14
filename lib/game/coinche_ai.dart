@@ -31,6 +31,18 @@ int _counterPointsShift(CoincheProfile profile) => switch (profile) {
       _ => 0,
     };
 
+/// Valeur hors atout d'une main pour enchérir (#1642) : as, dix et honneurs des autres couleurs
+/// que [trumpSuit], comptés au quart (on ne maîtrise pas ces cartes sans les atouts).
+/// Les seuils d'enchère restent inchangés ; seule la force estimée augmente.
+int sideBidValue(List<CoincheCard> hand, Suit trumpSuit) {
+  var total = 0;
+  for (final c in hand) {
+    if (c.suit == trumpSuit) continue;
+    total += _plainValue(c.rank);
+  }
+  return total ~/ 4;
+}
+
 /// Enchères. Facile : seuil de force relevé (annonce plus rarement). Moyen et difficile : même règle.
 BidAction chooseBid(
   RoundState round,
@@ -47,9 +59,10 @@ BidAction chooseBid(
   Suit? bestSuit;
   var bestStrength = 0;
   for (final suit in _suits) {
-    final strength = hand
+    final trumpPoints = hand
         .where((c) => c.suit == suit)
         .fold<int>(0, (sum, c) => sum + _trumpValue(c.rank));
+    final strength = trumpPoints + sideBidValue(hand, suit);
     if (strength > bestStrength) {
       bestStrength = strength;
       bestSuit = suit;
