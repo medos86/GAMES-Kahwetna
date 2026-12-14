@@ -345,7 +345,9 @@ describe('Invitations directes (#1738)', () => {
   });
 
   it('un joueur bloqué par le destinataire ne peut pas l\'inviter', async () => {
-    await setDoc(doc(as('alice'), 'friends/alice/list/eve'), { since: 1 });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friends/eve/list/bob'), { since: 1 });
+    });
     await assertFails(setDoc(doc(as('eve'), 'users/bob/invites/eve_rami'), invite('eve')));
   });
 
