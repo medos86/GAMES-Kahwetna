@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
@@ -97,6 +99,10 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   String? _activeRoom;
   List<RecentOpponent> _recents = const [];
 
+  /// Salle créée ici : le code et l'invitation restent affichés sur ce même écran (#1720).
+  String? _hostedRoom;
+  StreamSubscription<RoomSnapshot?>? _hostSub;
+
   @override
   void initState() {
     super.initState();
@@ -105,6 +111,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
 
   @override
   void dispose() {
+    _hostSub?.cancel();
     _code.dispose();
     super.dispose();
   }
@@ -171,7 +178,53 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
         playerId,
         name: _pseudo,
       );
-      _open(code, OnlinePhase.waitingOpponent, deps, autoShare: true);
+      unawaited(saveActiveRoom(code));
+      _host(code, deps);
+      unawaited(_reloadLists());
+    });
+  }
+
+  /// Reste sur ce panneau tant que personne n'a rejoint ; ouvre la partie ensuite (#1720).
+  void _host(String code, OnlineDeps deps) {
+    if (!mounted) return;
+    _hostSub?.cancel();
+    _hostSub = null;
+    setState(() => _hostedRoom = code);
+    final room = deps.watchRoom?.call(code);
+    if (room == null) return;
+    _hostSub = room.listen((snapshot) {
+      if (snapshot == null || !snapshot.started) return;
+      _hostSub?.cancel();
+      _hostSub = null;
+      if (!mounted) return;
+      setState(() => _hostedRoom = null);
+      _open(code, OnlinePhase.connecting, deps);
+    });
+  }
+
+  /// Partage l'invitation depuis le panneau (#1720).
+  Future<void> _shareHosted() async {
+    final code = _hostedRoom;
+    if (code == null) return;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    try {
+      await Share.share(buildInviteText(code, arabic: arabic));
+    } catch (error) {
+      debugPrint('Partage impossible ($error)');
+    }
+  }
+
+  /// Annule la table en attente depuis le panneau (#1720).
+  Future<void> _cancelHosted() {
+    return _run((deps) async {
+      final code = _hostedRoom;
+      if (code == null) return;
+      await deps.roomService.cancelRoom(code);
+      await clearActiveRoom();
+      _hostSub?.cancel();
+      _hostSub = null;
+      if (mounted) setState(() => _hostedRoom = null);
+      unawaited(_reloadLists());
     });
   }
 
@@ -308,7 +361,67 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
     return Material(
       key: const Key('online-play-screen'),
       color: Colors.transparent,
-      child: _loaded ? _roomStep() : const SizedBox(height: 120),
+      child: _loaded
+          ? (_hostedRoom != null ? _hostedStep() : _roomStep())
+          : const SizedBox(height: 120),
+    );
+  }
+
+  /// Code de la salle et invitation, sur le même écran que « Créer une salle » (#1720).
+  Widget _hostedStep() {
+    final code = _hostedRoom!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'En attente de l\'adversaire…',
+          key: const Key('online-message'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: GameStyle.current.outline,
+            fontWeight: FontWeight.w900,
+            fontSize: 18,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Code de la salle',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: GameStyle.current.outline,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        SelectableText(
+          code,
+          key: const Key('online-room-code'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: GameStyle.current.outline,
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          key: const Key('invite-share'),
+          onPressed: _shareHosted,
+          child: const Text('Partager l\'invitation'),
+        ),
+        TextButton(
+          key: const Key('invite-copy'),
+          onPressed: () => Clipboard.setData(ClipboardData(text: code)),
+          child: const Text('Copier le code'),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('invite-cancel'),
+          onPressed: _busy ? null : _cancelHosted,
+          child: const Text('Annuler la table'),
+        ),
+        if (_error != null) _errorText(),
+      ],
     );
   }
 
