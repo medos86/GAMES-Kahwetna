@@ -1,0 +1,132 @@
+import 'friend_invites.dart';
+import 'room_service.dart';
+
+/// Invitation reçue, telle que stockée dans users/{uid}/invites (#1738).
+class FriendInvite {
+  const FriendInvite({
+    required this.id,
+    required this.fromUid,
+    required this.game,
+    required this.roomId,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String fromUid;
+  final String game;
+  final String roomId;
+  final DateTime expiresAt;
+}
+
+/// Résultat d'une écriture d'invitation côté base. Firestore renvoie la même
+/// erreur (permission refusée) pour un blocage et pour une invitation déjà en
+/// attente : le client ne peut pas les distinguer, donc un seul échec.
+enum InviteWrite { written, refused }
+
+/// Accès aux invitations. L'implémentation réelle est dans
+/// firestore_invite_gateway.dart ; les règles de firestore/firestore.rules font foi.
+abstract interface class InviteGateway {
+  /// Écrit l'invitation dans la boîte du destinataire.
+  Future<InviteWrite> write(String targetUid, FriendInvite invite);
+
+  /// Supprime une invitation (acceptée, refusée ou annulée).
+  Future<void> delete(String uid, String inviteId);
+
+  /// Vrai si [uid] figure dans la liste d'amis de [otherUid].
+  Future<bool> isFriend(String uid, String otherUid);
+
+  /// Invitations reçues par [uid], mises à jour en direct.
+  Stream<List<FriendInvite>> watch(String uid);
+}
+
+/// Orchestration des invitations directes (#1738). Aucune interface ici :
+/// tout passe par [InviteGateway] et [RoomService], donc testable en mémoire.
+class InviteService {
+  InviteService({
+    required this.invites,
+    required this.rooms,
+    DateTime Function()? clock,
+  }) : clock = clock ?? DateTime.now;
+
+  final InviteGateway invites;
+  final RoomService rooms;
+  final DateTime Function() clock;
+
+  /// Envoie une invitation à un ami. Crée la salle d'abord, puis l'invitation.
+  /// Renvoie null si l'envoi a réussi, sinon la raison du refus.
+  Future<InviteRefusal?> send({
+    required String fromUid,
+    required String playerId,
+    required String name,
+    required String targetUid,
+    required String game,
+  }) async {
+    final friends = await invites.isFriend(fromUid, targetUid);
+    final refusal = inviteRefusal(
+      senderUid: fromUid,
+      targetUid: targetUid,
+      areFriends: friends,
+      targetBlockedSender: false,
+      pendingForSameGame: false,
+    );
+    if (refusal != null) return refusal;
+
+    final roomId = await rooms.createRoom(fromUid, playerId, name: name);
+    final invite = FriendInvite(
+      id: inviteId(fromUid: fromUid, game: game),
+      fromUid: fromUid,
+      game: game,
+      roomId: roomId,
+      expiresAt: clock().add(kInviteTtl),
+    );
+    final result = await invites.write(targetUid, invite);
+    if (result == InviteWrite.written) return null;
+
+    // Pas d'invitation : la salle créée pour rien est supprimée. Le motif
+    // (blocage ou invitation déjà en attente) n'est pas révélé à l'expéditeur.
+    await rooms.cancelRoom(roomId);
+    return InviteRefusal.blockedByTarget;
+  }
+
+  /// Accepte une invitation reçue et rejoint la salle.
+  /// Renvoie null si l'invitation a expiré (elle est alors supprimée).
+  Future<JoinOutcome?> accept({
+    required String uid,
+    required String playerId,
+    required String name,
+    required FriendInvite invite,
+  }) async {
+    if (clock().isAfter(invite.expiresAt)) {
+      await invites.delete(uid, invite.id);
+      return null;
+    }
+    final outcome = await rooms.joinRoom(
+      invite.roomId,
+      uid,
+      playerId,
+      name: name,
+    );
+    if (outcome == JoinOutcome.joined || outcome == JoinOutcome.rejoined) {
+      await invites.delete(uid, invite.id);
+    }
+    return outcome;
+  }
+
+  /// Refuse une invitation : elle disparaît et la salle est libérée.
+  Future<void> decline({
+    required String uid,
+    required FriendInvite invite,
+  }) async {
+    await invites.delete(uid, invite.id);
+    await rooms.cancelRoom(invite.roomId);
+  }
+
+  /// L'expéditeur annule sa propre invitation, avant qu'elle ne soit acceptée.
+  Future<void> cancel({
+    required String targetUid,
+    required FriendInvite invite,
+  }) async {
+    await invites.delete(targetUid, invite.id);
+    await rooms.cancelRoom(invite.roomId);
+  }
+}
