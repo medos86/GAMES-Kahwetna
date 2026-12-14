@@ -24,7 +24,6 @@ import 'core/theme/game_style.dart';
 import 'features/comic_demo/comic_demo_screen.dart';
 import 'features/menu/main_menu_screen.dart';
 import 'features/friends/invite_feed.dart';
-import 'features/friends/live_friends_screen.dart';
 import 'core/menu/menu_models.dart';
 import 'features/splash/splash_screen.dart';
 
@@ -119,7 +118,6 @@ class KahwetneApp extends StatelessWidget {
                       next: MainMenuScreen(
                         onPlay: _onPlay,
                         invites: liveInviteFeed(),
-                        friendsScreen: buildLiveFriendsScreen,
                       ),
                     ),
                   ),
