@@ -82,7 +82,7 @@ void main() {
     expect(declined?.id, 'alice_rami');
   });
 
-  testWidgets('une invitation valide passe devant une expirée', (tester) async {
+  testWidgets('une valide passe devant une expirée', (tester) async {
     final late = now.subtract(const Duration(seconds: 1));
     final expired = invite('bob_rami', late);
     FriendInvite? accepted;
