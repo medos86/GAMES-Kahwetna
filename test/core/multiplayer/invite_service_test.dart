@@ -5,10 +5,8 @@ import 'package:kahwetne/core/multiplayer/room_service.dart';
 
 /// Invitations en mémoire. [result] simule la réponse de la base à l'écriture.
 class _FakeInvites implements InviteGateway {
-  _FakeInvites({this.friends = true, this.result = InviteWrite.written});
-
-  bool friends;
-  InviteWrite result;
+  bool friends = true;
+  InviteWrite result = InviteWrite.written;
   final Map<String, FriendInvite> stored = {};
   final List<String> deleted = [];
 
