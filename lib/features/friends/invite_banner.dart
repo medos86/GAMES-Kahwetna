@@ -10,12 +10,13 @@ class InviteBanner extends StatelessWidget {
     super.key,
     required this.invites,
     required this.now,
-    required this.onAccept,
+    this.onAccept,
     required this.onDecline,
   });
 
   final List<FriendInvite> invites;
   final DateTime now;
+
   /// Null tant que l'acceptation n'est pas branchée : le bouton est alors masqué.
   final ValueChanged<FriendInvite>? onAccept;
   final ValueChanged<FriendInvite> onDecline;
@@ -40,7 +41,7 @@ class InviteBanner extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Un ami t\'invite à jouer au ${invite.game}',
+              "Un ami t'invite à jouer au ${invite.game}",
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
