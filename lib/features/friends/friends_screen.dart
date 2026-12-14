@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../core/multiplayer/invite_service.dart';
 import 'friend_code_card.dart';
 import 'friends_tab.dart';
+import 'invites_tab.dart';
 import 'requests_tab.dart';
 
-/// Écran Amis unique (issue #1741) : onglets Amis et Demandes, avec la carte
-/// du code d'ami au-dessus de la liste. Les données arrivent par flux et par
-/// callbacks, pour que l'écran reste sans Firebase et testable.
+void _noopInvite(FriendInvite _) {}
+
+/// Écran Amis unique (issue #1741) : onglets Amis, Demandes et Invitations,
+/// avec la carte du code d'ami au-dessus de la liste. Les données arrivent par
+/// flux et par callbacks, pour que l'écran reste sans Firebase et testable.
 class FriendsScreen extends StatelessWidget {
   const FriendsScreen({
     super.key,
@@ -18,6 +22,9 @@ class FriendsScreen extends StatelessWidget {
     this.code,
     this.onRegenerate,
     this.onInvite,
+    this.invites,
+    this.onAcceptInvite,
+    this.onDeclineInvite,
   });
 
   final Stream<List<String>> friends;
@@ -33,10 +40,15 @@ class FriendsScreen extends StatelessWidget {
   /// Invitation d'un ami à jouer (Chkobba pour l'instant). Null : pas de bouton.
   final ValueChanged<String>? onInvite;
 
+  /// Invitations reçues et leurs actions. Null : l'onglet reste vide.
+  final Stream<List<FriendInvite>>? invites;
+  final ValueChanged<FriendInvite>? onAcceptInvite;
+  final ValueChanged<FriendInvite>? onDeclineInvite;
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Amis'),
@@ -44,6 +56,7 @@ class FriendsScreen extends StatelessWidget {
             tabs: [
               Tab(key: Key('tab-friends'), text: 'Amis'),
               Tab(key: Key('tab-requests'), text: 'Demandes'),
+              Tab(key: Key('tab-invites'), text: 'Invitations'),
             ],
           ),
         ),
@@ -72,6 +85,11 @@ class FriendsScreen extends StatelessWidget {
               incoming: incoming,
               onAccept: onAccept,
               onDecline: onDecline,
+            ),
+            InvitesTab(
+              invites: invites,
+              onAccept: onAcceptInvite ?? _noopInvite,
+              onDecline: onDeclineInvite ?? _noopInvite,
             ),
           ],
         ),
