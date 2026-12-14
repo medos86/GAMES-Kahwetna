@@ -88,6 +88,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   int _adFreeLeft = 0;
   Timer? _timer;
   PlayerProfile? _profile;
+
+  /// Salle rejointe via une invitation, à ouvrir par le panneau en ligne (#1741).
+  String? _openInviteCode;
   bool _justCreated = false;
 
   @override
@@ -125,6 +128,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       _profile = profile;
       _justCreated = created;
     });
+  }
+
+  /// Accepte une invitation : rejoint la salle, puis le panneau l'ouvre (#1741).
+  Future<void> _acceptInvite(FriendInvite invite) async {
+    final feed = widget.invites;
+    if (feed == null) return;
+    final code = await feed.onAccept(invite, _profile?.name ?? '');
+    if (!mounted || code == null) return;
+    setState(() => _openInviteCode = code);
   }
 
   /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
@@ -346,9 +358,17 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: StreamBuilder<List<FriendInvite>>(
                       stream: widget.invites!.stream,
                       builder: (context, snapshot) {
+                        // Seul Chkobba a une salle ouvrable pour l'instant.
+                        final all = snapshot.data ?? const <FriendInvite>[];
+                        final chkobba = all
+                            .where((i) => i.game == 'chkobba')
+                            .toList();
                         return InviteBanner(
-                          invites: snapshot.data ?? const [],
+                          invites: chkobba,
                           now: DateTime.now(),
+                          onAccept: (invite) {
+                            _acceptInvite(invite);
+                          },
                           onDecline: (invite) {
                             widget.invites!.onDecline(invite);
                           },
@@ -495,7 +515,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         if (isChkobba)
                           Offstage(
                             offstage: !_chkobbaOnline,
-                            child: const OnlineRoomPanel(),
+                            child: OnlineRoomPanel(
+                              openRoomCode: _openInviteCode,
+                              onRoomOpened: () {
+                                setState(() => _openInviteCode = null);
+                              },
+                            ),
                           ),
                         if (!(isChkobba && _chkobbaOnline)) ...[
                           _sectionLabel(Strings.menuDifficultyTitle),

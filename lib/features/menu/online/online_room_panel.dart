@@ -80,10 +80,22 @@ OnlineDeps liveOnlineDeps() {
 /// Accès au mode en ligne : créer ou rejoindre une salle (issue #1349, réécrit #1426).
 /// Le pseudo vient du profil de l'appli (issue #1634).
 class OnlineRoomPanel extends StatefulWidget {
-  const OnlineRoomPanel({super.key, this.deps});
+  const OnlineRoomPanel({
+    super.key,
+    this.deps,
+    this.openRoomCode,
+    this.onRoomOpened,
+  });
 
   /// Fabrique des dépendances, injectable pour les tests.
   final OnlineDeps Function()? deps;
+
+  /// Code d'une salle déjà rejointe (invitation acceptée, #1741) : le panneau
+  /// ouvre la salle sans la rejoindre une seconde fois.
+  final String? openRoomCode;
+
+  /// Appelé une fois la salle ouverte, pour que le parent efface le code.
+  final VoidCallback? onRoomOpened;
 
   @override
   State<OnlineRoomPanel> createState() => _OnlineRoomPanelState();
@@ -102,6 +114,27 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   /// Salle créée ici : le code et l'invitation restent affichés sur ce même écran (#1720).
   String? _hostedRoom;
   StreamSubscription<RoomSnapshot?>? _hostSub;
+
+  @override
+  void didUpdateWidget(OnlineRoomPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final code = widget.openRoomCode;
+    if (code != null && code != oldWidget.openRoomCode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openJoinedRoom(code);
+      });
+    }
+  }
+
+  /// Ouvre une salle déjà rejointe (#1741). Ne rejoint pas la salle.
+  void _openJoinedRoom(String code) {
+    unawaited(
+      _run((deps) async {
+        await _ensureUid(deps);
+        _open(code, OnlinePhase.connecting, deps);
+      }).whenComplete(() => widget.onRoomOpened?.call()),
+    );
+  }
 
   @override
   void initState() {

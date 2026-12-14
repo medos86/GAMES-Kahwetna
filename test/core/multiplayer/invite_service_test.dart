@@ -185,6 +185,13 @@ void main() {
     expect(rooms.cancelled, [invite.roomId]);
   });
 
+  test('dismiss retire l\'invitation sans toucher à la salle', () async {
+    final invite = await sendOne();
+    await service.dismiss(uid: 'bob', invite: invite);
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, isEmpty);
+  });
+
   test('l\'expéditeur annule son invitation et libère la salle', () async {
     final invite = await sendOne();
     await service.cancel(targetUid: 'bob', invite: invite);
