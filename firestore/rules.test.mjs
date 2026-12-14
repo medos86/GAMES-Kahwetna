@@ -241,3 +241,73 @@ describe('Codes d\'ami (#1736)', () => {
     await assertFails(setDoc(doc(as('bob'), 'users/alice/private/friendCode'), { code: 'X' }));
   });
 });
+
+// Demandes d'ami (issue #1737) : création, acceptation, refus, blocage et plafond côté règles.
+describe('Demandes d\'ami (#1737)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friends/alice/list/dave'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'blocks/bob/list/carol'), { since: 1 });
+    });
+  });
+
+  const req = (from, to) => ({ fromUid: from, toUid: to, createdAt: 3 });
+
+  it('un joueur envoie une demande en son nom', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice'), req('alice', 'bob')));
+  });
+
+  it('on n\'envoie pas une demande au nom d\'un autre', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'friendRequests/bob/incoming/carol'), req('carol', 'bob')));
+  });
+
+  it('une demande est refusée si le destinataire a bloqué l\'expéditeur', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'friendRequests/bob/incoming/carol'), req('carol', 'bob')));
+  });
+
+  it('une demande est refusée si les deux joueurs sont déjà amis', async () => {
+    await assertFails(setDoc(doc(as('dave'), 'friendRequests/alice/incoming/dave'), req('dave', 'alice')));
+  });
+
+  it('seul le destinataire lit ses demandes', async () => {
+    await setDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice'), req('alice', 'bob'));
+    await assertSucceeds(getDoc(doc(as('bob'), 'friendRequests/bob/incoming/alice')));
+    await assertFails(getDoc(doc(as('carol'), 'friendRequests/bob/incoming/alice')));
+  });
+
+  it('l\'expéditeur annule sa demande', async () => {
+    await setDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice'), req('alice', 'bob'));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice')));
+  });
+
+  it('acceptation : le destinataire crée les deux entrées d\'amis puis supprime la demande', async () => {
+    await setDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice'), req('alice', 'bob'));
+    await assertSucceeds(setDoc(doc(as('bob'), 'friends/bob/list/alice'), { since: 4 }));
+    await assertSucceeds(setDoc(doc(as('bob'), 'friends/alice/list/bob'), { since: 4 }));
+    await assertSucceeds(deleteDoc(doc(as('bob'), 'friendRequests/bob/incoming/alice')));
+  });
+
+  it('sans demande, on ne peut pas s\'ajouter dans la liste d\'un autre', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'friends/alice/list/bob'), { since: 4 }));
+  });
+
+  it('une entrée d\'ami ne contient que la date', async () => {
+    await setDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice'), req('alice', 'bob'));
+    await assertFails(setDoc(doc(as('bob'), 'friends/alice/list/bob'), { since: 4, extra: 'x' }));
+  });
+
+  it('la liste d\'amis est lisible par son propriétaire seulement', async () => {
+    await assertSucceeds(getDoc(doc(as('alice'), 'friends/alice/list/dave')));
+    await assertFails(getDoc(doc(as('bob'), 'friends/alice/list/dave')));
+  });
+
+  it('un joueur retire un ami de sa propre liste, pas de celle d\'un autre', async () => {
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'friends/alice/list/dave')));
+    await assertFails(deleteDoc(doc(as('bob'), 'friends/alice/list/dave')));
+  });
+
+  it('un joueur gère sa liste de blocages', async () => {
+    await assertSucceeds(setDoc(doc(as('bob'), 'blocks/bob/list/eve'), { since: 1 }));
+    await assertFails(setDoc(doc(as('eve'), 'blocks/bob/list/eve'), { since: 1 }));
+  });
+});
