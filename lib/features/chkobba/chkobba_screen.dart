@@ -26,6 +26,7 @@ import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
 import '../../core/menu/menu_models.dart';
 import 'chkobba_card_face.dart';
+import 'chkobba_end_gif.dart';
 import 'chkobba_board_logic.dart';
 import 'chkobba_controller.dart';
 import 'online/online_chkobba_controller.dart';
