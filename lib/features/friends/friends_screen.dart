@@ -17,6 +17,7 @@ class FriendsScreen extends StatelessWidget {
     required this.onDecline,
     this.code,
     this.onRegenerate,
+    this.onInvite,
   });
 
   final Stream<List<String>> friends;
@@ -28,6 +29,9 @@ class FriendsScreen extends StatelessWidget {
   /// Code d'ami affiché dans la carte, ou null tant qu'il n'est pas prêt.
   final String? code;
   final VoidCallback? onRegenerate;
+
+  /// Invitation d'un ami à jouer (Chkobba pour l'instant). Null : pas de bouton.
+  final ValueChanged<String>? onInvite;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +60,11 @@ class FriendsScreen extends StatelessWidget {
                     ),
                   ),
                 Expanded(
-                  child: FriendsTab(friends: friends, onRemove: onRemove),
+                  child: FriendsTab(
+                    friends: friends,
+                    onRemove: onRemove,
+                    onInvite: onInvite,
+                  ),
                 ),
               ],
             ),
