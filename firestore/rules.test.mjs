@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
@@ -309,5 +309,71 @@ describe('Demandes d\'ami (#1737)', () => {
   it('un joueur gère sa liste de blocages', async () => {
     await assertSucceeds(setDoc(doc(as('bob'), 'blocks/bob/list/eve'), { since: 1 }));
     await assertFails(setDoc(doc(as('eve'), 'blocks/bob/list/eve'), { since: 1 }));
+  });
+});
+
+// Invitations directes (issue #1738) : seulement entre amis, non bloqués, une par jeu.
+describe('Invitations directes (#1738)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friends/alice/list/bob'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'friends/bob/list/alice'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'blocks/bob/list/eve'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'friends/alice/list/eve'), { since: 1 });
+      await setDoc(doc(ctx.firestore(), 'friends/eve/list/alice'), { since: 1 });
+    });
+  });
+
+  const invite = (from, game = 'rami') => ({
+    fromUid: from,
+    game,
+    roomId: 'ROOM1',
+    createdAt: Timestamp.now(),
+    expiresAt: Timestamp.fromMillis(Date.now() + 5 * 60 * 1000),
+  });
+
+  it('un ami invite un ami à une partie', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice')));
+  });
+
+  it('on n\'invite pas quelqu\'un qui n\'est pas ami', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'users/bob/invites/carol_rami'), invite('carol')));
+  });
+
+  it('on n\'invite pas au nom d\'un autre', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/carol_rami'), invite('carol')));
+  });
+
+  it('un joueur bloqué par le destinataire ne peut pas l\'inviter', async () => {
+    await setDoc(doc(as('alice'), 'friends/alice/list/eve'), { since: 1 });
+    await assertFails(setDoc(doc(as('eve'), 'users/bob/invites/eve_rami'), invite('eve')));
+  });
+
+  it('une seule invitation en attente par jeu : la seconde est refusée', async () => {
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice')));
+  });
+
+  it('une durée supérieure à 5 minutes est refusée', async () => {
+    const long = { ...invite('alice'), expiresAt: Timestamp.fromMillis(Date.now() + 60 * 60 * 1000) };
+    await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), long));
+  });
+
+  it('seul le destinataire lit ses invitations', async () => {
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertSucceeds(getDoc(doc(as('bob'), 'users/bob/invites/alice_rami')));
+    await assertFails(getDoc(doc(as('alice'), 'users/bob/invites/alice_rami')));
+  });
+
+  it('le destinataire refuse, l\'expéditeur annule', async () => {
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertSucceeds(deleteDoc(doc(as('bob'), 'users/bob/invites/alice_rami')));
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'users/bob/invites/alice_rami')));
+  });
+
+  it('une invitation ne se modifie pas', async () => {
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertFails(updateDoc(doc(as('bob'), 'users/bob/invites/alice_rami'), { game: 'chkobba' }));
   });
 });

@@ -1,0 +1,48 @@
+/// Invitations directes entre amis (issue #1738). Logique pure, sans Firestore.
+
+/// Durée de vie d'une invitation, validée par défaut à 5 minutes.
+const Duration kInviteTtl = Duration(minutes: 5);
+
+/// Identifiant déterministe : une seule invitation par expéditeur et par jeu
+/// pour un destinataire donné. Les règles refusent une seconde écriture.
+String inviteId({required String fromUid, required String game}) {
+  return '${fromUid}_$game';
+}
+
+enum InviteRefusal {
+  /// On ne s'invite pas soi-même.
+  self,
+
+  /// Les deux joueurs ne sont pas amis.
+  notFriends,
+
+  /// Le destinataire a bloqué l'expéditeur.
+  blockedByTarget,
+
+  /// Une invitation pour ce jeu est déjà en attente.
+  alreadyPending,
+}
+
+/// Renvoie la raison du refus, ou `null` si l'invitation peut être envoyée.
+InviteRefusal? inviteRefusal({
+  required String senderUid,
+  required String targetUid,
+  required bool areFriends,
+  required bool targetBlockedSender,
+  required bool pendingForSameGame,
+}) {
+  if (senderUid == targetUid) return InviteRefusal.self;
+  if (!areFriends) return InviteRefusal.notFriends;
+  if (targetBlockedSender) return InviteRefusal.blockedByTarget;
+  if (pendingForSameGame) return InviteRefusal.alreadyPending;
+  return null;
+}
+
+/// Vrai si l'invitation a dépassé sa durée de vie à l'instant [now].
+bool isInviteExpired({
+  required DateTime createdAt,
+  required DateTime now,
+  Duration ttl = kInviteTtl,
+}) {
+  return now.difference(createdAt) >= ttl;
+}
