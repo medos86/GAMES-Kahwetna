@@ -1,0 +1,121 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/strings.dart';
+import '../core/theme/comic_palette.dart';
+import 'comic_button.dart';
+import 'result_dialog.dart';
+import 'win_celebration.dart';
+
+/// Écran de fin de partie (issue #1729), commun à Chkobba, Belote et Domino :
+/// gros score, gif gagné ou perdu (fond transparent), deux boutons seulement
+/// (Rejouer, Quitter). Quitter sort directement, sans seconde confirmation.
+///
+/// [prefix] nomme le dossier et les fichiers d'image : `assets/images/<prefix>_end/`
+/// `<prefix>_win.webp` ou `<prefix>_lose.webp`.
+class GameEndCard extends StatelessWidget {
+  const GameEndCard({
+    super.key,
+    required this.won,
+    required this.score,
+    required this.prefix,
+    required this.onReplay,
+    this.subtitle,
+    this.revealed,
+  });
+
+  final bool won;
+
+  /// Score final affiché en très grand, par ex. « 11 – 7 ».
+  final String score;
+
+  /// Préfixe des images de fin : `chkobba`, `belote` ou `domino`.
+  final String prefix;
+
+  final VoidCallback onReplay;
+  final String? subtitle;
+
+  /// Issue #932 : l'animation de fête attend la fin de la pub.
+  final ValueListenable<bool>? revealed;
+
+  /// Chemin de l'image de fin selon l'issue.
+  static String assetFor(String prefix, bool won) =>
+      'assets/images/${prefix}_end/${prefix}_${won ? 'win' : 'lose'}.webp';
+
+  @override
+  Widget build(BuildContext context) {
+    final card = ResultDialog(
+      title: won ? Strings.victory : Strings.defeat,
+      accent: won ? ComicPalette.gold : ComicPalette.yellow,
+      children: [
+        Center(
+          child: Text(
+            score,
+            key: const ValueKey('game-end:score'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: 64,
+              letterSpacing: 2,
+              color: ComicPalette.ink,
+            ),
+          ),
+        ),
+        if (subtitle != null)
+          Center(
+            child: Text(
+              subtitle!,
+              style: const TextStyle(
+                color: ComicPalette.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Center(
+          child: SizedBox(
+            height: 180,
+            child: Image.asset(
+              assetFor(prefix, won),
+              key: const ValueKey('game-end:gif'),
+              gaplessPlayback: true,
+              fit: BoxFit.contain,
+              semanticLabel: won ? Strings.victory : Strings.defeat,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ],
+      actions: [
+        ComicButton(
+          label: Strings.replay,
+          variant: ComicButtonVariant.primary,
+          onPressed: onReplay,
+        ),
+        ComicButton(
+          label: Strings.exitLeave,
+          variant: ComicButtonVariant.neutral,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ],
+    );
+
+    final gate = revealed;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        card,
+        Positioned.fill(
+          child: gate == null
+              ? WinCelebration(won: won)
+              : ValueListenableBuilder<bool>(
+                  valueListenable: gate,
+                  builder: (context, shown, _) =>
+                      shown ? WinCelebration(won: won) : const SizedBox.shrink(),
+                ),
+        ),
+      ],
+    );
+  }
+}

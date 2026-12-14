@@ -40,6 +40,7 @@ import '../../widgets/trophy_badge.dart';
 import '../rami/rami_min_opening_shield.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
+import '../../widgets/game_end_card.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/card_flight.dart';
 import '../../widgets/card_motion.dart';
@@ -296,6 +297,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     final metrics = DeviceMetrics(width: size.width, height: size.height);
 
     return ExitGuard(
+      skipConfirm: () => _controller.match.winner != null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {

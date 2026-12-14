@@ -39,6 +39,7 @@ import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
+import '../../widgets/game_end_card.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/pulse_glow.dart';
 import '../../core/stats/game_result_mapping.dart';
@@ -206,6 +207,7 @@ class _DominoScreenState extends State<DominoScreen>
     final compact = size.height < 700;
 
     return ExitGuard(
+      skipConfirm: () => _controller.game.matchWinner != null,
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) {

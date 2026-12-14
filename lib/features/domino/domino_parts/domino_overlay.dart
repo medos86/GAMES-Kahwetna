@@ -95,6 +95,24 @@ class DominoRoundOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final matchOver = game.matchWinner != null;
+    if (matchOver) {
+      // Fin de partie (#1729) : gros score, gif, Rejouer / Quitter.
+      return ColoredBox(
+        color: Colors.black54,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: GameEndCard(
+              won: game.matchWinner == Player.player,
+              score: '${game.scores[Player.player]} – ${game.scores[Player.opponent]}',
+              prefix: 'domino',
+              revealed: revealed,
+              onReplay: onRestart,
+            ),
+          ),
+        ),
+      );
+    }
     final title = matchOver
         ? (game.matchWinner == Player.player ? 'Victoire !' : 'Le voisin gagne')
         : (game.roundWinner == Player.player ? 'Bien joué !' : 'On remet ça ?');

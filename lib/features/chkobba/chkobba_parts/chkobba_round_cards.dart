@@ -60,10 +60,14 @@ class ChkobbaRoundCard extends StatelessWidget {
     required this.onContinue,
     this.avatarIds = const [],
     this.revealed,
+    this.onReplay,
   });
 
   final ChkobbaRoundScore summary;
   final VoidCallback onContinue;
+
+  /// Issue #1729 : fin de partie, « Rejouer » (repli : [onContinue]).
+  final VoidCallback? onReplay;
 
   /// Issue #932 : animation de fin montée après la pub.
   final ValueListenable<bool>? revealed;
@@ -117,6 +121,17 @@ class ChkobbaRoundCard extends StatelessWidget {
     final hasWinner = state.winner != null;
     final roundYou = _total(Player.player);
     final roundOpp = _total(Player.opponent);
+    if (hasWinner) {
+      // Fin de partie (#1729) : gros score, gif, Rejouer / Quitter.
+      return GameEndCard(
+        won: state.winner == Player.player,
+        score: '${state.scores[Player.player]} – ${state.scores[Player.opponent]}',
+        subtitle: '${state.round} manche${state.round > 1 ? 's' : ''}',
+        prefix: 'chkobba',
+        revealed: revealed,
+        onReplay: onReplay ?? onContinue,
+      );
+    }
     return RoundResultPanel(
       title: 'Manche ${state.round}',
       badge: 'OBJECTIF ${state.targetScore} POINTS',
