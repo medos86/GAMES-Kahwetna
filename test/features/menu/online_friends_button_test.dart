@@ -4,24 +4,37 @@ import 'package:kahwetne/core/multiplayer/room_service.dart';
 import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-OnlineDeps _deps() {
-  return OnlineDeps(
-    roomService: RoomService(gateway: _NoGateway()),
-    signIn: () async => 'alice',
-  );
-}
-
 /// Salles en mémoire : aucun appel Firestore dans ce test.
-class _NoGateway implements RoomGateway {
+class _FakeGateway implements RoomGateway {
   @override
   Future<void> deleteRoom(String code) async {}
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId, String name) async => true;
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
+    return true;
+  }
 
   @override
-  Future<JoinOutcome> joinRoom(String code, String uid, String playerId, String name) async =>
-      JoinOutcome.joined;
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
+    return JoinOutcome.joined;
+  }
+}
+
+OnlineDeps _deps() {
+  return OnlineDeps(
+    roomService: RoomService(gateway: _FakeGateway()),
+    signIn: () async => 'alice',
+  );
 }
 
 void main() {
@@ -32,8 +45,7 @@ void main() {
     }),
   );
 
-  testWidgets('le bouton Amis est dans la partie en ligne et ouvre l\'écran Amis',
-      (tester) async {
+  testWidgets('le bouton Amis ouvre l\'écran Amis', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
