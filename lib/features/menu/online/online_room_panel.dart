@@ -19,6 +19,8 @@ import '../../../core/services/active_room_store.dart';
 import '../../../core/services/profile_store.dart';
 import '../../../core/services/recent_opponents_store.dart';
 import '../../../core/theme/game_style.dart';
+import '../../../widgets/comic_button.dart';
+import '../../friends/live_friends_screen.dart';
 import '../../chkobba/online/online_chkobba_session.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
@@ -85,6 +87,7 @@ class OnlineRoomPanel extends StatefulWidget {
     this.deps,
     this.openRoomCode,
     this.onRoomOpened,
+    this.friendsScreen = buildLiveFriendsScreen,
   });
 
   /// Fabrique des dépendances, injectable pour les tests.
@@ -96,6 +99,9 @@ class OnlineRoomPanel extends StatefulWidget {
 
   /// Appelé une fois la salle ouverte, pour que le parent efface le code.
   final VoidCallback? onRoomOpened;
+
+  /// Construit l'écran Amis, ouvert par le bouton « Amis » (null : pas de bouton).
+  final Future<Widget> Function()? friendsScreen;
 
   @override
   State<OnlineRoomPanel> createState() => _OnlineRoomPanelState();
@@ -172,6 +178,19 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   }
 
   OnlineDeps _deps() => widget.deps?.call() ?? liveOnlineDeps();
+
+  /// Ouvre l'écran Amis ; une fois un ami accepté, la salle renvoyée s'ouvre ici (#1741).
+  Future<void> _openFriends() async {
+    final build = widget.friendsScreen;
+    if (build == null) return;
+    final screen = await build();
+    if (!mounted) return;
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(builder: (_) => screen),
+    );
+    if (!mounted || code == null) return;
+    _openJoinedRoom(code);
+  }
 
   /// Connexion anonyme une seule fois ; renvoie null si elle échoue.
   Future<String?> _ensureUid(OnlineDeps deps) async {
@@ -506,6 +525,16 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
             ),
           ),
         const SizedBox(height: 16),
+        if (widget.friendsScreen != null) ...[
+          ComicButton(
+            key: const Key('online-friends'),
+            label: 'Amis',
+            icon: Icons.people,
+            variant: ComicButtonVariant.white,
+            onPressed: _openFriends,
+          ),
+          const SizedBox(height: 16),
+        ],
         FilledButton(
           key: const Key('create-room'),
           onPressed: canPlay ? _create : null,
