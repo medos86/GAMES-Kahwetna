@@ -57,16 +57,12 @@ class MainMenuScreen extends StatefulWidget {
     super.key,
     this.onPlay,
     this.invites,
-    this.friendsScreen,
   });
 
   final void Function(LaunchRequest request)? onPlay;
 
   /// Invitations reçues (#1741). Null en test : aucun accès Firebase.
   final InviteFeed? invites;
-
-  /// Construit l'écran Amis (issue #1741). Absent : pas de bouton Amis.
-  final Future<Widget> Function()? friendsScreen;
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -315,19 +311,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
-  Future<void> _openFriends() async {
-    final build = widget.friendsScreen;
-    if (build == null) return;
-    final screen = await build();
-    if (!mounted) return;
-    // Un ami accepté dans l'écran Amis renvoie le code de la salle (#1741).
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(builder: (_) => screen),
-    );
-    if (!mounted || code == null) return;
-    setState(() => _openInviteCode = code);
-  }
-
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
@@ -399,24 +382,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           },
                         );
                       },
-                    ),
-                  ),
-                ),
-              // Accès à l'écran Amis (#1741), seulement si le menu le fournit.
-              if (widget.friendsScreen != null)
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: SafeArea(
-                    bottom: false,
-                    child: ElevatedButton(
-                      key: const Key('menu-friends'),
-                      onPressed: _openFriends,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: GameStyle.current.surface,
-                        foregroundColor: GameStyle.current.outline,
-                      ),
-                      child: const Text('Amis'),
                     ),
                   ),
                 ),
