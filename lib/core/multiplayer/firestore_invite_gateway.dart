@@ -15,9 +15,10 @@ class FirestoreInviteGateway implements InviteGateway {
   @override
   Future<InviteWrite> write(String targetUid, FriendInvite invite) async {
     try {
-      // create échoue si les règles refusent (blocage, amitié absente) ou si
-      // une invitation existe déjà pour ce jeu (une seule à la fois).
-      await _invitesOf(targetUid).doc(invite.id).create({
+      // set crée le document si les règles de création l'acceptent (ami, non
+      // bloqué). Si une invitation existe déjà pour ce jeu, c'est une mise à
+      // jour, que les règles refusent : une seule invitation à la fois.
+      await _invitesOf(targetUid).doc(invite.id).set({
         'fromUid': invite.fromUid,
         'game': invite.game,
         'roomId': invite.roomId,
