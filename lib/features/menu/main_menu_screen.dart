@@ -130,6 +130,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
+  /// Seul Chkobba a une salle ouvrable pour l'instant (#1741).
+  List<FriendInvite> _chkobbaInvites(List<FriendInvite>? all) {
+    if (all == null) return const [];
+    return all.where((i) => i.game == 'chkobba').toList();
+  }
+
+  void _clearOpenInvite() {
+    setState(() => _openInviteCode = null);
+  }
+
   /// Accepte une invitation : rejoint la salle, puis le panneau l'ouvre (#1741).
   Future<void> _acceptInvite(FriendInvite invite) async {
     final feed = widget.invites;
@@ -359,16 +369,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       stream: widget.invites!.stream,
                       builder: (context, snapshot) {
                         // Seul Chkobba a une salle ouvrable pour l'instant.
-                        final all = snapshot.data ?? const <FriendInvite>[];
-                        final chkobba = all
-                            .where((i) => i.game == 'chkobba')
-                            .toList();
                         return InviteBanner(
-                          invites: chkobba,
+                          invites: _chkobbaInvites(snapshot.data),
                           now: DateTime.now(),
-                          onAccept: (invite) {
-                            _acceptInvite(invite);
-                          },
+                          onAccept: _acceptInvite,
                           onDecline: (invite) {
                             widget.invites!.onDecline(invite);
                           },
@@ -517,9 +521,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             offstage: !_chkobbaOnline,
                             child: OnlineRoomPanel(
                               openRoomCode: _openInviteCode,
-                              onRoomOpened: () {
-                                setState(() => _openInviteCode = null);
-                              },
+                              onRoomOpened: _clearOpenInvite,
                             ),
                           ),
                         if (!(isChkobba && _chkobbaOnline)) ...[
