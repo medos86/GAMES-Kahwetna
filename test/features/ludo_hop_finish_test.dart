@@ -168,9 +168,17 @@ void main() {
         // Repère du triangle rouge : la base est à x = -1,5, les bords sont y = ±x.
         final (x, y) = _toRedFrame(color, dx, dy);
         final baseDistance = x + 1.5;
-        expect(baseDistance, greaterThanOrEqualTo(radius), reason: '${color.name} $i');
+        expect(
+          baseDistance,
+          greaterThanOrEqualTo(radius),
+          reason: '${color.name} $i',
+        );
         final edgeDistance = (-x - y.abs()) / math.sqrt2;
-        expect(edgeDistance, greaterThanOrEqualTo(radius), reason: '${color.name} $i');
+        expect(
+          edgeDistance,
+          greaterThanOrEqualTo(radius),
+          reason: '${color.name} $i',
+        );
       }
     }
   });
