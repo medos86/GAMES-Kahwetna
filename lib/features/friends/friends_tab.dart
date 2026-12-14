@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../core/theme/game_style.dart';
 
 /// Onglet « Amis » de l'écran Amis (issue #1741) : liste en direct des amis,
-/// avec un bouton pour retirer un ami. Sans amis, un message d'aide s'affiche.
+/// avec un bouton pour inviter (si [onInvite] est fourni) et un bouton pour
+/// retirer un ami. Sans amis, un message d'aide s'affiche.
 class FriendsTab extends StatelessWidget {
   const FriendsTab({
     super.key,
     required this.friends,
     required this.onRemove,
+    this.onInvite,
   });
 
   /// Flux des identifiants amis (voir FriendGraph.friendsOf).
@@ -16,6 +18,9 @@ class FriendsTab extends StatelessWidget {
 
   /// Appelé quand le joueur retire l'ami [friendUid].
   final ValueChanged<String> onRemove;
+
+  /// Appelé quand le joueur invite l'ami [friendUid]. Null : pas de bouton.
+  final ValueChanged<String>? onInvite;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +51,7 @@ class FriendsTab extends StatelessWidget {
             return _FriendRow(
               label: 'Ami ${index + 1}',
               onRemove: () => onRemove(uid),
+              onInvite: onInvite == null ? null : () => onInvite!(uid),
             );
           },
         );
@@ -55,10 +61,15 @@ class FriendsTab extends StatelessWidget {
 }
 
 class _FriendRow extends StatelessWidget {
-  const _FriendRow({required this.label, required this.onRemove});
+  const _FriendRow({
+    required this.label,
+    required this.onRemove,
+    this.onInvite,
+  });
 
   final String label;
   final VoidCallback onRemove;
+  final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +90,12 @@ class _FriendRow extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
+          if (onInvite != null)
+            TextButton(
+              key: const Key('friend-invite'),
+              onPressed: onInvite,
+              child: const Text('Inviter'),
+            ),
           TextButton(
             key: const Key('friend-remove'),
             onPressed: onRemove,

@@ -4,9 +4,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/firebase_anonymous.dart';
+import '../../core/multiplayer/firestore_invite_gateway.dart';
+import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
 import '../../core/multiplayer/friend_request_service.dart';
+import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/room_service.dart';
+import '../../core/services/profile_store.dart';
 import 'friends_screen.dart';
+
+/// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
+/// branché ; les autres suivront le même chemin.
+const String kInviteGameChkobba = 'Chkobba';
 
 /// Écran Amis branché sur les données réelles (issue #1741). Les dépendances
 /// sont injectées pour que le widget soit testable sans Firebase.
@@ -17,12 +26,22 @@ class LiveFriendsScreen extends StatefulWidget {
     required this.service,
     required this.codes,
     required this.initialCode,
+    this.invites,
+    this.loadName,
+    this.loadOnlineId,
   });
 
   final String uid;
   final FriendRequestService service;
   final FriendCodeStore codes;
   final String initialCode;
+
+  /// Service d'invitation. Null : le bouton « Inviter » n'est pas affiché.
+  final InviteService? invites;
+
+  /// Pseudo et identifiant en ligne de l'expéditeur (injectés pour les tests).
+  final Future<String> Function()? loadName;
+  final Future<String> Function()? loadOnlineId;
 
   @override
   State<LiveFriendsScreen> createState() => _LiveFriendsScreenState();
@@ -47,6 +66,24 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     setState(() => _code = next);
   }
 
+  /// Envoie l'invitation Chkobba à [friendUid]. Le refus éventuel (blocage,
+  /// invitation déjà en attente) n'est pas révélé à l'expéditeur.
+  Future<void> _invite(String friendUid) async {
+    final invites = widget.invites;
+    if (invites == null) return;
+    final name = widget.loadName == null ? '' : await widget.loadName!();
+    final playerId = widget.loadOnlineId == null
+        ? await ensureOnlineId()
+        : await widget.loadOnlineId!();
+    await invites.send(
+      fromUid: widget.uid,
+      playerId: playerId,
+      name: name.isEmpty ? 'Joueur' : name,
+      targetUid: friendUid,
+      game: kInviteGameChkobba,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = widget.uid;
@@ -61,6 +98,9 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       ),
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
+      onInvite: widget.invites == null
+          ? null
+          : (friend) => unawaited(_invite(friend)),
     );
   }
 }
@@ -86,10 +126,16 @@ Future<Widget> buildLiveFriendsScreen() async {
     repo: FirestoreFriendCodeRepository(db: db),
   );
   final code = await codes.ensure(uid);
+  final invites = InviteService(
+    invites: FirestoreInviteGateway(db: db),
+    rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
+  );
   return LiveFriendsScreen(
     uid: uid,
     service: service,
     codes: codes,
     initialCode: code,
+    invites: invites,
+    loadName: () async => (await loadProfile()).name,
   );
 }
