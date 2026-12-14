@@ -12,6 +12,7 @@ import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/services/profile_store.dart';
 import 'friends_screen.dart';
+import 'invite_feed.dart';
 
 /// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
 /// branché ; les autres suivront le même chemin.
@@ -27,6 +28,7 @@ class LiveFriendsScreen extends StatefulWidget {
     required this.codes,
     required this.initialCode,
     this.invites,
+    this.inviteFeed,
     this.loadName,
     this.loadOnlineId,
   });
@@ -36,8 +38,11 @@ class LiveFriendsScreen extends StatefulWidget {
   final FriendCodeStore codes;
   final String initialCode;
 
-  /// Service d'invitation. Null : le bouton « Inviter » n'est pas affiché.
+  /// Service d'envoi d'invitation. Null : le bouton « Inviter » est masqué.
   final InviteService? invites;
+
+  /// Flux des invitations reçues et leurs actions. Null : onglet vide.
+  final InviteFeed? inviteFeed;
 
   /// Pseudo et identifiant en ligne de l'expéditeur (injectés pour les tests).
   final Future<String> Function()? loadName;
@@ -66,28 +71,58 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     setState(() => _code = next);
   }
 
+  /// Pseudo de l'expéditeur, ou « Joueur » si aucun n'est enregistré.
+  Future<String> _displayName() async {
+    final name = widget.loadName == null ? '' : await widget.loadName!();
+    return name.isEmpty ? 'Joueur' : name;
+  }
+
   /// Envoie l'invitation Chkobba à [friendUid]. Le refus éventuel (blocage,
   /// invitation déjà en attente) n'est pas révélé à l'expéditeur.
   Future<void> _invite(String friendUid) async {
     final invites = widget.invites;
     if (invites == null) return;
-    final name = widget.loadName == null ? '' : await widget.loadName!();
+    final name = await _displayName();
     final playerId = widget.loadOnlineId == null
         ? await ensureOnlineId()
         : await widget.loadOnlineId!();
     await invites.send(
       fromUid: widget.uid,
       playerId: playerId,
-      name: name.isEmpty ? 'Joueur' : name,
+      name: name,
       targetUid: friendUid,
       game: kInviteGameChkobba,
     );
   }
 
+  /// Rejoint la salle de l'invitation reçue.
+  Future<void> _acceptInvite(FriendInvite invite) async {
+    final feed = widget.inviteFeed;
+    if (feed == null) return;
+    await feed.onAccept(invite, await _displayName());
+  }
+
+  Future<void> _declineInvite(FriendInvite invite) async {
+    final feed = widget.inviteFeed;
+    if (feed == null) return;
+    await feed.onDecline(invite);
+  }
+
+  void _inviteFriend(String friend) => unawaited(_invite(friend));
+
+  void _acceptFriendInvite(FriendInvite invite) =>
+      unawaited(_acceptInvite(invite));
+
+  void _declineFriendInvite(FriendInvite invite) =>
+      unawaited(_declineInvite(invite));
+
   @override
   Widget build(BuildContext context) {
     final uid = widget.uid;
     final service = widget.service;
+    final feed = widget.inviteFeed;
+    final canInvite = widget.invites != null;
+    final canAnswer = feed != null;
     return FriendsScreen(
       friends: _friends,
       incoming: _incoming,
@@ -98,9 +133,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       ),
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
-      onInvite: widget.invites == null
-          ? null
-          : (friend) => unawaited(_invite(friend)),
+      onInvite: canInvite ? _inviteFriend : null,
+      invites: feed?.stream,
+      onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
+      onDeclineInvite: canAnswer ? _declineFriendInvite : null,
     );
   }
 }
@@ -136,6 +172,7 @@ Future<Widget> buildLiveFriendsScreen() async {
     codes: codes,
     initialCode: code,
     invites: invites,
+    inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
   );
 }
