@@ -76,5 +76,26 @@ service cloud.firestore {
           && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
       }
     }
+
+    // Codes d'ami (issue #1736). Lecture par identifiant seulement (pas de listing).
+    // Le propriétaire crée son code ; il peut seulement le désactiver, jamais le réattribuer.
+    match /friendCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.keys().hasOnly(['ownerUid', 'active', 'createdAt']);
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.active == false;
+      allow delete: if false;
+    }
+
+    // Données privées du joueur (issue #1736) : seul le joueur lit et écrit les siennes.
+    match /users/{uid}/private/{doc} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
   }
 }

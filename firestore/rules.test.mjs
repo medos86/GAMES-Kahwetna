@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
@@ -182,5 +182,62 @@ describe('Coups (#1346)', () => {
 
   it('un étranger n\'envoie aucun coup', async () => {
     await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/moves/000001'), move('carol')));
+  });
+});
+
+// Codes d'ami (issue #1736) : lecture par identifiant seulement, création et désactivation par le propriétaire.
+describe('Codes d\'ami (#1736)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friendCodes/ABC234'), { ownerUid: 'alice', active: true, createdAt: 1 });
+    });
+  });
+
+  it('un joueur connecté lit un code par son identifiant', async () => {
+    await assertSucceeds(getDoc(doc(as('bob'), 'friendCodes/ABC234')));
+  });
+
+  it('un visiteur non connecté ne lit pas un code', async () => {
+    await assertFails(getDoc(doc(anon(), 'friendCodes/ABC234')));
+  });
+
+  it('personne ne peut lister les codes', async () => {
+    await assertFails(getDocs(collection(as('bob'), 'friendCodes')));
+  });
+
+  it('un joueur crée son propre code actif', async () => {
+    await assertSucceeds(setDoc(doc(as('carol'), 'friendCodes/ZZZ999'), { ownerUid: 'carol', active: true, createdAt: 2 }));
+  });
+
+  it('on ne crée pas un code au nom d\'un autre joueur', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'friendCodes/ZZZ998'), { ownerUid: 'alice', active: true, createdAt: 2 }));
+  });
+
+  it('un code créé désactivé est refusé', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'friendCodes/ZZZ997'), { ownerUid: 'carol', active: false, createdAt: 2 }));
+  });
+
+  it('le propriétaire désactive son code', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'friendCodes/ABC234'), { active: false }));
+  });
+
+  it('un autre joueur ne désactive pas le code', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'friendCodes/ABC234'), { active: false }));
+  });
+
+  it('le propriétaire ne peut pas réactiver ni réattribuer son code', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'friendCodes/ABC234'), { active: true }));
+    await assertFails(updateDoc(doc(as('alice'), 'friendCodes/ABC234'), { ownerUid: 'bob' }));
+  });
+
+  it('personne ne supprime un code', async () => {
+    await assertFails(deleteDoc(doc(as('alice'), 'friendCodes/ABC234')));
+  });
+
+  it('un joueur lit et écrit ses données privées, pas celles d\'un autre', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/private/friendCode'), { code: 'ABC234' }));
+    await assertSucceeds(getDoc(doc(as('alice'), 'users/alice/private/friendCode')));
+    await assertFails(getDoc(doc(as('bob'), 'users/alice/private/friendCode')));
+    await assertFails(setDoc(doc(as('bob'), 'users/alice/private/friendCode'), { code: 'X' }));
   });
 });
