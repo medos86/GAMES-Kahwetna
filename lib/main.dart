@@ -113,7 +113,7 @@ class KahwetneApp extends StatelessWidget {
             ? const ComicDemoScreen()
             : kSizeProbe
                 ? const SizeProbeScreen()
-                : const SplashScreen(
+                : SplashScreen(
                     next: AgeGateGate(
                       next: MainMenuScreen(
                         onPlay: _onPlay,
