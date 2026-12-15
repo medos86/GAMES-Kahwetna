@@ -32,7 +32,6 @@ import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
-import '../../widgets/avatar_view.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
