@@ -14,7 +14,7 @@ class _MemoryMoves implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
 }
 
 ChkobbaCard _card(Suit suit, int rank) {

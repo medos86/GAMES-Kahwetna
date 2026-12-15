@@ -18,7 +18,7 @@ class _MemoryMoveStore implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => _controller.stream;
 
   void push(List<MoveRecord> moves) => _controller.add(moves);
 }
@@ -37,7 +37,18 @@ class _GatedStore implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
+}
+
+/// Salle qui note à partir de quel index chaque écoute démarre (#1691).
+class _FromStore extends _MemoryMoveStore {
+  final List<int> froms = [];
+
+  @override
+  Stream<List<MoveRecord>> watchMovesFrom(int index) {
+    froms.add(index);
+    return super.watchMovesFrom(index);
+  }
 }
 
 const _seats = {'alice': Player.player, 'bob': Player.opponent};
@@ -52,6 +63,24 @@ OnlineMatch _match(_MemoryMoveStore store) => OnlineMatch(
     );
 
 void main() {
+  group('Écoute incrémentale (#1691)', () {
+    test('démarre à 0 au premier écoute', () {
+      final store = _FromStore();
+      final sub = _match(store).listen();
+      addTearDown(sub.cancel);
+      expect(store.froms, [0]);
+    });
+
+    test('après un coup, demande seulement les coups suivants', () async {
+      final store = _FromStore();
+      final match = _match(store);
+      expect(await match.play('epees-7', ['epees-3', 'batons-4']), isNull);
+      final sub = match.listen();
+      addTearDown(sub.cancel);
+      expect(store.froms, [1]);
+    });
+  });
+
   group('Coup local : vérifié avant envoi (#1346)', () {
     test('coup légal : accepté, envoyé, tour passé', () async {
       final store = _MemoryMoveStore();
@@ -328,5 +357,5 @@ class _FailingStore implements MoveStore {
   Future<void> append(MoveRecord move) async => throw StateError('réseau');
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
 }

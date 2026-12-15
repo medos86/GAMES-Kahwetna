@@ -34,9 +34,13 @@ class FirestoreMoveStore implements MoveStore, RevealStore {
         .map((snap) => !snap.metadata.isFromCache);
   }
 
+  /// Seuls les coups à partir de [index] sont lus (#1691).
   @override
-  Stream<List<MoveRecord>> watchMoves() {
-    return _moves.orderBy('index').snapshots().map((snap) {
+  Stream<List<MoveRecord>> watchMovesFrom(int index) {
+    final query = _moves
+        .where('index', isGreaterThanOrEqualTo: index)
+        .orderBy('index');
+    return query.snapshots().map((snap) {
       return [
         for (final doc in snap.docs) MoveRecord.fromJson(doc.data()),
       ];

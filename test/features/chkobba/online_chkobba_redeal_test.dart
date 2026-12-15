@@ -21,7 +21,7 @@ class _SharedStore implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => _controller.stream;
 }
 
 const _seats = {'alice': Player.player, 'bob': Player.opponent};

@@ -153,7 +153,8 @@ ChkobbaMoveResult dealAfterMove(ChkobbaMoveResult result) {
 abstract interface class MoveStore {
   Future<void> append(MoveRecord move);
 
-  Stream<List<MoveRecord>> watchMoves();
+  /// Coups d'index supérieur ou égal à [index] (écoute incrémentale, #1691).
+  Stream<List<MoveRecord>> watchMovesFrom(int index);
 }
 
 /// Une partie en ligne vue depuis un appareil.
@@ -319,8 +320,9 @@ class OnlineMatch {
   }
 
   /// Écoute la salle et applique les coups adverses au fur et à mesure.
+  /// Ne demande que les coups pas encore appliqués (#1691) : pas de relecture de toute la salle.
   StreamSubscription<List<MoveRecord>> listen() {
-    return store.watchMoves().listen(receive);
+    return store.watchMovesFrom(applied).listen(receive);
   }
 
   /// Montre la carte choisie à l'adversaire (#1616). Seul le joueur dont c'est le tour écrit.
@@ -330,10 +332,21 @@ class OnlineMatch {
     if (store == null) return;
     final me = seats[myUid];
     final publish = cardId != null && me != null && state.turn == me;
-    await store.publish(publish
-        ? RevealRecord(index: applied, playerId: myUid, cardId: cardId)
-        : null);
+    if (publish) {
+      await store.publish(
+        RevealRecord(index: applied, playerId: myUid, cardId: cardId),
+      );
+      _revealPublished = true;
+      return;
+    }
+    // Rien à effacer : évite une écriture de suppression à chaque coup (#1691).
+    if (!_revealPublished) return;
+    _revealPublished = false;
+    await store.publish(null);
   }
+
+  /// Vrai quand une révélation de ce joueur est écrite dans la salle.
+  bool _revealPublished = false;
 
   /// Écoute les révélations de la salle. Renvoie null sans [reveals].
   StreamSubscription<RevealRecord?>? listenReveal(

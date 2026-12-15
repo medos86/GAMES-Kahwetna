@@ -23,7 +23,7 @@ class _SharedStore implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => _controller.stream;
 }
 
 /// Salle injoignable : toute écriture échoue.
@@ -32,7 +32,7 @@ class _FailingMoveStore implements MoveStore {
   Future<void> append(MoveRecord move) async => throw StateError('réseau');
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
 }
 
 /// Le créateur de la salle est la place [Player.player] ; le second est [Player.opponent].
