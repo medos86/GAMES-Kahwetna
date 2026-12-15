@@ -37,10 +37,8 @@ class FirestoreMoveStore implements MoveStore, RevealStore {
   /// Seuls les coups à partir de [index] sont lus (#1691).
   @override
   Stream<List<MoveRecord>> watchMovesFrom(int index) {
-    final query = _moves
-        .where('index', isGreaterThanOrEqualTo: index)
-        .orderBy('index');
-    return query.snapshots().map((snap) {
+    final query = _moves.where('index', isGreaterThanOrEqualTo: index);
+    return query.orderBy('index').snapshots().map((snap) {
       return [
         for (final doc in snap.docs) MoveRecord.fromJson(doc.data()),
       ];
