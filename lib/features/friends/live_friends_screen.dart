@@ -13,6 +13,7 @@ import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/services/profile_store.dart';
 import 'friends_screen.dart';
+import 'friends_tab.dart';
 import 'invite_feed.dart';
 
 /// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
