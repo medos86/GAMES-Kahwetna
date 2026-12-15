@@ -41,6 +41,26 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('seule la pastille active affiche la coche (#1827)', (tester) async {
+    await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
+
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(_online),
+        matching: find.byIcon(Icons.check_circle),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(_solo),
+        matching: find.byIcon(Icons.check_circle),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('taper En ligne notifie true', (tester) async {
     bool? picked;
     final app = _app(online: false, onChanged: (v) => picked = v);
