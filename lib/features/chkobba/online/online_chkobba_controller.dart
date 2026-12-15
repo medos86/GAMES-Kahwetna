@@ -267,12 +267,14 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     required ChkobbaRoundScore? round,
     required bool auto,
   }) {
-    commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
     if (dealt) {
       // Redonne décidée par la salle : même son et même animation sur les deux appareils.
+      // Posée avant le coup : l'écran la consomme pendant la mise à jour. Posée après, elle
+      // resterait en attente et serait rejouée au retour arrière d'un coup non envoyé (#1689).
       Sounds.playDeal(6);
       markDealt();
     }
+    commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
     if (round != null) showRoundSummary(_viewRound(round));
     if (auto) {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
