@@ -15,6 +15,14 @@ String _gifAsset(WidgetTester tester) {
   return (image.image as AssetImage).assetName;
 }
 
+// Écran de téléphone : la carte de fin doit tenir dans la zone de test pour que
+// les boutons soient cliquables (sinon le tap tombe hors écran).
+void _phoneView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+}
+
 void main() {
   testWidgets('affiche le score en grand et le gif gagné', (tester) async {
     await tester.pumpWidget(_host(GameEndCard(
@@ -40,6 +48,7 @@ void main() {
   testWidgets(
     'exactement deux boutons ; Rejouer déclenche onReplay',
     (tester) async {
+      _phoneView(tester);
       var replayed = 0;
       await tester.pumpWidget(_host(GameEndCard(
         won: true,
@@ -54,6 +63,7 @@ void main() {
   );
 
   testWidgets('Quitter sort sans seconde confirmation', (tester) async {
+    _phoneView(tester);
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (ctx) => Scaffold(
