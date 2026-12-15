@@ -189,11 +189,9 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   @override
   void scheduleOpponentTurn() {}
 
-  /// Notre carte choisie est montrée à l'adversaire (#1616).
+  /// La carte sélectionnée n'est pas montrée à l'adversaire : il ne voit que la carte jouée (#1842).
   @override
-  void onManualChoice(String? cardId) {
-    unawaited(match.reveal(cardId).catchError((_) {}));
-  }
+  void onManualChoice(String? cardId) {}
 
   /// Révélation de l'adversaire : sa carte est montrée dans sa main, comme au solo.
   /// Une révélation périmée (autre coup, ou la nôtre) n'est pas montrée.
