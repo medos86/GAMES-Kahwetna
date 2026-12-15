@@ -35,12 +35,11 @@ Stream<List<FriendInvite>> inviteStreamFor(
   Future<String?> uid,
   InviteGateway gateway,
 ) {
-  return Stream.fromFuture(uid)
-      .asyncExpand((id) {
-        if (id == null) return const Stream<List<FriendInvite>>.empty();
-        return gateway.watch(id);
-      })
-      .asBroadcastStream();
+  final byUid = Stream.fromFuture(uid).asyncExpand((id) {
+    if (id == null) return const Stream<List<FriendInvite>>.empty();
+    return gateway.watch(id);
+  });
+  return byUid.asBroadcastStream();
 }
 
 InviteFeed _buildLiveFeed() {
