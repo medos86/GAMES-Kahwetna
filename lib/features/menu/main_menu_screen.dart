@@ -361,30 +361,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
-              // Invitation reçue : bandeau en haut, en superposition (#1741).
-              if (widget.invites != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: StreamBuilder<List<FriendInvite>>(
-                      stream: widget.invites!.stream,
-                      builder: (context, snapshot) {
-                        // Seul Chkobba a une salle ouvrable pour l'instant.
-                        return InviteBanner(
-                          invites: _chkobbaInvites(snapshot.data),
-                          now: DateTime.now(),
-                          onAccept: _acceptInvite,
-                          onDecline: (invite) {
-                            widget.invites!.onDecline(invite);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
               // Bandeau de bienvenue en superposition : il ne pousse pas la mise en page (#546).
               if (_justCreated && _profile != null)
                 Positioned(
@@ -439,6 +415,31 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
+              // Invitation reçue : bandeau en haut, peint en dernier pour rester
+              // au-dessus des boutons et des titres (#1741).
+              if (widget.invites != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: StreamBuilder<List<FriendInvite>>(
+                      stream: widget.invites!.stream,
+                      builder: (context, snapshot) {
+                        // Seul Chkobba a une salle ouvrable pour l'instant.
+                        return InviteBanner(
+                          invites: _chkobbaInvites(snapshot.data),
+                          now: DateTime.now(),
+                          onAccept: _acceptInvite,
+                          onDecline: (invite) {
+                            widget.invites!.onDecline(invite);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
