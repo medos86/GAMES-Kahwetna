@@ -71,6 +71,7 @@ class _TableChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = style.outline;
+    final fill = style.chkobbaGradient;
     return Semantics(
       button: true,
       selected: active,
@@ -84,9 +85,7 @@ class _TableChip extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
             decoration: BoxDecoration(
-              gradient: active
-                  ? LinearGradient(colors: style.chkobbaGradient)
-                  : null,
+              gradient: active ? LinearGradient(colors: fill) : null,
               color: active ? null : style.surface,
               border: Border.all(color: ink, width: 3),
               borderRadius: BorderRadius.circular(_radius),
