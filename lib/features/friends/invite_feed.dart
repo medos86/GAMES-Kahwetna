@@ -36,7 +36,7 @@ Stream<List<FriendInvite>> inviteStreamFor(
   InviteGateway gateway,
 ) {
   final byUid = Stream.fromFuture(uid).asyncExpand((id) {
-    if (id == null) return const Stream<List<FriendInvite>>.empty();
+    if (id == null) return Stream.value(const <FriendInvite>[]);
     return gateway.watch(id);
   });
   return byUid.asBroadcastStream();

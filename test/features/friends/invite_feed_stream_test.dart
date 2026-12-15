@@ -47,4 +47,10 @@ void main() {
     final stream = inviteStreamFor(Future.value(null), _FakeGateway());
     expect(await stream.toList(), isEmpty);
   });
+
+  test('sans uid, le flux émet une liste vide au lieu de rester muet', () async {
+    final stream = inviteStreamFor(Future.value(null), _FakeGateway());
+
+    expect(await stream.first, isEmpty);
+  });
 }
