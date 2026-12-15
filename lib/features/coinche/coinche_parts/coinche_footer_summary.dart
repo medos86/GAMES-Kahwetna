@@ -183,6 +183,26 @@ class _SummaryDialog extends StatelessWidget {
     final match = controller.match;
     final winner = match.winner;
     final ended = winner != null;
+    if (ended) {
+      // Fin de partie (#1729) : gros score, gif, Rejouer / Quitter.
+      final me = teamOf(Seat.south);
+      final them = teamOf(Seat.west);
+      return ColoredBox(
+        color: Colors.black54,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: GameEndCard(
+              won: winner == Team.ns,
+              score: '${match.scores[me]} – ${match.scores[them]}',
+              prefix: 'belote',
+              revealed: revealed,
+              onReplay: controller.restart,
+            ),
+          ),
+        ),
+      );
+    }
     final title = ended
         ? (winner == Team.ns ? 'Victoire !' : 'Défaite')
         : summary.made

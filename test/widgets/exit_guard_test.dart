@@ -51,6 +51,37 @@ void main() {
   });
 
   testWidgets(
+    'fin de partie (#1729) : le retour sort sans confirmation',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(ctx).push(
+                  MaterialPageRoute(
+                    builder: (_) => ExitGuard(
+                      skipConfirm: () => true,
+                      child: const Scaffold(body: Text('jeu')),
+                    ),
+                  ),
+                ),
+                child: const Text('ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Quitter la partie ?'), findsNothing);
+      expect(find.text('jeu'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'partie terminée : le retour demande aussi confirmation (#1320)',
     (tester) async {
       await openGame(tester);

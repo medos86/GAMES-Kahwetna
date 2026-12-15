@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
+import 'package:kahwetne/widgets/comic_button.dart';
 
 // Issue #295 : le récapitulatif de manche Chkobba est affiché via RoundResultPanel (#526).
 ChkobbaState _state({Player? winner}) {
@@ -93,19 +94,26 @@ void main() {
     expect(continued, 1);
   });
 
-  testWidgets('partie finie : action vers le résultat', (tester) async {
-    var continued = 0;
-    await tester.pumpWidget(
-      _host(
-        ChkobbaRoundCard(
-          summary: _summary(winner: Player.player),
-          onContinue: () => continued++,
+  testWidgets(
+    'partie finie (#1729) : gros score et Rejouer / Quitter',
+    (tester) async {
+      var replayed = 0;
+      await tester.pumpWidget(
+        _host(
+          ChkobbaRoundCard(
+            summary: _summary(winner: Player.player),
+            onContinue: () {},
+            onReplay: () => replayed++,
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Manche suivante →'), findsNothing);
-    await tester.tap(find.text('Voir le résultat final'));
-    expect(continued, 1);
-  });
+      expect(find.text('Manche suivante →'), findsNothing);
+      expect(find.text('Voir le résultat final'), findsNothing);
+      expect(find.text('4 – 3'), findsOneWidget);
+      expect(find.byType(ComicButton), findsNWidgets(2));
+      await tester.tap(find.byType(ComicButton).first);
+      expect(replayed, 1);
+    },
+  );
 }

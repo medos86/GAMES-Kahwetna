@@ -39,6 +39,7 @@ import 'chkobba_table_layout.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/round_result_panel.dart';
+import '../../widgets/game_end_card.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../core/services/profile_store.dart';
@@ -538,6 +539,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         AdFreeService.instance.active,
       ]),
       builder: (context, _) => ExitGuard(
+        skipConfirm: () => _board.game.winner != null,
         child: GameScaffold(
           showAd: chkobbaShowsAd(adFree: AdFreeService.instance.active.value),
           background: background,
@@ -780,6 +782,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                     summary: summary,
                     avatarIds: _avatarIds,
                     onContinue: () => _deal(_board.continueAfterRound),
+                    onReplay: () => _deal(_board.startNewGame),
                   ),
                 ),
               ),

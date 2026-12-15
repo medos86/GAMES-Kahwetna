@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:kahwetne/game/domino.dart';
@@ -48,12 +47,11 @@ void main() {
     expect(next, 1);
   });
 
-  testWidgets('partie terminée : Rejouer et Retour au menu', (tester) async {
+  testWidgets('partie terminée : Rejouer et Quitter (#1729)', (tester) async {
     tester.view.physicalSize = const Size(390, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     var restart = 0;
-    var menu = 0;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -64,16 +62,14 @@ void main() {
             ),
             onNext: () {},
             onRestart: () => restart++,
-            onMenu: () => menu++,
+            onMenu: () {},
           ),
         ),
       ),
     );
-    expect(find.text(Strings.dominoMatchOver.toUpperCase()), findsOneWidget);
-    expect(find.text('Le voisin gagne'), findsOneWidget);
+    expect(find.byKey(const ValueKey('game-end:score')), findsOneWidget);
+    expect(find.text('Quitter'), findsOneWidget);
     await tester.tap(find.text('Rejouer'));
     expect(restart, 1);
-    await tester.tap(find.text('Retour au menu'));
-    expect(menu, 1);
   });
 }

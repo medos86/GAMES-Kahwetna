@@ -5,12 +5,16 @@ import '../core/theme/comic_palette.dart';
 import 'comic/comic_panel.dart';
 import 'comic_button.dart';
 
-/// Retour système sur un écran de jeu (#117, #1320) : demande toujours confirmation
-/// avant de quitter, y compris en fin de partie. Le bouton Menu passe aussi par ici.
+/// Retour système sur un écran de jeu (#117, #1320) : demande confirmation avant
+/// de quitter. Le bouton Menu passe aussi par ici.
+/// [skipConfirm] (#1729) : fin de partie, on sort directement sans seconde confirmation.
 class ExitGuard extends StatelessWidget {
-  const ExitGuard({super.key, required this.child});
+  const ExitGuard({super.key, required this.child, this.skipConfirm});
 
   final Widget child;
+
+  /// Lu à la sortie (pas au build) : vrai en fin de partie.
+  final bool Function()? skipConfirm;
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +22,10 @@ class ExitGuard extends StatelessWidget {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        if (skipConfirm?.call() ?? false) {
+          if (context.mounted) Navigator.of(context).pop();
+          return;
+        }
         final leave = await showLeaveGameDialog(context);
         if (leave == true && context.mounted) Navigator.of(context).pop();
       },
