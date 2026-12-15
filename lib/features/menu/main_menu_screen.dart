@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/audio/sounds.dart';
+import '../../core/multiplayer/publish_local_name.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_panel.dart';
@@ -128,6 +129,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         created = true;
       }
     }
+    unawaited(publishLocalName(profile.name));
     if (!mounted) return;
     setState(() {
       _profile = profile;
