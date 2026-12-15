@@ -51,9 +51,7 @@ void main() {
 
   testWidgets('une erreur serveur affiche un message et ne ferme rien',
       (tester) async {
-    await tester.pumpWidget(
-      _host(() async => throw Exception('réseau')),
-    );
+    await tester.pumpWidget(_host(() async => throw Exception('réseau')));
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
 
