@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/invite_service.dart';
-import '../../core/theme/game_style.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic/comic_panel.dart';
+import '../../widgets/comic_button.dart';
 
 /// Onglet « Invitations » de l'écran Amis (issue #1741) : invitations reçues
 /// en direct, avec Rejoindre et Refuser sur chaque ligne.
@@ -80,32 +82,36 @@ class _InviteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GameStyle.current;
-    return Container(
+    // Style BD (#1816) : case de papier, boutons BD.
+    return ComicPanel(
       key: const Key('invite-row'),
+      shadowOffset: const Offset(3, 3),
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: style.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: style.outline, width: 3),
-      ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               "Un ami t'invite à jouer au $game",
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 18,
+                letterSpacing: 0.8,
+                color: ComicPalette.ink,
+              ),
             ),
           ),
-          TextButton(
+          ComicButton(
             key: const Key('invite-decline'),
+            label: 'Refuser',
+            variant: ComicButtonVariant.neutral,
             onPressed: onDecline,
-            child: const Text('Refuser'),
           ),
-          ElevatedButton(
+          const SizedBox(width: 8),
+          ComicButton(
             key: const Key('invite-accept'),
+            label: 'Rejoindre',
             onPressed: onAccept,
-            child: const Text('Rejoindre'),
           ),
         ],
       ),

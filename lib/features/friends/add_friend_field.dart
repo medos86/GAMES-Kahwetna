@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/friend_request_service.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic_button.dart';
 
 /// Message affiché après un envoi de demande par code (issue #1775).
 String addFriendMessage(SendOutcome outcome) {
@@ -75,10 +77,11 @@ class _AddFriendFieldState extends State<AddFriendField> {
             ),
           ),
           const SizedBox(width: 8),
-          FilledButton(
+          // Style BD (#1816) : bouton jaune à contour d'encre.
+          ComicButton(
             key: const Key('add-friend-send'),
             onPressed: _busy ? null : _send,
-            child: const Text('Envoyer la demande'),
+            label: 'Envoyer la demande',
           ),
         ],
       ),
