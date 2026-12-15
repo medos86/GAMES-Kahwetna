@@ -137,9 +137,10 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
     _loadPseudo();
     // catchError : une erreur avant le montage du FutureBuilder ne doit pas
     // rester sans écouteur (exception non gérée).
-    _friends = widget.friendsScreen
-        ?.call(_openJoinedRoom)
-        .catchError((Object _) => _friendsUnavailable());
+    _friends = widget.friendsScreen?.call(_openJoinedRoom).then<Widget>(
+          (screen) => screen,
+          onError: (Object _) => _friendsUnavailable(),
+        );
     // Invitation acceptée avant le montage du panneau : la salle s'ouvre dès l'arrivée.
     final code = widget.openRoomCode;
     if (code != null) {
