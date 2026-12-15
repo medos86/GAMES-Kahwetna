@@ -104,7 +104,6 @@ class OnlineRoomPanel extends StatefulWidget {
 }
 
 class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
-  bool _busy = false;
   bool _loaded = false;
   String? _error;
   String? _uid;
@@ -189,18 +188,13 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   }
 
   Future<void> _run(Future<void> Function(OnlineDeps deps) action) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _error = null);
     try {
       await action(_deps());
     } catch (error, stack) {
       // Journal visible dans logcat (filtre « flutter ») pour trouver la vraie cause (issue #1442).
       debugPrint('Jouer en ligne : échec $error\n$stack');
       if (mounted) setState(() => _error = 'Erreur réseau, réessaie');
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
