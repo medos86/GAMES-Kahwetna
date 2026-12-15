@@ -38,6 +38,10 @@ class _Header extends StatelessWidget {
                   GameScoreRow(
                     label: _teamLabel[team]!,
                     value: controller.match.scores[team]!,
+                    rounds: [
+                      for (final r in controller.match.roundHistory)
+                        r[team] ?? 0,
+                    ],
                   ),
               ],
               onStats: () => openGameStats(
