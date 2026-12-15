@@ -30,6 +30,7 @@ Future<void> flyCard({
   Duration duration = const Duration(milliseconds: 300),
   Duration delay = Duration.zero,
   bool hold = false,
+  Future<void>? after,
   Rect? Function()? occluder,
   Curve curve = Curves.easeInOutCubic,
 }) {
@@ -46,8 +47,12 @@ Future<void> flyCard({
   var lastTo = start;
   late final OverlayEntry entry;
   OverlayEntry? waiting;
+  var launched = false;
+  var cancelled = false;
 
   void launch() {
+    if (launched) return;
+    launched = true;
     waiting?.remove();
     waiting = null;
     if (!overlay.mounted) {
@@ -105,7 +110,7 @@ Future<void> flyCard({
     overlay.insert(entry);
   }
 
-  if (delay > Duration.zero) {
+  if (delay > Duration.zero || after != null) {
     // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
     final held = Positioned.fromRect(
       rect: from,
@@ -116,12 +121,19 @@ Future<void> flyCard({
         delay: delay,
         onFire: launch,
         onCancel: () {
+          if (launched) return;
+          cancelled = true;
           if (!done.isCompleted) done.complete();
         },
         builder: (_) => hold ? held : const SizedBox.shrink(),
       ),
     );
     overlay.insert(waiting!);
+    // Avec [after] : le vol part dès que [after] est fini (#1632). L'ordre est
+    // celui des appels, donc une carte posée reste au-dessus des cartes prises.
+    after?.then((_) {
+      if (!cancelled && !launched) launch();
+    });
   } else {
     launch();
   }
@@ -154,20 +166,21 @@ class _FlyDelayState extends State<_FlyDelay> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(widget.delay, () {
-      _timer = null;
-      widget.onFire();
-    });
+    // Sans délai (cas [after]), c'est le signal d'attente qui lance le vol.
+    if (widget.delay > Duration.zero) {
+      _timer = Timer(widget.delay, () {
+        _timer = null;
+        widget.onFire();
+      });
+    }
   }
 
   @override
   void dispose() {
-    final pending = _timer;
-    if (pending != null) {
-      pending.cancel();
-      _timer = null;
-      widget.onCancel();
-    }
+    _timer?.cancel();
+    _timer = null;
+    // Sans effet si le vol a déjà été lancé (voir flyCard).
+    widget.onCancel();
     super.dispose();
   }
 
