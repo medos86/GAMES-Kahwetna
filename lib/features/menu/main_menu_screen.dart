@@ -150,7 +150,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (feed == null) return;
     final code = await feed.onAccept(invite, _profile?.name ?? '');
     if (!mounted || code == null) return;
-    setState(() => _openInviteCode = code);
+    // Le panneau En ligne n'existe qu'à l'écran de difficulté de Chkobba : on l'y amène,
+    // sinon la salle rejointe n'est jamais ouverte (la partie reste « lancée » côté ami).
+    final chkobba = gameEntries.firstWhere((g) => g.name == 'Chkobba');
+    setState(() {
+      _selected = chkobba;
+      _target = chkobba.defaultTarget;
+      _chkobbaOnline = true;
+      _screen = _MenuScreen.difficulty;
+      _openInviteCode = code;
+    });
   }
 
   /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
