@@ -41,12 +41,10 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('friend-row')), findsOneWidget);
+    // La clé est posée sur la case elle-même : c'est un ComicPanel.
     expect(
-      find.descendant(
-        of: find.byKey(const Key('friend-row')),
-        matching: find.byType(ComicPanel),
-      ),
-      findsOneWidget,
+      tester.widget(find.byKey(const Key('friend-row'))),
+      isA<ComicPanel>(),
     );
   });
 }
