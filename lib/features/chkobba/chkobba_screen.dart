@@ -76,10 +76,15 @@ class ChkobbaScreen extends StatefulWidget {
     this.initialState,
     this.mode = ChkobbaMode.automatique,
     this.online,
+    this.opponentName,
   });
 
   /// Partie en ligne pilotée par la salle. Null : partie solo locale (IA, sauvegarde).
   final OnlineChkobbaController? online;
+
+  /// Pseudo réel de l'adversaire en ligne (enregistré dans la salle). Null : pseudo
+  /// généré à partir de l'avatar, comme en solo.
+  final String? opponentName;
 
   /// Mode de jeu : automatique (un clic = prise) ou manuel (le joueur choisit les cartes).
   final ChkobbaMode mode;
@@ -117,11 +122,18 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   @override
   void initState() {
     super.initState();
+    final realOpponent = widget.opponentName;
+    if (realOpponent != null && realOpponent.isNotEmpty) {
+      _opponentName = realOpponent;
+    }
     loadGameAvatars(seats: 2).then((ids) {
       if (mounted) {
         setState(() {
           _avatarIds = ids;
-          _opponentName = pseudoForAvatar(ids[1]);
+          // En ligne, le pseudo réel de la salle prime sur le pseudo d'avatar.
+          if (widget.opponentName == null || widget.opponentName!.isEmpty) {
+            _opponentName = pseudoForAvatar(ids[1]);
+          }
         });
       }
     });

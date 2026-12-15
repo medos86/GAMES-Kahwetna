@@ -25,9 +25,14 @@ class OnlineChkobbaView extends StatefulWidget {
     this.startGame,
     this.onCancel,
     this.autoShare = false,
+    this.myUid,
   });
 
   final String roomCode;
+
+  /// Identifiant de ce joueur : sert à retrouver le pseudo réel de l'adversaire
+  /// dans la salle (null : pseudo d'adversaire générique).
+  final String? myUid;
   final OnlinePhase phase;
 
   /// Renseigné seulement en fin de partie : vrai si ce joueur a gagné.
@@ -54,6 +59,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   StreamSubscription<RoomSnapshot?>? _sub;
   bool _started = false;
   List<String> _players = const [];
+  String? _opponentName;
   bool _starting = false;
   String? _startError;
   OnlineChkobbaController? _controller;
@@ -117,6 +123,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         setState(() {
           _started = true;
           _players = snapshot.players;
+          _opponentName = _pseudoOf(snapshot);
         });
         _maybeStartGame();
       },
@@ -125,6 +132,16 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         debugPrint('Salle ${widget.roomCode} : suivi interrompu ($error)');
       },
     );
+  }
+
+  /// Pseudo réel de l'adversaire, lu dans la salle (null si absent).
+  String? _pseudoOf(RoomSnapshot snapshot) {
+    final uid = widget.myUid;
+    if (uid == null) return null;
+    final index = snapshot.players.indexWhere((p) => p != uid);
+    if (index < 0 || index >= snapshot.names.length) return null;
+    final name = snapshot.names[index].trim();
+    return name.isEmpty ? null : name;
   }
 
   /// Lance la partie une seule fois, quand la salle est pleine.
@@ -202,6 +219,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         online: controller,
         targetScore: controller.targetScore,
         mode: controller.mode,
+        opponentName: _opponentName,
       );
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;

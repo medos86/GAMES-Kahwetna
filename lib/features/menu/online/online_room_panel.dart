@@ -215,6 +215,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
           builder: (_) => OnlineChkobbaView(
             roomCode: code,
             phase: phase,
+            myUid: uid,
             room: uid == null ? room : _rememberOpponent(room, uid),
             autoShare: autoShare,
             onCancel: phase == OnlinePhase.waitingOpponent
