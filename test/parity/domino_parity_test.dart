@@ -39,7 +39,7 @@ void main() {
           random: replay.next,
         );
         expect(
-          state.toJson(),
+          _parityJson(state),
           equals(scenario['initial']),
           reason: 'donne initiale',
         );
@@ -70,7 +70,7 @@ void main() {
             reason: 'étape $i ($kind) : identité',
           );
           expect(
-            next.toJson(),
+            _parityJson(next),
             equals(step['state']),
             reason: 'étape $i ($kind) : état',
           );
@@ -104,4 +104,12 @@ void main() {
       expect(next.rightEnd, tile.b);
     });
   });
+}
+
+/// JSON comparé à la référence TypeScript. `roundHistory` (#1781) est propre à Dart :
+/// il n'existe pas dans les fixtures, on le retire avant comparaison.
+Map<String, dynamic> _parityJson(DominoState s) {
+  final json = s.toJson();
+  json.remove('roundHistory');
+  return json;
 }
