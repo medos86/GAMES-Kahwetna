@@ -53,6 +53,31 @@ class _SharedAcks implements RoundAckStore {
 
 const _seats = {'alice': Player.player, 'bob': Player.opponent};
 
+/// Laisse passer les messages en attente, et le clignotement d'une prise manquée (1,2 s).
+void _pump(FakeAsync fake) {
+  fake.flushMicrotasks();
+  fake.elapse(const Duration(seconds: 2));
+}
+
+/// Pose la première carte de la main de celui dont c'est le tour.
+void _playOne(OnlineChkobbaController alice, OnlineChkobbaController bob) {
+  final mover = alice.game.turn == Player.player ? alice : bob;
+  final cardId = mover.game.hands[Player.player]!.first.id;
+  mover.commitPlayerMove(cardId, null);
+}
+
+/// Joue jusqu'à la fin de la première manche : 36 cartes (40 moins les 4 du tapis).
+void _playRound(
+  FakeAsync fake,
+  OnlineChkobbaController alice,
+  OnlineChkobbaController bob,
+) {
+  for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
+    _playOne(alice, bob);
+    _pump(fake);
+  }
+}
+
 (OnlineChkobbaController, OnlineChkobbaController) _startRoom(
   _SharedStore store,
   _SharedAcks acks,
@@ -77,75 +102,50 @@ const _seats = {'alice': Player.player, 'bob': Player.opponent};
   return (controller('alice'), controller('bob'));
 }
 
-/// Pose la première carte de la main de celui dont c'est le tour.
-void _playOne(OnlineChkobbaController alice, OnlineChkobbaController bob) {
-  final mover = alice.game.turn == Player.player ? alice : bob;
-  final cardId = mover.game.hands[Player.player]!.first.id;
-  mover.commitPlayerMove(cardId, null);
-}
-
-Future<void> _settle() async {
-  for (var i = 0; i < 5; i++) {
-    await Future<void>.delayed(Duration.zero);
-  }
-}
-
 void main() {
   group('Chkobba en ligne : accord de fin de manche (#1844, #1845)', () {
-    test('la manche suivante attend l\'OK des deux joueurs', () async {
-      final store = _SharedStore();
-      final acks = _SharedAcks();
-      final (alice, bob) = _startRoom(store, acks);
-      for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
-        _playOne(alice, bob);
-        await _settle();
-      }
-      expect(alice.roundSummary, isNotNull);
-      expect(bob.roundSummary, isNotNull);
+    test('la manche suivante attend l\'OK des deux joueurs', () {
+      fakeAsync((fake) {
+        final (alice, bob) = _startRoom(_SharedStore(), _SharedAcks());
+        _playRound(fake, alice, bob);
+        expect(alice.roundSummary, isNotNull);
+        expect(bob.roundSummary, isNotNull);
 
-      alice.continueAfterRound();
-      await _settle();
+        alice.continueAfterRound();
+        fake.flushMicrotasks();
 
-      // Un seul accord : les deux récapitulatifs restent ouverts, aucune donne.
-      expect(alice.roundSummary, isNotNull);
-      expect(bob.roundSummary, isNotNull);
-      expect(alice.game.round, 1);
+        // Un seul OK : les deux récapitulatifs restent ouverts, aucune donne.
+        expect(alice.roundSummary, isNotNull);
+        expect(bob.roundSummary, isNotNull);
+        expect(alice.game.round, 1);
 
-      bob.continueAfterRound();
-      await _settle();
+        bob.continueAfterRound();
+        fake.flushMicrotasks();
 
-      expect(alice.roundSummary, isNull);
-      expect(bob.roundSummary, isNull);
-      expect(alice.game.round, 2);
-      expect(bob.game.round, 2);
-      expect(flipState(bob.game).toJson(), alice.game.toJson());
-      alice.dispose();
-      bob.dispose();
+        expect(alice.roundSummary, isNull);
+        expect(bob.roundSummary, isNull);
+        expect(alice.game.round, 2);
+        expect(bob.game.round, 2);
+        expect(flipState(bob.game).toJson(), alice.game.toJson());
+        alice.dispose();
+        bob.dispose();
+      });
     });
 
     test('sans OK, fermeture automatique à 10 secondes', () {
       fakeAsync((fake) {
-        void pump() {
-          fake.flushMicrotasks();
-          fake.elapse(Duration.zero);
-        }
+        final (alice, bob) = _startRoom(_SharedStore(), _SharedAcks());
+        _playRound(fake, alice, bob);
 
-        final store = _SharedStore();
-        final acks = _SharedAcks();
-        final (alice, bob) = _startRoom(store, acks);
-        for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
-          _playOne(alice, bob);
-          pump();
-        }
-        expect(alice.roundSummary, isNotNull);
-        expect(alice.roundContinueLabel, 'OK ($kRoundSummarySeconds)');
+        // 10 secondes à l'ouverture, moins les 2 secondes laissées passer.
+        expect(alice.roundContinueLabel, 'OK (8)');
 
         fake.elapse(const Duration(seconds: 3));
-        expect(alice.roundContinueLabel, 'OK (7)');
+        expect(alice.roundContinueLabel, 'OK (5)');
         expect(alice.roundSummary, isNotNull);
 
-        fake.elapse(const Duration(seconds: 7));
-        pump();
+        fake.elapse(const Duration(seconds: 5));
+        fake.flushMicrotasks();
 
         expect(alice.roundSummary, isNull);
         expect(bob.roundSummary, isNull);
@@ -156,25 +156,22 @@ void main() {
       });
     });
 
-    test('OK répété : la donne part une seule fois', () async {
-      final store = _SharedStore();
-      final acks = _SharedAcks();
-      final (alice, bob) = _startRoom(store, acks);
-      for (var i = 0; i < 36 && alice.roundSummary == null; i++) {
-        _playOne(alice, bob);
-        await _settle();
-      }
+    test('OK répété : la donne part une seule fois', () {
+      fakeAsync((fake) {
+        final (alice, bob) = _startRoom(_SharedStore(), _SharedAcks());
+        _playRound(fake, alice, bob);
 
-      alice.continueAfterRound();
-      alice.continueAfterRound();
-      await _settle();
-      bob.continueAfterRound();
-      await _settle();
+        alice.continueAfterRound();
+        alice.continueAfterRound();
+        fake.flushMicrotasks();
+        bob.continueAfterRound();
+        fake.flushMicrotasks();
 
-      expect(alice.game.round, 2);
-      expect(alice.game.hands[Player.player]!.length, 3);
-      alice.dispose();
-      bob.dispose();
+        expect(alice.game.round, 2);
+        expect(alice.game.hands[Player.player]!.length, 3);
+        alice.dispose();
+        bob.dispose();
+      });
     });
   });
 }
