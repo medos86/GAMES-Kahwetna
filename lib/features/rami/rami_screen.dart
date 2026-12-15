@@ -1426,7 +1426,8 @@ class _RamiScreenState extends State<RamiScreen>
         final hand = c.displayed;
         final selected = c.selected;
         final n = hand.length;
-        final maxW = constraints.maxWidth;
+        // Main élargie du padding du tapis (#1800) : elle est centrée, donc les petites mains ne bougent pas.
+        final maxW = constraints.maxWidth + 2 * ramiHandSideBleed;
         // Taille de carte fixe (#896) : seul le chevauchement se resserre.
         final width = cardWidth;
         _handCardWidth = width;
@@ -1474,33 +1475,39 @@ class _RamiScreenState extends State<RamiScreen>
         double arcAngle(int j) => ramiHandArcAngle(j, m);
 
         // Jamais de défilement : la main tient toujours sur la largeur (#922).
-        return SizedBox(
-          key: _key('handrow'),
-          width: maxW,
-          height: height,
-          // Une seule animation pour la main, peinte sans relayout (#1623).
-          child: RamiHandSpread(
-            duration: const Duration(milliseconds: 180),
-            slots: [
-              for (final j in order)
-                RamiHandSlot(
-                  id: shown[j].id,
-                  left: (gapAt >= 0 ? spreadPad : pad) +
-                      j * (gapAt >= 0 ? spreadStep : step) +
-                      ramiGapOffset(j, gapAt, width),
-                  top: lift + ramiHandArcDrop(arcAngle(j), width),
-                  angle: arcAngle(j),
-                  child: Transform.rotate(
+        return OverflowBox(
+          minWidth: maxW,
+          maxWidth: maxW,
+          minHeight: height,
+          maxHeight: height,
+          child: SizedBox(
+            key: _key('handrow'),
+            width: maxW,
+            height: height,
+            // Une seule animation pour la main, peinte sans relayout (#1623).
+            child: RamiHandSpread(
+              duration: const Duration(milliseconds: 180),
+              slots: [
+                for (final j in order)
+                  RamiHandSlot(
+                    id: shown[j].id,
+                    left: (gapAt >= 0 ? spreadPad : pad) +
+                        j * (gapAt >= 0 ? spreadStep : step) +
+                        ramiGapOffset(j, gapAt, width),
+                    top: lift + ramiHandArcDrop(arcAngle(j), width),
                     angle: arcAngle(j),
-                    alignment: Alignment.bottomCenter,
-                    child: _handCard(
-                      shown[j],
-                      width,
-                      selected: selected.contains(shown[j].id),
+                    child: Transform.rotate(
+                      angle: arcAngle(j),
+                      alignment: Alignment.bottomCenter,
+                      child: _handCard(
+                        shown[j],
+                        width,
+                        selected: selected.contains(shown[j].id),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+          ),
           ),
         );
       },

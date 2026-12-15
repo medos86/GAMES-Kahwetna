@@ -13,6 +13,10 @@ const double ramiFeltPadding = 8;
 const double ramiFrameWidth = 6;
 const double ramiHandRowBottomGap = 8;
 
+/// Débordement latéral de la main sur le padding du tapis, de chaque côté (#1800) : la main
+/// touche le bord intérieur de la bordure, sans jamais la franchir.
+const double ramiHandSideBleed = ramiFeltPadding;
+
 /// Débordement vertical de la main sous le tapis : nul (#1416), la main reste dans le tapis.
 const double ramiHandOverflow = 0;
 
