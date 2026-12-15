@@ -2,6 +2,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/comic_palette.dart';
+
 /// Efface le compte : données et compte Firebase, côté serveur (issue #1743).
 typedef AccountDeleter = Future<void> Function();
 
@@ -11,9 +13,6 @@ Future<void> deleteMyAccount() async {
   await functions.httpsCallable('deleteAccount').call<Map<String, dynamic>>();
   await FirebaseAuth.instance.signOut();
 }
-
-const _panelGreen = Color(0xFF059669);
-const _dangerRed = Color(0xFFB91C1C);
 
 /// Demande confirmation, supprime le compte, puis revient à l'accueil.
 /// Renvoie true si le compte a été supprimé.
@@ -61,13 +60,13 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: ComicPalette.transparent,
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: _panelGreen,
+          color: ComicPalette.panelGreen,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.black, width: 4),
+          border: Border.all(color: ComicPalette.ink, width: 4),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -90,7 +89,7 @@ class _ConfirmDialog extends StatelessWidget {
           'Supprimer mon compte ?',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Colors.white,
+            color: ComicPalette.white,
             fontSize: 22,
             fontWeight: FontWeight.w900,
           ),
@@ -100,21 +99,21 @@ class _ConfirmDialog extends StatelessWidget {
           'Tes amis, tes invitations et tes données de jeu seront effacés. '
           'Cette action est définitive.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: ComicPalette.white),
         ),
         const SizedBox(height: 20),
         ElevatedButton(
           key: const Key('confirm-delete'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: _dangerRed,
-            foregroundColor: Colors.white,
+            backgroundColor: ComicPalette.dangerRed,
+            foregroundColor: ComicPalette.white,
           ),
           onPressed: () => Navigator.of(context).pop(true),
           child: const Text('Supprimer définitivement'),
         ),
         TextButton(
           key: const Key('cancel-delete'),
-          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          style: TextButton.styleFrom(foregroundColor: ComicPalette.white),
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Annuler'),
         ),
@@ -136,7 +135,7 @@ class _MessageDialog extends StatelessWidget {
           message,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Colors.white,
+            color: ComicPalette.white,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),

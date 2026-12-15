@@ -61,7 +61,7 @@ class SettingsScreen extends StatelessWidget {
                           child: const Text(
                             'Supprimer',
                             style: TextStyle(
-                              color: Color(0xFFB91C1C),
+                              color: ComicPalette.dangerRed,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
