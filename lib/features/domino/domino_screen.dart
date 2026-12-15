@@ -183,9 +183,9 @@ class _DominoScreenState extends State<DominoScreen>
     return CardFlight(
       from: from,
       to: () => rectOfKey(_key('chain:$id')),
-      child: KeyedSubtree(
+      sizedChild: (size) => KeyedSubtree(
         key: ValueKey('fly-$id'),
-        child: _FlyingTile(tile: motion.tile),
+        child: _FlyingTile(tile: motion.tile, size: size),
       ),
       curve: Curves.easeOutCubic,
       // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.

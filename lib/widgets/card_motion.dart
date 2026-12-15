@@ -10,7 +10,8 @@ class CardFlight {
   const CardFlight({
     required this.from,
     required this.to,
-    required this.child,
+    this.child,
+    this.sizedChild,
     this.delay = Duration.zero,
     this.duration = const Duration(milliseconds: 300),
     this.hold = false,
@@ -20,7 +21,10 @@ class CardFlight {
 
   final Rect from;
   final Rect? Function() to;
-  final Widget child;
+  final Widget? child;
+
+  /// Carte dessinée à la taille du rectangle de vol (sans étirement) ; remplace [child].
+  final Widget Function(Size size)? sizedChild;
   final Duration delay;
   final Duration duration;
   final bool hold;
@@ -90,6 +94,7 @@ mixin CardMotionMixin<T extends StatefulWidget> on State<T> {
           from: flight.from,
           to: flight.to,
           child: flight.child,
+          sizedChild: flight.sizedChild,
           delay: flight.delay,
           duration: flight.duration,
           hold: flight.hold,

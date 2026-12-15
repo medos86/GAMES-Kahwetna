@@ -25,7 +25,8 @@ Future<void> flyCard({
   required BuildContext context,
   required Rect? from,
   required Rect? Function() to,
-  required Widget child,
+  Widget? child,
+  Widget Function(Size size)? sizedChild,
   Duration duration = const Duration(milliseconds: 300),
   Duration delay = Duration.zero,
   bool hold = false,
@@ -34,6 +35,7 @@ Future<void> flyCard({
 }) {
   final start = to();
   if (from == null || start == null) return Future<void>.value();
+  assert(child != null || sizedChild != null);
   if (!cardAnimations.value || MediaQuery.disableAnimationsOf(context)) {
     return Future<void>.value();
   }
@@ -66,12 +68,20 @@ Future<void> flyCard({
           final target = to() ?? lastTo;
           lastTo = target;
           final r = Rect.lerp(from, target, t)!;
+          if (sizedChild != null) {
+            // Carte redessinée à son rectangle du moment (ex. pierre qui passe de verticale à
+            // horizontale) : jamais étirée par une mise à l'échelle non uniforme.
+            return Positioned.fromRect(
+              rect: r,
+              child: IgnorePointer(child: sizedChild(r.size)),
+            );
+          }
           // Position fixe (taille de départ) + transformation : aucun relayout par image (#1624).
           final transform = Matrix4.identity()
             ..translate(r.left - from.left, r.top - from.top)
             ..scale(r.width / from.width, r.height / from.height);
           final occ = occluder?.call();
-          Widget content = child;
+          Widget content = child!;
           if (occ != null) {
             // Coupe sous le bord bas de la zone : exprimée dans l'espace de la carte,
             // donc seul le clip change par image, sans relayout (#357).
@@ -99,7 +109,7 @@ Future<void> flyCard({
     // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
     final held = Positioned.fromRect(
       rect: from,
-      child: IgnorePointer(child: child),
+      child: IgnorePointer(child: child ?? sizedChild!(from.size)),
     );
     waiting = OverlayEntry(
       builder: (_) => _FlyDelay(
