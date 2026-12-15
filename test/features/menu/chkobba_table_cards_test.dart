@@ -41,7 +41,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('seule la pastille active affiche la coche (#1827)', (tester) async {
+  testWidgets('pastille active = coche (#1827)', (tester) async {
     await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
 
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
