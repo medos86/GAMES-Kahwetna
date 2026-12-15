@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/invite_service.dart';
@@ -8,6 +10,7 @@ import 'add_friend_field.dart';
 import 'friend_code_card.dart';
 import 'friends_tab.dart';
 import 'invites_tab.dart';
+import 'replay_stream.dart';
 import 'requests_tab.dart';
 
 void _noopInvite(FriendInvite _) {}
@@ -16,7 +19,7 @@ void _noopInvite(FriendInvite _) {}
 /// avec la carte du code d'ami au-dessus de la liste. Les données arrivent par
 /// flux et par callbacks, pour que l'écran reste sans Firebase et testable.
 /// Style BD (issue #1816) : fond jaune à trame de points, titre Bangers.
-class FriendsScreen extends StatelessWidget {
+class FriendsScreen extends StatefulWidget {
   const FriendsScreen({
     super.key,
     required this.friends,
@@ -59,6 +62,26 @@ class FriendsScreen extends StatelessWidget {
   final Future<SendOutcome> Function(String code)? onAddByCode;
 
   @override
+  State<FriendsScreen> createState() => _FriendsScreenState();
+}
+
+class _FriendsScreenState extends State<FriendsScreen> {
+  /// Demandes reçues partagées entre la pastille de l'onglet et la liste (#1840).
+  late final ReplayStream<List<String>> _requests;
+
+  @override
+  void initState() {
+    super.initState();
+    _requests = ReplayStream(widget.incoming);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_requests.dispose());
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
@@ -78,19 +101,22 @@ class FriendsScreen extends StatelessWidget {
               color: ComicPalette.ink,
             ),
           ),
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: ComicPalette.ink,
             unselectedLabelColor: ComicPalette.ink,
             indicatorColor: ComicPalette.ink,
-            labelStyle: TextStyle(
+            labelStyle: const TextStyle(
               fontFamily: 'Bangers',
               fontSize: 18,
               letterSpacing: 0.8,
             ),
             tabs: [
-              Tab(key: Key('tab-friends'), text: 'Amis'),
-              Tab(key: Key('tab-requests'), text: 'Demandes'),
-              Tab(key: Key('tab-invites'), text: 'Invitations'),
+              const Tab(key: Key('tab-friends'), text: 'Amis'),
+              Tab(
+                key: const Key('tab-requests'),
+                child: _RequestsLabel(requests: _requests.stream),
+              ),
+              const Tab(key: Key('tab-invites'), text: 'Invitations'),
             ],
           ),
         ),
@@ -99,40 +125,94 @@ class FriendsScreen extends StatelessWidget {
             children: [
               Column(
                 children: [
-                  if (code != null)
+                  if (widget.code != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: FriendCodeCard(
-                        code: code!,
-                        onRegenerate: onRegenerate ?? () {},
+                        code: widget.code!,
+                        onRegenerate: widget.onRegenerate ?? () {},
                       ),
                     ),
-                  if (onAddByCode != null)
-                    AddFriendField(onSubmit: onAddByCode!),
+                  if (widget.onAddByCode != null)
+                    AddFriendField(onSubmit: widget.onAddByCode!),
                   Expanded(
                     child: FriendsTab(
-                      friends: friends,
-                      onRemove: onRemove,
-                      onInvite: onInvite,
-                      nameOf: nameOf,
+                      friends: widget.friends,
+                      onRemove: widget.onRemove,
+                      onInvite: widget.onInvite,
+                      nameOf: widget.nameOf,
                     ),
                   ),
                 ],
               ),
               RequestsTab(
-                incoming: incoming,
-                onAccept: onAccept,
-                onDecline: onDecline,
+                incoming: _requests.stream,
+                onAccept: widget.onAccept,
+                onDecline: widget.onDecline,
               ),
               InvitesTab(
-                invites: invites,
-                onAccept: onAcceptInvite ?? _noopInvite,
-                onDecline: onDeclineInvite ?? _noopInvite,
+                invites: widget.invites,
+                onAccept: widget.onAcceptInvite ?? _noopInvite,
+                onDecline: widget.onDeclineInvite ?? _noopInvite,
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Libellé de l'onglet « Demandes » avec la pastille rouge du nombre de
+/// demandes en attente (#1840). Pas de pastille quand il n'y en a aucune.
+class _RequestsLabel extends StatelessWidget {
+  const _RequestsLabel({required this.requests});
+
+  final Stream<List<String>> requests;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<String>>(
+      stream: requests,
+      builder: (context, snapshot) {
+        final count = snapshot.data?.length ?? 0;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Demandes',
+              style: TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 18,
+                letterSpacing: 0.8,
+                color: ComicPalette.ink,
+              ),
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                key: const Key('requests-badge'),
+                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: ComicPalette.red,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: ComicPalette.ink, width: 2),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontFamily: 'Bangers',
+                    fontSize: 14,
+                    color: ComicPalette.white,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

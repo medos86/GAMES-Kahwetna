@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/friend_request_service.dart';
+import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic_button.dart';
 
 /// Message affiché après un envoi de demande par code (issue #1775).
@@ -50,8 +51,11 @@ class _AddFriendFieldState extends State<AddFriendField> {
     setState(() => _busy = true);
     final outcome = await widget.onSubmit(code);
     if (!mounted) return;
-    setState(() => _busy = false);
-    if (outcome == SendOutcome.sent) _controller.clear();
+    // Le code est vidé à chaque envoi terminé (issue #1840).
+    setState(() {
+      _busy = false;
+      _controller.clear();
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(addFriendMessage(outcome))),
     );
@@ -70,17 +74,37 @@ class _AddFriendFieldState extends State<AddFriendField> {
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'Code d\'ami',
+                // Police BD (Bangers) comme les autres textes (#1840).
+                labelStyle: TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: 18,
+                  letterSpacing: 0.8,
+                  color: ComicPalette.ink,
+                ),
+                floatingLabelStyle: TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: 18,
+                  letterSpacing: 0.8,
+                  color: ComicPalette.ink,
+                ),
                 isDense: true,
+              ),
+              style: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 20,
+                letterSpacing: 2,
+                color: ComicPalette.ink,
               ),
               onSubmitted: (_) => _send(),
             ),
           ),
           const SizedBox(width: 8),
-          // Style BD (#1816) : bouton jaune à contour d'encre.
+          // Style BD (#1816) : bouton jaune à contour d'encre. Pendant l'envoi,
+          // le libellé change pour montrer que la demande part (#1840).
           ComicButton(
             key: const Key('add-friend-send'),
             onPressed: _busy ? null : _send,
-            label: 'Envoyer la demande',
+            label: _busy ? 'Envoi…' : 'Envoyer la demande',
           ),
         ],
       ),
