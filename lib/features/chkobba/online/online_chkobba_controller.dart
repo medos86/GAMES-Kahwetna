@@ -405,12 +405,14 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       return;
     }
     notifyListeners();
-    unawaited(match.acknowledgeRound(round).catchError((Object error) {
-      debugPrint('Accord de manche non envoyé ($error)');
-      // Pas envoyé : le récapitulatif reste ouvert, OK peut être retenté.
-      _roundSent = false;
-      showFeedback('Accord non envoyé, réessaie');
-    }));
+    unawaited(match.acknowledgeRound(round).catchError(_onAckError));
+  }
+
+  /// Accord non envoyé : le récapitulatif reste ouvert, OK peut être retenté (#1844).
+  void _onAckError(Object error) {
+    debugPrint('Accord de manche non envoyé ($error)');
+    _roundSent = false;
+    showFeedback('Accord non envoyé, réessaie');
   }
 
   /// Accords reçus de la salle : quand les deux joueurs ont accepté, la manche suivante part (#1844).
