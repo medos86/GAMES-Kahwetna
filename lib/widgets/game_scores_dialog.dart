@@ -146,10 +146,56 @@ Future<void> showGameScores(
   );
 }
 
-/// Libellé d'une manche : « Manche 2 : 5 » (texte traduit, #1085).
-String _roundLabel(int index, int points) {
-  final name = t('round').replaceAll('{n}', '${index + 1}');
-  return '$name : $points';
+/// Libellé d'une manche (texte traduit, #1085) : « Manche 2 ».
+String _roundName(int index) => t('round').replaceAll('{n}', '${index + 1}');
+
+/// Une ligne par manche : nom à gauche, points à droite, même présentation pour tous les jeux (#1776).
+class _RoundLine extends StatelessWidget {
+  const _RoundLine({required this.index, required this.points});
+
+  final int index;
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _roundName(index);
+    return Semantics(
+      label: '$name : $points',
+      child: ExcludeSemantics(
+        child: Container(
+          key: ValueKey('round-line-$index'),
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: ComicPalette.ink, width: 1)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: ComicPalette.ink,
+                  ),
+                ),
+              ),
+              Text(
+                '$points',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: ComicPalette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Seul joueur en tête (score le plus haut, sans égalité) : sa puce passe en or, comme le joueur actif de Rami (#1700).
@@ -211,15 +257,9 @@ class _ScoreRowTile extends StatelessWidget {
                 color: ComicPalette.ink,
               ),
             ),
+            if (row.rounds.isNotEmpty) const SizedBox(height: 4),
             for (var i = 0; i < row.rounds.length; i++)
-              Text(
-                _roundLabel(i, row.rounds[i]),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ComicPalette.ink,
-                ),
-              ),
+              _RoundLine(index: i, points: row.rounds[i]),
           ],
         ),
       ),

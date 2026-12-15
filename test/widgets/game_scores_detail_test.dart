@@ -49,11 +49,28 @@ void main() {
       const GameScoreRow(label: 'Adversaire', value: 5, rounds: [5]),
     ]);
 
-    expect(find.text('Manche 1 : 3'), findsOneWidget);
-    expect(find.text('Manche 2 : 4'), findsOneWidget);
-    expect(find.text('Manche 1 : 5'), findsOneWidget);
+    expect(find.text('Manche 1'), findsNWidgets(2));
+    expect(find.text('Manche 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('round-line-0')), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('round-line-1')), findsOneWidget);
     expect(find.byType(AvatarView), findsOneWidget);
     expect(find.text('Difficile'), findsOneWidget);
+  });
+
+  testWidgets('chaque manche est une ligne (#1776)', (
+    tester,
+  ) async {
+    await openPanel(tester, const [
+      GameScoreRow(label: 'Vous', value: 7, rounds: [3, 4]),
+    ]);
+
+    final line = find.byKey(const ValueKey('round-line-1'));
+    expect(line, findsOneWidget);
+    expect(
+      find.descendant(of: line, matching: find.text('Manche 2')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: line, matching: find.text('4')), findsOneWidget);
   });
 
   testWidgets('sans manches, seul le total apparaît', (tester) async {
