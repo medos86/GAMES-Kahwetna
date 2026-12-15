@@ -37,12 +37,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(sentCode, 'ab12cd');
     expect(find.text('Demande envoyée !'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byKey(const Key('add-friend-code')))
-          .controller!
-          .text,
-      isEmpty,
-    );
+    final field = find.byKey(const Key('add-friend-code'));
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   });
 
   testWidgets('affiche le motif quand le code est inconnu', (tester) async {
