@@ -65,6 +65,25 @@ void main() {
     expect(find.text('ecran-amis-test'), findsOneWidget);
   });
 
+  testWidgets('une erreur à l\'ouverture d\'Amis affiche un message (#1795)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OnlineRoomPanel(
+            deps: _deps,
+            friendsScreen: () async => throw StateError('auth désactivée'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('online-friends')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Écran Amis indisponible'), findsOneWidget);
+  });
+
   testWidgets('pas de bouton Amis sans écran Amis fourni', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
