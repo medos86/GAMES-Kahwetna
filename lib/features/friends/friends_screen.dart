@@ -78,8 +78,7 @@ class FriendsScreen extends StatelessWidget {
                       onRegenerate: onRegenerate ?? () {},
                     ),
                   ),
-                if (onAddByCode != null)
-                  AddFriendField(onSubmit: onAddByCode!),
+                if (onAddByCode != null) AddFriendField(onSubmit: onAddByCode!),
                 Expanded(
                   child: FriendsTab(
                     friends: friends,
