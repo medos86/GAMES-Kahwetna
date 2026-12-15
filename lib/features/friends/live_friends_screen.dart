@@ -187,7 +187,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       ),
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
-      onInvite: canInvite ? _inviteFriend : null,
+      onInvite: null,
       nameOf: widget.publicNames?.nameOf,
       invites: feed?.stream,
       onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
