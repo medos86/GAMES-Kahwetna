@@ -45,46 +45,39 @@ void main() {
     }),
   );
 
-  testWidgets('le bouton Amis ouvre l\'écran Amis', (tester) async {
+  testWidgets('écran Amis dans le panneau (#1811)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: OnlineRoomPanel(
             deps: _deps,
-            friendsScreen: () async => const Scaffold(
-              body: Text('ecran-amis-test'),
-            ),
+            friendsScreen: (_) async => const Text('ecran-amis-test'),
           ),
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('online-friends')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('online-friends')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('online-friends')), findsOneWidget);
     expect(find.text('ecran-amis-test'), findsOneWidget);
+    expect(find.text('Amis'), findsNothing);
   });
 
-  testWidgets('une erreur à l\'ouverture d\'Amis affiche un message (#1795)', (
-    tester,
-  ) async {
+  testWidgets('erreur Amis affiche un message (#1795)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: OnlineRoomPanel(
             deps: _deps,
-            friendsScreen: () async => throw StateError('auth désactivée'),
+            friendsScreen: (_) async => throw StateError('auth désactivée'),
           ),
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byKey(const Key('online-friends')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Écran Amis indisponible'), findsOneWidget);
   });
 
-  testWidgets('pas de bouton Amis sans écran Amis fourni', (tester) async {
+  testWidgets('pas d\'écran Amis sans écran Amis fourni', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -92,7 +85,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('online-friends')), findsNothing);
   });
 }

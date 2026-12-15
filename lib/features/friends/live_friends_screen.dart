@@ -33,10 +33,15 @@ class LiveFriendsScreen extends StatefulWidget {
     this.loadName,
     this.loadOnlineId,
     this.publicNames,
+    this.onRoomCode,
   });
 
   /// Pseudos publics des amis (issue #1802). Null : « Joueur » partout.
   final PublicNames? publicNames;
+
+  /// Reçoit le code d'une salle (ami accepté, invitation) quand l'écran est
+  /// affiché dans le panneau En ligne (#1811). Null : l'écran se ferme avec le code.
+  final ValueChanged<String>? onRoomCode;
 
   final String uid;
   final FriendRequestService service;
@@ -68,6 +73,16 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     _code = widget.initialCode;
     _friends = widget.service.graph.friendsOf(widget.uid);
     _incoming = widget.service.graph.incomingFrom(widget.uid);
+  }
+
+  /// Renvoie le code de salle au panneau inline, ou ferme l'écran s'il est seul (#1811).
+  void _finish(String code) {
+    final onRoomCode = widget.onRoomCode;
+    if (onRoomCode != null) {
+      onRoomCode(code);
+    } else {
+      Navigator.of(context).pop(code);
+    }
   }
 
   Future<void> _regenerate() async {
@@ -113,7 +128,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     if (feed == null) return;
     final code = await feed.onAccept(invite, await _displayName());
     if (!mounted || code == null) return;
-    Navigator.of(context).pop(code);
+    _finish(code);
   }
 
   Future<void> _declineInvite(FriendInvite invite) async {
@@ -129,7 +144,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   Future<void> _inviteAndWait(String friend) async {
     final code = await _invite(friend);
     if (!mounted || code == null) return;
-    Navigator.of(context).pop(code);
+    _finish(code);
   }
 
   void _acceptFriendInvite(FriendInvite invite) =>
@@ -170,9 +185,9 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
 }
 
 /// Construit l'écran Amis avec Firebase : connexion anonyme, code d'ami, flux.
-Future<Widget> buildLiveFriendsScreen() async {
+Future<Widget> buildLiveFriendsScreen(ValueChanged<String> onRoomCode) async {
   try {
-    return await _buildLiveFriendsScreen();
+    return await _buildLiveFriendsScreen(onRoomCode);
   } catch (_) {
     // Firebase peut échouer (auth anonyme désactivée, réseau) : on affiche
     // le message au lieu de laisser le bouton Amis sans réaction (#1795).
@@ -192,7 +207,9 @@ Widget _friendsError() {
   );
 }
 
-Future<Widget> _buildLiveFriendsScreen() async {
+Future<Widget> _buildLiveFriendsScreen(
+  ValueChanged<String> onRoomCode,
+) async {
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
   if (uid == null) return _friendsError();
@@ -218,6 +235,7 @@ Future<Widget> _buildLiveFriendsScreen() async {
     service: service,
     codes: codes,
     initialCode: code,
+    onRoomCode: onRoomCode,
     invites: invites,
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
