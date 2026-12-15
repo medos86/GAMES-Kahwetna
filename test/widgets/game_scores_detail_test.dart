@@ -57,7 +57,7 @@ void main() {
     expect(find.text('Difficile'), findsOneWidget);
   });
 
-  testWidgets('chaque manche est une ligne : nom à gauche, points à droite (#1776)', (
+  testWidgets('chaque manche est une ligne (#1776)', (
     tester,
   ) async {
     await openPanel(tester, const [
