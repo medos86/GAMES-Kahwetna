@@ -90,7 +90,7 @@ void main() {
       expect(other, isNot(same));
     });
 
-    test('le dernier coup termine la manche et lance la suivante', () async {
+    test('le dernier coup finit la manche, sans donne', () async {
       final match = OnlineMatch(
         store: _MemoryMoves(),
         myUid: 'alice',
@@ -104,9 +104,29 @@ void main() {
       expect(rejection, isNull);
       expect(match.lastRound, isNotNull);
       expect(match.lastRound!.state.round, 1);
-      expect(match.lastDealt, isTrue);
+      // La suivante attend les accords des deux joueurs (#1844).
+      expect(match.awaitingNextRound, isTrue);
+      expect(match.lastDealt, isFalse);
+      expect(match.state.round, 1);
+      expect(match.state.hands[Player.player]!, isEmpty);
+    });
+
+    test('la manche suivante part au moment où on la distribue', () async {
+      final match = OnlineMatch(
+        store: _MemoryMoves(),
+        myUid: 'alice',
+        seats: _seats,
+        state: _lastCardState(),
+        roundSeed: 42,
+      );
+      await match.play('deniers-1', const []);
+
+      expect(match.advanceRound(), isTrue);
+
+      expect(match.awaitingNextRound, isFalse);
       expect(match.state.round, 2);
       expect(match.state.hands[Player.player]!.length, 3);
+      expect(match.advanceRound(), isFalse);
     });
 
     test('score cible atteint : fin de partie, sans manche suivante', () async {
@@ -153,6 +173,41 @@ void main() {
 
       expect(bob.lastRound, isNotNull);
       expect(bob.state.toJson(), alice.state.toJson());
+    });
+
+    test('un coup reçu lance la manche suivante (#1844)', () async {
+      final store = _MemoryMoves();
+      final start = _lastCardState();
+      final alice = OnlineMatch(
+        store: store,
+        myUid: 'alice',
+        seats: _seats,
+        state: start,
+        roundSeed: 42,
+      );
+      final bob = OnlineMatch(
+        store: store,
+        myUid: 'bob',
+        seats: _seats,
+        state: start,
+        roundSeed: 42,
+      );
+      var alicePlayedNewRound = false;
+      alice.onRoundAdvanced = () => alicePlayedNewRound = true;
+
+      await alice.play('deniers-1', const []);
+      bob.receive(store.moves);
+      // Bob accepte la fin de manche, la donne part, et il joue en premier.
+      expect(bob.advanceRound(), isTrue);
+      final cardId = bob.state.hands[Player.opponent]!.first.id;
+      await bob.play(cardId, const []);
+
+      // Alice n'a pas encore accepté : le coup de Bob suffit à lancer la manche chez elle.
+      alice.receive(store.moves);
+
+      expect(alicePlayedNewRound, isTrue);
+      expect(alice.awaitingNextRound, isFalse);
+      expect(alice.state.toJson(), bob.state.toJson());
     });
   });
 }

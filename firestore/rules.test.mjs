@@ -413,3 +413,33 @@ describe('compteurs de débit (issue #1740)', () => {
     await assertFails(setDoc(doc(as('alice'), 'rateLimits/alice_invite'), { count: 0, windowStart: 0 }));
   });
 });
+
+describe('Accords de fin de manche (issue #1844)', () => {
+  it('un joueur écrit son accord pour la manche en cours', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_alice'), { round: 1, playerId: 'alice' }));
+  });
+
+  it('on n\'écrit pas l\'accord d\'un autre joueur', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_bob'), { round: 1, playerId: 'bob' }));
+  });
+
+  it('l\'identifiant doit correspondre à la manche et au joueur', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/2_alice'), { round: 1, playerId: 'alice' }));
+  });
+
+  it('un étranger n\'écrit pas d\'accord', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/acks/1_carol'), { round: 1, playerId: 'carol' }));
+  });
+
+  it('un accord ne se modifie pas et ne s\'efface pas', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_alice'), { round: 1, playerId: 'alice' }));
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_alice'), { round: 1, playerId: 'alice' }));
+    await assertFails(deleteDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_alice')));
+  });
+
+  it('les joueurs de la salle lisent les accords, pas un étranger', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/acks/1_alice'), { round: 1, playerId: 'alice' }));
+    await assertSucceeds(getDocs(collection(as('bob'), 'rooms/ROOM1/acks')));
+    await assertFails(getDocs(collection(as('carol'), 'rooms/ROOM1/acks')));
+  });
+});
