@@ -151,14 +151,16 @@ double ramiGapOffset(int index, int gapAt, double cardWidth) =>
 /// Remis à 0 : la main ne sort plus de l'écran à droite, les cartes se resserrent au besoin.
 const double ramiHandMaxOverflowCards = 0;
 
-/// Pas entre deux cartes de la main (#1783) : la main s'étale sur toute la largeur utile.
-/// La première carte touche le bord gauche du tapis, la dernière le bord droit. Le pas ne se
-/// resserre que si la main ne tient pas à la largeur de carte fixe (#896, #1249).
+/// Pas entre deux cartes de la main (#896, #922, #1249) : 70 % de la largeur de carte,
+/// sans resserrement tant que la main déborde de moins de [ramiHandMaxOverflowCards] carte.
+/// La largeur de carte ne change jamais : seul le chevauchement varie. Pas de défilement.
 double ramiHandStep(int n, double cardWidth, double maxW) {
   if (n <= 1) return 0;
+  final natural = 0.7 * cardWidth;
   final room =
       (maxW + ramiHandMaxOverflowCards * cardWidth - cardWidth) / (n - 1);
-  return room < 0 ? 0 : room;
+  final step = room < natural ? room : natural;
+  return step < 0 ? 0 : step;
 }
 
 /// Ordre de dessin de la main : de gauche à droite (chaque carte recouvre seulement la

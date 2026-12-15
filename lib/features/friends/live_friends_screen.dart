@@ -165,18 +165,31 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
 
 /// Construit l'écran Amis avec Firebase : connexion anonyme, code d'ami, flux.
 Future<Widget> buildLiveFriendsScreen() async {
+  try {
+    return await _buildLiveFriendsScreen();
+  } catch (_) {
+    // Firebase peut échouer (auth anonyme désactivée, réseau) : on affiche
+    // le message au lieu de laisser le bouton Amis sans réaction (#1795).
+    return _friendsError();
+  }
+}
+
+Widget _friendsError() {
+  return const Scaffold(
+    body: Center(
+      child: Text(
+        'Connexion impossible. Réessayez plus tard.',
+        key: Key('friends-error'),
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
+}
+
+Future<Widget> _buildLiveFriendsScreen() async {
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
-  if (uid == null) {
-    return const Scaffold(
-      body: Center(
-        child: Text(
-          'Connexion impossible. Réessayez plus tard.',
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-  }
+  if (uid == null) return _friendsError();
   final service = FriendRequestService(
     graph: FirestoreFriendGraph(db: db),
   );
