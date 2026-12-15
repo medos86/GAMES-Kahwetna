@@ -13,6 +13,7 @@ import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/services/profile_store.dart';
 import 'friends_screen.dart';
+import 'friends_tab.dart';
 import 'invite_feed.dart';
 
 /// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
@@ -34,10 +35,14 @@ class LiveFriendsScreen extends StatefulWidget {
     this.loadOnlineId,
     this.publicNames,
     this.onRoomCode,
+    this.friendsOnly = false,
   });
 
   /// Pseudos publics des amis (issue #1802). Null : « Joueur » partout.
   final PublicNames? publicNames;
+
+  /// Panneau En ligne (#1817) : seulement la liste des amis, avec Défier.
+  final bool friendsOnly;
 
   /// Reçoit le code d'une salle (ami accepté, invitation) quand l'écran est
   /// affiché dans le panneau En ligne (#1811). Null : l'écran se ferme avec le code.
@@ -164,6 +169,13 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final feed = widget.inviteFeed;
     final canInvite = widget.invites != null;
     final canAnswer = feed != null;
+    if (widget.friendsOnly) {
+      return FriendsTab(
+        friends: _friends,
+        onInvite: canInvite ? _inviteFriend : null,
+        nameOf: widget.publicNames?.nameOf,
+      );
+    }
     return FriendsScreen(
       friends: _friends,
       incoming: _incoming,
@@ -195,6 +207,15 @@ Future<Widget> buildLiveFriendsScreen(ValueChanged<String> onRoomCode) async {
   }
 }
 
+/// Liste d'amis seule pour le panneau En ligne de Chkobba (#1817).
+Future<Widget> buildLiveFriendsList(ValueChanged<String> onRoomCode) async {
+  try {
+    return await _buildLiveFriendsScreen(onRoomCode, friendsOnly: true);
+  } catch (_) {
+    return _friendsError();
+  }
+}
+
 Widget _friendsError() {
   return const Scaffold(
     body: Center(
@@ -208,8 +229,9 @@ Widget _friendsError() {
 }
 
 Future<Widget> _buildLiveFriendsScreen(
-  ValueChanged<String> onRoomCode,
-) async {
+  ValueChanged<String> onRoomCode, {
+  bool friendsOnly = false,
+}) async {
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
   if (uid == null) return _friendsError();
@@ -230,6 +252,7 @@ Future<Widget> _buildLiveFriendsScreen(
     loadProfile().then((p) => names.publish(uid, p.name)).catchError((_) {}),
   );
   return LiveFriendsScreen(
+    friendsOnly: friendsOnly,
     uid: uid,
     publicNames: names,
     service: service,

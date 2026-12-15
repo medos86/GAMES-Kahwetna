@@ -9,7 +9,7 @@ class FriendsTab extends StatelessWidget {
   const FriendsTab({
     super.key,
     required this.friends,
-    required this.onRemove,
+    this.onRemove,
     this.onInvite,
     this.nameOf,
   });
@@ -20,8 +20,8 @@ class FriendsTab extends StatelessWidget {
   /// Flux des identifiants amis (voir FriendGraph.friendsOf).
   final Stream<List<String>> friends;
 
-  /// Appelé quand le joueur retire l'ami [friendUid].
-  final ValueChanged<String> onRemove;
+  /// Appelé quand le joueur retire l'ami [friendUid]. Null : pas de bouton Retirer (#1817).
+  final ValueChanged<String>? onRemove;
 
   /// Appelé quand le joueur invite l'ami [friendUid]. Null : pas de bouton.
   final ValueChanged<String>? onInvite;
@@ -55,7 +55,7 @@ class FriendsTab extends StatelessWidget {
             return _FriendRow(
               uid: uid,
               nameOf: nameOf,
-              onRemove: () => onRemove(uid),
+              onRemove: onRemove == null ? null : () => onRemove!(uid),
               onInvite: onInvite == null ? null : () => onInvite!(uid),
             );
           },
@@ -75,7 +75,7 @@ class _FriendRow extends StatelessWidget {
 
   final String uid;
   final Future<String?> Function(String uid)? nameOf;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
   final VoidCallback? onInvite;
 
   @override
@@ -110,11 +110,12 @@ class _FriendRow extends StatelessWidget {
               onPressed: onInvite,
               child: const Text('Défier'),
             ),
-          TextButton(
-            key: const Key('friend-remove'),
-            onPressed: onRemove,
-            child: const Text('Retirer'),
-          ),
+          if (onRemove != null)
+            TextButton(
+              key: const Key('friend-remove'),
+              onPressed: onRemove,
+              child: const Text('Retirer'),
+            ),
         ],
       ),
     );
