@@ -406,3 +406,10 @@ describe('pseudo public (issue #1802)', () => {
   });
 });
 
+
+describe('compteurs de débit (issue #1740)', () => {
+  it('le client ne lit ni n\'écrit les compteurs', async () => {
+    await assertFails(getDoc(doc(as('alice'), 'rateLimits/alice_invite')));
+    await assertFails(setDoc(doc(as('alice'), 'rateLimits/alice_invite'), { count: 0, windowStart: 0 }));
+  });
+});

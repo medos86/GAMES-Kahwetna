@@ -12,6 +12,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
+const { consumeInTransaction, RateLimitError } = require('./rate_limit');
 
 initializeApp();
 
@@ -73,4 +74,23 @@ exports.deleteAccount = onCall({ region: 'europe-west1' }, async (request) => {
   await deleteAccountData(getFirestore(), uid);
   await getAuth().deleteUser(uid);
   return { deleted: true };
+});
+
+// Limitation de débit des actions d'ami (issue #1740). Le client appelle cette fonction
+// avant une saisie de code ou une invitation ; le compteur vit côté serveur (rateLimits,
+// fermé au client par les règles).
+exports.checkFriendAction = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Connexion requise');
+  }
+  const action = request.data?.action;
+  try {
+    const remaining = await consumeInTransaction(getFirestore(), request.auth.uid, action);
+    return { remaining };
+  } catch (err) {
+    if (err instanceof RateLimitError) {
+      throw new HttpsError('resource-exhausted', err.message);
+    }
+    throw err;
+  }
 });
