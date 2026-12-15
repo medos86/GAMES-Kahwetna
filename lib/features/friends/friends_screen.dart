@@ -94,7 +94,7 @@ class FriendsScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: HalftoneOverlay(
+        body: HalftoneBackground(
           child: TabBarView(
             children: [
               Column(
