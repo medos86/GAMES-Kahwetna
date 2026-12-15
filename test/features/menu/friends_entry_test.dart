@@ -11,10 +11,10 @@ void main() {
     }),
   );
 
-  testWidgets('pas de bouton Amis sur le menu principal', (tester) async {
+  // #1815 : le menu principal affiche le bouton Amis à côté de Paramètres.
+  testWidgets('bouton Amis sur le menu principal (#1815)', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MainMenuScreen()));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('menu-friends')), findsNothing);
-    expect(find.text('Amis'), findsNothing);
+    expect(find.byKey(const Key('menu-friends')), findsOneWidget);
   });
 }
