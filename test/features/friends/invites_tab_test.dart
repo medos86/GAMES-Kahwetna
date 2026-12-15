@@ -82,26 +82,28 @@ void main() {
     expect(find.byKey(const Key('invites-empty')), findsOneWidget);
   });
 
-  testWidgets('flux terminé sans donnée : message vide, pas de spinner',
-      (tester) async {
-    final controller = StreamController<List<FriendInvite>>();
-    addTearDown(controller.close);
+  testWidgets(
+    'flux terminé sans donnée : message vide, pas de spinner',
+    (tester) async {
+      final controller = StreamController<List<FriendInvite>>();
+      addTearDown(controller.close);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: InvitesTab(
-            invites: controller.stream,
-            onAccept: (_) {},
-            onDecline: (_) {},
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: InvitesTab(
+              invites: controller.stream,
+              onAccept: (_) {},
+              onDecline: (_) {},
+            ),
           ),
         ),
-      ),
-    );
-    await controller.close();
-    await tester.pump();
+      );
+      await controller.close();
+      await tester.pump();
 
-    expect(find.byKey(const Key('invites-loading')), findsNothing);
-    expect(find.byKey(const Key('invites-empty')), findsOneWidget);
-  });
+      expect(find.byKey(const Key('invites-loading')), findsNothing);
+      expect(find.byKey(const Key('invites-empty')), findsOneWidget);
+    },
+  );
 }
