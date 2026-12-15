@@ -29,6 +29,19 @@ InviteFeed? _liveFeed;
 /// Flux réel, branché sur Firestore et la connexion anonyme. Une seule instance.
 InviteFeed liveInviteFeed() => _liveFeed ??= _buildLiveFeed();
 
+/// Flux des invitations de [uid] (ou vide sans uid). Diffusé (broadcast) : l'onglet
+/// Invitations peut se réabonner sans lever « Stream has already been listened to » (#1798).
+Stream<List<FriendInvite>> inviteStreamFor(
+  Future<String?> uid,
+  InviteGateway gateway,
+) {
+  final byUid = Stream.fromFuture(uid).asyncExpand((id) {
+    if (id == null) return const Stream<List<FriendInvite>>.empty();
+    return gateway.watch(id);
+  });
+  return byUid.asBroadcastStream();
+}
+
 InviteFeed _buildLiveFeed() {
   final db = FirebaseFirestore.instance;
   final gateway = FirestoreInviteGateway(db: db);
@@ -37,10 +50,7 @@ InviteFeed _buildLiveFeed() {
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
   );
   final uid = firebaseAnonymousSignIn();
-  final stream = Stream.fromFuture(uid).asyncExpand((id) {
-    if (id == null) return const Stream<List<FriendInvite>>.empty();
-    return gateway.watch(id);
-  });
+  final stream = inviteStreamFor(uid, gateway);
   return InviteFeed(
     stream: stream,
     onDecline: (invite) async {
