@@ -9,8 +9,7 @@ Widget _host(AccountDeleter deleter) {
       builder: (context) => Scaffold(
         body: Center(
           child: TextButton(
-            onPressed: () =>
-                confirmAndDeleteAccount(context, deleter: deleter),
+            onPressed: () => confirmAndDeleteAccount(context, deleter: deleter),
             child: const Text('Ouvrir'),
           ),
         ),
