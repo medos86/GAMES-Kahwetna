@@ -27,6 +27,7 @@ class OnlineDeps {
     required this.signIn,
     this.watchRoom,
     this.startChkobba,
+    this.leaveChkobba,
   });
 
   final RoomService roomService;
@@ -37,10 +38,14 @@ class OnlineDeps {
 
   /// Lance la partie de Chkobba une fois la salle pleine (issue #1570). Null : pas de plateau.
   final OnlineChkobbaStarter? startChkobba;
+
+  /// Quitte la partie : présence hors-ligne, donc forfait pour l'adversaire (#1838).
+  final Future<void> Function(String code)? leaveChkobba;
 }
 
 /// Dépendances réelles. Créées seulement quand le joueur crée ou rejoint une salle.
 OnlineDeps liveOnlineDeps() {
+  final presences = <String, RtdbPresence>{};
   return OnlineDeps(
     roomService: RoomService(
       gateway: FirestoreRoomGateway(db: FirebaseFirestore.instance),
@@ -54,6 +59,7 @@ OnlineDeps liveOnlineDeps() {
         roomCode: code,
         uid: uid,
       );
+      presences[code] = presence;
       unawaited(presence.start().catchError((_) {}));
       final moves = FirestoreMoveStore(
         db: FirebaseFirestore.instance,
@@ -70,6 +76,10 @@ OnlineDeps liveOnlineDeps() {
         players: players,
         onlineStatus: moves.watchOnline(),
       );
+    },
+    leaveChkobba: (code) async {
+      final presence = presences.remove(code);
+      if (presence != null) await presence.stop();
     },
   );
 }
@@ -224,6 +234,9 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
             startGame: uid == null || starter == null
                 ? null
                 : (players) => starter(code, uid, players),
+            onLeave: deps.leaveChkobba == null
+                ? null
+                : () => deps.leaveChkobba!(code),
           ),
         ),
       ),

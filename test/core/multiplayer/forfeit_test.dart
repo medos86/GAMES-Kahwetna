@@ -51,4 +51,14 @@ void main() {
       );
     });
   });
+
+  group('shouldLeaveForfeit (#1838)', () {
+    test('sortie en cours de partie : marque hors-ligne (forfait adverse)', () {
+      expect(shouldLeaveForfeit(gameOver: false), isTrue);
+    });
+
+    test('sortie après une partie terminée : rien à déclarer', () {
+      expect(shouldLeaveForfeit(gameOver: true), isFalse);
+    });
+  });
 }

@@ -162,6 +162,9 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   bool _forfeitShown = false;
 
+  /// Vrai dès qu'un gagnant est connu (fin de partie normale ou forfait).
+  bool get gameOver => match.state.winner != null;
+
   /// La salle annonce un forfait (#1688) : la partie est finie, avec le gagnant
   /// désigné, et l'écran de fin est affiché comme pour une fin de partie normale.
   /// Ne s'applique qu'une fois.

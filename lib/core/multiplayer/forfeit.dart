@@ -37,3 +37,9 @@ ForfeitOutcome? forfeitIfOpponentLeft({
   if (opponentPresence != PresenceState.offline) return null;
   return ForfeitOutcome(winnerUid: myUid, loserUid: opponentUid);
 }
+
+/// Faut-il marquer le joueur hors-ligne en quittant l'écran (#1838) ?
+///
+/// Oui tant que la partie n'est pas finie : sortir en cours de partie doit
+/// déclencher le forfait côté adversaire. Une partie terminée ne donne rien.
+bool shouldLeaveForfeit({required bool gameOver}) => !gameOver;
