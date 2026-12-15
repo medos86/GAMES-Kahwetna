@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/multiplayer/firebase_anonymous.dart';
@@ -29,17 +31,49 @@ InviteFeed? _liveFeed;
 /// Flux réel, branché sur Firestore et la connexion anonyme. Une seule instance.
 InviteFeed liveInviteFeed() => _liveFeed ??= _buildLiveFeed();
 
-/// Flux des invitations de [uid] (ou vide sans uid). Diffusé (broadcast) : l'onglet
-/// Invitations peut se réabonner sans lever « Stream has already been listened to » (#1798).
+/// Délai max d'attente de l'identifiant anonyme avant d'afficher « aucune
+/// invitation » au lieu de tourner indéfiniment (issue #1830).
+const Duration kInviteUidTimeout = Duration(seconds: 8);
+
+/// Flux des invitations de [uid] (ou vide sans uid). Chaque abonné reçoit la
+/// dernière valeur connue dès l'abonnement, et le flux émet toujours une liste,
+/// même si l'authentification tarde ou échoue (#1830, #1798).
 Stream<List<FriendInvite>> inviteStreamFor(
   Future<String?> uid,
   InviteGateway gateway,
 ) {
-  final byUid = Stream.fromFuture(uid).asyncExpand((id) {
-    if (id == null) return Stream.value(const <FriendInvite>[]);
-    return gateway.watch(id);
+  List<FriendInvite>? last;
+  return Stream.multi((controller) {
+    if (last != null) controller.add(last!);
+    final sub = _watchOnce(uid, gateway).listen(
+      (list) {
+        last = list;
+        controller.add(list);
+      },
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = sub.cancel;
+    controller.onPause = sub.pause;
+    controller.onResume = sub.resume;
   });
-  return byUid.asBroadcastStream();
+}
+
+Stream<List<FriendInvite>> _watchOnce(
+  Future<String?> uid,
+  InviteGateway gateway,
+) async* {
+  String? id;
+  try {
+    id = await uid.timeout(kInviteUidTimeout, onTimeout: () => null);
+  } catch (_) {
+    id = null;
+  }
+  if (id == null) {
+    yield const <FriendInvite>[];
+    return;
+  }
+  yield* gateway.watch(id);
 }
 
 InviteFeed _buildLiveFeed() {

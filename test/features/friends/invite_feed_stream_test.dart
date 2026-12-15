@@ -45,7 +45,8 @@ void main() {
 
   test('sans uid, le flux est vide', () async {
     final stream = inviteStreamFor(Future.value(null), _FakeGateway());
-    expect(await stream.toList(), isEmpty);
+    // Une seule valeur : la liste vide (#1830), jamais un flux muet.
+    expect(await stream.toList(), [<FriendInvite>[]]);
   });
 
   test(
@@ -56,4 +57,10 @@ void main() {
       expect(await stream.first, isEmpty);
     },
   );
+
+  test('uid qui ne répond jamais : liste vide après le délai (#1830)', () async {
+    final never = Completer<String?>();
+    final stream = inviteStreamFor(never.future, _FakeGateway());
+    expect(await stream.first, isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 30)));
 }
