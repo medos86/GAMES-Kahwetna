@@ -432,6 +432,7 @@ class CoincheMatch {
     required this.scores,
     required this.round,
     required this.winner,
+    this.roundHistory = const [],
   });
 
   factory CoincheMatch.fromJson(Map<String, dynamic> json) => CoincheMatch(
@@ -439,6 +440,12 @@ class CoincheMatch {
         scores: _teamCountsFromJson(json['scores']),
         round: json['round'] as int,
         winner: _teamOrNull(json['winner']),
+        roundHistory: json['roundHistory'] == null
+            ? const []
+            : [
+                for (final r in json['roundHistory'] as List)
+                  _teamCountsFromJson(r),
+              ],
       );
 
   final int target;
@@ -446,11 +453,15 @@ class CoincheMatch {
   final int round;
   final Team? winner;
 
+  /// Points gagnés par chaque équipe, manche par manche, dans l'ordre (#1780).
+  final List<Map<Team, int>> roundHistory;
+
   Map<String, dynamic> toJson() => {
         'target': target,
         'scores': _teamCountsToJson(scores),
         'round': round,
         'winner': winner?.name,
+        'roundHistory': [for (final r in roundHistory) _teamCountsToJson(r)],
       };
 }
 
