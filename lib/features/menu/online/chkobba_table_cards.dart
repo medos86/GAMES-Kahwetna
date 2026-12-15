@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/game_style.dart';
 
-/// Choix du type de partie : cartes « Solo » et « En ligne » (#1636, #1714).
+/// Choix du type de partie : pastilles BD « Solo » et « En ligne » (#1636, #1714, #1827).
 ///
-/// Ne navigue plus : la carte sélectionnée est affichée (active), et le menu
-/// change son contenu en conséquence. [online] indique le mode courant.
+/// Style neo-brutalisme : contour épais, ombre dure sans flou, petite pastille
+/// compacte (icône + texte court). La pastille sélectionnée se remplit de
+/// couleur vive, l'autre reste en papier : l'état actif est lisible d'un coup d'œil.
+/// [online] indique le mode courant.
 class ChkobbaTableCards extends StatelessWidget {
   const ChkobbaTableCards({
     super.key,
@@ -23,57 +25,53 @@ class ChkobbaTableCards extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = GameStyle.current;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Expanded(
-          child: _TableCard(
-            cardKey: const ValueKey('table-card-solo'),
-            title: 'Solo',
-            hint: 'Contre l\'IA, sur cet appareil',
-            icon: Icons.person,
-            active: !online,
-            style: style,
-            onTap: () => onChanged(false),
-          ),
+        _TableChip(
+          chipKey: const ValueKey('table-card-solo'),
+          title: 'Solo',
+          icon: Icons.person,
+          active: !online,
+          style: style,
+          onTap: () => onChanged(false),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _TableCard(
-            cardKey: const ValueKey('table-card-online'),
-            title: 'En ligne',
-            hint: 'Contre un copain',
-            icon: Icons.wifi,
-            active: online,
-            style: style,
-            onTap: () => onChanged(true),
-          ),
+        const SizedBox(width: 10),
+        _TableChip(
+          chipKey: const ValueKey('table-card-online'),
+          title: 'En ligne',
+          icon: Icons.wifi,
+          active: online,
+          style: style,
+          onTap: () => onChanged(true),
         ),
       ],
     );
   }
 }
 
-class _TableCard extends StatelessWidget {
-  const _TableCard({
-    required this.cardKey,
+class _TableChip extends StatelessWidget {
+  const _TableChip({
+    required this.chipKey,
     required this.title,
-    required this.hint,
     required this.icon,
     required this.active,
     required this.style,
     required this.onTap,
   });
 
-  final Key cardKey;
+  final Key chipKey;
   final String title;
-  final String hint;
   final IconData icon;
   final bool active;
   final GameStyle style;
   final VoidCallback onTap;
 
+  static const double _radius = 999;
+
   @override
   Widget build(BuildContext context) {
-    final ink = active ? style.surface : style.outline;
+    final ink = style.outline;
+    final fill = style.chkobbaGradient;
     return Semantics(
       button: true,
       selected: active,
@@ -81,38 +79,38 @@ class _TableCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          key: cardKey,
-          borderRadius: BorderRadius.circular(10),
+          key: chipKey,
+          borderRadius: BorderRadius.circular(_radius),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14),
             decoration: BoxDecoration(
-              color: active ? style.felt : style.surface,
-              border: Border.all(color: style.outline, width: 3),
-              borderRadius: BorderRadius.circular(10),
+              gradient: active ? LinearGradient(colors: fill) : null,
+              color: active ? null : style.surface,
+              border: Border.all(color: ink, width: 3),
+              borderRadius: BorderRadius.circular(_radius),
               boxShadow: [
-                BoxShadow(color: style.outline, offset: const Offset(0, 4)),
+                BoxShadow(color: ink, offset: const Offset(0, 3)),
               ],
             ),
-            child: Column(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: ink),
-                const SizedBox(height: 6),
+                Icon(icon, size: 16, color: ink),
+                const SizedBox(width: 6),
                 Text(
                   title,
                   style: TextStyle(
                     color: ink,
                     fontWeight: FontWeight.w900,
-                    fontSize: 16,
+                    fontSize: 13,
+                    letterSpacing: 0.4,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  hint,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: ink, fontSize: 11),
-                ),
+                if (active) ...[
+                  const SizedBox(width: 6),
+                  Icon(Icons.check_circle, size: 16, color: ink),
+                ],
               ],
             ),
           ),
