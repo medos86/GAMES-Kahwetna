@@ -6,6 +6,7 @@ import '../../game/chkobba_online.dart';
 import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
 import 'reveal_sync.dart';
+import 'round_ack_sync.dart';
 
 /// Synchronisation des coups en temps réel (issue #1346).
 ///
@@ -167,6 +168,7 @@ class OnlineMatch {
     this.onIllegal,
     this.roundSeed = 0,
     this.reveals,
+    this.acks,
   });
 
   /// Graine de la partie (donne agréée) : fixe la donne de chaque manche suivante (#1614).
@@ -176,6 +178,17 @@ class OnlineMatch {
 
   /// Révélation de la carte choisie (#1616). Null : pas de révélation (tests anciens).
   final RevealStore? reveals;
+
+  /// Accords de fin de manche (#1844). Null : pas de salle à attendre, la manche part tout de suite.
+  final RoundAckStore? acks;
+
+  /// Vrai quand la manche est finie et que la suivante attend l'accord des deux joueurs (#1844).
+  /// Les mains sont vides : aucun coup n'est possible avant la distribution.
+  bool awaitingNextRound = false;
+
+  /// Appelé quand la manche suivante est distribuée (accords reçus, ou coup reçu d'un
+  /// appareil qui les a déjà vus). L'écran ferme alors le récapitulatif (#1844).
+  void Function()? onRoundAdvanced;
 
   /// Identifiant de ce joueur, tel qu'écrit dans chaque coup.
   final String myUid;
@@ -256,8 +269,9 @@ class OnlineMatch {
     return null;
   }
 
-  /// Redonne puis fin de manche, dans le même coup (#1614) : même résultat sur les deux appareils,
-  /// sans attendre le clic « Continuer ». Met à jour [lastDealt] et [lastRound].
+  /// Redonne en cours de manche, puis fin de manche (#1614). La fin de manche est scorée
+  /// tout de suite, mais la manche suivante n'est distribuée qu'une fois les deux joueurs
+  /// ont accepté le récapitulatif (#1844). Met à jour [lastDealt], [lastRound] et [awaitingNextRound].
   ChkobbaMoveResult _settle(ChkobbaMoveResult resolved) {
     lastRound = null;
     final dealt = dealAfterMove(resolved);
@@ -270,18 +284,36 @@ class OnlineMatch {
     if (!roundOver) return dealt;
     final scored = scoreRound(s);
     lastRound = scored;
-    final next = scored.state.winner == null
-        ? onlineNextRound(scored.state, roundSeed)
-        : scored.state;
-    lastDealt = next.winner == null;
+    awaitingNextRound = scored.state.winner == null;
     return ChkobbaMoveResult(
-      state: next,
+      state: scored.state,
       captured: dealt.captured,
       chkobba: dealt.chkobba,
       haya: dealt.haya,
       missed: dealt.missed,
     );
   }
+
+  /// Distribue la manche suivante, une fois les accords des deux joueurs reçus (#1844).
+  /// Renvoie false si aucune manche n'attend. Même donne sur les deux appareils (graine partagée).
+  bool advanceRound() {
+    if (!awaitingNextRound) return false;
+    awaitingNextRound = false;
+    state = onlineNextRound(state, roundSeed);
+    onRoundAdvanced?.call();
+    return true;
+  }
+
+  /// Écrit l'accord de fin de manche de ce joueur pour la manche [round] (#1844).
+  /// Sans [acks], ne fait rien.
+  Future<void> acknowledgeRound(int round) async {
+    final store = acks;
+    if (store == null) return;
+    await store.publish(RoundAckRecord(round: round, playerId: myUid));
+  }
+
+  /// Écoute les accords de la manche [round]. Null sans [acks].
+  Stream<Set<String>>? watchRoundAcks(int round) => acks?.watchAcks(round);
 
   /// Applique les coups reçus, dans l'ordre. Un trou dans les index attend le coup manquant.
   /// Un coup illégal est signalé et n'est pas appliqué.
@@ -290,6 +322,8 @@ class OnlineMatch {
     for (final move in sorted) {
       if (move.index < applied) continue;
       if (move.index != applied) break;
+      // Un coup de la manche suivante n'existe qu'après les deux accords : la donne part avant lui (#1844).
+      advanceRound();
       final who = seats[move.playerId];
       final rejection = who == null
           ? MoveRejection.cardNotInHand

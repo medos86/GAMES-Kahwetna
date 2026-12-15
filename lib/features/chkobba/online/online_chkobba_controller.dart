@@ -20,6 +20,9 @@ const Duration kOpponentMoveDelay = Duration.zero;
 /// Fréquence de vérification de la fin des animations avant un coup (#1678).
 const Duration _motionPollInterval = Duration(milliseconds: 50);
 
+/// Durée du récapitulatif de manche en ligne, puis accord automatique (#1845).
+const int kRoundSummarySeconds = 10;
+
 /// Message affiché quand un coup est refusé par les règles ou par la salle (#1570).
 String rejectionText(MoveRejection rejection) {
   switch (rejection) {
@@ -51,6 +54,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
         _clock = clock,
         _random = random ?? Random() {
     match.onMove = _onMatchMove;
+    match.onRoundAdvanced = _closeSummaryForNextRound;
     initBoard(_viewOf(match.state));
     _sub = match.listen();
     _revealSub = match.listenReveal(_onReveal);
@@ -89,6 +93,16 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   Timer? _ticker;
   Duration? _turnEndsAt;
   int _lastSeconds = -1;
+
+  /// Récapitulatif de manche en ligne (#1844, #1845) : manche affichée, secondes restantes
+  /// avant l'accord automatique (null une fois l'accord donné), et accords reçus de la salle.
+  int? _countdownRound;
+  int? _roundLeft;
+  Timer? _roundTicker;
+  StreamSubscription<Set<String>>? _ackSub;
+
+  /// Vrai dès que cet appareil a envoyé son accord pour la manche affichée.
+  bool _roundSent = false;
 
   /// Secondes restantes pour le tour en cours, ou null quand la partie est finie.
   int? get turnSecondsLeft {
@@ -150,11 +164,32 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
   ChkobbaState newGameState() =>
       throw StateError('partie en ligne : pas de nouvelle partie locale');
 
-  /// La salle a déjà lancé la manche suivante au coup qui a fini la précédente (#1614) :
-  /// « Continuer » n'affiche que son état courant. Null seulement si la partie est finie.
+  /// Manche suivante, une fois distribuée (accords des deux joueurs, #1844). Null tant qu'elle
+  /// attend, et si la partie est finie.
   @override
   ChkobbaState? nextRoundState(ChkobbaState finished) =>
-      match.state.winner == null ? _viewOf(match.state) : null;
+      match.state.winner == null && !match.awaitingNextRound
+          ? _viewOf(match.state)
+          : null;
+
+  /// OK du récapitulatif (#1844) : en ligne, c'est l'accord de cet appareil. La manche suivante
+  /// part quand les deux joueurs l'ont donné. Fin de partie : écran final, comme avant.
+  @override
+  void continueAfterRound() {
+    if (match.state.winner != null) {
+      super.continueAfterRound();
+      return;
+    }
+    _acknowledgeRound();
+  }
+
+  /// Libellé du bouton OK pendant le récapitulatif en ligne, avec le compte à rebours (#1845).
+  @override
+  String? get roundContinueLabel {
+    if (_countdownRound == null) return null;
+    final left = _roundLeft;
+    return left == null ? 'OK' : 'OK ($left)';
+  }
 
   /// Fin de manche dans le repère de cet appareil (#1614).
   ChkobbaRoundScore _viewRound(ChkobbaRoundScore roomRound) =>
@@ -278,7 +313,12 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       markDealt();
     }
     commitMove(_viewPlayer(roomWho), cardId, _viewResult(roomResult));
-    if (round != null) showRoundSummary(_viewRound(round));
+    if (round != null) {
+      showRoundSummary(_viewRound(round));
+      if (round.state.winner == null && match.awaitingNextRound) {
+        _openRoundSummary(round.state.round);
+      }
+    }
     if (auto) {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
       Sounds.play(Sfx.pass);
@@ -295,7 +335,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     _turnTimer?.cancel();
     _ticker?.cancel();
     _lastSeconds = -1;
-    if (match.state.winner != null) {
+    // Pas de minuteur pendant le récapitulatif : la main est vide jusqu'à la donne (#1844).
+    if (match.state.winner != null || match.awaitingNextRound) {
       _turnEndsAt = null;
       return;
     }
@@ -322,6 +363,84 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     unawaited(sent.then<void>(_onSent, onError: _onSendError));
   }
 
+  /// Ouvre le récapitulatif d'une manche finie : 10 secondes, puis accord automatique (#1845).
+  /// Les accords de la salle sont écoutés pour cette manche seulement (#1844).
+  void _openRoundSummary(int round) {
+    _stopRoundTicker();
+    _ackSub?.cancel();
+    _countdownRound = round;
+    _roundSent = false;
+    _roundLeft = kRoundSummarySeconds;
+    _ackSub = match.watchRoundAcks(round)?.listen(
+      _onRoundAcks,
+      onError: (Object error) => debugPrint('Accords de manche ($error)'),
+    );
+    _roundTicker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _onRoundTick(),
+    );
+    notifyListeners();
+  }
+
+  /// Une seconde de moins sur le récapitulatif ; à zéro, l'accord part seul.
+  void _onRoundTick() {
+    final left = (_roundLeft ?? 0) - 1;
+    _roundLeft = left;
+    if (left <= 0) {
+      _acknowledgeRound();
+      return;
+    }
+    notifyListeners();
+  }
+
+  /// OK ou fin du compte à rebours : cet appareil accepte la fin de manche (#1844).
+  /// Sans salle d'accords (tests), la manche suivante part tout de suite.
+  void _acknowledgeRound() {
+    final round = _countdownRound;
+    if (round == null || !match.awaitingNextRound || _roundSent) return;
+    _roundSent = true;
+    _stopRoundTicker();
+    if (match.acks == null) {
+      match.advanceRound();
+      return;
+    }
+    notifyListeners();
+    unawaited(match.acknowledgeRound(round).catchError((Object error) {
+      debugPrint('Accord de manche non envoyé ($error)');
+      // Pas envoyé : le récapitulatif reste ouvert, OK peut être retenté.
+      _roundSent = false;
+      showFeedback('Accord non envoyé, réessaie');
+    }));
+  }
+
+  /// Accords reçus de la salle : quand les deux joueurs ont accepté, la manche suivante part (#1844).
+  void _onRoundAcks(Set<String> uids) {
+    if (!match.awaitingNextRound) return;
+    if (match.seats.keys.every((uid) => uids.contains(uid))) {
+      match.advanceRound();
+    }
+  }
+
+  /// Fin du récapitulatif : la manche suivante est là, on ferme l'écran de manche et on
+  /// anime la donne (#1844). Appelée par le modèle au moment de la distribution.
+  void _closeSummaryForNextRound() {
+    _stopRoundTicker();
+    _ackSub?.cancel();
+    _ackSub = null;
+    _countdownRound = null;
+    _roundSent = false;
+    // La donne est animée seulement si le récapitulatif était affiché.
+    if (roundSummary != null) markDealt();
+    super.continueAfterRound();
+    _startTurnClock();
+  }
+
+  void _stopRoundTicker() {
+    _roundTicker?.cancel();
+    _roundTicker = null;
+    _roundLeft = null;
+  }
+
   @override
   void dispose() {
     _disposed = true;
@@ -331,7 +450,10 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     _retry?.cancel();
     _turnTimer?.cancel();
     _ticker?.cancel();
+    _stopRoundTicker();
+    _ackSub?.cancel();
     match.onMove = null;
+    match.onRoundAdvanced = null;
     super.dispose();
   }
 }

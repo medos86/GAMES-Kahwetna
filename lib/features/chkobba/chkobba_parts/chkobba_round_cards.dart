@@ -63,6 +63,7 @@ class ChkobbaRoundCard extends StatelessWidget {
     this.avatarIds = const [],
     this.revealed,
     this.onReplay,
+    this.continueLabel,
   });
 
   final ChkobbaRoundScore summary;
@@ -70,6 +71,9 @@ class ChkobbaRoundCard extends StatelessWidget {
 
   /// Issue #1729 : fin de partie, « Rejouer » (repli : [onContinue]).
   final VoidCallback? onReplay;
+
+  /// Libellé du bouton de fin de manche (en ligne : « OK (n) », #1845). Null : libellé par défaut.
+  final String? continueLabel;
 
   /// Issue #932 : animation de fin montée après la pub.
   final ValueListenable<bool>? revealed;
@@ -157,7 +161,9 @@ class ChkobbaRoundCard extends StatelessWidget {
       ),
       actions: [
         _ComicButton(
-          label: hasWinner ? 'Voir le résultat final' : 'Manche suivante →',
+          label: hasWinner
+              ? 'Voir le résultat final'
+              : (continueLabel ?? 'Manche suivante →'),
           onTap: onContinue,
         ),
       ],
