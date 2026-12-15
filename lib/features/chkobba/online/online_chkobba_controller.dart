@@ -370,9 +370,9 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     _roundSent = false;
     _roundLeft = kRoundSummarySeconds;
     _ackSub = match.watchRoundAcks(round)?.listen(
-      _onRoundAcks,
-      onError: (Object error) => debugPrint('Accords de manche ($error)'),
-    );
+          _onRoundAcks,
+          onError: (Object error) => debugPrint('Accords de manche ($error)'),
+        );
     _roundTicker = Timer.periodic(
       const Duration(seconds: 1),
       (_) => _onRoundTick(),
