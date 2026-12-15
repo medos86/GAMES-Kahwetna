@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/friend_request_service.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic/halftone_overlay.dart';
 import 'add_friend_field.dart';
 import 'friend_code_card.dart';
 import 'friends_tab.dart';
@@ -13,6 +15,7 @@ void _noopInvite(FriendInvite _) {}
 /// Écran Amis unique (issue #1741) : onglets Amis, Demandes et Invitations,
 /// avec la carte du code d'ami au-dessus de la liste. Les données arrivent par
 /// flux et par callbacks, pour que l'écran reste sans Firebase et testable.
+/// Style BD (issue #1816) : fond jaune à trame de points, titre Bangers.
 class FriendsScreen extends StatelessWidget {
   const FriendsScreen({
     super.key,
@@ -60,9 +63,30 @@ class FriendsScreen extends StatelessWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        backgroundColor: ComicPalette.yellow,
         appBar: AppBar(
-          title: const Text('Amis'),
+          backgroundColor: ComicPalette.yellow,
+          foregroundColor: ComicPalette.ink,
+          elevation: 0,
+          title: const Text(
+            'Amis',
+            key: Key('friends-title'),
+            style: TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: 30,
+              letterSpacing: 1,
+              color: ComicPalette.ink,
+            ),
+          ),
           bottom: const TabBar(
+            labelColor: ComicPalette.ink,
+            unselectedLabelColor: ComicPalette.ink,
+            indicatorColor: ComicPalette.ink,
+            labelStyle: TextStyle(
+              fontFamily: 'Bangers',
+              fontSize: 18,
+              letterSpacing: 0.8,
+            ),
             tabs: [
               Tab(key: Key('tab-friends'), text: 'Amis'),
               Tab(key: Key('tab-requests'), text: 'Demandes'),
@@ -70,40 +94,43 @@ class FriendsScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            Column(
-              children: [
-                if (code != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: FriendCodeCard(
-                      code: code!,
-                      onRegenerate: onRegenerate ?? () {},
+        body: HalftoneOverlay(
+          child: TabBarView(
+            children: [
+              Column(
+                children: [
+                  if (code != null)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FriendCodeCard(
+                        code: code!,
+                        onRegenerate: onRegenerate ?? () {},
+                      ),
+                    ),
+                  if (onAddByCode != null)
+                    AddFriendField(onSubmit: onAddByCode!),
+                  Expanded(
+                    child: FriendsTab(
+                      friends: friends,
+                      onRemove: onRemove,
+                      onInvite: onInvite,
+                      nameOf: nameOf,
                     ),
                   ),
-                if (onAddByCode != null) AddFriendField(onSubmit: onAddByCode!),
-                Expanded(
-                  child: FriendsTab(
-                    friends: friends,
-                    onRemove: onRemove,
-                    onInvite: onInvite,
-                    nameOf: nameOf,
-                  ),
-                ),
-              ],
-            ),
-            RequestsTab(
-              incoming: incoming,
-              onAccept: onAccept,
-              onDecline: onDecline,
-            ),
-            InvitesTab(
-              invites: invites,
-              onAccept: onAcceptInvite ?? _noopInvite,
-              onDecline: onDeclineInvite ?? _noopInvite,
-            ),
-          ],
+                ],
+              ),
+              RequestsTab(
+                incoming: incoming,
+                onAccept: onAccept,
+                onDecline: onDecline,
+              ),
+              InvitesTab(
+                invites: invites,
+                onAccept: onAcceptInvite ?? _noopInvite,
+                onDecline: onDeclineInvite ?? _noopInvite,
+              ),
+            ],
+          ),
         ),
       ),
     );
