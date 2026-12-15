@@ -7,7 +7,7 @@ void main() {
     expect(ramiHandCardScale, greaterThan(1.35));
   });
 
-  // #896 : la taille de carte reste fixe, seul le chevauchement varie.
+  // #896 : la taille de carte reste fixe, seul le pas varie.
   group('ramiHandStep (#896)', () {
     test('une seule carte : pas nul', () {
       expect(ramiHandStep(1, 100, 500), 0);
@@ -27,7 +27,7 @@ void main() {
     });
 
     test('main qui s\'allonge : le pas se resserre pour tenir (#1249)', () {
-      // (300 - 100) / 4 = 50 < 60 : la main tient dans la largeur, sans débordement.
+      // (300 - 100) / 4 = 50 : la main tient dans la largeur, sans débordement.
       expect(ramiHandStep(5, 100, 300), closeTo(50, 1e-9));
     });
 
