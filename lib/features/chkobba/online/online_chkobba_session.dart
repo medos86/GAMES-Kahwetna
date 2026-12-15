@@ -5,6 +5,7 @@ import '../../../core/multiplayer/deal_sync.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/reconnect_machine.dart';
 import '../../../core/multiplayer/reveal_sync.dart';
+import '../../../core/multiplayer/round_ack_sync.dart';
 import '../../../game/chkobba.dart';
 import '../../../game/chkobba_online.dart';
 import '../../../game/common.dart';
@@ -62,6 +63,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
   required DealStore dealStore,
   required MoveStore moveStore,
   RevealStore? revealStore,
+  RoundAckStore? ackStore,
   required String myUid,
   required List<String> players,
   int targetScore = chkobbaDefaultTarget,
@@ -85,6 +87,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     state: onlineStartState(deck, targetScore: targetScore),
     roundSeed: onlineRoundSeed(deck),
     reveals: revealStore,
+    acks: ackStore,
   );
   return OnlineChkobbaController(
     match: match,

@@ -795,6 +795,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                     avatarIds: _avatarIds,
                     onContinue: () => _deal(_board.continueAfterRound),
                     onReplay: () => _deal(_board.startNewGame),
+                    continueLabel: _board.roundContinueLabel,
                   ),
                 ),
               ),

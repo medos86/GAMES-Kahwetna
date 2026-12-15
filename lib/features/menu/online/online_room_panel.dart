@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
+import '../../../core/multiplayer/firestore_round_ack_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/room_service.dart';
@@ -72,6 +73,10 @@ OnlineDeps liveOnlineDeps() {
         ),
         moveStore: moves,
         revealStore: moves,
+        ackStore: FirestoreRoundAckStore(
+          db: FirebaseFirestore.instance,
+          roomCode: code,
+        ),
         myUid: uid,
         players: players,
         onlineStatus: moves.watchOnline(),

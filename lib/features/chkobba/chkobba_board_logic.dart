@@ -206,6 +206,11 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
   }
 
   ChkobbaRoundScore? get roundSummary => _roundSummary;
+
+  /// Libellé du bouton OK du récapitulatif, avec le compte à rebours en ligne (#1845).
+  /// Null : libellé par défaut (hors ligne).
+  String? get roundContinueLabel => null;
+
   List<ChkobbaRoundScore> get roundHistory => List.unmodifiable(_history);
   Player? get hayaBy => _hayaBy;
   Player? get chkobbaBy => _chkobbaBy;
