@@ -58,9 +58,13 @@ void main() {
     },
   );
 
-  test('uid qui ne répond jamais : liste vide après le délai (#1830)', () async {
-    final never = Completer<String?>();
-    final stream = inviteStreamFor(never.future, _FakeGateway());
-    expect(await stream.first, isEmpty);
-  }, timeout: const Timeout(Duration(seconds: 30)));
+  test(
+    'uid qui ne répond jamais : liste vide après le délai (#1830)',
+    () async {
+      final never = Completer<String?>();
+      final stream = inviteStreamFor(never.future, _FakeGateway());
+      expect(await stream.first, isEmpty);
+    },
+    timeout: const Timeout(Duration(seconds: 30)),
+  );
 }
