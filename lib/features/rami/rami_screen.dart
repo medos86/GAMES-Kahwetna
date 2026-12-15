@@ -32,7 +32,6 @@ import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
-import '../../widgets/avatar_view.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_scaffold.dart';
@@ -48,6 +47,7 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/card_motion.dart';
 import '../../widgets/difficulty_chip.dart';
 import '../../widgets/game_header.dart';
+import '../../widgets/game_scores_dialog.dart';
 import 'rami_scores_overlay.dart';
 import 'rami_seat_badge.dart';
 import 'rami_seat_info.dart';
@@ -562,6 +562,7 @@ class _RamiScreenState extends State<RamiScreen>
             // Le panneau sort du tapis : même vert et même cadre (#838).
             feltColor: _feltColor,
             frameColor: _frameColor,
+            difficulty: widget.difficulty,
             child: _scores(g),
           ),
         ),
@@ -592,16 +593,6 @@ class _RamiScreenState extends State<RamiScreen>
   }
 
   /// Score d'un siège, avec son avatar (issue #552).
-  Widget _chipOf(int seat, rules.RamiState g) {
-    return _PlayerChip(
-      seat: seat,
-      game: g,
-      avatarId: _avatarIds[seat],
-      avatarState: _avatarStateOf(seat, g),
-      onAvatarTap: () => _showSeatInfo(seat),
-    );
-  }
-
   /// Popup d'un siège : pseudo, score et cartes en main (#887).
   void _showSeatInfo(int seat) {
     final g = _c.game;
@@ -617,6 +608,7 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
+  /// Panneau des scores Rami : même présentation que les autres jeux (#1779).
   Widget _scores(rules.RamiState g) {
     return Row(
       children: [
@@ -626,12 +618,31 @@ class _RamiScreenState extends State<RamiScreen>
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: KeyedSubtree(
                 key: _key('seat:$seat'),
-                child: _chipOf(seat, g),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showSeatInfo(seat),
+                  child: ScoreRowTile(
+                    row: GameScoreRow(
+                      label: _nameOf(seat),
+                      value: g.scores[seat],
+                      avatarId: _avatarIds[seat],
+                      rounds: [for (final r in g.roundHistory) r[seat]],
+                    ),
+                    leader: _ramiLeader(g, seat),
+                  ),
+                ),
               ),
             ),
           ),
       ],
     );
+  }
+
+  /// Au Rami le total le plus bas gagne : seul joueur en tête, sa puce passe en or.
+  bool _ramiLeader(rules.RamiState g, int seat) {
+    final lowest = g.scores.reduce((a, b) => a < b ? a : b);
+    return g.scores[seat] == lowest &&
+        g.scores.where((x) => x == lowest).length == 1;
   }
 
   /// Filigrane RAMI DIRECTE : seulement en posant sous la mise min (#1671).

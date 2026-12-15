@@ -330,5 +330,6 @@ CoincheMatch applyRound(CoincheMatch match, CoincheRoundResult result) {
     scores: {Team.ns: ns, Team.ew: ew},
     round: match.round + 1,
     winner: reached ? leader : null,
+    roundHistory: [...match.roundHistory, result.awarded],
   );
 }

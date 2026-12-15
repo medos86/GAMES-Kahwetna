@@ -29,6 +29,7 @@ class GameScoreRow {
 }
 
 /// Ouvre le panneau des scores au toucher de la coupe (#1084).
+/// [feltDecoration] : décor du tapis du jeu courant (#1778), [textColor] : encre lisible sur ce décor.
 /// Le panneau descend du haut du tapis (#1085) et reprend le cadre et les arrondis
 /// du tapis de jeu (#1086) ; [subtitle] affiche la difficulté choisie.
 Future<void> showGameScores(
@@ -39,6 +40,7 @@ Future<void> showGameScores(
   Difficulty? difficulty,
   BoxDecoration? feltDecoration,
   VoidCallback? onStats,
+  Color textColor = ComicPalette.white,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   // showGeneralDialog plutôt que showDialog : pas besoin de MaterialLocalizations
@@ -83,10 +85,10 @@ Future<void> showGameScores(
                   children: [
                     Text(
                       '${Strings.showScores} · $target',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ComicPalette.white,
+                        color: textColor,
                       ),
                     ),
                     if (difficulty != null) ...[
@@ -107,7 +109,7 @@ Future<void> showGameScores(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 2,
                               ),
-                              child: _ScoreRowTile(
+                              child: ScoreRowTile(
                                 row: row,
                                 leader: _isLeader(rows, row),
                               ),
@@ -121,19 +123,19 @@ Future<void> showGameScores(
                           Navigator.of(dialogContext).pop();
                           onStats();
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.bar_chart,
-                          color: ComicPalette.white,
+                          color: textColor,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Statistiques',
-                          style: TextStyle(color: ComicPalette.white),
+                          style: TextStyle(color: textColor),
                         ),
                       ),
                     IconButton(
                       tooltip: Strings.hideScores,
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close, color: ComicPalette.white),
+                      icon: Icon(Icons.close, color: textColor),
                     ),
                   ],
                 ),
@@ -211,9 +213,9 @@ bool _isLeader(List<GameScoreRow> rows, GameScoreRow row) {
   return row.value == best && count == 1;
 }
 
-/// Puce d'un joueur, au format du panneau Rami : crème, avatar, nom, total et manches.
-class _ScoreRowTile extends StatelessWidget {
-  const _ScoreRowTile({required this.row, this.leader = false});
+/// Puce d'un joueur du panneau commun : avatar, nom, total et une ligne par manche (#1779).
+class ScoreRowTile extends StatelessWidget {
+  const ScoreRowTile({required this.row, this.leader = false});
 
   final GameScoreRow row;
   final bool leader;

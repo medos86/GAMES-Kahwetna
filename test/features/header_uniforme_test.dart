@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/ludo/ludo_screen.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
+import 'package:kahwetne/features/rami/rami_scores_overlay.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:kahwetne/widgets/difficulty_chip.dart';
 import 'package:kahwetne/widgets/trophy_badge.dart';
@@ -44,7 +45,15 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(DifficultyChip), findsNothing);
+      // #1777 : la pastille vit seulement dans le panneau des scores, jamais sur le tapis.
+      expect(find.byType(DifficultyChip), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RamiScoresPanel),
+          matching: find.byType(DifficultyChip),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(TrophyBadge), findsOneWidget);
     },
   );
