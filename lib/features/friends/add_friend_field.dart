@@ -3,15 +3,24 @@ import 'package:flutter/material.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 
 /// Message affiché après un envoi de demande par code (issue #1775).
-String addFriendMessage(SendOutcome outcome) => switch (outcome) {
-      SendOutcome.sent => 'Demande envoyée !',
-      SendOutcome.invalidCode => 'Code invalide',
-      SendOutcome.unknownCode => 'Aucun joueur avec ce code',
-      SendOutcome.self => 'C\'est ton propre code',
-      SendOutcome.alreadyFriends => 'Vous êtes déjà amis',
-      SendOutcome.full => 'Ta liste d\'amis est pleine',
-      SendOutcome.refused => 'Demande impossible pour le moment',
-    };
+String addFriendMessage(SendOutcome outcome) {
+  switch (outcome) {
+    case SendOutcome.sent:
+      return 'Demande envoyée !';
+    case SendOutcome.invalidCode:
+      return 'Code invalide';
+    case SendOutcome.unknownCode:
+      return 'Aucun joueur avec ce code';
+    case SendOutcome.self:
+      return 'C\'est ton propre code';
+    case SendOutcome.alreadyFriends:
+      return 'Vous êtes déjà amis';
+    case SendOutcome.full:
+      return 'Ta liste d\'amis est pleine';
+    case SendOutcome.refused:
+      return 'Demande impossible pour le moment';
+  }
+}
 
 /// Champ « Code d'ami » et bouton « Envoyer la demande ».
 class AddFriendField extends StatefulWidget {
