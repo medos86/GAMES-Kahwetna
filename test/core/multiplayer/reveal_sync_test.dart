@@ -183,10 +183,10 @@ void main() {
       bob.dispose();
     });
 
-    test('carte choisie visible chez l\'autre joueur', () async {
+    test('carte choisie non visible chez l\'autre joueur (#1842)', () async {
       alice.tapPlayerCard('epees-7');
       await _settle();
-      expect(bob.revealedCardId, 'epees-7');
+      expect(bob.revealedCardId, isNull);
     });
 
     test('la carte choisie n\'est pas montrée à son auteur', () async {
