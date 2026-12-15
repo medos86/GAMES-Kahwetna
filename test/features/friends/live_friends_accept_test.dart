@@ -73,4 +73,46 @@ void main() {
 
     expect(popped, 'ROOM1');
   });
+
+  testWidgets('avec onRoomCode, accepter renvoie le code sans fermer l ecran (#1811)', (
+    tester,
+  ) async {
+    final invite = FriendInvite(
+      id: 'a_chkobba',
+      fromUid: 'a',
+      game: 'chkobba',
+      roomId: 'r1',
+      expiresAt: DateTime(2030),
+    );
+    final feed = InviteFeed(
+      stream: Stream.value([invite]),
+      onDecline: (_) async {},
+      onAccept: (_, __) async => 'ROOM1',
+    );
+    String? received;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveFriendsScreen(
+          uid: 'me',
+          service: FriendRequestService(graph: _FakeGraph()),
+          codes: FriendCodeStore(repo: _FakeCodes()),
+          initialCode: 'ABC',
+          inviteFeed: feed,
+          onRoomCode: (code) {
+            received = code;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('tab-invites')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('invite-accept')));
+    await tester.pumpAndSettle();
+
+    expect(received, 'ROOM1');
+    expect(find.byKey(const Key('tab-invites')), findsOneWidget);
+  });
 }

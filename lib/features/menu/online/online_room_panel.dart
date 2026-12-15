@@ -15,7 +15,6 @@ import '../../../core/services/active_room_store.dart';
 import '../../../core/services/profile_store.dart';
 import '../../../core/services/recent_opponents_store.dart';
 import '../../../core/theme/game_style.dart';
-import '../../../widgets/comic_button.dart';
 import '../../friends/live_friends_screen.dart';
 import '../../chkobba/online/online_chkobba_session.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
@@ -96,8 +95,9 @@ class OnlineRoomPanel extends StatefulWidget {
   /// Appelé une fois la salle ouverte, pour que le parent efface le code.
   final VoidCallback? onRoomOpened;
 
-  /// Construit l'écran Amis, ouvert par le bouton « Amis » (null : pas de bouton).
-  final Future<Widget> Function()? friendsScreen;
+  /// Construit l'écran Amis, affiché directement dans le panneau (null : pas d'écran Amis).
+  /// Le callback reçoit le code d'une salle à ouvrir (#1811).
+  final Future<Widget> Function(ValueChanged<String> onRoomCode)? friendsScreen;
 
   @override
   State<OnlineRoomPanel> createState() => _OnlineRoomPanelState();
@@ -108,6 +108,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   String? _error;
   String? _uid;
   String _pseudo = '';
+  Future<Widget>? _friends;
 
   @override
   void didUpdateWidget(OnlineRoomPanel oldWidget) {
@@ -134,6 +135,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   void initState() {
     super.initState();
     _loadPseudo();
+    _friends = widget.friendsScreen?.call(_openJoinedRoom);
     // Invitation acceptée avant le montage du panneau : la salle s'ouvre dès l'arrivée.
     final code = widget.openRoomCode;
     if (code != null) {
@@ -155,24 +157,14 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
 
   OnlineDeps _deps() => widget.deps?.call() ?? liveOnlineDeps();
 
-  /// Ouvre l'écran Amis ; une fois un ami accepté, la salle renvoyée s'ouvre ici (#1741).
-  Future<void> _openFriends() async {
-    final build = widget.friendsScreen;
-    if (build == null) return;
-    final Widget screen;
-    try {
-      screen = await build();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _error = 'Écran Amis indisponible : vérifie le réseau');
-      return;
-    }
-    if (!mounted) return;
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(builder: (_) => screen),
+  Widget _friendsUnavailable() {
+    return const Center(
+      child: Text(
+        'Écran Amis indisponible : vérifie le réseau',
+        key: Key('friends-unavailable'),
+        textAlign: TextAlign.center,
+      ),
     );
-    if (!mounted || code == null) return;
-    _openJoinedRoom(code);
   }
 
   /// Connexion anonyme une seule fois ; renvoie null si elle échoue.
@@ -309,13 +301,18 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
             ),
           ),
         const SizedBox(height: 16),
-        if (widget.friendsScreen != null)
-          ComicButton(
+        if (_friends != null)
+          SizedBox(
             key: const Key('online-friends'),
-            label: 'Amis',
-            icon: Icons.people,
-            variant: ComicButtonVariant.white,
-            onPressed: _openFriends,
+            height: 420,
+            child: FutureBuilder<Widget>(
+              future: _friends,
+              builder: (context, snap) {
+                if (snap.hasError) return _friendsUnavailable();
+                if (!snap.hasData) return const SizedBox.shrink();
+                return snap.data!;
+              },
+            ),
           ),
         if (_error != null) _errorText(),
       ],
