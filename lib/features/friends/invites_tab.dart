@@ -29,6 +29,11 @@ class InvitesTab extends StatelessWidget {
     return StreamBuilder<List<FriendInvite>>(
       stream: source,
       builder: (context, snapshot) {
+        if (snapshot.hasError ||
+            (snapshot.connectionState == ConnectionState.done &&
+                !snapshot.hasData)) {
+          return const _Empty();
+        }
         if (!snapshot.hasData) {
           return const Center(
             child: CircularProgressIndicator(key: Key('invites-loading')),
