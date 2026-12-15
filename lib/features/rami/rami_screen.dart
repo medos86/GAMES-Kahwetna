@@ -562,6 +562,7 @@ class _RamiScreenState extends State<RamiScreen>
             // Le panneau sort du tapis : même vert et même cadre (#838).
             feltColor: _feltColor,
             frameColor: _frameColor,
+            difficulty: widget.difficulty,
             child: _scores(g),
           ),
         ),
