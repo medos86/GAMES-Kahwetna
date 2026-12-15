@@ -20,11 +20,38 @@ typedef OnlineChkobbaStarter = Future<OnlineChkobbaController> Function(
   List<String> players,
 );
 
-/// Délai entre deux lectures de la donne tant que l'autre n'a pas encore joué son rôle.
-const Duration kDealPollInterval = Duration(seconds: 1);
+/// Délai max pour que la donne soit complète. Pas d'interrogation : on écoute la salle (#1690).
+const Duration kDealTimeout = Duration(seconds: 30);
 
-/// Nombre de lectures avant d'abandonner la donne.
-const int kDealMaxAttempts = 30;
+/// Attend la donne complète. Chaque changement de la salle relance [DealFlow.advance],
+/// une seule fois à la fois, pour qu'un engagement ne soit jamais écrit deux fois.
+Future<List<ChkobbaCard>> _awaitDeck(
+  DealFlow<ChkobbaCard> flow,
+  Stream<void> changes,
+  Duration timeout,
+) async {
+  final first = await flow.advance();
+  if (first != null) return first;
+  final ready = Completer<List<ChkobbaCard>>();
+  var queue = Future<void>.value();
+  // L'abonnement reçoit l'état courant d'emblée : aucune écriture ne peut être manquée.
+  final sub = changes.listen((_) {
+    queue = queue.then((_) async {
+      if (ready.isCompleted) return;
+      try {
+        final deck = await flow.advance();
+        if (deck != null && !ready.isCompleted) ready.complete(deck);
+      } catch (error, stack) {
+        if (!ready.isCompleted) ready.completeError(error, stack);
+      }
+    });
+  });
+  try {
+    return await ready.future.timeout(timeout);
+  } finally {
+    await sub.cancel();
+  }
+}
 
 /// Crée le contrôleur en ligne de cet appareil. Ne dépend que des interfaces
 /// de stockage : le test le fait tourner sans Firebase.
@@ -38,8 +65,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
   required String myUid,
   required List<String> players,
   int targetScore = chkobbaDefaultTarget,
-  Duration pollInterval = kDealPollInterval,
-  int maxAttempts = kDealMaxAttempts,
+  Duration timeout = kDealTimeout,
   Stream<bool>? onlineStatus,
   ReconnectPolicy policy = const ReconnectPolicy(),
 }) async {
@@ -50,14 +76,7 @@ Future<OnlineChkobbaController> startOnlineChkobba({
     cards: chkobbaOrderedDeck(),
   );
 
-  List<ChkobbaCard>? deck;
-  for (var attempt = 0; attempt < maxAttempts && deck == null; attempt++) {
-    deck = await flow.advance();
-    if (deck == null) await Future<void>.delayed(pollInterval);
-  }
-  if (deck == null) {
-    throw TimeoutException('donne non prête après $maxAttempts lectures');
-  }
+  final deck = await _awaitDeck(flow, dealStore.changes, timeout);
 
   final match = OnlineMatch(
     store: moveStore,

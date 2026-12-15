@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/comic_palette.dart';
-
+import '../../core/menu/menu_models.dart';
 import '../../core/strings.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/difficulty_chip.dart';
 
 const _overlayFrame = ComicPalette.ink;
 const _overlayCream = Color(0xFFFFF8E7);
@@ -91,11 +92,15 @@ class RamiScoresPanel extends StatelessWidget {
     required this.child,
     this.feltColor,
     this.frameColor,
+    this.difficulty,
   });
 
   final bool open;
   final VoidCallback onClose;
   final Widget child;
+
+  /// Niveau de la partie, affiché en pastille au-dessus des scores (#1777).
+  final Difficulty? difficulty;
 
   /// Couleurs du tapis (#838) : le panneau prend le vert et le cadre du tapis, pour sembler sorti de lui.
   final Color? feltColor;
@@ -130,6 +135,10 @@ class RamiScoresPanel extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (difficulty != null) ...[
+                  DifficultyChip(difficulty: difficulty!),
+                  const SizedBox(height: 6),
+                ],
                 child,
                 TextButton.icon(
                   onPressed: onClose,

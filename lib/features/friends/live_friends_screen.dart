@@ -1,0 +1,200 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../../core/multiplayer/firebase_anonymous.dart';
+import '../../core/multiplayer/firestore_invite_gateway.dart';
+import '../../core/multiplayer/firestore_room_gateway.dart';
+import '../../core/multiplayer/friend_code_store.dart';
+import '../../core/multiplayer/friend_request_service.dart';
+import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/room_service.dart';
+import '../../core/services/profile_store.dart';
+import 'friends_screen.dart';
+import 'invite_feed.dart';
+
+/// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
+/// branché ; les autres suivront le même chemin.
+const String kInviteGameChkobba = 'chkobba';
+
+/// Écran Amis branché sur les données réelles (issue #1741). Les dépendances
+/// sont injectées pour que le widget soit testable sans Firebase.
+class LiveFriendsScreen extends StatefulWidget {
+  const LiveFriendsScreen({
+    super.key,
+    required this.uid,
+    required this.service,
+    required this.codes,
+    required this.initialCode,
+    this.invites,
+    this.inviteFeed,
+    this.loadName,
+    this.loadOnlineId,
+  });
+
+  final String uid;
+  final FriendRequestService service;
+  final FriendCodeStore codes;
+  final String initialCode;
+
+  /// Service d'envoi d'invitation. Null : le bouton « Inviter » est masqué.
+  final InviteService? invites;
+
+  /// Flux des invitations reçues et leurs actions. Null : onglet vide.
+  final InviteFeed? inviteFeed;
+
+  /// Pseudo et identifiant en ligne de l'expéditeur (injectés pour les tests).
+  final Future<String> Function()? loadName;
+  final Future<String> Function()? loadOnlineId;
+
+  @override
+  State<LiveFriendsScreen> createState() => _LiveFriendsScreenState();
+}
+
+class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
+  late String _code;
+  late final Stream<List<String>> _friends;
+  late final Stream<List<String>> _incoming;
+
+  @override
+  void initState() {
+    super.initState();
+    _code = widget.initialCode;
+    _friends = widget.service.graph.friendsOf(widget.uid);
+    _incoming = widget.service.graph.incomingFrom(widget.uid);
+  }
+
+  Future<void> _regenerate() async {
+    final next = await widget.codes.regenerate(widget.uid);
+    if (!mounted) return;
+    setState(() => _code = next);
+  }
+
+  /// Pseudo de l'expéditeur, ou « Joueur » si aucun n'est enregistré.
+  Future<String> _displayName() async {
+    final name = widget.loadName == null ? '' : await widget.loadName!();
+    return name.isEmpty ? 'Joueur' : name;
+  }
+
+  /// Envoie l'invitation Chkobba à [friendUid]. Le refus éventuel (blocage,
+  /// invitation déjà en attente) n'est pas révélé à l'expéditeur.
+  /// Défie un ami : envoie l'invitation et renvoie le code de la salle créée
+  /// (null si l'envoi a échoué).
+  Future<String?> _invite(String friendUid) async {
+    final invites = widget.invites;
+    if (invites == null) return null;
+    final name = await _displayName();
+    final playerId = widget.loadOnlineId == null
+        ? await ensureOnlineId()
+        : await widget.loadOnlineId!();
+    String? roomId;
+    await invites.send(
+      fromUid: widget.uid,
+      playerId: playerId,
+      name: name,
+      targetUid: friendUid,
+      game: kInviteGameChkobba,
+      onSent: (id) => roomId = id,
+    );
+    return roomId;
+  }
+
+  /// Rejoint la salle de l'invitation reçue.
+  /// Rejoint la salle, puis ferme l'écran Amis avec son code : le menu
+  /// ouvre alors le panneau de la salle (#1741).
+  Future<void> _acceptInvite(FriendInvite invite) async {
+    final feed = widget.inviteFeed;
+    if (feed == null) return;
+    final code = await feed.onAccept(invite, await _displayName());
+    if (!mounted || code == null) return;
+    Navigator.of(context).pop(code);
+  }
+
+  Future<void> _declineInvite(FriendInvite invite) async {
+    final feed = widget.inviteFeed;
+    if (feed == null) return;
+    await feed.onDecline(invite);
+  }
+
+  /// Après l'envoi, ferme l'écran Amis avec le code : le panneau En ligne
+  /// ouvre la salle et attend l'ami sans code à taper (#1741).
+  void _inviteFriend(String friend) => unawaited(_inviteAndWait(friend));
+
+  Future<void> _inviteAndWait(String friend) async {
+    final code = await _invite(friend);
+    if (!mounted || code == null) return;
+    Navigator.of(context).pop(code);
+  }
+
+  void _acceptFriendInvite(FriendInvite invite) =>
+      unawaited(_acceptInvite(invite));
+
+  void _declineFriendInvite(FriendInvite invite) =>
+      unawaited(_declineInvite(invite));
+
+  /// Demande d'ami envoyée avec le code tapé par l'utilisateur (#1775).
+  Future<SendOutcome> _addByCode(String code) =>
+      widget.service.sendByCode(fromUid: widget.uid, code: code);
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = widget.uid;
+    final service = widget.service;
+    final feed = widget.inviteFeed;
+    final canInvite = widget.invites != null;
+    final canAnswer = feed != null;
+    return FriendsScreen(
+      friends: _friends,
+      incoming: _incoming,
+      code: _code,
+      onRegenerate: _regenerate,
+      onAddByCode: _addByCode,
+      onRemove: (friend) => unawaited(
+        service.removeFriend(uid: uid, friendUid: friend),
+      ),
+      onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
+      onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
+      onInvite: canInvite ? _inviteFriend : null,
+      invites: feed?.stream,
+      onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
+      onDeclineInvite: canAnswer ? _declineFriendInvite : null,
+    );
+  }
+}
+
+/// Construit l'écran Amis avec Firebase : connexion anonyme, code d'ami, flux.
+Future<Widget> buildLiveFriendsScreen() async {
+  final db = FirebaseFirestore.instance;
+  final uid = await firebaseAnonymousSignIn();
+  if (uid == null) {
+    return const Scaffold(
+      body: Center(
+        child: Text(
+          'Connexion impossible. Réessayez plus tard.',
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+  final service = FriendRequestService(
+    graph: FirestoreFriendGraph(db: db),
+  );
+  final codes = FriendCodeStore(
+    repo: FirestoreFriendCodeRepository(db: db),
+  );
+  final code = await codes.ensure(uid);
+  final invites = InviteService(
+    invites: FirestoreInviteGateway(db: db),
+    rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
+  );
+  return LiveFriendsScreen(
+    uid: uid,
+    service: service,
+    codes: codes,
+    initialCode: code,
+    invites: invites,
+    inviteFeed: liveInviteFeed(),
+    loadName: () async => (await loadProfile()).name,
+  );
+}

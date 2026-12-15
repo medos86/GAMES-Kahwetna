@@ -1,0 +1,217 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/friend_invites.dart';
+import 'package:kahwetne/core/multiplayer/invite_service.dart';
+import 'package:kahwetne/core/multiplayer/room_service.dart';
+
+/// Invitations en mémoire. [result] simule la réponse de la base à l'écriture.
+class _FakeInvites implements InviteGateway {
+  bool friends = true;
+  InviteWrite result = InviteWrite.written;
+  final Map<String, FriendInvite> stored = {};
+  final List<String> deleted = [];
+
+  @override
+  Future<bool> isFriend(String uid, String otherUid) async => friends;
+
+  @override
+  Future<InviteWrite> write(String targetUid, FriendInvite invite) async {
+    if (result == InviteWrite.written) stored[invite.id] = invite;
+    return result;
+  }
+
+  @override
+  Future<void> delete(String uid, String inviteId) async {
+    deleted.add(inviteId);
+    stored.remove(inviteId);
+  }
+
+  @override
+  Stream<List<FriendInvite>> watch(String uid) => const Stream.empty();
+}
+
+/// Salles en mémoire : suit les créations, les adhésions et les annulations.
+class _FakeRooms implements RoomGateway {
+  final Map<String, List<String>> players = {};
+  final List<String> cancelled = [];
+  JoinOutcome joinResult = JoinOutcome.joined;
+  int joinCalls = 0;
+
+  @override
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
+    players[code] = [uid];
+    return true;
+  }
+
+  @override
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
+    joinCalls++;
+    return joinResult;
+  }
+
+  @override
+  Future<void> deleteRoom(String code) async {
+    cancelled.add(code);
+    players.remove(code);
+  }
+}
+
+void main() {
+  late _FakeInvites invites;
+  late _FakeRooms rooms;
+  late InviteService service;
+  final now = DateTime(2026, 12, 14, 10);
+  DateTime clock() => now;
+
+  setUp(() {
+    invites = _FakeInvites();
+    rooms = _FakeRooms();
+    service = InviteService(
+      invites: invites,
+      rooms: RoomService(gateway: rooms),
+      clock: clock,
+    );
+  });
+
+  Future<FriendInvite> sendOne() async {
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(refusal, isNull);
+    return invites.stored.values.single;
+  }
+
+  test('envoi à un ami crée la salle et l\'invitation', () async {
+    final invite = await sendOne();
+    expect(invite.fromUid, 'alice');
+    expect(invite.game, 'rami');
+    expect(rooms.players.containsKey(invite.roomId), isTrue);
+  });
+
+  test('l\'invitation expire 5 minutes après l\'envoi', () async {
+    final invite = await sendOne();
+    expect(invite.expiresAt, now.add(kInviteTtl));
+  });
+
+  test('pas d\'envoi à un non-ami : aucune salle créée', () async {
+    invites.friends = false;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(refusal, InviteRefusal.notFriends);
+    expect(rooms.players, isEmpty);
+  });
+
+  test('refus de la base libère la salle créée', () async {
+    invites.result = InviteWrite.refused;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(refusal, InviteRefusal.blockedByTarget);
+    expect(rooms.cancelled, hasLength(1));
+    expect(rooms.players, isEmpty);
+  });
+
+  test('accepter rejoint la salle et supprime l\'invitation', () async {
+    final invite = await sendOne();
+    final outcome = await service.accept(
+      uid: 'bob',
+      playerId: 'p2',
+      name: 'Bob',
+      invite: invite,
+    );
+    expect(outcome, JoinOutcome.joined);
+    expect(rooms.joinCalls, 1);
+    expect(invites.deleted, [invite.id]);
+  });
+
+  test('invitation expirée : rien rejoint, invitation supprimée', () async {
+    final invite = FriendInvite(
+      id: 'alice_rami',
+      fromUid: 'alice',
+      game: 'rami',
+      roomId: 'ROOM0',
+      expiresAt: now.subtract(const Duration(seconds: 1)),
+    );
+    final outcome = await service.accept(
+      uid: 'bob',
+      playerId: 'p2',
+      name: 'Bob',
+      invite: invite,
+    );
+    expect(outcome, isNull);
+    expect(rooms.joinCalls, 0);
+    expect(invites.deleted, ['alice_rami']);
+  });
+
+  test('une salle pleine ne supprime pas l\'invitation', () async {
+    final invite = await sendOne();
+    rooms.joinResult = JoinOutcome.full;
+    final outcome = await service.accept(
+      uid: 'bob',
+      playerId: 'p2',
+      name: 'Bob',
+      invite: invite,
+    );
+    expect(outcome, JoinOutcome.full);
+    expect(invites.deleted, isEmpty);
+  });
+
+  test('refuser supprime l\'invitation et libère la salle', () async {
+    final invite = await sendOne();
+    await service.decline(uid: 'bob', invite: invite);
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, [invite.roomId]);
+  });
+
+  test('dismiss retire l\'invitation sans toucher à la salle', () async {
+    final invite = await sendOne();
+    await service.dismiss(uid: 'bob', invite: invite);
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, isEmpty);
+  });
+
+  test('l\'expéditeur annule son invitation et libère la salle', () async {
+    final invite = await sendOne();
+    await service.cancel(targetUid: 'bob', invite: invite);
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, [invite.roomId]);
+  });
+
+  test('onSent reçoit le code de la salle créée pour le défi', () async {
+    String? sentRoom;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'chkobba',
+      onSent: (roomId) => sentRoom = roomId,
+    );
+    expect(refusal, isNull);
+    final invite = invites.stored.values.single;
+    expect(sentRoom, isNotNull);
+    expect(sentRoom, invite.roomId);
+  });
+}

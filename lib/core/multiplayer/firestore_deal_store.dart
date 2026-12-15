@@ -35,6 +35,9 @@ class FirestoreDealStore implements DealStore {
   }
 
   @override
+  Stream<void> get changes => _deal.snapshots().map((_) {});
+
+  @override
   Future<Map<String, DealRecord>> readAll() async {
     final snap = await _deal.get();
     final records = <String, DealRecord>{};

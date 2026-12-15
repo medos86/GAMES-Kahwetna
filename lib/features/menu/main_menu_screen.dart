@@ -15,6 +15,9 @@ import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
 import '../settings/profile_screen.dart';
+import '../friends/invite_banner.dart';
+import '../friends/invite_feed.dart';
+import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
 import '../../core/services/first_launch_profile.dart';
 import '../../core/services/profile_store.dart';
@@ -50,9 +53,16 @@ const _shadowSoft = Color(0x47141630); // rgba(20,22,48,0.28)
 /// Menu principal : liste des jeux, choix du niveau et du score, mode sans pub.
 /// Porte MainMenu.tsx. `onPlay` reçoit la partie choisie (la navigation passe par lib/app/game_routes.dart).
 class MainMenuScreen extends StatefulWidget {
-  const MainMenuScreen({super.key, this.onPlay});
+  const MainMenuScreen({
+    super.key,
+    this.onPlay,
+    this.invites,
+  });
 
   final void Function(LaunchRequest request)? onPlay;
+
+  /// Invitations reçues (#1741). Null en test : aucun accès Firebase.
+  final InviteFeed? invites;
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -82,6 +92,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   int _adFreeLeft = 0;
   Timer? _timer;
   PlayerProfile? _profile;
+
+  /// Salle rejointe via une invitation, à ouvrir par le panneau en ligne (#1741).
+  String? _openInviteCode;
   bool _justCreated = false;
 
   @override
@@ -119,6 +132,25 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       _profile = profile;
       _justCreated = created;
     });
+  }
+
+  /// Seul Chkobba a une salle ouvrable pour l'instant (#1741).
+  List<FriendInvite> _chkobbaInvites(List<FriendInvite>? all) {
+    if (all == null) return const [];
+    return all.where((i) => i.game == 'chkobba').toList();
+  }
+
+  void _clearOpenInvite() {
+    setState(() => _openInviteCode = null);
+  }
+
+  /// Accepte une invitation : rejoint la salle, puis le panneau l'ouvre (#1741).
+  Future<void> _acceptInvite(FriendInvite invite) async {
+    final feed = widget.invites;
+    if (feed == null) return;
+    final code = await feed.onAccept(invite, _profile?.name ?? '');
+    if (!mounted || code == null) return;
+    setState(() => _openInviteCode = code);
   }
 
   /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
@@ -329,6 +361,30 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
+              // Invitation reçue : bandeau en haut, en superposition (#1741).
+              if (widget.invites != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: StreamBuilder<List<FriendInvite>>(
+                      stream: widget.invites!.stream,
+                      builder: (context, snapshot) {
+                        // Seul Chkobba a une salle ouvrable pour l'instant.
+                        return InviteBanner(
+                          invites: _chkobbaInvites(snapshot.data),
+                          now: DateTime.now(),
+                          onAccept: _acceptInvite,
+                          onDecline: (invite) {
+                            widget.invites!.onDecline(invite);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
               // Bandeau de bienvenue en superposition : il ne pousse pas la mise en page (#546).
               if (_justCreated && _profile != null)
                 Positioned(
@@ -467,7 +523,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         if (isChkobba)
                           Offstage(
                             offstage: !_chkobbaOnline,
-                            child: const OnlineRoomPanel(),
+                            child: OnlineRoomPanel(
+                              openRoomCode: _openInviteCode,
+                              onRoomOpened: _clearOpenInvite,
+                            ),
                           ),
                         if (!(isChkobba && _chkobbaOnline)) ...[
                           _sectionLabel(Strings.menuDifficultyTitle),

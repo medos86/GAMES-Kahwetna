@@ -162,10 +162,17 @@ class DominoRoundOverlay extends StatelessWidget {
                 highlight: game.roundWinner == Player.opponent,
               ),
             ],
-            footer: _DominoProgress(
-              stats: stats,
-              target: game.targetScore,
-              statusOf: reasonFor,
+            footer: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (matchOver)
+                  DominoEndGif(won: game.matchWinner == Player.player),
+                _DominoProgress(
+                  stats: stats,
+                  target: game.targetScore,
+                  statusOf: reasonFor,
+                ),
+              ],
             ),
             actions: [
               DialogButton(

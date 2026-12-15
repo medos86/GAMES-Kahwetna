@@ -7,8 +7,6 @@ const double _ramiCardScale = ramiHandCardScale;
 // Palette de table partagée (issues #633 et #634) : tapis vert BD, encre noire.
 const _feltColor = ComicPalette.felt;
 const _frameColor = ComicPalette.ink;
-const _creamColor = ComicPalette.paper;
-const _inkColor = ComicPalette.ink;
 const _goldColor = ComicPalette.gold;
 const _dragThreshold = 8.0;
 

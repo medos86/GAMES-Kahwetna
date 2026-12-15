@@ -21,6 +21,8 @@ class _FinalCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          ChkobbaEndGif(won: won),
+          const SizedBox(height: 8),
           Text(
             won ? '🏆 Victoire !' : 'Défaite',
             style: const TextStyle(

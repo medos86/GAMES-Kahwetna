@@ -6,6 +6,9 @@ import 'package:kahwetne/core/multiplayer/fair_deal.dart';
 
 /// Salle en mémoire : même rôle que la sous-collection deal/ dans Firestore.
 class _MemoryDealStore implements DealStore {
+  @override
+  Stream<void> get changes => const Stream<void>.empty();
+
   final Map<String, DealRecord> records = {};
 
   @override

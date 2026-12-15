@@ -8,7 +8,11 @@ import 'package:kahwetne/widgets/trophy_badge.dart';
 const _green = BoxDecoration(color: Color(0xFF0E6B3A));
 
 // Le fond du panneau reprend le tapis du jeu (#1698).
-Future<void> _openPanel(WidgetTester tester, BoxDecoration? felt) async {
+Future<void> _openPanel(
+  WidgetTester tester,
+  BoxDecoration? felt, {
+  Color textColor = Colors.white,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -20,6 +24,7 @@ Future<void> _openPanel(WidgetTester tester, BoxDecoration? felt) async {
                 context,
                 target: 21,
                 feltDecoration: felt,
+                textColor: textColor,
                 rows: const [GameScoreRow(label: 'Vous', value: 3)],
               ),
             ),
@@ -58,5 +63,21 @@ void main() {
       find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration == bleu),
       findsOneWidget,
     );
+  });
+
+  testWidgets('le plateau crème de Ludo : texte sombre lisible (#1778)', (
+    tester,
+  ) async {
+    const cream = BoxDecoration(color: Color(0xFFFFF8E7));
+    await _openPanel(tester, cream, textColor: const Color(0xFF15111A));
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is DecoratedBox && w.decoration == cream,
+      ),
+      findsOneWidget,
+    );
+    final title = tester.widget<Text>(find.textContaining('· 21'));
+    expect(title.style?.color, const Color(0xFF15111A));
   });
 }

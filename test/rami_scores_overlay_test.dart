@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/rami/rami_scores_overlay.dart';
+import 'package:kahwetne/widgets/difficulty_chip.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -115,6 +117,44 @@ void main() {
       );
       await tester.tap(find.text(Strings.hideScores));
       expect(closes, 1);
+    },
+  );
+
+  testWidgets(
+    'panneau des scores : affiche le niveau de la partie (#1777)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamiScoresPanel(
+              open: true,
+              onClose: () {},
+              difficulty: Difficulty.difficile,
+              child: const Text('scores'),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(DifficultyChip), findsOneWidget);
+      expect(find.text('scores'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'panneau des scores : sans niveau, pas de pastille (#1777)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RamiScoresPanel(
+              open: true,
+              onClose: () {},
+              child: const Text('scores'),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(DifficultyChip), findsNothing);
     },
   );
 }

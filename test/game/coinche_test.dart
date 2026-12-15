@@ -366,6 +366,64 @@ void main() {
       expect(next.round, 2);
       expect(next.winner, isNull);
     });
+
+    test('applyRound garde les points de chaque manche (#1780)', () {
+      const contract = Contract(
+        seat: Seat.south,
+        value: 80,
+        mode: Suit.deniers,
+        multiplier: 1,
+      );
+      final first = applyRound(
+        newMatch(1000),
+        const CoincheRoundResult(
+          contract: contract,
+          made: true,
+          capot: false,
+          points: {Team.ns: 90, Team.ew: 72},
+          awarded: {Team.ns: 170, Team.ew: 72},
+        ),
+      );
+      final second = applyRound(
+        first,
+        const CoincheRoundResult(
+          contract: contract,
+          made: false,
+          capot: false,
+          points: {Team.ns: 60, Team.ew: 102},
+          awarded: {Team.ns: 0, Team.ew: 162},
+        ),
+      );
+      expect(second.roundHistory, [
+        {Team.ns: 170, Team.ew: 72},
+        {Team.ns: 0, Team.ew: 162},
+      ]);
+      expect(second.scores[Team.ew], 234);
+    });
+  });
+
+  group('sérialisation de la partie (#1780)', () {
+    test('l\'historique des manches survit au JSON', () {
+      final match = applyRound(
+        newMatch(1000),
+        const CoincheRoundResult(
+          contract: Contract(
+            seat: Seat.south,
+            value: 80,
+            mode: Suit.deniers,
+            multiplier: 1,
+          ),
+          made: true,
+          capot: false,
+          points: {Team.ns: 90, Team.ew: 72},
+          awarded: {Team.ns: 170, Team.ew: 72},
+        ),
+      );
+      final restored = CoincheMatch.fromJson(
+        jsonDecode(jsonEncode(match.toJson())) as Map<String, dynamic>,
+      );
+      expect(restored.roundHistory, match.roundHistory);
+    });
   });
 
   group('sérialisation', () {

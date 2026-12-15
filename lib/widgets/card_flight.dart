@@ -25,15 +25,18 @@ Future<void> flyCard({
   required BuildContext context,
   required Rect? from,
   required Rect? Function() to,
-  required Widget child,
+  Widget? child,
+  Widget Function(Size size)? sizedChild,
   Duration duration = const Duration(milliseconds: 300),
   Duration delay = Duration.zero,
   bool hold = false,
+  Future<void>? after,
   Rect? Function()? occluder,
   Curve curve = Curves.easeInOutCubic,
 }) {
   final start = to();
   if (from == null || start == null) return Future<void>.value();
+  assert(child != null || sizedChild != null);
   if (!cardAnimations.value || MediaQuery.disableAnimationsOf(context)) {
     return Future<void>.value();
   }
@@ -44,8 +47,12 @@ Future<void> flyCard({
   var lastTo = start;
   late final OverlayEntry entry;
   OverlayEntry? waiting;
+  var launched = false;
+  var cancelled = false;
 
   void launch() {
+    if (launched) return;
+    launched = true;
     waiting?.remove();
     waiting = null;
     if (!overlay.mounted) {
@@ -66,12 +73,20 @@ Future<void> flyCard({
           final target = to() ?? lastTo;
           lastTo = target;
           final r = Rect.lerp(from, target, t)!;
+          if (sizedChild != null) {
+            // Carte redessinée à son rectangle du moment (ex. pierre qui passe de verticale à
+            // horizontale) : jamais étirée par une mise à l'échelle non uniforme.
+            return Positioned.fromRect(
+              rect: r,
+              child: IgnorePointer(child: sizedChild(r.size)),
+            );
+          }
           // Position fixe (taille de départ) + transformation : aucun relayout par image (#1624).
           final transform = Matrix4.identity()
             ..translate(r.left - from.left, r.top - from.top)
             ..scale(r.width / from.width, r.height / from.height);
           final occ = occluder?.call();
-          Widget content = child;
+          Widget content = child!;
           if (occ != null) {
             // Coupe sous le bord bas de la zone : exprimée dans l'espace de la carte,
             // donc seul le clip change par image, sans relayout (#357).
@@ -95,23 +110,30 @@ Future<void> flyCard({
     overlay.insert(entry);
   }
 
-  if (delay > Duration.zero) {
+  if (delay > Duration.zero || after != null) {
     // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
     final held = Positioned.fromRect(
       rect: from,
-      child: IgnorePointer(child: child),
+      child: IgnorePointer(child: child ?? sizedChild!(from.size)),
     );
     waiting = OverlayEntry(
       builder: (_) => _FlyDelay(
         delay: delay,
         onFire: launch,
         onCancel: () {
+          if (launched) return;
+          cancelled = true;
           if (!done.isCompleted) done.complete();
         },
         builder: (_) => hold ? held : const SizedBox.shrink(),
       ),
     );
     overlay.insert(waiting!);
+    // Avec [after] : le vol part dès que [after] est fini (#1632). L'ordre est
+    // celui des appels, donc une carte posée reste au-dessus des cartes prises.
+    after?.then((_) {
+      if (!cancelled && !launched) launch();
+    });
   } else {
     launch();
   }
@@ -144,20 +166,21 @@ class _FlyDelayState extends State<_FlyDelay> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(widget.delay, () {
-      _timer = null;
-      widget.onFire();
-    });
+    // Sans délai (cas [after]), c'est le signal d'attente qui lance le vol.
+    if (widget.delay > Duration.zero) {
+      _timer = Timer(widget.delay, () {
+        _timer = null;
+        widget.onFire();
+      });
+    }
   }
 
   @override
   void dispose() {
-    final pending = _timer;
-    if (pending != null) {
-      pending.cancel();
-      _timer = null;
-      widget.onCancel();
-    }
+    _timer?.cancel();
+    _timer = null;
+    // Sans effet si le vol a déjà été lancé (voir flyCard).
+    widget.onCancel();
     super.dispose();
   }
 

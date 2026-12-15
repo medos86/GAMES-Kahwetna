@@ -73,14 +73,14 @@ class PlacedToken {
 /// Centre du plateau, en unités de case.
 const ludoGoalCentre = 7.5;
 
-/// Emplacements d'arrivée pour la couleur rouge, relatifs au centre (#996) : grille 2×2 dans
+/// Emplacements d'arrivée pour la couleur rouge, relatifs au centre (#996, #1755) : grille 2×2 dans
 /// le triangle rouge (dx négatif, |dy| ≤ |dx|). Le rang 0 est le premier arrivé, le même ordre
 /// pour toutes les couleurs (les autres couleurs tournent cette figure de 90° autour du centre).
 const _ludoGoalGridRed = <List<double>>[
-  [-0.9, -0.25],
-  [-0.9, 0.25],
-  [-1.4, -0.25],
-  [-1.4, 0.25],
+  [-0.75, -0.25],
+  [-0.75, 0.25],
+  [-1.25, -0.25],
+  [-1.25, 0.25],
 ];
 
 /// Nombre de quarts de tour (sens horaire) depuis le rouge : ouest, nord, est, sud.

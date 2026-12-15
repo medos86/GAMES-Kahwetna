@@ -26,6 +26,7 @@ import '../../game/chkobba_showcase.dart';
 import '../../game/common.dart';
 import '../../core/menu/menu_models.dart';
 import 'chkobba_card_face.dart';
+import 'chkobba_end_gif.dart';
 import 'chkobba_board_logic.dart';
 import 'chkobba_controller.dart';
 import 'online/online_chkobba_controller.dart';
@@ -260,6 +261,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     Rect landing,
     GlobalKey winnerKey, {
     bool highlight = false,
+    Completer<void>? landed,
   }) async {
     try {
       await flyCard(
@@ -269,6 +271,10 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         child: ChkobbaCardFace(card: card, highlight: highlight),
         duration: _landDuration,
       );
+      // Les cartes prises partent d'abord ; la carte jouée est réinsérée en dernier,
+      // donc elle reste au-dessus d'elles pendant tout le trajet (#1632).
+      if (landed != null && !landed.isCompleted) landed.complete();
+      await Future<void>.value();
       await flyCard(
         context: context,
         from: landing,
@@ -333,6 +339,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     // Case de la première carte prise : là où la carte jouée se pose.
     final landing =
         gone.isEmpty ? null : rectOfKey(_key('tbl:${gone.first.id}'));
+    // Les cartes prises attendent l'atterrissage de la carte jouée (#1632).
+    final landed = landing == null ? null : Completer<void>();
+    var landingStarted = false;
     if (winnerKey != null) {
       for (final card in gone) {
         final from = rectOfKey(_key('tbl:${card.id}'));
@@ -347,7 +356,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               card: card,
               highlight: lit.contains(card.id),
             ),
-            delay: landing == null ? _capturePause : _landDuration,
+            delay: landing == null ? _capturePause : Duration.zero,
+            after: landed?.future,
             hold: true,
             occluder: _scoreboardRect,
           ).whenComplete(() => _release(card.id)),
@@ -395,6 +405,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         );
         continue;
       }
+      landingStarted = true;
       arrivals.add(
         _landThenPile(
           card,
@@ -402,8 +413,13 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           landing,
           winnerKey,
           highlight: lit.contains(card.id),
+          landed: landed,
         ),
       );
+    }
+    // Aucune carte jouée ne se pose : les cartes prises peuvent partir tout de suite.
+    if (landed != null && !landingStarted && !landed.isCompleted) {
+      landed.complete();
     }
 
     if (taker != null && arrivals.isNotEmpty) _spinAvatar(taker, arrivals);

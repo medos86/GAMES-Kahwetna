@@ -29,6 +29,7 @@ class GameScoreRow {
 }
 
 /// Ouvre le panneau des scores au toucher de la coupe (#1084).
+/// [feltDecoration] : décor du tapis du jeu courant (#1778), [textColor] : encre lisible sur ce décor.
 /// Le panneau descend du haut du tapis (#1085) et reprend le cadre et les arrondis
 /// du tapis de jeu (#1086) ; [subtitle] affiche la difficulté choisie.
 Future<void> showGameScores(
@@ -39,6 +40,7 @@ Future<void> showGameScores(
   Difficulty? difficulty,
   BoxDecoration? feltDecoration,
   VoidCallback? onStats,
+  Color textColor = ComicPalette.white,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   // showGeneralDialog plutôt que showDialog : pas besoin de MaterialLocalizations
@@ -83,10 +85,10 @@ Future<void> showGameScores(
                   children: [
                     Text(
                       '${Strings.showScores} · $target',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ComicPalette.white,
+                        color: textColor,
                       ),
                     ),
                     if (difficulty != null) ...[
@@ -107,7 +109,7 @@ Future<void> showGameScores(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 2,
                               ),
-                              child: _ScoreRowTile(
+                              child: ScoreRowTile(
                                 row: row,
                                 leader: _isLeader(rows, row),
                               ),
@@ -121,19 +123,19 @@ Future<void> showGameScores(
                           Navigator.of(dialogContext).pop();
                           onStats();
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.bar_chart,
-                          color: ComicPalette.white,
+                          color: textColor,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Statistiques',
-                          style: TextStyle(color: ComicPalette.white),
+                          style: TextStyle(color: textColor),
                         ),
                       ),
                     IconButton(
                       tooltip: Strings.hideScores,
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close, color: ComicPalette.white),
+                      icon: Icon(Icons.close, color: textColor),
                     ),
                   ],
                 ),
@@ -146,10 +148,56 @@ Future<void> showGameScores(
   );
 }
 
-/// Libellé d'une manche : « Manche 2 : 5 » (texte traduit, #1085).
-String _roundLabel(int index, int points) {
-  final name = t('round').replaceAll('{n}', '${index + 1}');
-  return '$name : $points';
+/// Libellé d'une manche (texte traduit, #1085) : « Manche 2 ».
+String _roundName(int index) => t('round').replaceAll('{n}', '${index + 1}');
+
+/// Une ligne par manche : nom à gauche, points à droite, même présentation pour tous les jeux (#1776).
+class _RoundLine extends StatelessWidget {
+  const _RoundLine({required this.index, required this.points});
+
+  final int index;
+  final int points;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _roundName(index);
+    return Semantics(
+      label: '$name : $points',
+      child: ExcludeSemantics(
+        child: Container(
+          key: ValueKey('round-line-$index'),
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: ComicPalette.ink, width: 1)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: ComicPalette.ink,
+                  ),
+                ),
+              ),
+              Text(
+                '$points',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  color: ComicPalette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Seul joueur en tête (score le plus haut, sans égalité) : sa puce passe en or, comme le joueur actif de Rami (#1700).
@@ -165,9 +213,9 @@ bool _isLeader(List<GameScoreRow> rows, GameScoreRow row) {
   return row.value == best && count == 1;
 }
 
-/// Puce d'un joueur, au format du panneau Rami : crème, avatar, nom, total et manches.
-class _ScoreRowTile extends StatelessWidget {
-  const _ScoreRowTile({required this.row, this.leader = false});
+/// Puce d'un joueur du panneau commun : avatar, nom, total et une ligne par manche (#1779).
+class ScoreRowTile extends StatelessWidget {
+  const ScoreRowTile({required this.row, this.leader = false});
 
   final GameScoreRow row;
   final bool leader;
@@ -211,15 +259,9 @@ class _ScoreRowTile extends StatelessWidget {
                 color: ComicPalette.ink,
               ),
             ),
+            if (row.rounds.isNotEmpty) const SizedBox(height: 4),
             for (var i = 0; i < row.rounds.length; i++)
-              Text(
-                _roundLabel(i, row.rounds[i]),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: ComicPalette.ink,
-                ),
-              ),
+              _RoundLine(index: i, points: row.rounds[i]),
           ],
         ),
       ),

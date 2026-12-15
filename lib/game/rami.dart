@@ -140,6 +140,7 @@ class RamiState {
     this.turnFrozen = 0,
     this.hiddenJokers = const {},
     this.layOffs = const {},
+    this.roundHistory = const [],
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
@@ -175,6 +176,12 @@ class RamiState {
             : [for (final id in json['turnMeldIds'] as List) id as String],
         turnOpenMin: (json['turnOpenMin'] as int?) ?? 0,
         turnFrozen: (json['turnFrozen'] as int?) ?? 0,
+        roundHistory: json['roundHistory'] == null
+            ? const []
+            : [
+                for (final r in json['roundHistory'] as List)
+                  [for (final p in r as List) p as int],
+              ],
         hiddenJokers: json['hiddenJokers'] == null
             ? const {}
             : {
@@ -238,6 +245,9 @@ class RamiState {
   /// par id de paquet. Annuler la remise les reprend en main et retire le paquet de ces cartes.
   final Map<String, List<RamiCard>> layOffs;
 
+  /// Points de chaque joueur, manche par manche, dans l'ordre (#1779). Vide au début de partie.
+  final List<List<int>> roundHistory;
+
   /// Les champs nullables (takenId, roundResult, matchWinner) se remettent à null avec une valeur explicite.
   RamiState copyWith({
     RamiPhase? phase,
@@ -261,6 +271,7 @@ class RamiState {
     int? turnFrozen,
     Map<String, JokerSlot>? hiddenJokers,
     Map<String, List<RamiCard>>? layOffs,
+    List<List<int>>? roundHistory,
   }) {
     return RamiState(
       targetScore: targetScore,
@@ -291,6 +302,7 @@ class RamiState {
       turnFrozen: turnFrozen ?? this.turnFrozen,
       hiddenJokers: hiddenJokers ?? this.hiddenJokers,
       layOffs: layOffs ?? this.layOffs,
+      roundHistory: roundHistory ?? this.roundHistory,
     );
   }
 
@@ -321,6 +333,7 @@ class RamiState {
         'turnMeldIds': turnMeldIds,
         'turnOpenMin': turnOpenMin,
         'turnFrozen': turnFrozen,
+        'roundHistory': roundHistory,
         'hiddenJokers': {
           for (final e in hiddenJokers.entries) e.key: e.value.toJson(),
         },

@@ -80,25 +80,22 @@ Rect dominoOpponentFlightRect(Rect zone, Rect? tileRect) {
 }
 
 /// Pierre posée en vol : sa face reste visible pendant le trajet vers la chaîne.
+/// [size] est le rectangle de vol du moment : la face est redessinée à cette taille
+/// (horizontale dès que la case est plus large que haute), jamais étirée.
 class _FlyingTile extends StatelessWidget {
-  const _FlyingTile({required this.tile});
+  const _FlyingTile({required this.tile, required this.size});
 
   final DominoTile tile;
+  final Size size;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final height = constraints.maxHeight;
-        return DominoFace(
-          first: tile.a,
-          second: tile.b,
-          width: width,
-          height: height,
-          horizontal: width > height,
-        );
-      },
+    return DominoFace(
+      first: tile.a,
+      second: tile.b,
+      width: size.width,
+      height: size.height,
+      horizontal: size.width > size.height,
     );
   }
 }

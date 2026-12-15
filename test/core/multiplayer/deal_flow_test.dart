@@ -7,6 +7,9 @@ class _SharedRoom implements DealStore {
   final Map<String, DealRecord> records = {};
 
   @override
+  Stream<void> get changes => const Stream<void>.empty();
+
+  @override
   Future<void> putCommitment(String playerId, String commitment) async {
     final old = records[playerId];
     records[playerId] = DealRecord(commitment: commitment, seed: old?.seed);

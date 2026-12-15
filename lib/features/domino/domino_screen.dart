@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/audio/sounds.dart';
+import 'domino_end_gif.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -183,9 +184,9 @@ class _DominoScreenState extends State<DominoScreen>
     return CardFlight(
       from: from,
       to: () => rectOfKey(_key('chain:$id')),
-      child: KeyedSubtree(
+      sizedChild: (size) => KeyedSubtree(
         key: ValueKey('fly-$id'),
-        child: _FlyingTile(tile: motion.tile),
+        child: _FlyingTile(tile: motion.tile, size: size),
       ),
       curve: Curves.easeOutCubic,
       // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.
