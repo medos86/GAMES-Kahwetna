@@ -9,6 +9,7 @@ import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/services/profile_store.dart';
 import 'friends_screen.dart';
@@ -31,7 +32,11 @@ class LiveFriendsScreen extends StatefulWidget {
     this.inviteFeed,
     this.loadName,
     this.loadOnlineId,
+    this.publicNames,
   });
+
+  /// Pseudos publics des amis (issue #1802). Null : « Joueur » partout.
+  final PublicNames? publicNames;
 
   final String uid;
   final FriendRequestService service;
@@ -156,6 +161,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
       onInvite: canInvite ? _inviteFriend : null,
+      nameOf: widget.publicNames?.nameOf,
       invites: feed?.stream,
       onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
       onDeclineInvite: canAnswer ? _declineFriendInvite : null,
@@ -201,8 +207,14 @@ Future<Widget> _buildLiveFriendsScreen() async {
     invites: FirestoreInviteGateway(db: db),
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
   );
+  final names = FirestorePublicNames(db: db);
+  // Le pseudo local est publié pour que les amis le voient (issue #1802).
+  unawaited(
+    loadProfile().then((p) => names.publish(uid, p.name)).catchError((_) {}),
+  );
   return LiveFriendsScreen(
     uid: uid,
+    publicNames: names,
     service: service,
     codes: codes,
     initialCode: code,
