@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets(
-    "l'app avec ses délégués de localisation affiche le champ de code sans erreur (#1436, #1634)",
+    "l'app avec ses délégués de localisation affiche le panneau en ligne sans erreur (#1436, #1634, #1809)",
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'kahwetne.profile.name': 'Sfaxi_Lion',
@@ -22,8 +22,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('room-code-field')), findsOneWidget);
-      expect(find.byKey(const Key('create-room')), findsOneWidget);
+      expect(find.byKey(const Key('online-friends')), findsOneWidget);
     },
   );
 }
