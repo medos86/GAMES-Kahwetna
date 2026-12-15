@@ -82,7 +82,7 @@ class OnlineRoomPanel extends StatefulWidget {
     this.deps,
     this.openRoomCode,
     this.onRoomOpened,
-    this.friendsScreen = buildLiveFriendsScreen,
+    this.friendsScreen = buildLiveFriendsList,
   });
 
   /// Fabrique des dépendances, injectable pour les tests.
