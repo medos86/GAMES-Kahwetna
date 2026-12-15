@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/friend_request_service.dart';
-import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic_button.dart';
 
 /// Message affiché après un envoi de demande par code (issue #1775).
