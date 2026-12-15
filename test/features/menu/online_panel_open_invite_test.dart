@@ -12,8 +12,9 @@ class _FakeRoomGateway implements RoomGateway {
     String uid,
     String playerId,
     String name,
-  ) async =>
-      true;
+  ) {
+    return Future.value(true);
+  }
 
   @override
   Future<JoinOutcome> joinRoom(
@@ -21,11 +22,14 @@ class _FakeRoomGateway implements RoomGateway {
     String uid,
     String playerId,
     String name,
-  ) async =>
-      JoinOutcome.joined;
+  ) {
+    return Future.value(JoinOutcome.joined);
+  }
 
   @override
-  Future<void> deleteRoom(String code) async {}
+  Future<void> deleteRoom(String code) {
+    return Future.value();
+  }
 }
 
 void main() {
@@ -36,26 +40,28 @@ void main() {
     }),
   );
 
-  testWidgets('une invitation acceptée ouvre la salle dès le montage du panneau',
-      (tester) async {
-    final deps = OnlineDeps(
-      roomService: RoomService(gateway: _FakeRoomGateway()),
-      signIn: () async => 'uid-bob',
-    );
+  testWidgets(
+    'invitation acceptée : la salle s\'ouvre dès le montage du panneau',
+    (tester) async {
+      final deps = OnlineDeps(
+        roomService: RoomService(gateway: _FakeRoomGateway()),
+        signIn: () => Future.value('uid-bob'),
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: OnlineRoomPanel(
-            deps: () => deps,
-            openRoomCode: 'ABCD23',
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: OnlineRoomPanel(
+              deps: () => deps,
+              openRoomCode: 'ABCD23',
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byType(OnlineChkobbaView), findsOneWidget);
-  });
+      expect(find.byType(OnlineChkobbaView), findsOneWidget);
+    },
+  );
 }
