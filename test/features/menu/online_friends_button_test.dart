@@ -45,9 +45,7 @@ void main() {
     }),
   );
 
-  testWidgets("l'écran Amis s'affiche directement dans le panneau (#1811)", (
-    tester,
-  ) async {
+  testWidgets('écran Amis dans le panneau (#1811)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -64,9 +62,7 @@ void main() {
     expect(find.text('Amis'), findsNothing);
   });
 
-  testWidgets('une erreur à l\'ouverture d\'Amis affiche un message (#1795)', (
-    tester,
-  ) async {
+  testWidgets('erreur Amis affiche un message (#1795)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

@@ -74,9 +74,7 @@ void main() {
     expect(popped, 'ROOM1');
   });
 
-  testWidgets('avec onRoomCode, accepter renvoie le code sans fermer l ecran (#1811)', (
-    tester,
-  ) async {
+  testWidgets('onRoomCode renvoie le code (#1811)', (tester) async {
     final invite = FriendInvite(
       id: 'a_chkobba',
       fromUid: 'a',
