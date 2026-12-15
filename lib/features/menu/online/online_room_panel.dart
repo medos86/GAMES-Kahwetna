@@ -146,6 +146,13 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   void initState() {
     super.initState();
     _loadPseudo();
+    // Invitation acceptée avant le montage du panneau : la salle s'ouvre dès l'arrivée.
+    final code = widget.openRoomCode;
+    if (code != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openJoinedRoom(code);
+      });
+    }
   }
 
   @override
