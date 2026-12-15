@@ -20,6 +20,7 @@ RamiState dealRound(
   int round,
   int targetScore, [
   RandomDouble? random,
+  List<List<int>> roundHistory = const [],
 ]) {
   final deck = _createDeck(random ?? defaultRandomDouble);
   final stock = deck.sublist(ramiSeats.length * _handSize);
@@ -41,6 +42,7 @@ RamiState dealRound(
     staged: const [],
     takenId: null,
     scores: [...scores],
+    roundHistory: roundHistory,
     roundResult: null,
     matchWinner: null,
     lastOpening: 0,
@@ -60,6 +62,7 @@ RamiState nextRound(RamiState state, [RandomDouble? random]) {
     state.round + 1,
     state.targetScore,
     random,
+    state.roundHistory,
   );
 }
 
@@ -86,6 +89,7 @@ RamiState _finish(RamiState state, int? winner) {
   return state.copyWith(
     phase: RamiPhase.end,
     scores: scores,
+    roundHistory: [...state.roundHistory, penalties],
     roundResult: RamiRoundResult(winner: winner, penalties: penalties),
     matchWinner: reached && leaders.length == 1 ? leaders.first : null,
     staged: const [],

@@ -109,7 +109,7 @@ Future<void> showGameScores(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 2,
                               ),
-                              child: _ScoreRowTile(
+                              child: ScoreRowTile(
                                 row: row,
                                 leader: _isLeader(rows, row),
                               ),
@@ -213,9 +213,9 @@ bool _isLeader(List<GameScoreRow> rows, GameScoreRow row) {
   return row.value == best && count == 1;
 }
 
-/// Puce d'un joueur, au format du panneau Rami : crème, avatar, nom, total et manches.
-class _ScoreRowTile extends StatelessWidget {
-  const _ScoreRowTile({required this.row, this.leader = false});
+/// Puce d'un joueur du panneau commun : avatar, nom, total et une ligne par manche (#1779).
+class ScoreRowTile extends StatelessWidget {
+  const ScoreRowTile({required this.row, this.leader = false});
 
   final GameScoreRow row;
   final bool leader;
