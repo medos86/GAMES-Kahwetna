@@ -1,0 +1,25 @@
+# Tests des fonctions serveur (issue #1743) : logique de suppression de compte.
+name: Tests fonctions
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Tests de la logique serveur
+        run: node --test functions/test/*.test.js
