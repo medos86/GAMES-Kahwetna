@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../chkobba_screen.dart';
@@ -23,6 +24,7 @@ class OnlineChkobbaView extends StatefulWidget {
     this.iWon,
     this.room,
     this.startGame,
+    this.onLeave,
     this.onCancel,
     this.autoShare = false,
     this.myUid,
@@ -47,6 +49,9 @@ class OnlineChkobbaView extends StatefulWidget {
 
   /// Annule la table en attente (#1637). Null : pas de bouton « Annuler ».
   final Future<void> Function()? onCancel;
+
+  /// Sortie en cours de partie : marque le joueur hors-ligne (forfait côté adversaire, #1838).
+  final Future<void> Function()? onLeave;
 
   /// Ouvre la feuille de partage dès l'arrivée en attente (#1637).
   final bool autoShare;
@@ -178,6 +183,11 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   @override
   void dispose() {
     _sub?.cancel();
+    final leave = widget.onLeave;
+    if (leave != null &&
+        shouldLeaveForfeit(gameOver: _controller?.gameOver ?? false)) {
+      unawaited(leave());
+    }
     _controller?.dispose();
     super.dispose();
   }
