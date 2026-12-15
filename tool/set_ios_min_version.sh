@@ -29,5 +29,13 @@ if pbxproj.exists():
                   f"IPHONEOS_DEPLOYMENT_TARGET = {version};", text)
     pbxproj.write_text(text, encoding="utf-8")
 
+swift_package = pathlib.Path(
+    "ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift"
+)
+if swift_package.exists():
+    text = swift_package.read_text(encoding="utf-8")
+    text = re.sub(r'\.iOS\("[0-9.]+"\)', f'.iOS("{version}")', text)
+    swift_package.write_text(text, encoding="utf-8")
+
 print(f"Version minimale iOS : {version}")
 PY
