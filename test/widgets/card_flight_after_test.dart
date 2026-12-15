@@ -22,8 +22,7 @@ void main() {
 
   tearDown(() => cardAnimations.value = false);
 
-  testWidgets('avec after : la carte attend puis vole',
-      (tester) async {
+  testWidgets('avec after : la carte attend puis vole', (tester) async {
     late BuildContext context;
     await tester.pumpWidget(
       MaterialApp(
