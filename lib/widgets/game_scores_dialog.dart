@@ -29,6 +29,7 @@ class GameScoreRow {
 }
 
 /// Ouvre le panneau des scores au toucher de la coupe (#1084).
+/// [feltDecoration] : décor du tapis du jeu courant (#1778), [textColor] : encre lisible sur ce décor.
 /// Le panneau descend du haut du tapis (#1085) et reprend le cadre et les arrondis
 /// du tapis de jeu (#1086) ; [subtitle] affiche la difficulté choisie.
 Future<void> showGameScores(
@@ -39,6 +40,7 @@ Future<void> showGameScores(
   Difficulty? difficulty,
   BoxDecoration? feltDecoration,
   VoidCallback? onStats,
+  Color textColor = ComicPalette.white,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   // showGeneralDialog plutôt que showDialog : pas besoin de MaterialLocalizations
@@ -83,10 +85,10 @@ Future<void> showGameScores(
                   children: [
                     Text(
                       '${Strings.showScores} · $target',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: ComicPalette.white,
+                        color: textColor,
                       ),
                     ),
                     if (difficulty != null) ...[
@@ -121,19 +123,19 @@ Future<void> showGameScores(
                           Navigator.of(dialogContext).pop();
                           onStats();
                         },
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.bar_chart,
-                          color: ComicPalette.white,
+                          color: textColor,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Statistiques',
-                          style: TextStyle(color: ComicPalette.white),
+                          style: TextStyle(color: textColor),
                         ),
                       ),
                     IconButton(
                       tooltip: Strings.hideScores,
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close, color: ComicPalette.white),
+                      icon: Icon(Icons.close, color: textColor),
                     ),
                   ],
                 ),

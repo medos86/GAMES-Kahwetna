@@ -68,6 +68,9 @@ class _Header extends StatelessWidget {
           context,
           target: 4,
           difficulty: difficulty,
+          // Le tapis de Ludo est le plateau crème : le panneau le reprend (#1778).
+          feltDecoration: const BoxDecoration(color: ComicPalette.paper),
+          textColor: ComicPalette.ink,
           rows: [
             for (final color in LudoColor.values)
               GameScoreRow(
