@@ -20,7 +20,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(HalftoneOverlay), findsOneWidget);
+    expect(find.byType(HalftoneBackground), findsOneWidget);
     final title = tester.widget<Text>(find.byKey(const Key('friends-title')));
     expect(title.style?.fontFamily, 'Bangers');
   });

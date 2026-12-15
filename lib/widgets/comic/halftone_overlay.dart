@@ -74,3 +74,42 @@ class HalftonePainter extends CustomPainter {
   bool shouldRepaint(HalftonePainter old) =>
       old.color != color || old.spacing != spacing || old.radius != radius;
 }
+
+/// Trame de points posée SOUS [child] : elle n'apparaît que sur le fond,
+/// les cases opaques et les boutons la recouvrent (issue #1829).
+class HalftoneBackground extends StatelessWidget {
+  const HalftoneBackground({
+    super.key,
+    required this.child,
+    this.dotColor = ComicPalette.halftone,
+    this.spacing = 8,
+    this.radius = 1.5,
+  });
+
+  final Widget child;
+  final Color dotColor;
+  final double spacing;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: HalftonePainter(
+                  color: dotColor,
+                  spacing: spacing,
+                  radius: radius,
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
