@@ -16,6 +16,14 @@ abstract final class ComicPalette {
   static const Color gold = Color(0xFFFFE16B);
   static const Color goldInk = Color(0xFF3D351F);
   static const Color white = Color(0xFFFFFFFF);
+  static const Color transparent = Color(0x00000000);
+
+  /// Panneau de confirmation BD (suppression de compte, #1743).
+  static const Color panelGreen = Color(0xFF059669);
+
+  /// Bouton d'action destructive (suppression de compte, #1743).
+  static const Color dangerRed = Color(0xFFB91C1C);
+
   static const Color seatGreen = Color(0xFF2E9E5B);
 
   /// Tapis de jeu (Rami, Coinche, Chkobba) : vert BD (#634), contour encre.

@@ -9,6 +9,9 @@ const { onValueWritten } = require('firebase-functions/v2/database');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { deleteAccountData } = require('./account');
 
 initializeApp();
 
@@ -59,3 +62,15 @@ exports.forfeitOnDisconnect = onValueWritten(
     });
   },
 );
+
+// Suppression du compte depuis l'app (issue #1743) : efface les données liées au
+// uid, puis le compte Firebase Auth. Le client se déconnecte ensuite.
+exports.deleteAccount = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Connexion requise');
+  }
+  const uid = request.auth.uid;
+  await deleteAccountData(getFirestore(), uid);
+  await getAuth().deleteUser(uid);
+  return { deleted: true };
+});
