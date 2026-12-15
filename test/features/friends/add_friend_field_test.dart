@@ -10,8 +10,10 @@ void main() {
       expect(addFriendMessage(outcome), isNotEmpty);
     }
     expect(addFriendMessage(SendOutcome.sent), 'Demande envoyée !');
-    expect(addFriendMessage(SendOutcome.unknownCode),
-        'Aucun joueur avec ce code');
+    expect(
+      addFriendMessage(SendOutcome.unknownCode),
+      'Aucun joueur avec ce code',
+    );
   });
 
   testWidgets('envoie le code saisi et vide le champ si l\'envoi réussit',
