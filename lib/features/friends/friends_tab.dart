@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/game_style.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic/comic_panel.dart';
+import '../../widgets/comic_button.dart';
 
 /// Onglet « Amis » de l'écran Amis (issue #1741) : liste en direct des amis,
 /// avec un bouton pour inviter (si [onInvite] est fourni) et un bouton pour
@@ -80,15 +82,12 @@ class _FriendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GameStyle.current;
-    return Container(
+    // Style BD (#1816) : case de papier, contour d'encre, boutons Bangers.
+    return ComicPanel(
       key: const Key('friend-row'),
+      shadowOffset: const Offset(3, 3),
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: style.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: style.outline, width: 3),
-      ),
       child: Row(
         children: [
           Expanded(
@@ -99,23 +98,31 @@ class _FriendRow extends StatelessWidget {
                 return Text(
                   name == null || name.isEmpty ? 'Joueur' : name,
                   key: const Key('friend-name'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontFamily: 'Bangers',
+                    fontSize: 20,
+                    letterSpacing: 0.8,
+                    color: ComicPalette.ink,
+                  ),
                 );
               },
             ),
           ),
           if (onInvite != null)
-            TextButton(
+            ComicButton(
               key: const Key('friend-invite'),
+              label: 'Défier',
               onPressed: onInvite,
-              child: const Text('Défier'),
             ),
-          if (onRemove != null)
-            TextButton(
+          if (onRemove != null) ...[
+            const SizedBox(width: 8),
+            ComicButton(
               key: const Key('friend-remove'),
+              label: 'Retirer',
+              variant: ComicButtonVariant.neutral,
               onPressed: onRemove,
-              child: const Text('Retirer'),
             ),
+          ],
         ],
       ),
     );
