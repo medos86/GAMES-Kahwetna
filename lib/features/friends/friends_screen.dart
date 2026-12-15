@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/friend_request_service.dart';
+import 'add_friend_field.dart';
 import 'friend_code_card.dart';
 import 'friends_tab.dart';
 import 'invites_tab.dart';
@@ -25,6 +27,7 @@ class FriendsScreen extends StatelessWidget {
     this.invites,
     this.onAcceptInvite,
     this.onDeclineInvite,
+    this.onAddByCode,
   });
 
   final Stream<List<String>> friends;
@@ -44,6 +47,9 @@ class FriendsScreen extends StatelessWidget {
   final Stream<List<FriendInvite>>? invites;
   final ValueChanged<FriendInvite>? onAcceptInvite;
   final ValueChanged<FriendInvite>? onDeclineInvite;
+
+  /// Envoi d'une demande par code d'ami. Null : pas de champ.
+  final Future<SendOutcome> Function(String code)? onAddByCode;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +78,8 @@ class FriendsScreen extends StatelessWidget {
                       onRegenerate: onRegenerate ?? () {},
                     ),
                   ),
+                if (onAddByCode != null)
+                  AddFriendField(onSubmit: onAddByCode!),
                 Expanded(
                   child: FriendsTab(
                     friends: friends,
