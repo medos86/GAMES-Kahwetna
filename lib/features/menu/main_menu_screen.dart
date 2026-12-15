@@ -17,6 +17,7 @@ import '../../widgets/fade_slide_in.dart';
 import '../settings/profile_screen.dart';
 import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
+import '../friends/live_friends_screen.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
 import '../../core/services/first_launch_profile.dart';
@@ -152,6 +153,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (!mounted || code == null) return;
     // Le panneau En ligne n'existe qu'à l'écran de difficulté de Chkobba : on l'y amène,
     // sinon la salle rejointe n'est jamais ouverte (la partie reste « lancée » côté ami).
+    _showRoomCode(code);
+  }
+
+  /// Ouvre le panneau En ligne de Chkobba avec le code d'une salle (#1741, #1815).
+  void _showRoomCode(String code) {
     final chkobba = gameEntries.firstWhere((g) => g.name == 'Chkobba');
     setState(() {
       _selected = chkobba;
@@ -159,6 +165,37 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       _chkobbaOnline = true;
       _screen = _MenuScreen.difficulty;
       _openInviteCode = code;
+    });
+  }
+
+  /// Écran Amis complet depuis le menu principal (#1815). Un code de salle
+  /// renvoyé (défi accepté) ouvre le panneau En ligne de Chkobba.
+  void _openFriends() {
+    final screen = buildLiveFriendsScreen(
+      (code) => Navigator.of(context).pop(code),
+    );
+    Navigator.of(context)
+        .push<Object>(
+      MaterialPageRoute<Object>(
+        builder: (_) => FutureBuilder<Widget>(
+          future: screen,
+          builder: (context, snap) {
+            if (snap.hasData) return snap.data!;
+            if (snap.hasError) {
+              return const Scaffold(
+                body: Center(child: Text('Écran Amis indisponible')),
+              );
+            }
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          },
+        ),
+      ),
+    )
+        .then((code) {
+      if (!mounted || code is! String) return;
+      _showRoomCode(code);
     });
   }
 
@@ -406,6 +443,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                   }),
                                   profile: _profile,
                                   onProfileTap: _openProfile,
+                                  onFriends: _screen == _MenuScreen.menu
+                                      ? _openFriends
+                                      : null,
                                   onStats: _screen == _MenuScreen.difficulty
                                       ? _openSelectedStats
                                       : null,

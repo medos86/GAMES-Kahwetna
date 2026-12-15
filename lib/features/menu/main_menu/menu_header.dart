@@ -8,6 +8,7 @@ class _Header extends StatelessWidget {
     this.profile,
     this.onProfileTap,
     this.onStats,
+    this.onFriends,
   });
 
   final Difficulty difficulty;
@@ -18,6 +19,9 @@ class _Header extends StatelessWidget {
 
   /// Statistiques du jeu choisi : affiché en haut à droite sur l'écran de niveau.
   final VoidCallback? onStats;
+
+  /// Ouvre l'écran Amis (#1815) : bouton à côté de Paramètres, sur l'écran principal.
+  final VoidCallback? onFriends;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,16 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: 10),
         ],
+        // Amis (#1815) : même case BD que Paramètres, juste à sa gauche.
+        if (onFriends != null) ...[
+          _ComicSettingsButton(
+            key: const Key('menu-friends'),
+            icon: Icons.group,
+            semanticLabel: 'Amis',
+            onTap: onFriends!,
+          ),
+          const SizedBox(width: 10),
+        ],
         // Configuration, au style bande dessinée, à droite du bouton Statistiques.
         _ComicSettingsButton(
           semanticLabel: Strings.menuOpenSettings,
@@ -72,6 +86,7 @@ class _Header extends StatelessWidget {
 /// ombre décalée franche, icône en encre. Par défaut : configuration.
 class _ComicSettingsButton extends StatelessWidget {
   const _ComicSettingsButton({
+    super.key,
     required this.onTap,
     required this.semanticLabel,
     this.icon = Icons.settings,
