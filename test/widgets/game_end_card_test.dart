@@ -84,9 +84,9 @@ void main() {
       ),
     ));
     await tester.tap(find.text('ouvrir'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.byType(ComicButton).last);
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ComicButton, 'Quitter'));
+    await tester.pumpAndSettle();
     expect(find.byType(GameEndCard), findsNothing);
     expect(find.text('ouvrir'), findsOneWidget);
   });
