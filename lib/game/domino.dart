@@ -186,10 +186,12 @@ class DominoState {
         'roundWinner': roundWinner?.name,
         'matchWinner': matchWinner?.name,
         'pointsAwarded': pointsAwarded,
-        'roundHistory': [
-          for (final r in roundHistory)
-            {for (final p in Player.values) p.name: r[p]},
-        ],
+        // Absent tant qu'aucune manche n'est finie : le JSON des parties neuves reste identique (parité TypeScript).
+        if (roundHistory.isNotEmpty)
+          'roundHistory': [
+            for (final r in roundHistory)
+              {for (final p in Player.values) p.name: r[p]},
+          ],
         'targetScore': targetScore,
         'round': round,
       };

@@ -10,7 +10,7 @@ DominoState _blockedRound() => DominoState(
         Player.opponent: const [DominoTile(id: 'o-3-4', a: 3, b: 4)],
       },
       boneyard: const [],
-      chain: const [PlacedTile(id: 'c-1-1', a: 1, b: 1)],
+      chain: const [PlacedTile(id: 'c-1-1', a: 1, b: 1, left: 1, right: 1)],
       leftEnd: 1,
       rightEnd: 1,
       scores: const {Player.player: 0, Player.opponent: 0},
