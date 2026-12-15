@@ -133,6 +133,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   void _declineFriendInvite(FriendInvite invite) =>
       unawaited(_declineInvite(invite));
 
+  /// Demande d'ami envoyée avec le code tapé par l'utilisateur (#1775).
+  Future<SendOutcome> _addByCode(String code) =>
+      widget.service.sendByCode(fromUid: widget.uid, code: code);
+
   @override
   Widget build(BuildContext context) {
     final uid = widget.uid;
@@ -145,6 +149,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       incoming: _incoming,
       code: _code,
       onRegenerate: _regenerate,
+      onAddByCode: _addByCode,
       onRemove: (friend) => unawaited(
         service.removeFriend(uid: uid, friendUid: friend),
       ),
