@@ -24,7 +24,7 @@ class _MemoryStore implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => _controller.stream;
 }
 
 /// Carte du plateau ou de la main, trouvée par son identifiant (même finder que le solo).

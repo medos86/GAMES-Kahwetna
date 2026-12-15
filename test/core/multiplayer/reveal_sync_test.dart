@@ -35,13 +35,24 @@ class _MemoryReveal implements RevealStore {
   }
 }
 
+/// Compte les écritures de révélation (#1691).
+class _CountingReveal extends _MemoryReveal {
+  int writes = 0;
+
+  @override
+  Future<void> publish(RevealRecord? reveal) {
+    writes++;
+    return super.publish(reveal);
+  }
+}
+
 /// Coups en mémoire, pour construire un OnlineMatch sans Firebase.
 class _NoMoves implements MoveStore {
   @override
   Future<void> append(MoveRecord move) async {}
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
 }
 
 const _seats = {'alice': Player.player, 'bob': Player.opponent};
@@ -113,6 +124,23 @@ void main() {
       await match.reveal('epees-7');
       await match.reveal(null);
       expect(reveals.current, isNull);
+    });
+
+    test('reveal(null) sans révélation préalable : aucune écriture (#1691)',
+        () async {
+      final reveals = _CountingReveal();
+      final match = OnlineMatch(
+        store: _NoMoves(),
+        myUid: 'alice',
+        seats: _seats,
+        state: chkobbaDemoChoiceState(),
+        reveals: reveals,
+      );
+      await match.reveal(null);
+      expect(reveals.writes, 0);
+      await match.reveal('epees-7');
+      await match.reveal(null);
+      expect(reveals.writes, 2);
     });
 
     test('sans RevealStore : ne fait rien et n\'écoute rien', () async {

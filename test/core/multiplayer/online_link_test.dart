@@ -12,7 +12,7 @@ class _NullStore implements MoveStore {
   Future<void> append(MoveRecord move) async {}
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => const Stream.empty();
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => const Stream.empty();
 }
 
 void main() {

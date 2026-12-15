@@ -70,7 +70,7 @@ class _MemoryMoves implements MoveStore {
   }
 
   @override
-  Stream<List<MoveRecord>> watchMoves() => _controller.stream;
+  Stream<List<MoveRecord>> watchMovesFrom(int index) => _controller.stream;
 }
 
 List<String> _ids(List<ChkobbaCard> cards) => [for (final c in cards) c.id];
