@@ -176,27 +176,27 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
     Navigator.of(context)
         .push<Object>(
-          MaterialPageRoute<Object>(
-            builder: (_) => FutureBuilder<Widget>(
-              future: screen,
-              builder: (context, snap) {
-                if (snap.hasData) return snap.data!;
-                if (snap.hasError) {
-                  return const Scaffold(
-                    body: Center(child: Text('Écran Amis indisponible')),
-                  );
-                }
-                return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()),
-                );
-              },
-            ),
-          ),
-        )
+      MaterialPageRoute<Object>(
+        builder: (_) => FutureBuilder<Widget>(
+          future: screen,
+          builder: (context, snap) {
+            if (snap.hasData) return snap.data!;
+            if (snap.hasError) {
+              return const Scaffold(
+                body: Center(child: Text('Écran Amis indisponible')),
+              );
+            }
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          },
+        ),
+      ),
+    )
         .then((code) {
-          if (!mounted || code is! String) return;
-          _showRoomCode(code);
-        });
+      if (!mounted || code is! String) return;
+      _showRoomCode(code);
+    });
   }
 
   /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
