@@ -40,8 +40,25 @@ void main() {
     await pumpTab(tester, friends: Stream.value(const ['alice', 'bob']));
     await tester.pump();
     expect(find.byKey(const Key('friend-row')), findsNWidgets(2));
-    expect(find.text('Ami 1'), findsOneWidget);
-    expect(find.text('Ami 2'), findsOneWidget);
+    expect(find.text('Joueur'), findsNWidgets(2));
+  });
+
+  testWidgets('affiche le pseudo de chaque ami', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FriendsTab(
+            friends: Stream.value(const ['alice', 'bob']),
+            onRemove: (_) {},
+            nameOf: (uid) async => uid == 'alice' ? 'Sfaxi_Lion' : null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sfaxi_Lion'), findsOneWidget);
+    expect(find.text('Joueur'), findsOneWidget);
+    expect(find.text('Ami 1'), findsNothing);
   });
 
   testWidgets('Retirer appelle onRemove avec le bon ami', (tester) async {

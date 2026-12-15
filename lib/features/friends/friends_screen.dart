@@ -28,7 +28,11 @@ class FriendsScreen extends StatelessWidget {
     this.onAcceptInvite,
     this.onDeclineInvite,
     this.onAddByCode,
+    this.nameOf,
   });
+
+  /// Pseudo d'un ami (issue #1802). Null : « Joueur » à la place.
+  final Future<String?> Function(String uid)? nameOf;
 
   final Stream<List<String>> friends;
   final Stream<List<String>> incoming;
@@ -84,6 +88,7 @@ class FriendsScreen extends StatelessWidget {
                     friends: friends,
                     onRemove: onRemove,
                     onInvite: onInvite,
+                    nameOf: nameOf,
                   ),
                 ),
               ],

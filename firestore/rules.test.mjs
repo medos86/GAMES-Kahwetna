@@ -379,3 +379,30 @@ describe('Invitations directes (#1738)', () => {
     await assertFails(updateDoc(doc(as('bob'), 'users/bob/invites/alice_rami'), { game: 'chkobba' }));
   });
 });
+
+describe('pseudo public (issue #1802)', () => {
+  const as = (uid) => env.authenticatedContext(uid).firestore();
+
+  it('un joueur lit le pseudo d\'un autre par id', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'publicProfiles/bob'), { name: 'Sfaxi_Lion' });
+    });
+    await assertSucceeds(getDoc(doc(as('alice'), 'publicProfiles/bob')));
+  });
+
+  it('pas de listing des pseudos', async () => {
+    await assertFails(getDocs(collection(as('alice'), 'publicProfiles')));
+  });
+
+  it('seul le propriétaire écrit son pseudo', async () => {
+    await assertSucceeds(setDoc(doc(as('bob'), 'publicProfiles/bob'), { name: 'Brave_Tigre' }));
+    await assertFails(setDoc(doc(as('bob'), 'publicProfiles/alice'), { name: 'Faux' }));
+  });
+
+  it('refuse un pseudo trop court, trop long ou avec d\'autres champs', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'publicProfiles/bob'), { name: 'ab' }));
+    await assertFails(setDoc(doc(as('bob'), 'publicProfiles/bob'), { name: 'x'.repeat(15) }));
+    await assertFails(setDoc(doc(as('bob'), 'publicProfiles/bob'), { name: 'Brave', extra: 1 }));
+  });
+});
+

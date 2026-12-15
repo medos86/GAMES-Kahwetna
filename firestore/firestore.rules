@@ -98,6 +98,19 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Pseudo public (issue #1802) : lu par id seulement (pas de listing), écrit par son propriétaire.
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 14;
+      allow delete: if false;
+    }
+
     // Demandes d'ami (issue #1737). Identifiant de la demande = uid de l'expéditeur.
     match /friendRequests/{toUid}/incoming/{fromUid} {
       allow read: if signedIn() && request.auth.uid == toUid;

@@ -11,7 +11,11 @@ class FriendsTab extends StatelessWidget {
     required this.friends,
     required this.onRemove,
     this.onInvite,
+    this.nameOf,
   });
+
+  /// Pseudo d'un ami (issue #1802). Null ou pseudo inconnu : « Joueur ».
+  final Future<String?> Function(String uid)? nameOf;
 
   /// Flux des identifiants amis (voir FriendGraph.friendsOf).
   final Stream<List<String>> friends;
@@ -49,7 +53,8 @@ class FriendsTab extends StatelessWidget {
           itemBuilder: (context, index) {
             final uid = list[index];
             return _FriendRow(
-              label: 'Ami ${index + 1}',
+              uid: uid,
+              nameOf: nameOf,
               onRemove: () => onRemove(uid),
               onInvite: onInvite == null ? null : () => onInvite!(uid),
             );
@@ -62,12 +67,14 @@ class FriendsTab extends StatelessWidget {
 
 class _FriendRow extends StatelessWidget {
   const _FriendRow({
-    required this.label,
+    required this.uid,
     required this.onRemove,
+    this.nameOf,
     this.onInvite,
   });
 
-  final String label;
+  final String uid;
+  final Future<String?> Function(String uid)? nameOf;
   final VoidCallback onRemove;
   final VoidCallback? onInvite;
 
@@ -85,9 +92,16 @@ class _FriendRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            child: FutureBuilder<String?>(
+              future: nameOf?.call(uid),
+              builder: (context, snapshot) {
+                final name = snapshot.data;
+                return Text(
+                  name == null || name.isEmpty ? 'Joueur' : name,
+                  key: const Key('friend-name'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                );
+              },
             ),
           ),
           if (onInvite != null)
