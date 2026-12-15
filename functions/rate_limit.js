@@ -26,15 +26,11 @@ class RateLimitError extends Error {
   }
 }
 
-/// Enregistre une action pour [uid] et refuse si la limite de l'heure est atteinte.
-/// [store] expose get(key) -> { count, windowStart } | null et set(key, value).
-/// Renvoie le nombre d'actions restantes dans la fenêtre courante.
-async function consumeAction(store, uid, action, now = Date.now()) {
+/// Calcule l'état suivant pour une action, sans rien écrire. Lève RateLimitError si la
+/// limite de la fenêtre courante est atteinte. Renvoie { next, remaining }.
+function applyAction(current, action, now) {
   const limit = LIMITS[action];
   if (limit === undefined) throw new Error(`Action de limitation inconnue : ${action}`);
-
-  const key = `${uid}:${action}`;
-  const current = await store.get(key);
 
   // Fenêtre expirée (ou absente) : on repart de zéro.
   const expired = !current || now - current.windowStart >= HOUR_MS;
@@ -45,8 +41,29 @@ async function consumeAction(store, uid, action, now = Date.now()) {
   }
 
   const next = { count: state.count + 1, windowStart: state.windowStart };
-  await store.set(key, next);
-  return limit - next.count;
+  return { next, remaining: limit - next.count };
 }
 
-module.exports = { consumeAction, RateLimitError, LIMITS, HOUR_MS };
+/// Enregistre une action pour [uid] et refuse si la limite de l'heure est atteinte.
+/// [store] expose get(key) -> { count, windowStart } | null et set(key, value).
+/// Renvoie le nombre d'actions restantes dans la fenêtre courante.
+async function consumeAction(store, uid, action, now = Date.now()) {
+  const key = `${uid}:${action}`;
+  const { next, remaining } = applyAction(await store.get(key), action, now);
+  await store.set(key, next);
+  return remaining;
+}
+
+/// Même règle, dans une transaction Firestore : deux appels simultanés ne peuvent pas
+/// dépasser la limite. Le document vit dans rateLimits/{uid}_{action}, illisible du client.
+async function consumeInTransaction(db, uid, action, now = Date.now()) {
+  const ref = db.collection('rateLimits').doc(`${uid}_${action}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const { next, remaining } = applyAction(snap.exists ? snap.data() : null, action, now);
+    tx.set(ref, next);
+    return remaining;
+  });
+}
+
+module.exports = { applyAction, consumeAction, consumeInTransaction, RateLimitError, LIMITS, HOUR_MS };

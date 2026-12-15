@@ -1,7 +1,22 @@
 // Tests de la limitation de débit (issue #1740). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { consumeAction, RateLimitError, LIMITS, HOUR_MS } = require('../rate_limit');
+const { consumeAction, consumeInTransaction, RateLimitError, LIMITS, HOUR_MS } = require('../rate_limit');
+
+/// Faux Firestore avec transaction : un magasin chemin -> données.
+function fakeFirestore() {
+  const data = new Map();
+  return {
+    data,
+    collection: () => ({
+      doc: (id) => ({ path: id }),
+    }),
+    runTransaction: async (fn) => fn({
+      get: async (ref) => ({ exists: data.has(ref.path), data: () => data.get(ref.path) }),
+      set: (ref, value) => data.set(ref.path, value),
+    }),
+  };
+}
 
 /// Faux magasin en mémoire, avec la même forme que le stockage réel.
 function memoryStore() {
@@ -70,4 +85,14 @@ test('une action inconnue est refusée', async () => {
     () => consumeAction(memoryStore(), 'frank', 'inconnue', 1),
     /Action de limitation inconnue/,
   );
+});
+
+test('la transaction applique la même limite que le magasin en mémoire', async () => {
+  const db = fakeFirestore();
+  const now = 1_000_000;
+  for (let i = 0; i < LIMITS.invite; i++) {
+    await consumeInTransaction(db, 'gina', 'invite', now);
+  }
+  await assert.rejects(() => consumeInTransaction(db, 'gina', 'invite', now), RateLimitError);
+  assert.equal(await consumeInTransaction(db, 'gina', 'invite', now + HOUR_MS), LIMITS.invite - 1);
 });

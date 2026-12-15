@@ -149,6 +149,11 @@ service cloud.firestore {
 
     // Invitations directes (issue #1738). Identifiant = expéditeur_jeu : une seule
     // invitation en attente par couple et par jeu, car create refuse un doc existant.
+    // Compteurs de débit (issue #1740) : écrits uniquement par la fonction serveur.
+    match /rateLimits/{key} {
+      allow read, write: if false;
+    }
+
     match /users/{uid}/invites/{inviteId} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn()
