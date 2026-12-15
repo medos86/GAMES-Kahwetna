@@ -56,7 +56,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('online-friends')), findsOneWidget);
     expect(find.text('ecran-amis-test'), findsOneWidget);
     expect(find.text('Amis'), findsNothing);
@@ -85,7 +85,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('online-friends')), findsNothing);
   });
 }
