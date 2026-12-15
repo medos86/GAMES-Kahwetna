@@ -196,7 +196,7 @@ class _RequestsLabel extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE11D48),
+                  color: ComicPalette.red,
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(color: ComicPalette.ink, width: 2),
                 ),
@@ -205,7 +205,7 @@ class _RequestsLabel extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: 'Bangers',
                     fontSize: 14,
-                    color: Colors.white,
+                    color: ComicPalette.white,
                   ),
                 ),
               ),
