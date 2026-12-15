@@ -198,4 +198,20 @@ void main() {
     expect(invites.deleted, [invite.id]);
     expect(rooms.cancelled, [invite.roomId]);
   });
+
+  test('onSent reçoit le code de la salle créée pour le défi', () async {
+    String? sentRoom;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'chkobba',
+      onSent: (roomId) => sentRoom = roomId,
+    );
+    expect(refusal, isNull);
+    final invite = invites.stored.values.single;
+    expect(sentRoom, isNotNull);
+    expect(sentRoom, invite.roomId);
+  });
 }

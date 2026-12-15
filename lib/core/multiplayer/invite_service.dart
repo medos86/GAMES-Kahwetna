@@ -60,6 +60,7 @@ class InviteService {
     required String name,
     required String targetUid,
     required String game,
+    void Function(String roomId)? onSent,
   }) async {
     final friends = await invites.isFriend(fromUid, targetUid);
     final refusal = inviteRefusal(
@@ -80,7 +81,10 @@ class InviteService {
       expiresAt: clock().add(kInviteTtl),
     );
     final result = await invites.write(targetUid, invite);
-    if (result == InviteWrite.written) return null;
+    if (result == InviteWrite.written) {
+      onSent?.call(roomId);
+      return null;
+    }
 
     // Pas d'invitation : la salle créée pour rien est supprimée. Le motif
     // (blocage ou invitation déjà en attente) n'est pas révélé à l'expéditeur.

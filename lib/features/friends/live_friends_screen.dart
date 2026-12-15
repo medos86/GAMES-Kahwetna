@@ -79,20 +79,25 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
 
   /// Envoie l'invitation Chkobba à [friendUid]. Le refus éventuel (blocage,
   /// invitation déjà en attente) n'est pas révélé à l'expéditeur.
-  Future<void> _invite(String friendUid) async {
+  /// Défie un ami : envoie l'invitation et renvoie le code de la salle créée
+  /// (null si l'envoi a échoué).
+  Future<String?> _invite(String friendUid) async {
     final invites = widget.invites;
-    if (invites == null) return;
+    if (invites == null) return null;
     final name = await _displayName();
     final playerId = widget.loadOnlineId == null
         ? await ensureOnlineId()
         : await widget.loadOnlineId!();
+    String? roomId;
     await invites.send(
       fromUid: widget.uid,
       playerId: playerId,
       name: name,
       targetUid: friendUid,
       game: kInviteGameChkobba,
+      onSent: (id) => roomId = id,
     );
+    return roomId;
   }
 
   /// Rejoint la salle de l'invitation reçue.
@@ -112,7 +117,15 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     await feed.onDecline(invite);
   }
 
-  void _inviteFriend(String friend) => unawaited(_invite(friend));
+  /// Après l'envoi, ferme l'écran Amis avec le code : le panneau En ligne
+  /// ouvre la salle et attend l'ami sans code à taper (#1741).
+  void _inviteFriend(String friend) => unawaited(_inviteAndWait(friend));
+
+  Future<void> _inviteAndWait(String friend) async {
+    final code = await _invite(friend);
+    if (!mounted || code == null) return;
+    Navigator.of(context).pop(code);
+  }
 
   void _acceptFriendInvite(FriendInvite invite) =>
       unawaited(_acceptInvite(invite));

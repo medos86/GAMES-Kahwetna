@@ -94,7 +94,7 @@ class _FriendRow extends StatelessWidget {
             TextButton(
               key: const Key('friend-invite'),
               onPressed: onInvite,
-              child: const Text('Inviter'),
+              child: const Text('Défier'),
             ),
           TextButton(
             key: const Key('friend-remove'),
