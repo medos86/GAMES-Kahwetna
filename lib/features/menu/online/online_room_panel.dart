@@ -183,7 +183,14 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   Future<void> _openFriends() async {
     final build = widget.friendsScreen;
     if (build == null) return;
-    final screen = await build();
+    final Widget screen;
+    try {
+      screen = await build();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Écran Amis indisponible : vérifie le réseau');
+      return;
+    }
     if (!mounted) return;
     final code = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(builder: (_) => screen),
