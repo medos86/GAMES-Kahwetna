@@ -120,9 +120,8 @@ void main() {
       failing.dispose();
     });
 
-    test('redonne d\'un coup non envoyé : animée au coup, pas rejouée au retour (#1689)',
-        () async {
-      // Dernière carte du joueur, paquet non vide, adversaire sans carte : le coup déclenche une redonne.
+    test('redonne d\'un coup non envoyé : pas rejouée (#1689)', () async {
+      // Dernière carte du joueur, adversaire sans carte : le coup déclenche une redonne.
       final state = ChkobbaState(
         targetScore: 11,
         deck: [
