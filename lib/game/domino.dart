@@ -76,6 +76,7 @@ class DominoState {
     required this.pointsAwarded,
     required this.targetScore,
     required this.round,
+    this.roundHistory = const [],
   });
 
   final Map<Player, List<DominoTile>> hands;
@@ -91,6 +92,9 @@ class DominoState {
   final int pointsAwarded;
   final int targetScore;
   final int round;
+
+  /// Points gagnés par chaque joueur, manche par manche, dans l'ordre (#1781).
+  final List<Map<Player, int>> roundHistory;
 
   /// Relit un état produit par [toJson] (ou par `JSON.stringify(state)` côté TypeScript).
   factory DominoState.fromJson(Map<String, dynamic> json) {
@@ -117,6 +121,15 @@ class DominoState {
       pointsAwarded: intFromJson(json['pointsAwarded']),
       targetScore: intFromJson(json['targetScore']),
       round: intFromJson(json['round']),
+      roundHistory: json['roundHistory'] == null
+          ? const []
+          : [
+              for (final r in json['roundHistory'] as List<dynamic>)
+                {
+                  for (final p in Player.values)
+                    p: intFromJson((r as Map<String, dynamic>)[p.name]),
+                },
+            ],
     );
   }
 
@@ -133,6 +146,7 @@ class DominoState {
     Object? roundWinner = _unset,
     Object? matchWinner = _unset,
     int? pointsAwarded,
+    List<Map<Player, int>>? roundHistory,
   }) {
     return DominoState(
       hands: hands ?? this.hands,
@@ -150,6 +164,7 @@ class DominoState {
           ? this.matchWinner
           : matchWinner as Player?,
       pointsAwarded: pointsAwarded ?? this.pointsAwarded,
+      roundHistory: roundHistory ?? this.roundHistory,
       targetScore: targetScore,
       round: round,
     );
@@ -171,6 +186,10 @@ class DominoState {
         'roundWinner': roundWinner?.name,
         'matchWinner': matchWinner?.name,
         'pointsAwarded': pointsAwarded,
+        'roundHistory': [
+          for (final r in roundHistory)
+            {for (final p in Player.values) p.name: r[p]},
+        ],
         'targetScore': targetScore,
         'round': round,
       };
@@ -198,6 +217,7 @@ DominoState newDominoRound({
   int round = 1,
   Player starter = Player.player,
   RandomDouble? random,
+  List<Map<Player, int>> roundHistory = const [],
 }) {
   final tiles = _shuffledTiles(random ?? math.Random().nextDouble);
   return DominoState(
@@ -217,6 +237,7 @@ DominoState newDominoRound({
     pointsAwarded: 0,
     targetScore: targetScore,
     round: round,
+    roundHistory: roundHistory,
   );
 }
 
@@ -243,6 +264,10 @@ DominoState _finishRound(DominoState state, Player winner, int points) {
     roundWinner: winner,
     matchWinner: scores[winner]! >= state.targetScore ? winner : null,
     pointsAwarded: points,
+    roundHistory: [
+      ...state.roundHistory,
+      {for (final p in Player.values) p: p == winner ? points : 0},
+    ],
   );
 }
 
@@ -361,7 +386,14 @@ DominoState passDomino(DominoState state, Player player) {
   final opponentTotal = _handTotal(state.hands[Player.opponent]!);
   // Égalité : victoire du joueur sans point, comme le source.
   if (playerTotal == opponentTotal) {
-    return next.copyWith(roundWinner: Player.player, pointsAwarded: 0);
+    return next.copyWith(
+      roundWinner: Player.player,
+      pointsAwarded: 0,
+      roundHistory: [
+        ...state.roundHistory,
+        {for (final p in Player.values) p: 0},
+      ],
+    );
   }
   final winner = playerTotal < opponentTotal ? Player.player : Player.opponent;
   return _finishRound(next, winner, (playerTotal - opponentTotal).abs());
