@@ -120,6 +120,54 @@ void main() {
       failing.dispose();
     });
 
+    test('redonne d\'un coup non envoyé : pas rejouée (#1689)', () async {
+      // Dernière carte du joueur, adversaire sans carte : le coup déclenche une redonne.
+      final state = ChkobbaState(
+        targetScore: 11,
+        deck: [
+          for (var rank = 1; rank <= 6; rank++)
+            ChkobbaCard(suit: Suit.coupes, rank: rank, id: 'coupes-$rank'),
+        ],
+        hands: {
+          Player.player: [
+            const ChkobbaCard(suit: Suit.epees, rank: 7, id: 'epees-7'),
+          ],
+          Player.opponent: [],
+        },
+        table: [
+          const ChkobbaCard(suit: Suit.epees, rank: 3, id: 'epees-3'),
+          const ChkobbaCard(suit: Suit.batons, rank: 4, id: 'batons-4'),
+        ],
+        won: {Player.player: [], Player.opponent: []},
+        chkobbas: {Player.player: 0, Player.opponent: 0},
+        scores: {Player.player: 0, Player.opponent: 0},
+        lastCapturer: null,
+        turn: Player.player,
+        starter: Player.player,
+        round: 1,
+        winner: null,
+      );
+      final failing = OnlineChkobbaController(
+        match: OnlineMatch(
+          store: _FailingMoveStore(),
+          myUid: 'alice',
+          seats: _seats,
+          state: state,
+        ),
+        targetScore: 11,
+      );
+      // Comme l'écran : chaque notification consomme le drapeau de redonne.
+      var deals = 0;
+      failing.addListener(() {
+        if (failing.takeDeal()) deals++;
+      });
+      failing.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
+      expect(deals, 1, reason: 'la donne est animée avec le coup');
+      await _settle();
+      expect(deals, 1, reason: 'le retour arrière ne rejoue pas la donne');
+      failing.dispose();
+    });
+
     test('coup hors de son tour : refusé, rien n\'est envoyé', () async {
       alice.commitPlayerMove('epees-7', ['epees-3', 'batons-4']);
       await _settle();
