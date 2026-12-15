@@ -6,6 +6,7 @@ import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_backdrop.dart';
 import '../../widgets/comic/comic_panel.dart';
+import 'account_deletion.dart';
 import 'age_section.dart';
 import 'profile_section.dart';
 
@@ -48,6 +49,26 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   // Réponse à la question d'âge, modifiable (issue #568).
                   const AgeSection(),
+                  const SizedBox(height: 24),
+                  _SettingsGroup(
+                    title: 'Compte',
+                    children: [
+                      _SettingRow(
+                        label: 'Supprimer mon compte',
+                        trailing: TextButton(
+                          key: const Key('delete-account'),
+                          onPressed: () => confirmAndDeleteAccount(context),
+                          child: const Text(
+                            'Supprimer',
+                            style: TextStyle(
+                              color: ComicPalette.dangerRed,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 24),
                   _SettingsGroup(
                     title: t('settingsDisplay'),

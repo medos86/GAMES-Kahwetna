@@ -239,10 +239,18 @@ class _DominoScreenState extends State<DominoScreen>
                         GameScoreRow(
                           label: t('you'),
                           value: game.scores[Player.player]!,
+                          rounds: [
+                            for (final r in game.roundHistory)
+                              r[Player.player]!,
+                          ],
                         ),
                         GameScoreRow(
                           label: t('opponent'),
                           value: game.scores[Player.opponent]!,
+                          rounds: [
+                            for (final r in game.roundHistory)
+                              r[Player.opponent]!,
+                          ],
                         ),
                       ],
                       onStats: () => openGameStats(

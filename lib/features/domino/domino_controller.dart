@@ -155,6 +155,7 @@ class DominoController extends PersistentGameController {
         round: _game.round + 1,
         starter: _game.roundWinner ?? Player.player,
         random: _random,
+        roundHistory: _game.roundHistory,
       ),
     );
   }
