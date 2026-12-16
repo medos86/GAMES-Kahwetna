@@ -11,6 +11,7 @@ import 'widgets/activity_heatmap.dart';
 import 'widgets/score_line_chart.dart';
 import 'widgets/stat_kpi_card.dart';
 import 'widgets/win_bar_chart.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Période affichée sur le dashboard (#1244).
 enum StatsPeriod { sevenDays, thirtyDays, all }
@@ -20,6 +21,16 @@ enum _StatsTab { summary, games, records }
 
 /// Dashboard d'un jeu en style cartoon (#1312) : cases BD, contours d'encre et
 /// couleur d'accent reprise du jeu. Le filtre daltonien a été retiré.
+/// Libellé de la série en cours : « 3 victoires », « 2 défaites » ou « — ».
+String streakLabel(int streak) {
+  if (streak == 0) return '—';
+  final n = streak.abs();
+  if (streak > 0) {
+    return tf(n > 1 ? 'statsStreakWins' : 'statsStreakWin', {'n': '$n'});
+  }
+  return tf(n > 1 ? 'statsStreakLosses' : 'statsStreakLoss', {'n': '$n'});
+}
+
 class GameStatsScreen extends StatefulWidget {
   const GameStatsScreen({
     super.key,
@@ -200,7 +211,7 @@ class _BackPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Retour',
+      label: t('statsBack'),
       excludeSemantics: true,
       child: ComicPanel(
         color: ComicPalette.white,
@@ -212,7 +223,7 @@ class _BackPill extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -220,7 +231,7 @@ class _BackPill extends StatelessWidget {
                   Icon(Icons.arrow_back, size: 20, color: ComicPalette.ink),
                   SizedBox(width: 6),
                   Text(
-                    'Retour',
+                    t('statsBack'),
                     style: TextStyle(
                       fontFamily: 'Bangers',
                       fontSize: 18,
@@ -333,14 +344,14 @@ class _Controls extends StatelessWidget {
             onTap: () => onPeriod(StatsPeriod.thirtyDays),
           ),
           _Pill(
-            label: 'Tout',
+            label: t('statsAll'),
             selected: period == StatsPeriod.all,
             accent: accent,
             onTap: () => onPeriod(StatsPeriod.all),
           ),
           if (difficulties.isNotEmpty) ...[
             _Pill(
-              label: 'Tous niveaux',
+              label: t('statsAllLevels'),
               selected: difficulty == null,
               accent: accent,
               onTap: () => onDifficulty(null),
@@ -377,21 +388,21 @@ class _TabPills extends StatelessWidget {
       child: Row(
         children: [
           _Pill(
-            label: 'Résumé',
+            label: t('statsSummary'),
             selected: tab == _StatsTab.summary,
             accent: accent,
             onTap: () => onTab(_StatsTab.summary),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           _Pill(
-            label: 'Parties',
+            label: t('statsGames'),
             selected: tab == _StatsTab.games,
             accent: accent,
             onTap: () => onTab(_StatsTab.games),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           _Pill(
-            label: 'Records',
+            label: t('statsRecords'),
             selected: tab == _StatsTab.records,
             accent: accent,
             onTap: () => onTab(_StatsTab.records),
@@ -469,11 +480,7 @@ class _SummaryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final winRate = kpis.winRate;
     final streak = kpis.currentStreak;
-    final streakText = streak > 0
-        ? '$streak victoire${streak > 1 ? 's' : ''}'
-        : streak < 0
-            ? '${-streak} défaite${-streak > 1 ? 's' : ''}'
-            : '—';
+    final streakText = streakLabel(streak);
     final byDifficulty = <String, List<GameRecord>>{};
     for (final r in records) {
       final d = r.difficulty;
@@ -491,23 +498,23 @@ class _SummaryView extends StatelessWidget {
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+          physics: NeverScrollableScrollPhysics(),
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
           childAspectRatio: 1.35,
           children: [
             StatKpiCard(
-              label: 'Parties',
+              label: t('statsGames'),
               value: '${kpis.played}',
               accent: accent,
             ),
             StatKpiCard(
-              label: 'Taux de victoire',
+              label: t('statsWinRate'),
               value: winRate == null ? '—' : '${(winRate * 100).round()} %',
               accent: accent,
             ),
             StatKpiCard(
-              label: 'Meilleur score',
+              label: t('statsBestScore'),
               value: kpis.bestScore?.toString() ?? '—',
               accent: accent,
             ),
@@ -518,8 +525,8 @@ class _SummaryView extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 22),
-        const _SectionTitle('Scores'),
+        SizedBox(height: 22),
+        _SectionTitle(t('statsScores')),
         const SizedBox(height: 8),
         _Frame(
           child: ScoreLineChart(
@@ -528,8 +535,8 @@ class _SummaryView extends StatelessWidget {
           ),
         ),
         if (byDifficulty.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          const _SectionTitle('Victoires par niveau'),
+          SizedBox(height: 22),
+          _SectionTitle(t('statsWinsByLevel')),
           const SizedBox(height: 8),
           _Frame(
             child: WinBarChart(
@@ -540,8 +547,8 @@ class _SummaryView extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 22),
-        const _SectionTitle('Activité (12 semaines)'),
+        SizedBox(height: 22),
+        _SectionTitle(t('statsActivity')),
         const SizedBox(height: 8),
         _Frame(
           child: ActivityHeatmap(
@@ -565,9 +572,9 @@ class _GamesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (records.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Aucune partie sur cette période',
+          t('statsNoGame'),
           style: TextStyle(
             color: ComicPalette.ink,
             fontWeight: FontWeight.w800,
@@ -598,16 +605,16 @@ class _GamesView extends StatelessWidget {
                   child: Icon(
                     r.won ? Icons.emoji_events_outlined : Icons.close,
                     color: ComicPalette.ink,
-                    semanticLabel: r.won ? 'Victoire' : 'Défaite',
+                    semanticLabel: r.won ? t('statsWin') : t('statsLoss'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        r.won ? 'Victoire' : 'Défaite',
+                        r.won ? t('statsWin') : t('statsLoss'),
                         style: const TextStyle(
                           color: ComicPalette.ink,
                           fontWeight: FontWeight.w800,
@@ -652,19 +659,19 @@ class _RecordsView extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         StatKpiCard(
-          label: 'Meilleur score',
+          label: t('statsBestScore'),
           value: kpis.bestScore?.toString() ?? '—',
           accent: accent,
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         StatKpiCard(
-          label: 'Plus longue série de victoires',
+          label: t('statsLongestStreak'),
           value: kpis.bestWinStreak == 0 ? '—' : '${kpis.bestWinStreak}',
           accent: accent,
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         StatKpiCard(
-          label: 'Victoire la plus rapide',
+          label: t('statsFastestWin'),
           value: fastest == null ? '—' : _formatDuration(fastest),
           accent: accent,
         ),

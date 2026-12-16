@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/comic_palette.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Niveau d'activité entre 0 (aucune partie) et 4 (maximum), pour la couleur (#1243).
 int activityLevel(int count, int max) {
@@ -37,7 +38,7 @@ class ActivityHeatmap extends StatelessWidget {
     final base = accent;
 
     return Semantics(
-      label: 'Activité sur $weeks semaines : $total parties',
+      label: tf('statsActivityCaption', {'weeks': '$weeks', 'total': '$total'}),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

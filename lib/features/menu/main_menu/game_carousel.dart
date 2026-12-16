@@ -8,6 +8,7 @@ import '../../../widgets/pressable.dart';
 import '../game_icons.dart';
 import '../../../core/menu/menu_models.dart';
 import 'mascot_outline.dart';
+import '../../../core/i18n/app_language.dart';
 
 const _carouselInk = Color(0xFF17203F);
 
@@ -79,7 +80,7 @@ class _GameCarouselState extends State<GameCarousel> {
                 children: [
                   _ArrowButton(
                     icon: Icons.chevron_left,
-                    semanticLabel: 'Jeu précédent',
+                    semanticLabel: t('menuPrevGame'),
                     color: focused.gradientFrom,
                     onTap: () => _move(-1),
                   ),
@@ -124,7 +125,7 @@ class _GameCarouselState extends State<GameCarousel> {
                   ),
                   _ArrowButton(
                     icon: Icons.chevron_right,
-                    semanticLabel: 'Jeu suivant',
+                    semanticLabel: t('menuNextGame'),
                     color: focused.gradientFrom,
                     onTap: () => _move(1),
                   ),
