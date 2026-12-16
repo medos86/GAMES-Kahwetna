@@ -42,6 +42,7 @@ class GameStyle {
     required this.ayaGradient,
     required this.surface,
     required this.accent,
+    required this.levelGradient,
   });
 
   final Color felt;
@@ -64,6 +65,9 @@ class GameStyle {
   /// Accent secondaire (bleu tunisien) : focus des champs.
   final Color accent;
 
+  /// Fond de l'écran « Niveau et score » : dégradé de haut en bas (#1869).
+  final List<Color> levelGradient;
+
   // Palette A (issue #64, révisée #311 et #324) : tapis rouge BD comics, sans zellige, cadre noir, bannières jaune-orange et rose-jaune.
   static const cartoon = GameStyle(
     felt: Color(0xFFE63946),
@@ -77,6 +81,7 @@ class GameStyle {
     ayaGradient: [Color(0xFFFF4F9A), Color(0xFFFFE14D)],
     surface: Color(0xFFFFF8E7),
     accent: Color(0xFF1676D2),
+    levelGradient: [Color(0xFF2BB8EA), Color(0xFF1676D2)],
   );
 
   // Valeurs d'origine (React) : emerald-500, cadre brun, yellow-300 → orange-500, sky-300 → indigo-600.
@@ -92,6 +97,7 @@ class GameStyle {
     ayaGradient: [Color(0xFF7DD3FC), Color(0xFF4F46E5)],
     surface: Color(0xFFFFF8E7),
     accent: Color(0xFF1676D2),
+    levelGradient: [Color(0xFF2BB8EA), Color(0xFF1676D2)],
   );
 
   static GameStyle get current => kCartoonStyle ? cartoon : original;

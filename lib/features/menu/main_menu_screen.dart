@@ -397,12 +397,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           backgroundColor: const Color(0xFF2BB8EA),
           body: Stack(
             children: [
-              _Background(
-                difficulty: _difficulty,
-                imageAsset: _screen == _MenuScreen.difficulty
-                    ? _selected.backgroundAsset
-                    : kMenuBackgroundAsset,
-              ),
+              if (_screen == _MenuScreen.difficulty)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: GameStyle.current.levelGradient,
+                        ),
+                      ),
+                      child: const HalftoneOverlay(child: SizedBox.expand()),
+                    ),
+                  ),
+                )
+              else
+                _Background(difficulty: _difficulty),
               if (_screen == _MenuScreen.menu)
                 MoodTint(color: _focused.gradientFrom),
               // Trame de points du menu : radial-gradient(#17203f 1.2px) 7px, opacité 0.07.
@@ -563,9 +574,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                 SizedBox(height: sm ? 28 : 20),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 672),
-                  child: _GlassPanel(
-                    difficulty: _difficulty,
-                    radius: 28,
+                  child: Padding(
                     padding: EdgeInsets.all(sm ? 20 : 12),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -600,10 +609,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             const SizedBox(height: 8),
                             _modeRow(),
                           ],
+                          // Pas de titre « Score » : « 100 points » se suffit à lui-même (#1869).
                           if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
                             const SizedBox(height: 16),
-                            _sectionLabel(Strings.menuScoreSection),
-                            const SizedBox(height: 8),
                             _scoreRow(scoreOptions),
                           ],
                           if (_selected.isLudo) ...[
@@ -640,42 +648,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Choix du mode de la Chkobba : automatique ou manuel.
   Widget _chkobbaModeRow() {
-    Widget button(String mode, String label, String hint) {
-      final active = _chkobbaMode == mode;
-      return ElevatedButton(
-        onPressed: () => setState(() => _chkobbaMode = mode),
-        style: ElevatedButton.styleFrom(
-          backgroundColor:
-              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
-          foregroundColor: active ? Colors.black : Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(hint, style: const TextStyle(fontSize: 11)),
-          ],
-        ),
-      );
-    }
-
     return Row(
       children: [
         Expanded(
-          child: button(
-            'automatique',
-            'Automatique',
-            'Un clic, la meilleure prise',
+          child: _choiceButton(
+            label: 'Automatique',
+            active: _chkobbaMode == 'automatique',
+            onTap: () => setState(() => _chkobbaMode = 'automatique'),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: button(
-            'manuel',
-            'Manuel',
-            'Tu choisis tes cartes',
+          child: _choiceButton(
+            label: 'Manuel',
+            active: _chkobbaMode == 'manuel',
+            onTap: () => setState(() => _chkobbaMode = 'manuel'),
           ),
         ),
       ],
@@ -690,34 +677,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Modes du Domino : aidé (indice, pioche bloquée) ou défi (sans aide).
   Widget _dominoModeRow() {
-    Widget button(String mode, String label, String hint) {
-      final active = _dominoMode == mode;
-      return ElevatedButton(
-        onPressed: () => setState(() => _dominoMode = mode),
-        style: ElevatedButton.styleFrom(
-          backgroundColor:
-              active ? const Color(0xFFFACC15) : const Color(0x8C081735),
-          foregroundColor: active ? Colors.black : Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(hint, style: const TextStyle(fontSize: 11)),
-          ],
-        ),
-      );
-    }
-
     return Row(
       children: [
         Expanded(
-          child: button('aide', 'Aidé', 'Indice après 5 s, pioche bloquée'),
+          child: _choiceButton(
+            label: 'Aidé',
+            active: _dominoMode == 'aide',
+            onTap: () => setState(() => _dominoMode = 'aide'),
+          ),
         ),
-        const SizedBox(width: 16),
-        Expanded(child: button('defi', 'Défi', 'Sans aide, pioche libre')),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _choiceButton(
+            label: 'Défi',
+            active: _dominoMode == 'defi',
+            onTap: () => setState(() => _dominoMode = 'defi'),
+          ),
+        ),
       ],
     );
   }
@@ -729,9 +705,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0x66081735),
+          color: GameStyle.current.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x26FFFFFF), width: 1.5),
+          border: Border.all(color: ComicPalette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(color: ComicPalette.ink, offset: Offset(0, 4)),
+          ],
         ),
         child: Row(
           children: [
@@ -745,7 +724,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   Widget _difficultySegment(DifficultyOption o) {
     final active = _difficulty == o.difficulty;
-    final fg = active ? o.activeForeground : const Color(0xB3FFFFFF);
+    final fg = active ? o.activeForeground : ComicPalette.ink;
     return Pressable(
       sound: Sfx.uiClick,
       semanticLabel: active ? '${o.label}, sélectionné' : o.label,
@@ -831,6 +810,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
+  /// Case BD : contour noir, ombre dure ; l'option choisie se remplit de jaune.
   Widget _choiceButton({
     required String label,
     required bool active,
@@ -844,25 +824,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         constraints: const BoxConstraints(minHeight: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? _gold : const Color(0x8C081735),
+          color: active ? _gold : GameStyle.current.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: active ? const Color(0xB3FFFFFF) : const Color(0x26FFFFFF),
-            width: 2,
-          ),
-          boxShadow: active
-              ? const [
-                  BoxShadow(color: Color(0xFFD99921), offset: Offset(0, 3)),
-                ]
-              : null,
+          border: Border.all(color: ComicPalette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(color: ComicPalette.ink, offset: Offset(0, 4)),
+          ],
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamily: 'RobotoSlab',
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: active ? const Color(0xFF513B00) : const Color(0xA6FFFFFF),
+            fontFamily: 'Bangers',
+            fontSize: 20,
+            letterSpacing: 0.8,
+            color: active ? ComicPalette.goldInk : ComicPalette.ink,
           ),
         ),
       ),

@@ -195,77 +195,20 @@ class _LaunchButton extends StatelessWidget {
           children: [
             const Icon(Icons.play_arrow, size: 20, color: Color(0xFF30264F)),
             const SizedBox(width: 12),
-            Text(
-              'Lancer la partie · $label',
-              style: TextStyle(
-                fontFamily: 'RobotoSlab',
-                fontSize: sm ? 20 : 18,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF30264F),
+            Flexible(
+              child: Text(
+                'Lancer la partie · $label',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'RobotoSlab',
+                  fontSize: sm ? 20 : 18,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF30264F),
+                ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Panneau translucide (fond selon le niveau, flou d'arrière-plan).
-class _GlassPanel extends StatelessWidget {
-  const _GlassPanel({
-    required this.difficulty,
-    required this.radius,
-    required this.padding,
-    required this.child,
-  });
-
-  final Difficulty difficulty;
-  final double radius;
-  final EdgeInsets padding;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (kComicMenu) {
-      return ComicPanel(
-        color: _comicInk,
-        outlineColor: ComicPalette.tunisBlue,
-        radius: radius,
-        padding: padding,
-        child: child,
-      );
-    }
-    final color = switch (difficulty) {
-      Difficulty.facile => const Color(0x7A0A2349),
-      Difficulty.moyen => const Color(0x993F1D32),
-      Difficulty.difficile => const Color(0xBF090D2F),
-    };
-    final borderRadius = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x6B071030),
-            offset: Offset(0, 18),
-            blurRadius: 55,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: borderRadius,
-              border: Border.all(color: const Color(0x59FFFFFF)),
-            ),
-            child: child,
-          ),
         ),
       ),
     );
