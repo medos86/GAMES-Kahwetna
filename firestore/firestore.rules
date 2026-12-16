@@ -104,6 +104,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Entrées payées par salle (issue #1892) : serveur seul.
+    match /entries/{entryId} {
+      allow read, write: if false;
+    }
+
     // Codes d'ami (issue #1736). Lecture par identifiant seulement (pas de listing).
     // Le propriétaire crée son code ; il peut seulement le désactiver, jamais le réattribuer.
     match /friendCodes/{code} {
