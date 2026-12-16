@@ -195,7 +195,7 @@ class _SummaryDialog extends StatelessWidget {
             child: GameEndCard(
               won: winner == Team.ns,
               score: '${match.scores[me]} – ${match.scores[them]}',
-              prefix: 'belote',
+              prefix: t('coincheBelote'),
               revealed: revealed,
               onReplay: controller.restart,
             ),
@@ -204,10 +204,10 @@ class _SummaryDialog extends StatelessWidget {
       );
     }
     final title = ended
-        ? (winner == Team.ns ? 'Victoire !' : 'Défaite')
+        ? (winner == Team.ns ? t('coincheWin') : t('coincheDefeat'))
         : summary.made
-            ? (summary.capot ? 'Capot !' : 'Contrat réussi')
-            : 'Chute';
+            ? (summary.capot ? t('coincheCapot') : t('coincheMade'))
+            : t('coincheFailed');
     final multiplier = summary.contract.multiplier > 1
         ? ' ×${summary.contract.multiplier}'
         : '';

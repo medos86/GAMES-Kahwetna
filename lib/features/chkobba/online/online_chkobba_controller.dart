@@ -13,6 +13,7 @@ import '../../../game/chkobba_perspective.dart';
 import '../../../game/chkobba_turn_clock.dart';
 import '../../../game/common.dart';
 import '../chkobba_board_logic.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Délai avant d'afficher un coup adverse. Nul depuis #1685 : affichage dès réception.
 const Duration kOpponentMoveDelay = Duration.zero;
@@ -27,11 +28,11 @@ const int kRoundSummarySeconds = 10;
 String rejectionText(MoveRejection rejection) {
   switch (rejection) {
     case MoveRejection.notYourTurn:
-      return 'Ce n\'est pas ton tour';
+      return t('chkRejectNotTurn');
     case MoveRejection.cardNotInHand:
-      return 'Cette carte n\'est plus dans ta main';
+      return t('chkRejectNotInHand');
     case MoveRejection.illegalCapture:
-      return 'Somme incorrecte : prise refusée';
+      return t('chkRejectSum');
   }
 }
 
@@ -321,9 +322,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       // Sur les deux appareils : même son et même message, selon la place de chacun.
       Sounds.play(Sfx.pass);
       final mine = roomWho == match.seats[match.myUid];
-      showFeedback(mine
-          ? 'Temps écoulé : carte jouée au hasard'
-          : 'Temps écoulé pour l\'adversaire : carte jouée au hasard');
+      showFeedback(mine ? t('chkAutoPlayMine') : t('chkAutoPlayOpp'));
     }
     _startTurnClock();
   }
