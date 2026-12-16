@@ -361,4 +361,5 @@ const Map<String, String> arTexts = {
   'updateBodySoft': 'يتوفر إصدار جديد على متجر Play.',
   'updateButton': 'تحديث',
   'updateLater': 'لاحقًا',
+  'walletCoins': 'عملة',
 };

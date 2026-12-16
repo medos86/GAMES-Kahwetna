@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app/game_routes.dart';
+import 'core/wallet/wallet_source.dart';
 import 'core/app/app_identity.dart';
 import 'core/audio/sounds.dart';
 import 'core/layout/device_metrics.dart';
@@ -86,6 +87,7 @@ Widget _firstScreen() {
         next: MainMenuScreen(
           onPlay: _onPlay,
           invites: liveInviteFeed(),
+          wallet: liveWalletSource(),
           incomingRequests: liveIncomingRequests(),
         ),
       ),

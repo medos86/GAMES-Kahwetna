@@ -16,6 +16,8 @@ import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
 import '../settings/profile_screen.dart';
+import '../../core/wallet/wallet_source.dart';
+import '../wallet/wallet_badge.dart';
 import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
 import '../friends/live_friends_screen.dart';
@@ -61,7 +63,11 @@ class MainMenuScreen extends StatefulWidget {
     this.onPlay,
     this.invites,
     this.incomingRequests,
+    this.wallet,
   });
+
+  /// Solde de pièces (#1893). Null en test : pas de pastille, aucun accès Firebase.
+  final WalletSource? wallet;
 
   final void Function(LaunchRequest request)? onPlay;
 
@@ -487,6 +493,18 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
+              if (widget.wallet != null)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 4, 12, 0),
+                      child: WalletBadge(source: widget.wallet!),
+                    ),
+                  ),
+                ),
               // Invitation reçue : bandeau en haut, peint en dernier pour rester
               // au-dessus des boutons et des titres (#1741).
               if (widget.invites != null)
