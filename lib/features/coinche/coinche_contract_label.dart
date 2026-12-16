@@ -4,18 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import '../../game/coinche.dart';
 import 'coinche_card_view.dart';
 import 'coinche_opponent_names.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Libellé de l'annonce en cours, avec le joueur qui l'a faite (#774).
 String coincheBidderContractLabel(
   Contract? contract,
   Map<Seat, String> seatNames,
 ) {
-  if (contract == null) return 'Aucune annonce';
+  if (contract == null) return t('coincheNoBid');
   final bidder = seatNames.containsKey(contract.seat)
       ? coincheSeatName(seatNames, contract.seat)
-      : (contract.seat == Seat.south ? 'Toi' : contract.seat.name);
+      : (contract.seat == Seat.south ? t('coincheYou') : contract.seat.name);
   final suit = coincheSuitSymbol(contract.mode);
-  return 'Actuel : ${contract.value} $suit · $bidder';
+  return tf('coincheCurrent', {
+    'v': '${contract.value}',
+    'suit': suit,
+    'bidder': bidder,
+  });
 }
 
 /// Détail de l'annonce affiché sous le contrat du score (#839) : couleur d'atout, contre éventuel
@@ -27,8 +32,8 @@ String coincheAnnounceDetail(
 ) {
   final parts = [
     'Atout ${coincheSuitName(contract.mode)}',
-    if (contract.multiplier >= 4) 'surcontré',
-    if (contract.multiplier == 2) 'contré',
+    if (contract.multiplier >= 4) t('coincheSurcontre'),
+    if (contract.multiplier == 2) t('coincheContre'),
     'annoncé par ${coincheSeatName(seatNames, contract.seat, me)}',
   ];
   return parts.join(' · ');

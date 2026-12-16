@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../game/coinche.dart';
 import 'coinche_card_view.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Tapis rouge en dégradé radial, même style que le Chkobba (#1001).
 RadialGradient coincheFeltGradient() => const RadialGradient(
@@ -22,7 +23,7 @@ List<Seat> coincheTeamSeats(Team team) => [
 
 /// Titre du coin d'annonce : « Enchères » tant qu'aucun contrat n'est posé (#1005).
 String coincheCornerTitle(Contract? contract) => contract == null
-    ? 'Enchères'
+    ? t('coincheBids')
     : '${contract.value} ${coincheSuitSymbol(contract.mode)}';
 
 /// Taille des avatars des coins : un peu plus grands qu'avant, le joueur actif encore plus (#1006).
