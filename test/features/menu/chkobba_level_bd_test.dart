@@ -2,8 +2,8 @@
 // Solo / En ligne en ComicButton, modes sans sous-titres.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/theme/game_style.dart';
+import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,8 +55,7 @@ void main() {
     expect(find.text('Tu choisis tes cartes'), findsNothing);
   });
 
-  testWidgets('modes Domino : libellés seuls, sans sous-titre',
-      (tester) async {
+  testWidgets('modes Domino : libellés seuls, sans sous-titre', (tester) async {
     await _pumpMenuOnGame(tester, 'Domino');
     expect(find.text('Aidé'), findsOneWidget);
     expect(find.text('Défi'), findsOneWidget);
@@ -66,10 +65,7 @@ void main() {
 
   testWidgets('niveau de difficulté reste sélectionnable', (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
-    final hard = difficultyOptions
-        .firstWhere((o) => o.difficulty == Difficulty.difficile)
-        .label;
-    await tester.tap(find.text(hard).first);
+    await tester.tap(find.text(Strings.levelHard).first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
   });

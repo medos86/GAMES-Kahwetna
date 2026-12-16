@@ -195,13 +195,17 @@ class _LaunchButton extends StatelessWidget {
           children: [
             const Icon(Icons.play_arrow, size: 20, color: Color(0xFF30264F)),
             const SizedBox(width: 12),
-            Text(
-              'Lancer la partie · $label',
-              style: TextStyle(
-                fontFamily: 'RobotoSlab',
-                fontSize: sm ? 20 : 18,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF30264F),
+            Flexible(
+              child: Text(
+                'Lancer la partie · $label',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'RobotoSlab',
+                  fontSize: sm ? 20 : 18,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF30264F),
+                ),
               ),
             ),
           ],

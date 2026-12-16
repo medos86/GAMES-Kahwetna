@@ -25,20 +25,24 @@ class ChkobbaTableCards extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _TableChip(
-          chipKey: const ValueKey('table-card-solo'),
-          title: 'Solo',
-          icon: Icons.person,
-          active: !online,
-          onTap: () => onChanged(false),
+        Expanded(
+          child: _TableChip(
+            chipKey: const ValueKey('table-card-solo'),
+            title: 'Solo',
+            icon: Icons.person,
+            active: !online,
+            onTap: () => onChanged(false),
+          ),
         ),
         const SizedBox(width: 12),
-        _TableChip(
-          chipKey: const ValueKey('table-card-online'),
-          title: 'En ligne',
-          icon: Icons.wifi,
-          active: online,
-          onTap: () => onChanged(true),
+        Expanded(
+          child: _TableChip(
+            chipKey: const ValueKey('table-card-online'),
+            title: 'En ligne',
+            icon: Icons.wifi,
+            active: online,
+            onTap: () => onChanged(true),
+          ),
         ),
       ],
     );
@@ -60,6 +64,10 @@ class _TableChip extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
+  ComicButtonVariant get _variant {
+    return active ? ComicButtonVariant.primary : ComicButtonVariant.white;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -68,8 +76,7 @@ class _TableChip extends StatelessWidget {
       child: ComicButton(
         label: title,
         icon: active ? Icons.check_circle : icon,
-        variant:
-            active ? ComicButtonVariant.primary : ComicButtonVariant.white,
+        variant: _variant,
         onPressed: onTap,
       ),
     );
