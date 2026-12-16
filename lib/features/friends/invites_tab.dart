@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_panel.dart';
@@ -64,10 +66,10 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       key: Key('invites-empty'),
       child: Text(
-        'Aucune invitation en attente.',
+        t('invitesEmpty'),
         textAlign: TextAlign.center,
       ),
     );
@@ -107,15 +109,15 @@ class _InviteRow extends StatelessWidget {
             ),
           ),
           ComicButton(
-            key: const Key('invite-decline'),
-            label: 'Refuser',
+            key: Key('invite-decline'),
+            label: t('friendDecline'),
             variant: ComicButtonVariant.neutral,
             onPressed: onDecline,
           ),
           const SizedBox(width: 8),
           ComicButton(
-            key: const Key('invite-accept'),
-            label: 'Rejoindre',
+            key: Key('invite-accept'),
+            label: t('inviteJoin'),
             onPressed: onAccept,
           ),
         ],

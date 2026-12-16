@@ -2,6 +2,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/theme/comic_palette.dart';
 
 /// Efface le compte : données et compte Firebase, côté serveur (issue #1743).
@@ -32,12 +34,12 @@ Future<bool> confirmAndDeleteAccount(
     if (!context.mounted) return false;
     await _showMessage(
       context,
-      'Suppression impossible pour le moment. Réessaie.',
+      t('deleteFailed'),
     );
     return false;
   }
   if (!context.mounted) return true;
-  await _showMessage(context, 'Ton compte est supprimé.');
+  await _showMessage(context, t('deleteDone'));
   if (context.mounted) {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
@@ -85,8 +87,8 @@ class _ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       children: [
-        const Text(
-          'Supprimer mon compte ?',
+        Text(
+          t('deleteTitle'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: ComicPalette.white,
@@ -94,28 +96,27 @@ class _ConfirmDialog extends StatelessWidget {
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 12),
-        const Text(
-          'Tes amis, tes invitations et tes données de jeu seront effacés. '
-          'Cette action est définitive.',
+        SizedBox(height: 12),
+        Text(
+          t('deleteBody'),
           textAlign: TextAlign.center,
           style: TextStyle(color: ComicPalette.white),
         ),
         const SizedBox(height: 20),
         ElevatedButton(
-          key: const Key('confirm-delete'),
+          key: Key('confirm-delete'),
           style: ElevatedButton.styleFrom(
             backgroundColor: ComicPalette.dangerRed,
             foregroundColor: ComicPalette.white,
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Supprimer définitivement'),
+          child: Text(t('deleteConfirm')),
         ),
         TextButton(
-          key: const Key('cancel-delete'),
+          key: Key('cancel-delete'),
           style: TextButton.styleFrom(foregroundColor: ComicPalette.white),
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Annuler'),
+          child: Text(t('deleteCancel')),
         ),
       ],
     );

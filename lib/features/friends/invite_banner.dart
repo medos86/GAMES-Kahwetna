@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/multiplayer/invite_service.dart';
 
 /// Bandeau d'invitation reçue (issues #1738 et #1741). Affiche la plus ancienne
@@ -50,19 +52,19 @@ class InviteBanner extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => onDecline(invite),
-            child: const Text(
-              'Refuser',
+            child: Text(
+              t('friendDecline'),
               style: TextStyle(color: Colors.white),
             ),
           ),
           if (onAccept != null)
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF5C842),
+                backgroundColor: Color(0xFFF5C842),
                 foregroundColor: Colors.black,
               ),
               onPressed: () => onAccept!(invite),
-              child: const Text('Rejoindre'),
+              child: Text(t('inviteJoin')),
             ),
         ],
       ),

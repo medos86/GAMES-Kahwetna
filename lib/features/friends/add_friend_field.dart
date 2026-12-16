@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic_button.dart';
@@ -8,19 +10,19 @@ import '../../widgets/comic_button.dart';
 String addFriendMessage(SendOutcome outcome) {
   switch (outcome) {
     case SendOutcome.sent:
-      return 'Demande envoyée !';
+      return t('friendSendOk');
     case SendOutcome.invalidCode:
-      return 'Code invalide';
+      return t('friendCodeInvalid');
     case SendOutcome.unknownCode:
-      return 'Aucun joueur avec ce code';
+      return t('friendCodeUnknown');
     case SendOutcome.self:
-      return 'C\'est ton propre code';
+      return t('friendCodeSelf');
     case SendOutcome.alreadyFriends:
-      return 'Vous êtes déjà amis';
+      return t('friendAlready');
     case SendOutcome.full:
-      return 'Ta liste d\'amis est pleine';
+      return t('friendListFull');
     case SendOutcome.refused:
-      return 'Demande impossible pour le moment';
+      return t('friendRefused');
   }
 }
 
@@ -72,8 +74,8 @@ class _AddFriendFieldState extends State<AddFriendField> {
               key: const Key('add-friend-code'),
               controller: _controller,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: 'Code d\'ami',
+              decoration: InputDecoration(
+                labelText: t('friendCodeLabel'),
                 // Police BD (Bangers) comme les autres textes (#1840).
                 labelStyle: TextStyle(
                   fontFamily: 'Bangers',
@@ -102,9 +104,9 @@ class _AddFriendFieldState extends State<AddFriendField> {
           // Style BD (#1816) : bouton jaune à contour d'encre. Pendant l'envoi,
           // le libellé change pour montrer que la demande part (#1840).
           ComicButton(
-            key: const Key('add-friend-send'),
+            key: Key('add-friend-send'),
             onPressed: _busy ? null : _send,
-            label: _busy ? 'Envoi…' : 'Envoyer la demande',
+            label: _busy ? t('friendSending') : t('friendSendRequest'),
           ),
         ],
       ),
