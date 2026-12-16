@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/invite_service.dart';
 import 'package:kahwetne/features/friends/invite_banner.dart';
+import 'package:kahwetne/widgets/comic/comic_panel.dart';
+import 'package:kahwetne/widgets/comic_button.dart';
 
 FriendInvite invite(String id, DateTime expiresAt) {
   return FriendInvite(
@@ -100,6 +102,25 @@ void main() {
   testWidgets('sans onAccept, le bouton Rejoindre est masqué', (tester) async {
     await pumpBanner(tester, invites: [valid], now: now, hideAccept: true);
     expect(find.text('Rejoindre'), findsNothing);
+    expect(find.text('Refuser'), findsOneWidget);
+  });
+
+  testWidgets('le bandeau est une case BD avec boutons BD', (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now);
+    expect(find.byType(ComicPanel), findsOneWidget);
+    expect(find.byType(ComicButton), findsNWidgets(2));
+  });
+
+  testWidgets('le titre DÉFI utilise la police Bangers', (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now);
+    final title = tester.widget<Text>(find.text('DÉFI !'));
+    expect(title.style?.fontFamily, 'Bangers');
+  });
+
+  testWidgets('sans onAccept, seul Refuser reste affiché en case BD',
+      (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now, hideAccept: true);
+    expect(find.byType(ComicButton), findsOneWidget);
     expect(find.text('Refuser'), findsOneWidget);
   });
 }
