@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/i18n/app_language.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/comic_palette.dart';
@@ -51,14 +53,14 @@ class FriendCodeCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               ComicButton(
-                label: 'Copier',
+                label: t('friendCopy'),
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: code));
                 },
               ),
               const SizedBox(width: 12),
               ComicButton(
-                label: 'Régénérer',
+                label: t('friendRegenerate'),
                 variant: ComicButtonVariant.neutral,
                 onPressed: onRegenerate,
               ),

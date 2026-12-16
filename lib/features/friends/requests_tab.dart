@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
@@ -36,7 +38,7 @@ class RequestsTab extends StatelessWidget {
           return const Center(
             key: Key('requests-empty'),
             child: Text(
-              'Aucune demande en attente.',
+              t('requestsEmpty'),
               textAlign: TextAlign.center,
             ),
           );
@@ -48,7 +50,7 @@ class RequestsTab extends StatelessWidget {
           itemBuilder: (context, index) {
             final uid = list[index];
             return _RequestRow(
-              label: 'Demande ${index + 1}',
+              label: tf('requestLabel', {'n': '${index + 1}'}),
               onAccept: () => onAccept(uid),
               onDecline: () => onDecline(uid),
             );
@@ -93,14 +95,14 @@ class _RequestRow extends StatelessWidget {
           ),
           ComicButton(
             key: const Key('request-decline'),
-            label: 'Refuser',
+            label: t('friendDecline'),
             variant: ComicButtonVariant.neutral,
             onPressed: onDecline,
           ),
           const SizedBox(width: 8),
           ComicButton(
             key: const Key('request-accept'),
-            label: 'Accepter',
+            label: t('friendAccept'),
             onPressed: onAccept,
           ),
         ],

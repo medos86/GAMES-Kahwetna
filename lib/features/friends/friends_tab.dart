@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
@@ -96,7 +98,7 @@ class _FriendRow extends StatelessWidget {
               builder: (context, snapshot) {
                 final name = snapshot.data;
                 return Text(
-                  name == null || name.isEmpty ? 'Joueur' : name,
+                  name == null || name.isEmpty ? t('friendDefaultName') : name,
                   key: const Key('friend-name'),
                   style: const TextStyle(
                     fontFamily: 'Bangers',
@@ -111,14 +113,14 @@ class _FriendRow extends StatelessWidget {
           if (onInvite != null)
             ComicButton(
               key: const Key('friend-invite'),
-              label: 'Défier',
+              label: t('friendChallenge'),
               onPressed: onInvite,
             ),
           if (onRemove != null) ...[
             const SizedBox(width: 8),
             ComicButton(
               key: const Key('friend-remove'),
-              label: 'Retirer',
+              label: t('friendRemove'),
               variant: ComicButtonVariant.neutral,
               onPressed: onRemove,
             ),
