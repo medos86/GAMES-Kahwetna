@@ -297,4 +297,48 @@ const Map<String, String> frTexts = {
   'ludoFinished': '{c} arrive {place} !',
   'ludoFirst': '1er',
   'ludoNth': '{n}e',
+  'chkRuleGameTitle': '🎴 Le Jeu',
+  'chkRuleGameText':
+      'La Chkobba se joue avec 40 cartes italiennes (ou espagnoles). Le but est de ramasser le plus de cartes possible et de marquer des points.',
+  'chkRuleGoalTitle': '🎯 Objectif',
+  'chkRuleGoalText':
+      'Être le premier joueur à atteindre 11 points (ou plus selon les variantes).',
+  'chkRuleDealTitle': '📋 Distribution',
+  'chkRuleDeal1': 'Chaque joueur reçoit 3 cartes',
+  'chkRuleDeal2': '4 cartes sont placées sur le tapis au centre',
+  'chkRuleDeal3': 'Les cartes sont redistribuées quand les mains sont vides',
+  'chkRulePlayTitle': '🎮 Comment Jouer',
+  'chkRulePlay1': 'À votre tour, jouez une carte de votre main',
+  'chkRulePlay2':
+      'Ramassez les cartes du tapis dont la somme égale votre carte',
+  'chkRulePlay3':
+      'Si une carte de même valeur est sur le tapis, vous devez la prendre en priorité',
+  'chkRulePlay4':
+      'Si vous ramassez toutes les cartes du tapis : **Chkobba !** (+1 point), sauf avec la dernière carte de la manche',
+  'chkRulePlay5':
+      'Si vous ne pouvez rien ramasser, votre carte reste sur le tapis',
+  'chkRulePlay6':
+      'En fin de manche, les cartes restantes vont au dernier joueur qui a ramassé',
+  'chkRulePointsTitle': '🏆 Points',
+  'chkRulePts1': '**Chkobba :** 1 point (quand vous videz le tapis)',
+  'chkRulePts2': '**Plus de cartes :** 1 point (celui qui a ramassé le plus)',
+  'chkRulePts3': '**Plus de deniers (♦) :** 1 point',
+  'chkRulePts4': '**7 de deniers (Haya) :** 1 point',
+  'chkRulePts5':
+      '**Bermila :** 1 point (le plus de 7, ou le plus de 6 en cas d’égalité)',
+  'chkRuleValuesTitle': '💎 Valeurs des Cartes',
+  'chkRuleValues':
+      'As = 1, 2-7 = valeur nominale, Valet = 8, Cavalier = 9, Roi = 10',
+  'chkOnlineConnecting': 'Connexion à la partie…',
+  'chkOnlineWaiting': 'En attente de l’adversaire…',
+  'chkOnlineStarted': 'Partie lancée',
+  'chkOnlineYourTurn': 'À vous de jouer',
+  'chkOnlineOpponentTurn': 'Tour de l’adversaire',
+  'chkOnlineWon': 'Vous avez gagné !',
+  'chkOnlineLost': 'Vous avez perdu',
+  'chkOnlineEnded': 'Partie terminée',
+  'chkManualHintPick':
+      'Touche des cartes du tapis, ou le feutre vide pour poser ta carte',
+  'chkManualHintChoose': 'Choisis une carte de ta main',
+  'chkManualHintSum': 'Somme {sum}',
 };

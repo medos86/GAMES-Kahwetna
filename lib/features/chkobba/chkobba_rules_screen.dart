@@ -5,6 +5,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/game_safe_area.dart';
 import '../../core/strings.dart';
+import '../../core/i18n/app_language.dart';
 
 const _inkColor = Color(0xFF78350F);
 const _purpleColor = Color(0xFF7E22CE);
@@ -12,59 +13,58 @@ const _purpleColor = Color(0xFF7E22CE);
 /// Une section des règles (Rules.tsx). Le texte est repris tel quel ; « ** » encadre le gras.
 typedef _RuleSection = ({String title, String? paragraph, List<String> items});
 
-final _chkobbaRules = <_RuleSection>[
-  (
-    title: '🎴 Le Jeu',
-    paragraph: 'La Chkobba se joue avec 40 cartes italiennes (ou espagnoles). '
-        'Le but est de ramasser le plus de cartes possible et de marquer des points.',
-    items: [],
-  ),
-  (
-    title: '🎯 Objectif',
-    paragraph:
-        'Être le premier joueur à atteindre 11 points (ou plus selon les variantes).',
-    items: [],
-  ),
-  (
-    title: '📋 Distribution',
-    paragraph: null,
-    items: [
-      'Chaque joueur reçoit 3 cartes',
-      '4 cartes sont placées sur le tapis au centre',
-      'Les cartes sont redistribuées quand les mains sont vides',
-    ],
-  ),
-  (
-    title: '🎮 Comment Jouer',
-    paragraph: null,
-    items: [
-      'À votre tour, jouez une carte de votre main',
-      'Ramassez les cartes du tapis dont la somme égale votre carte',
-      'Si une carte de même valeur est sur le tapis, vous devez la prendre en priorité',
-      'Si vous ramassez toutes les cartes du tapis : **Chkobba !** (+1 point), sauf avec la dernière carte de la manche',
-      'Si vous ne pouvez rien ramasser, votre carte reste sur le tapis',
-      'En fin de manche, les cartes restantes vont au dernier joueur qui a ramassé',
-      Strings.chkobbaRuleHaya,
-    ],
-  ),
-  (
-    title: '🏆 Points',
-    paragraph: null,
-    items: [
-      '**Chkobba :** 1 point (quand vous videz le tapis)',
-      '**Plus de cartes :** 1 point (celui qui a ramassé le plus)',
-      '**Plus de deniers (♦) :** 1 point',
-      '**7 de deniers (Haya) :** 1 point',
-      "**Bermila :** 1 point (le plus de 7, ou le plus de 6 en cas d'égalité)",
-    ],
-  ),
-  (
-    title: '💎 Valeurs des Cartes',
-    paragraph:
-        'As = 1, 2-7 = valeur nominale, Valet = 8, Cavalier = 9, Roi = 10',
-    items: [],
-  ),
-];
+List<_RuleSection> _chkobbaRules() {
+  return [
+    (
+      title: t('chkRuleGameTitle'),
+      paragraph: t('chkRuleGameText'),
+      items: [],
+    ),
+    (
+      title: t('chkRuleGoalTitle'),
+      paragraph: t('chkRuleGoalText'),
+      items: [],
+    ),
+    (
+      title: t('chkRuleDealTitle'),
+      paragraph: null,
+      items: [
+        t('chkRuleDeal1'),
+        t('chkRuleDeal2'),
+        t('chkRuleDeal3'),
+      ],
+    ),
+    (
+      title: t('chkRulePlayTitle'),
+      paragraph: null,
+      items: [
+        t('chkRulePlay1'),
+        t('chkRulePlay2'),
+        t('chkRulePlay3'),
+        t('chkRulePlay4'),
+        t('chkRulePlay5'),
+        t('chkRulePlay6'),
+        Strings.chkobbaRuleHaya,
+      ],
+    ),
+    (
+      title: t('chkRulePointsTitle'),
+      paragraph: null,
+      items: [
+        t('chkRulePts1'),
+        t('chkRulePts2'),
+        t('chkRulePts3'),
+        t('chkRulePts4'),
+        t('chkRulePts5'),
+      ],
+    ),
+    (
+      title: t('chkRuleValuesTitle'),
+      paragraph: t('chkRuleValues'),
+      items: [],
+    ),
+  ];
+}
 
 /// Règles de la Chkobba (Rules.tsx), ouvertes depuis l'écran de jeu.
 class ChkobbaRulesScreen extends StatelessWidget {
@@ -99,7 +99,7 @@ class ChkobbaRulesScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         const _TitleCard(),
                         const SizedBox(height: 16),
-                        _SectionsCard(sections: _chkobbaRules),
+                        _SectionsCard(sections: _chkobbaRules()),
                       ],
                     ),
                   ),

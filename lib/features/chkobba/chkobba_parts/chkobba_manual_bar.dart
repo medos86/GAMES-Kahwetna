@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Barre du mode manuel : indique la sélection et la somme (#1180 : plus de bouton).
 /// Clignote en rouge après une prise ratée.
@@ -24,12 +25,11 @@ class ChkobbaManualBar extends StatelessWidget {
     if (feedback != null) {
       hint = feedback!;
     } else if (!cardChosen) {
-      hint = 'Choisis une carte de ta main';
+      hint = t('chkManualHintChoose');
     } else if (pickCount == 0) {
-      hint =
-          'Touche des cartes du tapis, ou le feutre vide pour poser ta carte';
+      hint = t('chkManualHintPick');
     } else {
-      hint = 'Somme $sum';
+      hint = tf('chkManualHintSum', {'sum': '$sum'});
     }
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
