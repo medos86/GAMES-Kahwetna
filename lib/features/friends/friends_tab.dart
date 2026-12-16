@@ -69,7 +69,7 @@ class FriendsTab extends StatelessWidget {
   }
 }
 
-class _FriendRow extends StatelessWidget {
+class _FriendRow extends StatefulWidget {
   const _FriendRow({
     required this.uid,
     required this.onRemove,
@@ -83,6 +83,23 @@ class _FriendRow extends StatelessWidget {
   final VoidCallback? onInvite;
 
   @override
+  State<_FriendRow> createState() => _FriendRowState();
+}
+
+class _FriendRowState extends State<_FriendRow> {
+  /// Pseudo lu une seule fois par ligne : une reconstruction ne relance pas la lecture
+  /// (sinon « Joueur » réapparaît à chaque rafraîchissement de la liste, issue #1865).
+  late Future<String?>? _name = widget.nameOf?.call(widget.uid);
+
+  @override
+  void didUpdateWidget(covariant _FriendRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uid != widget.uid) {
+      _name = widget.nameOf?.call(widget.uid);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Style BD (#1816) : case de papier, contour d'encre, boutons Bangers.
     return ComicPanel(
@@ -94,7 +111,7 @@ class _FriendRow extends StatelessWidget {
         children: [
           Expanded(
             child: FutureBuilder<String?>(
-              future: nameOf?.call(uid),
+              future: _name,
               builder: (context, snapshot) {
                 final name = snapshot.data;
                 return Text(
@@ -110,19 +127,19 @@ class _FriendRow extends StatelessWidget {
               },
             ),
           ),
-          if (onInvite != null)
+          if (widget.onInvite != null)
             ComicButton(
               key: Key('friend-invite'),
               label: t('friendChallenge'),
-              onPressed: onInvite,
+              onPressed: widget.onInvite,
             ),
-          if (onRemove != null) ...[
+          if (widget.onRemove != null) ...[
             const SizedBox(width: 8),
             ComicButton(
               key: Key('friend-remove'),
               label: t('friendRemove'),
               variant: ComicButtonVariant.neutral,
-              onPressed: onRemove,
+              onPressed: widget.onRemove,
             ),
           ],
         ],

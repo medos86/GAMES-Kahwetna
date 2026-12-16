@@ -179,13 +179,20 @@ class _RequestsLabel extends StatelessWidget {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Demandes',
-              style: TextStyle(
-                fontFamily: 'Bangers',
-                fontSize: 18,
-                letterSpacing: 0.8,
-                color: ComicPalette.ink,
+            // Le libellé rétrécit si l'onglet est étroit (Android, police plus large) :
+            // la pastille ne doit jamais déborder de l'onglet (issue #1864).
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: const Text(
+                  'Demandes',
+                  style: TextStyle(
+                    fontFamily: 'Bangers',
+                    fontSize: 18,
+                    letterSpacing: 0.8,
+                    color: ComicPalette.ink,
+                  ),
+                ),
               ),
             ),
             if (count > 0) ...[
