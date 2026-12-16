@@ -12,6 +12,7 @@ import '../../core/services/card_animations.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
 import '../../widgets/chkobba_showcase_overlay.dart';
+import 'chkobba_hand_grey.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/game_rays_background.dart';
@@ -820,9 +821,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         onPointerCancel: (_) => _setPreview(null),
         child: _liftIfChosen(
           card.id,
-          // Hors de mon tour : la main est grisée (offline uniquement).
-          Opacity(
-            opacity: canPlay ? 1.0 : 0.45,
+          // Hors de mon tour : la main est grisée et opaque (#1872).
+          chkobbaHandGrey(
+            canPlay: canPlay,
             child: ChkobbaCardFace(
               key: _key('hand:${card.id}'),
               card: card,
