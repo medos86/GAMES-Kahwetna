@@ -10,6 +10,7 @@ import '../../../core/multiplayer/room_snapshot.dart';
 import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
 ///
@@ -204,19 +205,19 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     if (error != null) return error;
     switch (_effectivePhase) {
       case OnlinePhase.connecting:
-        return 'Connexion à la partie…';
+        return t('chkOnlineConnecting');
       case OnlinePhase.waitingOpponent:
-        return 'En attente de l\'adversaire…';
+        return t('chkOnlineWaiting');
       case OnlinePhase.started:
-        return 'Partie lancée';
+        return t('chkOnlineStarted');
       case OnlinePhase.yourTurn:
-        return 'À vous de jouer';
+        return t('chkOnlineYourTurn');
       case OnlinePhase.opponentTurn:
-        return 'Tour de l\'adversaire';
+        return t('chkOnlineOpponentTurn');
       case OnlinePhase.finished:
-        if (widget.iWon == true) return 'Vous avez gagné !';
-        if (widget.iWon == false) return 'Vous avez perdu';
-        return 'Partie terminée';
+        if (widget.iWon == true) return t('chkOnlineWon');
+        if (widget.iWon == false) return t('chkOnlineLost');
+        return t('chkOnlineEnded');
     }
   }
 
