@@ -11,10 +11,12 @@ const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
 const { staleRoomIds } = require('./room_cleanup');
+const { verifySsvQuery } = require('./ssv');
+const wallet = require('./wallet');
 
 initializeApp();
 
@@ -121,3 +123,47 @@ exports.cleanupStaleRooms = onSchedule(
     }
   },
 );
+
+// Récompense « pub vue » (issues #1890, #1891) : crédit de 30 pièces, appelé par le réseau de pubs.
+// Pas d'appel client : la signature AdMob prouve que la vidéo a été vue jusqu'au bout.
+const SSV_KEYS_URL = 'https://gstatic.com/admob/reward/verifier-keys.json';
+const SSV_KEYS_TTL_MS = 24 * 60 * 60 * 1000; // Google fait tourner les clés : pas plus de 24 h.
+let ssvKeysCache = { at: 0, keys: [] };
+
+async function ssvKeys(now = Date.now()) {
+  if (now - ssvKeysCache.at < SSV_KEYS_TTL_MS && ssvKeysCache.keys.length) return ssvKeysCache.keys;
+  const res = await fetch(SSV_KEYS_URL);
+  if (!res.ok) throw new Error(`Clés SSV indisponibles : ${res.status}`);
+  const body = await res.json();
+  ssvKeysCache = { at: now, keys: body.keys };
+  return ssvKeysCache.keys;
+}
+
+exports.adRewardCallback = onRequest({ region: 'europe-west1' }, async (req, res) => {
+  const rawQuery = req.originalUrl.split('?')[1] ?? '';
+  const keys = await ssvKeys().catch(() => null);
+  if (!keys) {
+    res.status(503).send('verifier-keys indisponibles');
+    return;
+  }
+  const params = verifySsvQuery(rawQuery, keys);
+  if (!params) {
+    res.status(403).send('signature invalide');
+    return;
+  }
+  if (!params.user_id || !params.transaction_id) {
+    res.status(400).send('user_id ou transaction_id manquant');
+    return;
+  }
+  try {
+    const result = await wallet.creditAdOnce(getFirestore(), params.user_id, params.transaction_id);
+    res.status(200).json(result);
+  } catch (err) {
+    if (err instanceof wallet.WalletError) {
+      res.status(429).send(err.message);
+      return;
+    }
+    throw err;
+  }
+});
+
