@@ -96,9 +96,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
       child: DefaultTabController(
         length: 3,
         child: Scaffold(
-          backgroundColor: Colors.transparent,
+          backgroundColor: ComicPalette.transparent,
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
+            backgroundColor: ComicPalette.transparent,
             foregroundColor: ComicPalette.ink,
             elevation: 0,
             title: const Text(
