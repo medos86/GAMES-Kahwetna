@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_language.dart';
 part of '../main_menu_screen.dart';
 
 class _Header extends StatelessWidget {
@@ -55,11 +56,11 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-        const Spacer(),
+        Spacer(),
         if (onStats != null) ...[
           _ComicSettingsButton(
             icon: Icons.bar_chart,
-            semanticLabel: 'Statistiques',
+            semanticLabel: t('menuStatsLabel'),
             onTap: onStats!,
           ),
           const SizedBox(width: 10),
@@ -71,9 +72,9 @@ class _Header extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               _ComicSettingsButton(
-                key: const Key('menu-friends'),
+                key: Key('menu-friends'),
                 icon: Icons.group,
-                semanticLabel: 'Amis',
+                semanticLabel: t('menuFriendsLabel'),
                 onTap: onFriends!,
               ),
               if (pendingRequests > 0)
