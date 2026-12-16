@@ -60,7 +60,7 @@ class InviteBanner extends StatelessWidget {
           if (onAccept != null)
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF5C842),
+                backgroundColor: Color(0xFFF5C842),
                 foregroundColor: Colors.black,
               ),
               onPressed: () => onAccept!(invite),

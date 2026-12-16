@@ -96,7 +96,7 @@ class _ConfirmDialog extends StatelessWidget {
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Text(
           t('deleteBody'),
           textAlign: TextAlign.center,
@@ -104,7 +104,7 @@ class _ConfirmDialog extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         ElevatedButton(
-          key: const Key('confirm-delete'),
+          key: Key('confirm-delete'),
           style: ElevatedButton.styleFrom(
             backgroundColor: ComicPalette.dangerRed,
             foregroundColor: ComicPalette.white,
@@ -113,7 +113,7 @@ class _ConfirmDialog extends StatelessWidget {
           child: Text(t('deleteConfirm')),
         ),
         TextButton(
-          key: const Key('cancel-delete'),
+          key: Key('cancel-delete'),
           style: TextButton.styleFrom(foregroundColor: ComicPalette.white),
           onPressed: () => Navigator.of(context).pop(false),
           child: Text(t('deleteCancel')),

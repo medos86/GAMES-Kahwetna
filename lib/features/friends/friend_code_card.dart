@@ -48,7 +48,7 @@ class FriendCodeCard extends StatelessWidget {
               color: ComicPalette.ink,
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -58,7 +58,7 @@ class FriendCodeCard extends StatelessWidget {
                   Clipboard.setData(ClipboardData(text: code));
                 },
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               ComicButton(
                 label: t('friendRegenerate'),
                 variant: ComicButtonVariant.neutral,

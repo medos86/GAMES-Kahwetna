@@ -112,14 +112,14 @@ class _FriendRow extends StatelessWidget {
           ),
           if (onInvite != null)
             ComicButton(
-              key: const Key('friend-invite'),
+              key: Key('friend-invite'),
               label: t('friendChallenge'),
               onPressed: onInvite,
             ),
           if (onRemove != null) ...[
             const SizedBox(width: 8),
             ComicButton(
-              key: const Key('friend-remove'),
+              key: Key('friend-remove'),
               label: t('friendRemove'),
               variant: ComicButtonVariant.neutral,
               onPressed: onRemove,

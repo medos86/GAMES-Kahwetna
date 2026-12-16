@@ -35,7 +35,7 @@ class RequestsTab extends StatelessWidget {
         }
         final list = snapshot.data!;
         if (list.isEmpty) {
-          return const Center(
+          return Center(
             key: Key('requests-empty'),
             child: Text(
               t('requestsEmpty'),
@@ -46,7 +46,7 @@ class RequestsTab extends StatelessWidget {
         return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: list.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (_, __) => SizedBox(height: 8),
           itemBuilder: (context, index) {
             final uid = list[index];
             return _RequestRow(
@@ -94,14 +94,14 @@ class _RequestRow extends StatelessWidget {
             ),
           ),
           ComicButton(
-            key: const Key('request-decline'),
+            key: Key('request-decline'),
             label: t('friendDecline'),
             variant: ComicButtonVariant.neutral,
             onPressed: onDecline,
           ),
           const SizedBox(width: 8),
           ComicButton(
-            key: const Key('request-accept'),
+            key: Key('request-accept'),
             label: t('friendAccept'),
             onPressed: onAccept,
           ),

@@ -66,7 +66,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       key: Key('invites-empty'),
       child: Text(
         t('invitesEmpty'),
@@ -109,14 +109,14 @@ class _InviteRow extends StatelessWidget {
             ),
           ),
           ComicButton(
-            key: const Key('invite-decline'),
+            key: Key('invite-decline'),
             label: t('friendDecline'),
             variant: ComicButtonVariant.neutral,
             onPressed: onDecline,
           ),
           const SizedBox(width: 8),
           ComicButton(
-            key: const Key('invite-accept'),
+            key: Key('invite-accept'),
             label: t('inviteJoin'),
             onPressed: onAccept,
           ),

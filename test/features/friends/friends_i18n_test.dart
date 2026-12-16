@@ -10,7 +10,7 @@ import 'package:kahwetne/features/friends/add_friend_field.dart';
 void main() {
   tearDown(() => appLanguage.value = AppLanguage.fr);
 
-  test('le message d\'envoi suit la langue courante', () {
+  test("le message d'envoi suit la langue courante", () {
     appLanguage.value = AppLanguage.fr;
     expect(addFriendMessage(SendOutcome.sent), 'Demande envoyée !');
     appLanguage.value = AppLanguage.en;
@@ -40,7 +40,9 @@ void main() {
     ];
     // Un texte visible est une chaîne contenant une lettre accentuée ou un mot
     // français courant, hors commentaires.
-    final literal = RegExp(r"'[^'\n]*(Aucune|Refuser|Accepter|Supprimer|Annuler|Demande|Code )[^'\n]*'");
+    final literal = RegExp(
+      r"'[^'\n]*(Aucune|Refuser|Accepter|Supprimer|Annuler|Demande|Code )[^'\n]*'",
+    );
     for (final path in files) {
       final lines = File(path).readAsLinesSync();
       for (final line in lines) {

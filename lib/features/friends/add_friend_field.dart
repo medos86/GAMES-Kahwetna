@@ -74,7 +74,7 @@ class _AddFriendFieldState extends State<AddFriendField> {
               key: const Key('add-friend-code'),
               controller: _controller,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: t('friendCodeLabel'),
                 // Police BD (Bangers) comme les autres textes (#1840).
                 labelStyle: TextStyle(
@@ -104,7 +104,7 @@ class _AddFriendFieldState extends State<AddFriendField> {
           // Style BD (#1816) : bouton jaune à contour d'encre. Pendant l'envoi,
           // le libellé change pour montrer que la demande part (#1840).
           ComicButton(
-            key: const Key('add-friend-send'),
+            key: Key('add-friend-send'),
             onPressed: _busy ? null : _send,
             label: _busy ? t('friendSending') : t('friendSendRequest'),
           ),
