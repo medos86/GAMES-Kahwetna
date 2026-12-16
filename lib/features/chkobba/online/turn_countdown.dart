@@ -59,7 +59,10 @@ class TurnCountdownRing extends StatelessWidget {
 
     return Semantics(
       liveRegion: urgent,
-      label: tf('chkobbaTurnCountdown', {'who': myTurn ? t('chkobbaYourTurn') : t('chkobbaOpponent'), 's': '$secondsLeft'}),
+      label: tf('chkobbaTurnCountdown', {
+        'who': myTurn ? t('chkobbaYourTurn') : t('chkobbaOpponent'),
+        's': '$secondsLeft',
+      }),
       child: AnimatedScale(
         scale: urgent ? 1.08 : 1,
         duration: const Duration(milliseconds: 300),

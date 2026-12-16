@@ -103,14 +103,12 @@ String _noteText(LudoNote note, bool solo) {
     NoMoveNote() => tf('ludoNoMoveNote', {'c': label(note.color)}),
     ThreeSixesNote() => tf('ludoThreeSixes', {'c': label(note.color)}),
     CapturedNote(:final victims) => tf('ludoCaptured', {
-        'victims': victims.map(label).join(', '),
-      }),
+      'victims': victims.map(label).join(', '),
+    }),
     FinishedNote(:final place) => tf('ludoFinished', {
-        'c': label(note.color),
-        'place': place == 1
-            ? t('ludoFirst')
-            : tf('ludoNth', {'n': '$place'}),
-      }),
+      'c': label(note.color),
+      'place': place == 1 ? t('ludoFirst') : tf('ludoNth', {'n': '$place'}),
+    }),
   };
 }
 

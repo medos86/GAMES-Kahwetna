@@ -287,7 +287,7 @@ const Map<String, String> arTexts = {
   'ludoNoMoveNote': 'السابق: {c} لم يكن لديه أي حركة ممكنة',
   'ludoThreeSixes': '{c}: ثلاث ستّات متتالية، خسر الدور',
   'ludoCaptured': 'أسر: {victims} أُعيد إلى القاعدة',
-  'ludoFinished': '{c} يصل في المركز {place}!',
+  'ludoFinished': '{c} يصل {place}!',
   'ludoFirst': 'الأول',
-  'ludoNth': '{n}',
+  'ludoNth': 'رقم {n}',
 };
