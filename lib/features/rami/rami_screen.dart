@@ -11,6 +11,7 @@ import '../../core/layout/device_metrics.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
+import '../../game/rami_rank.dart';
 import '../../core/menu/menu_models.dart';
 import 'rami_cancel_orb.dart';
 import 'rami_card_view.dart';
@@ -27,6 +28,7 @@ import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
 import 'rami_joker_zones.dart';
 import '../../core/strings.dart';
+import '../../widgets/game_end_card.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
@@ -1576,7 +1578,7 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Récapitulatif de manche, ou de partie quand un joueur atteint l'objectif.
+  /// Récapitulatif de manche : la fin de partie passe par [_matchEnd].
   /// Texte de l'éclat d'annonce : qui a gagné la manche (#417).
   String _revealBurst(rules.RamiState g) {
     final winner = g.roundResult?.winner;
@@ -1584,19 +1586,36 @@ class _RamiScreenState extends State<RamiScreen>
     return winner == 0 ? 'GAGNÉ !' : '${_nameOf(winner)} GAGNE !';
   }
 
+  /// Fin de partie : même écran que Chkobba et Domino, avec le rang du joueur.
+  Widget _matchEnd(rules.RamiState g) {
+    final rank = ramiRankOf(g.scores, 0);
+    return ColoredBox(
+      color: Colors.black54,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: GameEndCard(
+            won: rank <= 2,
+            title: Strings.ramiRank(rank),
+            score: '${g.scores[0]}',
+            prefix: 'rami',
+            revealed: _endSeq.revealed,
+            onReplay: () => _deal(_c.restart),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _summary(rules.RamiState g) {
+    if (g.matchWinner != null) return _matchEnd(g);
     final result = g.roundResult!;
     final winner = result.winner;
-    final matchWinner = g.matchWinner;
-    final title = matchWinner != null
-        ? (matchWinner == 0 ? Strings.victory : Strings.defeat)
-        : winner == 0
-            ? Strings.roundWon
-            : winner == null
-                ? Strings.drawExhausted
-                : '${_nameOf(winner)} gagne la manche';
-    final isOver = matchWinner != null;
-    final badge = isOver ? Strings.matchOver : 'MANCHE ${g.round}';
+    final title = winner == 0
+        ? Strings.roundWon
+        : winner == null
+            ? Strings.drawExhausted
+            : '${_nameOf(winner)} gagne la manche';
     return ColoredBox(
       color: Colors.black54,
       child: Center(
@@ -1604,9 +1623,7 @@ class _RamiScreenState extends State<RamiScreen>
           padding: const EdgeInsets.all(16),
           child: RoundResultPanel(
             title: title,
-            badge: badge,
-            won: isOver ? matchWinner == 0 : null,
-            revealed: isOver ? _endSeq.revealed : null,
+            badge: 'MANCHE ${g.round}',
             rows: [
               for (var seat = 0; seat < 4; seat++)
                 RoundResultRow(
@@ -1625,17 +1642,9 @@ class _RamiScreenState extends State<RamiScreen>
             ],
             actions: [
               DialogButton(
-                label: isOver ? Strings.replay : Strings.nextRoundButton,
-                onTap: () => _deal(isOver ? _c.restart : _c.nextRound),
+                label: Strings.nextRoundButton,
+                onTap: () => _deal(_c.nextRound),
               ),
-              if (isOver)
-                TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(
-                    Strings.backToMenu,
-                    style: const TextStyle(color: ComicPalette.ink),
-                  ),
-                ),
             ],
           ),
         ),

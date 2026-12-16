@@ -101,6 +101,8 @@ abstract final class Strings {
   static String get suitTrefle => t('suitTrefle');
   static String get victory => t('victory');
   static String get defeat => t('defeat');
+  /// Rang final au Rami : `rank` vaut 1 à 4.
+  static String ramiRank(int rank) => t('rankPlace$rank');
   static String get menuLabel => t('menuLabel');
   static String get close => t('close');
   static String get replay => t('replay');
