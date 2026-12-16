@@ -377,4 +377,5 @@ const Map<String, String> enTexts = {
   'walletCostLabel': 'Cost:',
   'walletYourBalance': 'Your balance:',
   'walletPlayOnline': 'Play',
+  'walletOffline': 'Connect to earn coins',
 };

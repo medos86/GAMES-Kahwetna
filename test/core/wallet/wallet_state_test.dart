@@ -18,6 +18,12 @@ void main() {
       expect(s.lastAdDate, '2026-12-16');
     });
 
+    test('valeur du cache : signalée comme hors connexion', () {
+      final s = WalletState.fromMap(null, fromCache: true);
+      expect(s.fromCache, isTrue);
+      expect(WalletState.empty.fromCache, isFalse);
+    });
+
     test('un compteur d\'un autre jour compte pour zéro', () {
       const s = WalletState(balance: 0, adsToday: 7, lastAdDate: '2026-12-15');
       expect(s.adsTodayOn('2026-12-16'), 0);
