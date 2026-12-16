@@ -69,9 +69,15 @@ class ChkobbaRoundCard extends StatelessWidget {
     this.revealed,
     this.onReplay,
     this.continueLabel,
+    this.youName,
+    this.oppName,
   });
 
   final ChkobbaRoundScore summary;
+
+  /// Pseudos réels (en ligne). Null : libellés « Vous / Adversaire ».
+  final String? youName;
+  final String? oppName;
   final VoidCallback onContinue;
 
   /// Issue #1729 : fin de partie, « Rejouer » (repli : [onContinue]).
@@ -153,8 +159,8 @@ class ChkobbaRoundCard extends StatelessWidget {
       rows: const [],
       body: _ScoreTable(
         categories: _categories,
-        youName: t('you'),
-        oppName: t('opponent'),
+        youName: youName ?? t('you'),
+        oppName: oppName ?? t('opponent'),
         youAvatar: _avatarAt(0),
         oppAvatar: _avatarAt(1),
         youPoints: (c) => _pointsFor(Player.player, c.matches),

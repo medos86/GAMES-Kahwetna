@@ -119,6 +119,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
   String _playerName = _fallbackPlayerName;
   String _opponentName = pickOpponentName(math.Random());
 
+  /// En ligne, le pseudo réel de la salle remplace « Vous / Adversaire » (#1887).
+  bool get _isOnline => (widget.opponentName ?? '').isNotEmpty;
+
   @override
   void initState() {
     super.initState();
@@ -665,7 +668,11 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                         rows: [
                           for (final p in Player.values)
                             GameScoreRow(
-                              label: t(p == Player.player ? 'you' : 'opponent'),
+                              label: _isOnline
+                                  ? (p == Player.player
+                                      ? _playerName
+                                      : _opponentName)
+                                  : t(p == Player.player ? 'you' : 'opponent'),
                               value: game.scores[p]!,
                               avatarId: _avatarIds[p.index],
                               rounds: [
@@ -793,6 +800,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                     revealed: _endSeq.revealed,
                     summary: summary,
                     avatarIds: _avatarIds,
+                    youName: _isOnline ? _playerName : null,
+                    oppName: _isOnline ? _opponentName : null,
                     onContinue: () => _deal(_board.continueAfterRound),
                     onReplay: () => _deal(_board.startNewGame),
                     continueLabel: _board.roundContinueLabel,

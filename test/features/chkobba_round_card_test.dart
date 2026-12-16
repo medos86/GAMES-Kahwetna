@@ -116,4 +116,36 @@ void main() {
       expect(replayed, 1);
     },
   );
+
+  testWidgets('en ligne (#1887) : pseudos réels dans le tableau de manche', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        ChkobbaRoundCard(
+          summary: _summary(),
+          onContinue: () {},
+          youName: 'Ahmed',
+          oppName: 'Salma',
+        ),
+      ),
+    );
+
+    expect(find.text('Ahmed'), findsWidgets);
+    expect(find.text('Salma'), findsWidgets);
+    expect(find.text('Vous'), findsNothing);
+    expect(find.text('Adversaire'), findsNothing);
+  });
+
+  testWidgets('solo (#1887) : libellés Vous / Adversaire inchangés', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(ChkobbaRoundCard(
+      summary: _summary(),
+      onContinue: () {},
+    )));
+
+    expect(find.text('Vous'), findsWidgets);
+    expect(find.text('Adversaire'), findsWidgets);
+  });
 }
