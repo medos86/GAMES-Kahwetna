@@ -443,3 +443,35 @@ describe('Accords de fin de manche (issue #1844)', () => {
     await assertFails(getDocs(collection(as('carol'), 'rooms/ROOM1/acks')));
   });
 });
+
+describe('Solde de pièces (issue #1890)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wallets/alice'), { balance: 50, adsToday: 0, lastAdDate: '2026-01-01' });
+    });
+  });
+
+  it('le joueur lit son propre solde', async () => {
+    await assertSucceeds(getDoc(doc(as('alice'), 'wallets/alice')));
+  });
+
+  it('un autre joueur ne lit pas le solde', async () => {
+    await assertFails(getDoc(doc(as('bob'), 'wallets/alice')));
+  });
+
+  it('le joueur ne peut pas écrire son solde', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'wallets/alice'), { balance: 999999 }));
+  });
+
+  it('le joueur ne peut pas créer de solde', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'wallets/bob'), { balance: 1000 }));
+  });
+
+  it('pas de listing des soldes', async () => {
+    await assertFails(getDocs(collection(as('alice'), 'wallets')));
+  });
+
+  it('un visiteur non connecté ne lit rien', async () => {
+    await assertFails(getDoc(doc(anon(), 'wallets/alice')));
+  });
+});
