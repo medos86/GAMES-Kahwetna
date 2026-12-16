@@ -1,14 +1,9 @@
 part of '../main_menu_screen.dart';
 
 class _Background extends StatelessWidget {
-  const _Background({
-    required this.difficulty,
-    this.imageAsset = kMenuBackgroundAsset,
-  });
+  const _Background({required this.difficulty});
 
   final Difficulty difficulty;
-  // Photo du jeu (écran de niveau) ou fond commun du menu.
-  final String imageAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +26,14 @@ class _Background extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Fond commun au menu, ou photo du jeu sur l'écran de niveau.
+        // Fond commun du menu.
         Transform.scale(
           scale: scale,
           child: ColorFiltered(
             colorFilter: filter,
             child: Image.asset(
-              imageAsset,
-              key: ValueKey(imageAsset),
+              kMenuBackgroundAsset,
+              key: ValueKey(kMenuBackgroundAsset),
               semanticLabel: Strings.menuBackgroundAlt,
               fit: BoxFit.cover,
               alignment: Alignment.center,
