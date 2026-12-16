@@ -11,7 +11,9 @@ import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
+import '../../core/multiplayer/room_snapshot.dart';
 import '../../core/services/profile_store.dart';
+import '../chkobba/online/waiting_countdown.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
 import 'invite_feed.dart';
@@ -35,8 +37,12 @@ class LiveFriendsScreen extends StatefulWidget {
     this.loadOnlineId,
     this.publicNames,
     this.onRoomCode,
+    this.watchRoom,
     this.friendsOnly = false,
   });
+
+  /// Suit une salle créée par une invitation : elle passe à « started » quand l'ami accepte.
+  final Stream<RoomSnapshot?> Function(String code)? watchRoom;
 
   /// Pseudos publics des amis (issue #1802). Null : « Joueur » partout.
   final PublicNames? publicNames;
@@ -71,6 +77,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   late String _code;
   late final Stream<List<String>> _friends;
   late final Stream<List<String>> _incoming;
+  StreamSubscription<RoomSnapshot?>? _roomSub;
+  String? _waitingRoom;
 
   @override
   void initState() {
@@ -78,6 +86,12 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     _code = widget.initialCode;
     _friends = widget.service.graph.friendsOf(widget.uid);
     _incoming = widget.service.graph.incomingFrom(widget.uid);
+  }
+
+  @override
+  void dispose() {
+    _roomSub?.cancel();
+    super.dispose();
   }
 
   /// Renvoie le code de salle au panneau inline, ou ferme l'écran s'il est seul (#1811).
@@ -146,10 +160,32 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   /// ouvre la salle et attend l'ami sans code à taper (#1741).
   void _inviteFriend(String friend) => unawaited(_inviteAndWait(friend));
 
+  /// Reste sur l'écran avec le compte à rebours, et ouvre le plateau dès que l'ami accepte.
   Future<void> _inviteAndWait(String friend) async {
     final code = await _invite(friend);
     if (!mounted || code == null) return;
-    _finish(code);
+    _watchForAcceptance(code);
+  }
+
+  void _watchForAcceptance(String code) {
+    _roomSub?.cancel();
+    _roomSub = null;
+    setState(() => _waitingRoom = code);
+    final watch = widget.watchRoom;
+    if (watch == null) return;
+    _roomSub = watch(code).listen((snapshot) {
+      if (snapshot == null || !snapshot.started) return;
+      _roomSub?.cancel();
+      _roomSub = null;
+      if (!mounted) return;
+      setState(() => _waitingRoom = null);
+      _finish(code);
+    });
+  }
+
+  void _onWaitExpired() {
+    _roomSub?.cancel();
+    _roomSub = null;
   }
 
   void _acceptFriendInvite(FriendInvite invite) =>
@@ -170,10 +206,24 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final canInvite = widget.invites != null;
     final canAnswer = feed != null;
     if (widget.friendsOnly) {
-      return FriendsTab(
+      final list = FriendsTab(
         friends: _friends,
         onInvite: canInvite ? _inviteFriend : null,
         nameOf: widget.publicNames?.nameOf,
+      );
+      final waiting = _waitingRoom;
+      if (waiting == null) return list;
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: WaitingCountdown(
+              key: ValueKey(waiting),
+              onExpired: _onWaitExpired,
+            ),
+          ),
+          Expanded(child: list),
+        ],
       );
     }
     return FriendsScreen(
@@ -259,6 +309,7 @@ Future<Widget> _buildLiveFriendsScreen(
     codes: codes,
     initialCode: code,
     onRoomCode: onRoomCode,
+    watchRoom: (room) => watchRoomInFirestore(db, room),
     invites: invites,
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
