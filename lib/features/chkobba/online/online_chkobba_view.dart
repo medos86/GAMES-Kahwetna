@@ -10,6 +10,7 @@ import '../../../core/multiplayer/room_snapshot.dart';
 import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
+import 'waiting_countdown.dart';
 import '../../../core/i18n/app_language.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
@@ -245,6 +246,11 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
               key: const Key('online-message'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            if (_effectivePhase == OnlinePhase.waitingOpponent ||
+                _effectivePhase == OnlinePhase.connecting) ...[
+              const SizedBox(height: 16),
+              const WaitingCountdown(),
+            ],
             if (showCode) ...[
               const SizedBox(height: 16),
               const Text('Code de la salle'),
