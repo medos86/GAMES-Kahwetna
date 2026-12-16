@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/theme/comic_palette.dart';
+import '../../core/theme/game_style.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import 'add_friend_field.dart';
 import 'friend_code_card.dart';
@@ -83,12 +84,21 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
+    // Fond en dégradé jaune → orange (style de la bannière Chkobba).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: GameStyle.current.chkobbaGradient,
+        ),
+      ),
+      child: DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: ComicPalette.yellow,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
-          backgroundColor: ComicPalette.yellow,
+          backgroundColor: Colors.transparent,
           foregroundColor: ComicPalette.ink,
           elevation: 0,
           title: const Text(
@@ -159,6 +169,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }
