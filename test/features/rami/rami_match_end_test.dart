@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
-import 'package:kahwetne/core/strings.dart';
+import 'package:kahwetne/features/rami/rami_end_title.dart';
 import 'package:kahwetne/widgets/game_end_card.dart';
 
 // Fin de partie Rami : rang au lieu de victoire / défaite, gifs rami_end.
@@ -12,16 +12,16 @@ void main() {
   tearDown(() => appLanguage.value = AppLanguage.fr);
 
   test('le rang se lit en français', () {
-    expect(Strings.ramiRank(1), 'Tu es 1er');
-    expect(Strings.ramiRank(2), 'Tu es 2ème');
-    expect(Strings.ramiRank(3), 'Tu es 3ème');
-    expect(Strings.ramiRank(4), 'Tu es 4ème');
+    expect(ramiRankTitle(1), 'Tu es 1er');
+    expect(ramiRankTitle(2), 'Tu es 2ème');
+    expect(ramiRankTitle(3), 'Tu es 3ème');
+    expect(ramiRankTitle(4), 'Tu es 4ème');
   });
 
   test('le rang se lit en anglais', () {
     appLanguage.value = AppLanguage.en;
-    expect(Strings.ramiRank(1), 'You are 1st');
-    expect(Strings.ramiRank(4), 'You are 4th');
+    expect(ramiRankTitle(1), 'You are 1st');
+    expect(ramiRankTitle(4), 'You are 4th');
   });
 
   test('les gifs Rami sont présents et portent le bon nom', () {
@@ -46,7 +46,7 @@ void main() {
             width: 380,
             child: GameEndCard(
               won: true,
-              title: Strings.ramiRank(2),
+              title: ramiRankTitle(2),
               score: '42',
               prefix: 'rami',
               onReplay: () {},

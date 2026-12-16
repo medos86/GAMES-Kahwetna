@@ -23,6 +23,7 @@ import 'rami_direct_plate.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_hand_spread.dart';
+import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
 import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
@@ -1596,7 +1597,7 @@ class _RamiScreenState extends State<RamiScreen>
           padding: const EdgeInsets.all(16),
           child: GameEndCard(
             won: rank <= 2,
-            title: Strings.ramiRank(rank),
+            title: ramiRankTitle(rank),
             score: '${g.scores[0]}',
             prefix: 'rami',
             revealed: _endSeq.revealed,
