@@ -66,9 +66,12 @@ double _handOpacity(WidgetTester tester, String id) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('main grisée pendant le tour adverse', (tester) async {
+  testWidgets('main grisée et opaque pendant le tour adverse (#1872)', (
+    tester,
+  ) async {
     await _pump(tester, _state(turn: Player.opponent));
-    expect(_handOpacity(tester, 'batons-5'), lessThan(1.0));
+    expect(_handOpacity(tester, 'batons-5'), 1.0);
+    expect(find.byType(ColorFiltered), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
