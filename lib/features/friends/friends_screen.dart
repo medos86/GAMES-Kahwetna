@@ -94,82 +94,82 @@ class _FriendsScreenState extends State<FriendsScreen> {
         ),
       ),
       child: DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
+        length: 3,
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          foregroundColor: ComicPalette.ink,
-          elevation: 0,
-          title: const Text(
-            'Amis',
-            key: Key('friends-title'),
-            style: TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: 30,
-              letterSpacing: 1,
-              color: ComicPalette.ink,
-            ),
-          ),
-          bottom: TabBar(
-            labelColor: ComicPalette.ink,
-            unselectedLabelColor: ComicPalette.ink,
-            indicatorColor: ComicPalette.ink,
-            labelStyle: const TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: 18,
-              letterSpacing: 0.8,
-            ),
-            tabs: [
-              const Tab(key: Key('tab-friends'), text: 'Amis'),
-              Tab(
-                key: const Key('tab-requests'),
-                child: _RequestsLabel(requests: _requests.stream),
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            foregroundColor: ComicPalette.ink,
+            elevation: 0,
+            title: const Text(
+              'Amis',
+              key: Key('friends-title'),
+              style: TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 30,
+                letterSpacing: 1,
+                color: ComicPalette.ink,
               ),
-              const Tab(key: Key('tab-invites'), text: 'Invitations'),
-            ],
+            ),
+            bottom: TabBar(
+              labelColor: ComicPalette.ink,
+              unselectedLabelColor: ComicPalette.ink,
+              indicatorColor: ComicPalette.ink,
+              labelStyle: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 18,
+                letterSpacing: 0.8,
+              ),
+              tabs: [
+                const Tab(key: Key('tab-friends'), text: 'Amis'),
+                Tab(
+                  key: const Key('tab-requests'),
+                  child: _RequestsLabel(requests: _requests.stream),
+                ),
+                const Tab(key: Key('tab-invites'), text: 'Invitations'),
+              ],
+            ),
           ),
-        ),
-        body: HalftoneBackground(
-          child: TabBarView(
-            children: [
-              Column(
-                children: [
-                  if (widget.code != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: FriendCodeCard(
-                        code: widget.code!,
-                        onRegenerate: widget.onRegenerate ?? () {},
+          body: HalftoneBackground(
+            child: TabBarView(
+              children: [
+                Column(
+                  children: [
+                    if (widget.code != null)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: FriendCodeCard(
+                          code: widget.code!,
+                          onRegenerate: widget.onRegenerate ?? () {},
+                        ),
+                      ),
+                    if (widget.onAddByCode != null)
+                      AddFriendField(onSubmit: widget.onAddByCode!),
+                    Expanded(
+                      child: FriendsTab(
+                        friends: widget.friends,
+                        onRemove: widget.onRemove,
+                        onInvite: widget.onInvite,
+                        nameOf: widget.nameOf,
                       ),
                     ),
-                  if (widget.onAddByCode != null)
-                    AddFriendField(onSubmit: widget.onAddByCode!),
-                  Expanded(
-                    child: FriendsTab(
-                      friends: widget.friends,
-                      onRemove: widget.onRemove,
-                      onInvite: widget.onInvite,
-                      nameOf: widget.nameOf,
-                    ),
-                  ),
-                ],
-              ),
-              RequestsTab(
-                incoming: _requests.stream,
-                onAccept: widget.onAccept,
-                onDecline: widget.onDecline,
-              ),
-              InvitesTab(
-                invites: widget.invites,
-                onAccept: widget.onAcceptInvite ?? _noopInvite,
-                onDecline: widget.onDeclineInvite ?? _noopInvite,
-              ),
-            ],
+                  ],
+                ),
+                RequestsTab(
+                  incoming: _requests.stream,
+                  onAccept: widget.onAccept,
+                  onDecline: widget.onDecline,
+                ),
+                InvitesTab(
+                  invites: widget.invites,
+                  onAccept: widget.onAcceptInvite ?? _noopInvite,
+                  onDecline: widget.onDeclineInvite ?? _noopInvite,
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }
