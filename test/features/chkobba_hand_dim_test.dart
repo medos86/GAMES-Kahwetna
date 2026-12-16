@@ -11,23 +11,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 ChkobbaCard _card(Suit suit, int rank) =>
     ChkobbaCard(suit: suit, rank: rank, id: '${suit.name}-$rank');
 
-ChkobbaState _state({required Player turn}) => ChkobbaState(
-  targetScore: 11,
-  deck: const [],
-  hands: {
-    Player.player: [_card(Suit.batons, 5)],
-    Player.opponent: [_card(Suit.deniers, 2)],
-  },
-  table: [_card(Suit.coupes, 9)],
-  won: {Player.player: const [], Player.opponent: const []},
-  chkobbas: {Player.player: 0, Player.opponent: 0},
-  scores: {Player.player: 0, Player.opponent: 0},
-  lastCapturer: null,
-  turn: turn,
-  starter: turn,
-  round: 1,
-  winner: null,
-);
+ChkobbaState _state({
+  required Player turn,
+}) =>
+    ChkobbaState(
+      targetScore: 11,
+      deck: const [],
+      hands: {
+        Player.player: [_card(Suit.batons, 5)],
+        Player.opponent: [_card(Suit.deniers, 2)],
+      },
+      table: [_card(Suit.coupes, 9)],
+      won: {Player.player: const [], Player.opponent: const []},
+      chkobbas: {Player.player: 0, Player.opponent: 0},
+      scores: {Player.player: 0, Player.opponent: 0},
+      lastCapturer: null,
+      turn: turn,
+      starter: turn,
+      round: 1,
+      winner: null,
+    );
 
 Future<void> _pump(WidgetTester tester, ChkobbaState state) async {
   tester.view.physicalSize = const Size(390, 844) * 3;
