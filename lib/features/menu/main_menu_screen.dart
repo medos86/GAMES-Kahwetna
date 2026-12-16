@@ -397,12 +397,26 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           backgroundColor: const Color(0xFF2BB8EA),
           body: Stack(
             children: [
-              _Background(
-                difficulty: _difficulty,
-                imageAsset: _screen == _MenuScreen.difficulty
-                    ? _selected.backgroundAsset
-                    : kMenuBackgroundAsset,
-              ),
+              // Chkobba (écran de niveau) : dégradé vertical, sans photo (#1869).
+              if (_isBdChkobbaSetup)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: GameStyle.current.chkobbaGradient,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                _Background(
+                  difficulty: _difficulty,
+                  imageAsset: _screen == _MenuScreen.difficulty
+                      ? _selected.backgroundAsset
+                      : kMenuBackgroundAsset,
+                ),
               if (_screen == _MenuScreen.menu)
                 MoodTint(color: _focused.gradientFrom),
               // Trame de points du menu : radial-gradient(#17203f 1.2px) 7px, opacité 0.07.
@@ -543,7 +557,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   // ---------- Écran 2 : niveau et score ----------
 
+  /// Vrai sur l'écran de niveau de la Chkobba : rendu BD dédié (#1869).
+  bool get _isBdChkobbaSetup =>
+      _screen == _MenuScreen.difficulty && _selected.name == 'Chkobba';
+
   Widget _buildDifficulty({required double vw, required bool sm}) {
+    if (_selected.name == 'Chkobba') return _buildChkobbaSetup(sm: sm);
     final wide = vw >= 540;
     final scoreOptions = _selected.targets;
     final isChkobba = _selected.name == 'Chkobba';
@@ -635,6 +654,171 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Écran de niveau de la Chkobba en style BD : pas de panneau, boutons comic,
+  /// peu de texte. Source des autres jeux (#1869).
+  Widget _buildChkobbaSetup({required bool sm}) {
+    final scoreOptions = _selected.targets;
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: sm ? 28 : 20,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Solo / En ligne.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _bdChoice(
+                            label: 'Solo',
+                            icon: Icons.person,
+                            active: !_chkobbaOnline,
+                            onTap: () => setState(() => _chkobbaOnline = false),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _bdChoice(
+                            label: 'En ligne',
+                            icon: Icons.wifi,
+                            active: _chkobbaOnline,
+                            onTap: () => setState(() => _chkobbaOnline = true),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    // Panneau en ligne gardé monté (bascule sans rechargement).
+                    Offstage(
+                      offstage: !_chkobbaOnline,
+                      child: OnlineRoomPanel(
+                        openRoomCode: _openInviteCode,
+                        onRoomOpened: _clearOpenInvite,
+                      ),
+                    ),
+                    Offstage(
+                      offstage: _chkobbaOnline,
+                      child: Column(
+                        children: [
+                          // Niveau de l'IA.
+                          Row(
+                            children: [
+                              for (var i = 0;
+                                  i < difficultyOptions.length;
+                                  i++) ...[
+                                if (i > 0) const SizedBox(width: 12),
+                                Expanded(
+                                  child: _bdChoice(
+                                    label: difficultyOptions[i].label,
+                                    icon: difficultyOptions[i].icon,
+                                    active: _difficulty ==
+                                        difficultyOptions[i].difficulty,
+                                    onTap: () => setState(
+                                      () => _difficulty =
+                                          difficultyOptions[i].difficulty,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          // Mode de jeu.
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _bdChoice(
+                                  label: 'Automatique',
+                                  icon: Icons.bolt,
+                                  active: _chkobbaMode == 'automatique',
+                                  onTap: () => setState(
+                                    () => _chkobbaMode = 'automatique',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _bdChoice(
+                                  label: 'Manuel',
+                                  icon: Icons.touch_app,
+                                  active: _chkobbaMode == 'manuel',
+                                  onTap: () =>
+                                      setState(() => _chkobbaMode = 'manuel'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Score cible.
+                          if (scoreOptions.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                for (var i = 0;
+                                    i < scoreOptions.length;
+                                    i++) ...[
+                                  if (i > 0) const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _bdChoice(
+                                      label: '${scoreOptions[i]} pts',
+                                      icon: Icons.flag,
+                                      active: _target == scoreOptions[i],
+                                      onTap: () => setState(
+                                        () => _target = scoreOptions[i],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ComicButton(
+                              label: 'JOUER',
+                              icon: Icons.play_arrow,
+                              variant: ComicButtonVariant.primary,
+                              semanticLabel: Strings.menuLaunch,
+                              onPressed: _launch,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bouton BD à deux états : jaune quand il est actif, blanc sinon.
+  Widget _bdChoice({
+    required String label,
+    required IconData icon,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return ComicButton(
+      label: label,
+      icon: icon,
+      variant: active ? ComicButtonVariant.primary : ComicButtonVariant.white,
+      semanticLabel: active ? '$label, sélectionné' : label,
+      onPressed: onTap,
     );
   }
 
