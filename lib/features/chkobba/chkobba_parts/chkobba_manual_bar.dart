@@ -27,8 +27,7 @@ class ChkobbaManualBar extends StatelessWidget {
     } else if (!cardChosen) {
       hint = t('chkManualHintChoose');
     } else if (pickCount == 0) {
-      hint =
-          t('chkManualHintPick');
+      hint = t('chkManualHintPick');
     } else {
       hint = tf('chkManualHintSum', {'sum': '$sum'});
     }

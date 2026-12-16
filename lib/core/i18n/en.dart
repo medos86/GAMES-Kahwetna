@@ -312,7 +312,7 @@ const Map<String, String> enTexts = {
       'If a card of the same value is on the table, you must take it first',
   'chkRulePlay4':
       'If you collect all the table cards: **Chkobba!** (+1 point), except with the last card of the round',
-  'chkRulePlay5': 'If you can't collect anything, your card stays on the table',
+  'chkRulePlay5': 'If you can’t collect anything, your card stays on the table',
   'chkRulePlay6':
       'At the end of the round, remaining cards go to the last player who collected',
   'chkRulePointsTitle': '🏆 Points',
