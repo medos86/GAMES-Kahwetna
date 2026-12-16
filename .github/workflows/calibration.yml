@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [Chkobba, Coinche, Ludo, Rami]
+        game: [Chkobba, Coinche, Ludo, Rami, Domino]
     steps:
       - uses: actions/checkout@v4
 
