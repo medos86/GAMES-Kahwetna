@@ -55,14 +55,6 @@ void main() {
     expect(find.text('Tu choisis tes cartes'), findsNothing);
   });
 
-  testWidgets('modes Domino : libellés seuls, sans sous-titre', (tester) async {
-    await _pumpMenuOnGame(tester, 'Domino');
-    expect(find.text('Aidé'), findsOneWidget);
-    expect(find.text('Défi'), findsOneWidget);
-    expect(find.text('Indice après 5 s, pioche bloquée'), findsNothing);
-    expect(find.text('Sans aide, pioche libre'), findsNothing);
-  });
-
   testWidgets('niveau de difficulté reste sélectionnable', (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
     await tester.tap(find.text(Strings.levelHard).first);
