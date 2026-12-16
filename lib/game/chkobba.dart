@@ -684,15 +684,17 @@ ChkobbaAiMove chooseOpponentMove(
   final hand = state.hands[Player.opponent]!;
 
   if (level == AiLevel.facile) {
-    // Capture obligatoire (#278) : si une prise existe, seules les cartes qui capturent sont légales.
-    // Sinon, n'importe quelle carte est une défausse légale. Le facile se trompe sur la carte, jamais
-    // sur la capture.
+    // Le facile capture environ 60 % du temps quand une prise existe. Sinon (40 %), il joue une
+    // autre carte au hasard sans capturer. Sans prise possible, il défausse au hasard.
     final withCapture = hand
         .where((c) => _captureOptions(state.table, c.rank).isNotEmpty)
         .toList();
-    final pool = withCapture.isNotEmpty ? withCapture : hand;
-    final card = pool[(r() * pool.length).floor()];
-    return (cardId: card.id, capture: withCapture.isNotEmpty);
+    if (withCapture.isNotEmpty && r() < _facileCaptureRate) {
+      final card = withCapture[(r() * withCapture.length).floor()];
+      return (cardId: card.id, capture: true);
+    }
+    final card = hand[(r() * hand.length).floor()];
+    return (cardId: card.id, capture: false);
   }
 
   if (level == AiLevel.moyen) {
@@ -726,6 +728,9 @@ ChkobbaAiMove chooseOpponentMove(
   }
   return (cardId: bestCard.id, capture: true);
 }
+
+/// Probabilité que le facile capture quand une prise existe (sinon il joue une autre carte).
+const double _facileCaptureRate = 0.6;
 
 /// Nombre de manches simulées par carte pour le niveau difficile.
 const int _difficileRollouts = 100;
