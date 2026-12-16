@@ -72,6 +72,31 @@ async function creditAdOnce(db, uid, transactionId, now = Date.now()) {
   });
 }
 
+/// Débite le coût d'entrée d'une partie. Refuse si le solde est insuffisant.
+function debitEntry(current, now) {
+  const wallet = current ?? emptyWallet();
+  if (wallet.balance < ENTRY_COST) {
+    throw new WalletError('failed-precondition', `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
+  }
+  const next = { ...wallet, balance: wallet.balance - ENTRY_COST };
+  return { next, balance: next.balance };
+}
+
+/// Débit d'entrée pour une salle, une seule fois : un nouvel appel pour la même salle ne redébite pas.
+/// Renvoie { duplicate: true } si ce joueur a déjà payé cette salle.
+async function debitEntryOnce(db, uid, roomId, now = Date.now()) {
+  const walletRef = db.collection('wallets').doc(uid);
+  const entryRef = db.collection('entries').doc(`${roomId}_${uid}`);
+  return db.runTransaction(async (tx) => {
+    const [entrySnap, walletSnap] = await Promise.all([tx.get(entryRef), tx.get(walletRef)]);
+    if (entrySnap.exists) return { duplicate: true, balance: walletSnap.exists ? walletSnap.data().balance : 0 };
+    const result = debitEntry(walletSnap.exists ? walletSnap.data() : null, now);
+    tx.set(walletRef, result.next);
+    tx.set(entryRef, { uid, roomId, createdAt: now });
+    return { duplicate: false, balance: result.balance };
+  });
+}
+
 module.exports = {
   AD_REWARD,
   DAILY_AD_LIMIT,
@@ -82,4 +107,6 @@ module.exports = {
   creditAd,
   updateWalletInTransaction,
   creditAdOnce,
+  debitEntry,
+  debitEntryOnce,
 };

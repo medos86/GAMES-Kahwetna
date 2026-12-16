@@ -482,3 +482,10 @@ describe('Récompenses pub (issue #1891)', () => {
     await assertFails(setDoc(doc(as('alice'), 'adRewards/tx-2'), { uid: 'alice' }));
   });
 });
+
+describe('Entrées payées (issue #1892)', () => {
+  it('le client ne lit ni n\'écrit les entrées payées', async () => {
+    await assertFails(getDoc(doc(as('alice'), 'entries/ROOM1_alice')));
+    await assertFails(setDoc(doc(as('alice'), 'entries/ROOM1_alice'), { uid: 'alice' }));
+  });
+});

@@ -167,3 +167,24 @@ exports.adRewardCallback = onRequest({ region: 'europe-west1' }, async (req, res
   }
 });
 
+
+// Débit d'entrée d'une partie en ligne (issue #1892) : vérifie le solde et débite 10 pièces,
+// une seule fois par salle. Le client rejoint la salle ensuite.
+exports.joinGame = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Connexion requise');
+  }
+  const roomId = request.data?.roomId;
+  if (typeof roomId !== 'string' || !roomId) {
+    throw new HttpsError('invalid-argument', 'Code de salle manquant');
+  }
+  try {
+    const { balance } = await wallet.debitEntryOnce(getFirestore(), request.auth.uid, roomId);
+    return { balance };
+  } catch (err) {
+    if (err instanceof wallet.WalletError) {
+      throw new HttpsError(err.code, err.message);
+    }
+    throw err;
+  }
+});
