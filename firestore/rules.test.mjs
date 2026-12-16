@@ -475,3 +475,10 @@ describe('Solde de pièces (issue #1890)', () => {
     await assertFails(getDoc(doc(anon(), 'wallets/alice')));
   });
 });
+
+describe('Récompenses pub (issue #1891)', () => {
+  it('le client ne lit ni n\'écrit les récompenses déjà créditées', async () => {
+    await assertFails(getDoc(doc(as('alice'), 'adRewards/tx-1')));
+    await assertFails(setDoc(doc(as('alice'), 'adRewards/tx-2'), { uid: 'alice' }));
+  });
+});
