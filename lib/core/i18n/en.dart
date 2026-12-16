@@ -352,4 +352,13 @@ const Map<String, String> enTexts = {
   'coincheCapot': 'Capot!',
   'coincheMade': 'Contract made',
   'coincheFailed': 'Set',
+  'chkFinalWin': '🏆 Victory!',
+  'chkFinalLose': 'Defeat',
+  'chkRoundOne': '{n} round',
+  'chkRoundMany': '{n} rounds',
+  'chkRoundTitle': 'Round {n}',
+  'chkTargetBadge': 'TARGET {n} POINTS',
+  'chkSeeFinal': 'See final result',
+  'chkNextRound': 'Next round →',
+  'chkPickCapture': 'What do you want to take?',
 };

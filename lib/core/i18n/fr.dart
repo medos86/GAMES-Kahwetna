@@ -358,4 +358,13 @@ const Map<String, String> frTexts = {
   'coincheCapot': 'Capot !',
   'coincheMade': 'Contrat réussi',
   'coincheFailed': 'Chute',
+  'chkFinalWin': '🏆 Victoire !',
+  'chkFinalLose': 'Défaite',
+  'chkRoundOne': '{n} manche',
+  'chkRoundMany': '{n} manches',
+  'chkRoundTitle': 'Manche {n}',
+  'chkTargetBadge': 'OBJECTIF {n} POINTS',
+  'chkSeeFinal': 'Voir le résultat final',
+  'chkNextRound': 'Manche suivante →',
+  'chkPickCapture': 'Que veux-tu prendre ?',
 };

@@ -346,4 +346,13 @@ const Map<String, String> arTexts = {
   'coincheCapot': 'كابوت!',
   'coincheMade': 'تم تحقيق العقد',
   'coincheFailed': 'سقوط',
+  'chkFinalWin': '🏆 فوز!',
+  'chkFinalLose': 'هزيمة',
+  'chkRoundOne': 'جولة {n}',
+  'chkRoundMany': '{n} جولات',
+  'chkRoundTitle': 'الجولة {n}',
+  'chkTargetBadge': 'الهدف {n} نقطة',
+  'chkSeeFinal': 'عرض النتيجة النهائية',
+  'chkNextRound': 'الجولة التالية ←',
+  'chkPickCapture': 'ماذا تريد أن تأخذ؟',
 };
