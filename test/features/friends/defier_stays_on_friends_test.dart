@@ -76,7 +76,9 @@ class _RoomGateway implements RoomGateway {
     String uid,
     String playerId,
     String name,
-  ) => throw UnimplementedError();
+  ) async {
+    throw UnimplementedError();
+  }
   @override
   Future<void> deleteRoom(String code) async {
     deleted.add(code);
