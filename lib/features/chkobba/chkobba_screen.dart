@@ -820,12 +820,16 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         onPointerCancel: (_) => _setPreview(null),
         child: _liftIfChosen(
           card.id,
-          ChkobbaCardFace(
-            key: _key('hand:${card.id}'),
-            card: card,
-            onTap: canPlay ? () => _onPlayerCard(card.id) : null,
-            highlight: _isChosen(card.id),
-            ringColor: _missedRing(card.id),
+          // Hors de mon tour : la main est grisée (offline uniquement).
+          Opacity(
+            opacity: canPlay ? 1.0 : 0.45,
+            child: ChkobbaCardFace(
+              key: _key('hand:${card.id}'),
+              card: card,
+              onTap: canPlay ? () => _onPlayerCard(card.id) : null,
+              highlight: _isChosen(card.id),
+              ringColor: _missedRing(card.id),
+            ),
           ),
         ),
       ),
