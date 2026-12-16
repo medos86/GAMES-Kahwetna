@@ -3,13 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
-/// Table : un 7 de deniers. Main de l'adversaire : un 7 (capture possible) et un 2 (pas de prise).
+/// Table : un 7 de deniers. Main de l'adversaire : un 7 (prise possible) et un 2.
 ChkobbaState _capturableState() {
   final base = newMatch(targetScore: 11, random: () => 0.5);
   return base.copyWith(
-    table: const [ChkobbaCard(suit: Suit.deniers, rank: 7, id: 'table-7')],
+    table: const [
+      ChkobbaCard(suit: Suit.deniers, rank: 7, id: 'table-7'),
+    ],
     hands: {
-      Player.player: const [ChkobbaCard(suit: Suit.coupes, rank: 3, id: 'p-3')],
+      Player.player: const [
+        ChkobbaCard(suit: Suit.coupes, rank: 3, id: 'p-3'),
+      ],
       Player.opponent: const [
         ChkobbaCard(suit: Suit.epees, rank: 7, id: 'o-7'),
         ChkobbaCard(suit: Suit.batons, rank: 2, id: 'o-2'),
@@ -20,9 +24,17 @@ ChkobbaState _capturableState() {
   );
 }
 
+RandomDouble _lcg(int seed) {
+  var s = seed;
+  return () {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x80000000;
+  };
+}
+
 void main() {
   group('Chkobba : niveau facile, capture à environ 60 %', () {
-    test('avec un tirage bas, le facile capture', () {
+    test('tirage bas : le facile capture', () {
       final move = chooseOpponentMove(
         _capturableState(),
         AiLevel.facile,
@@ -32,7 +44,7 @@ void main() {
       expect(move.cardId, 'o-7');
     });
 
-    test('avec un tirage haut, le facile ne capture pas et joue une autre carte', () {
+    test('tirage haut : le facile ne capture pas', () {
       final move = chooseOpponentMove(
         _capturableState(),
         AiLevel.facile,
@@ -48,21 +60,12 @@ void main() {
       var captures = 0;
       const n = 4000;
       for (var i = 0; i < n; i++) {
-        if (chooseOpponentMove(state, AiLevel.facile, random: rnd).capture) {
-          captures++;
-        }
+        final move = chooseOpponentMove(state, AiLevel.facile, random: rnd);
+        if (move.capture) captures++;
       }
       final rate = captures / n;
       expect(rate, greaterThan(0.55));
       expect(rate, lessThan(0.65));
     });
   });
-}
-
-RandomDouble _lcg(int seed) {
-  var s = seed;
-  return () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
 }
