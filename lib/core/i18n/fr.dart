@@ -374,4 +374,5 @@ const Map<String, String> frTexts = {
   'updateBodySoft': 'Une nouvelle version est disponible sur le Play Store.',
   'updateButton': 'Mettre à jour',
   'updateLater': 'Plus tard',
+  'walletCoins': 'pièces',
 };

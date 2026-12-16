@@ -68,6 +68,7 @@ abstract final class Strings {
   static String get menuTagline => t('menuTagline');
   static String get menuChooseTable => t('menuChooseTable');
   static String get menuStart => t('menuStart');
+  static String get walletCoins => t('walletCoins');
   static String get menuAdFreeEnable => t('menuAdFreeEnable');
   static String get menuAdFreeActive => t('menuAdFreeActive');
   static String get menuAdFreeOffer => t('menuAdFreeOffer');

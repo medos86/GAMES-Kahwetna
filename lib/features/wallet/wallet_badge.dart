@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+
+import '../../core/strings.dart';
+import '../../core/wallet/wallet_source.dart';
+import '../../core/wallet/wallet_state.dart';
+
+/// Pastille du solde de pièces (issue #1893), à afficher dans la barre du haut.
+/// Se met à jour dès que le solde change. Rien à afficher tant qu'il n'est pas lu.
+class WalletBadge extends StatefulWidget {
+  const WalletBadge({super.key, required this.source});
+
+  final WalletSource source;
+
+  @override
+  State<WalletBadge> createState() => _WalletBadgeState();
+}
+
+class _WalletBadgeState extends State<WalletBadge> {
+  late final Stream<WalletState> _stream = widget.source.watch();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<WalletState>(
+      stream: _stream,
+      builder: (context, snapshot) {
+        final wallet = snapshot.data;
+        if (snapshot.hasError || wallet == null) {
+          return const SizedBox.shrink();
+        }
+        final label = '${wallet.balance} ${Strings.walletCoins}';
+        return Container(
+          key: const ValueKey('wallet-badge'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.amber.shade200,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.brown, width: 2),
+          ),
+          child: Semantics(
+            label: label,
+            excludeSemantics: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.monetization_on,
+                  size: 18,
+                  color: Colors.brown,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.brown,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

@@ -368,4 +368,5 @@ const Map<String, String> enTexts = {
   'updateBodySoft': 'A new version is available on the Play Store.',
   'updateButton': 'Update',
   'updateLater': 'Later',
+  'walletCoins': 'coins',
 };
