@@ -119,7 +119,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Défier garde l\'écran Amis', (tester) async {
+  testWidgets("Défier garde l'écran Amis", (tester) async {
     final room = StreamController<RoomSnapshot?>();
     final opened = <String>[];
     await tester.pumpWidget(
