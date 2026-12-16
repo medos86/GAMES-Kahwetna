@@ -172,7 +172,7 @@ class _ChallengeIconButton extends StatelessWidget {
           height: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFE16B),
+            color: ComicPalette.gold,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: ComicPalette.ink, width: 3),
             boxShadow: const [
