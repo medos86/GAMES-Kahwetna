@@ -57,14 +57,19 @@ class _InviteGateway implements InviteGateway {
 }
 
 class _RoomGateway implements RoomGateway {
+  final List<String> created = [];
+  final List<String> deleted = [];
+
   @override
   Future<bool> createRoom(
     String code,
     String uid,
     String playerId,
     String name,
-  ) async =>
-      true;
+  ) async {
+    created.add(code);
+    return true;
+  }
   @override
   Future<JoinOutcome> joinRoom(
     String code,
@@ -74,10 +79,45 @@ class _RoomGateway implements RoomGateway {
   ) =>
       throw UnimplementedError();
   @override
-  Future<void> deleteRoom(String code) async {}
+  Future<void> deleteRoom(String code) async {
+    deleted.add(code);
+  }
 }
 
 void main() {
+  testWidgets('Délai dépassé : la salle est supprimée', (tester) async {
+    final rooms = _RoomGateway();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveFriendsScreen(
+          uid: 'me',
+          service: FriendRequestService(graph: _Graph()),
+          codes: FriendCodeStore(repo: _Codes(), generate: () => 'ZZZ999'),
+          initialCode: 'ABC234',
+          friendsOnly: true,
+          invites: InviteService(
+            invites: _InviteGateway(),
+            rooms: RoomService(gateway: rooms),
+          ),
+          loadName: () async => 'Moi',
+          loadOnlineId: () async => 'pid',
+          watchRoom: (_) => const Stream.empty(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('friend-invite')));
+    await tester.pump();
+    await tester.pump();
+    expect(rooms.created, hasLength(1));
+
+    await tester.pump(const Duration(seconds: 60));
+    expect(rooms.deleted, rooms.created);
+    expect(find.text('Pas de réponse'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Défier garde l\'écran Amis et ouvre la salle à l\'acceptation',
       (tester) async {
     final room = StreamController<RoomSnapshot?>();
