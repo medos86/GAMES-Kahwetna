@@ -16,7 +16,7 @@ void main() {
       ),
     );
     expect(find.byType(ColorFiltered), findsOneWidget);
-    expect(find.byType(Opacity), findsNothing);
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 1.0);
   });
 
   testWidgets('une carte jouable reste intacte (#1872)', (tester) async {
@@ -29,6 +29,6 @@ void main() {
       ),
     );
     expect(find.byType(ColorFiltered), findsNothing);
-    expect(find.byType(Opacity), findsNothing);
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 1.0);
   });
 }

@@ -8,11 +8,15 @@ const List<double> _greyscaleMatrix = <double>[
   0, 0, 0, 1, 0, //
 ];
 
-/// Carte de la main hors de mon tour : grisée et opaque (#1872), jamais transparente.
+/// Carte de la main : grisée hors de mon tour, toujours opaque (#1872).
 Widget chkobbaHandGrey({required bool canPlay, required Widget child}) {
-  if (canPlay) return child;
-  return ColorFiltered(
-    colorFilter: const ColorFilter.matrix(_greyscaleMatrix),
-    child: child,
+  return Opacity(
+    opacity: 1.0,
+    child: canPlay
+        ? child
+        : ColorFiltered(
+            colorFilter: const ColorFilter.matrix(_greyscaleMatrix),
+            child: child,
+          ),
   );
 }
