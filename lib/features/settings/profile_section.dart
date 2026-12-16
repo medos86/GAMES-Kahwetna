@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/multiplayer/publish_local_name.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/services/pseudo.dart';
 import '../../core/strings.dart';
@@ -52,6 +55,7 @@ class _ProfileSectionState extends State<ProfileSection> {
     }
     final updated = PlayerProfile(name: name, avatarId: profile.avatarId);
     await saveProfile(updated);
+    unawaited(publishLocalName(updated.name));
     if (!mounted) return;
     setState(() {
       _profile = updated;
