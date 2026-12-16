@@ -91,6 +91,14 @@ service cloud.firestore {
       }
     }
 
+    // Solde de pièces (issue #1890) : { balance, adsToday, lastAdDate }.
+    // Le joueur lit son solde ; seules les fonctions serveur (Admin SDK) l'écrivent.
+    match /wallets/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow write: if false;
+    }
+
     // Codes d'ami (issue #1736). Lecture par identifiant seulement (pas de listing).
     // Le propriétaire crée son code ; il peut seulement le désactiver, jamais le réattribuer.
     match /friendCodes/{code} {
