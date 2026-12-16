@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/theme/comic_palette.dart';
+import '../../core/theme/game_style.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import 'add_friend_field.dart';
 import 'friend_code_card.dart';
@@ -83,79 +84,89 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: ComicPalette.yellow,
-        appBar: AppBar(
-          backgroundColor: ComicPalette.yellow,
-          foregroundColor: ComicPalette.ink,
-          elevation: 0,
-          title: const Text(
-            'Amis',
-            key: Key('friends-title'),
-            style: TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: 30,
-              letterSpacing: 1,
-              color: ComicPalette.ink,
-            ),
-          ),
-          bottom: TabBar(
-            labelColor: ComicPalette.ink,
-            unselectedLabelColor: ComicPalette.ink,
-            indicatorColor: ComicPalette.ink,
-            labelStyle: const TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: 18,
-              letterSpacing: 0.8,
-            ),
-            tabs: [
-              const Tab(key: Key('tab-friends'), text: 'Amis'),
-              Tab(
-                key: const Key('tab-requests'),
-                child: _RequestsLabel(requests: _requests.stream),
-              ),
-              const Tab(key: Key('tab-invites'), text: 'Invitations'),
-            ],
-          ),
+    // Fond en dégradé jaune → orange (style de la bannière Chkobba).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: GameStyle.current.chkobbaGradient,
         ),
-        body: HalftoneBackground(
-          child: TabBarView(
-            children: [
-              Column(
-                children: [
-                  if (widget.code != null)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: FriendCodeCard(
-                        code: widget.code!,
-                        onRegenerate: widget.onRegenerate ?? () {},
+      ),
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          backgroundColor: ComicPalette.transparent,
+          appBar: AppBar(
+            backgroundColor: ComicPalette.transparent,
+            foregroundColor: ComicPalette.ink,
+            elevation: 0,
+            title: const Text(
+              'Amis',
+              key: Key('friends-title'),
+              style: TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 30,
+                letterSpacing: 1,
+                color: ComicPalette.ink,
+              ),
+            ),
+            bottom: TabBar(
+              labelColor: ComicPalette.ink,
+              unselectedLabelColor: ComicPalette.ink,
+              indicatorColor: ComicPalette.ink,
+              labelStyle: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 18,
+                letterSpacing: 0.8,
+              ),
+              tabs: [
+                const Tab(key: Key('tab-friends'), text: 'Amis'),
+                Tab(
+                  key: const Key('tab-requests'),
+                  child: _RequestsLabel(requests: _requests.stream),
+                ),
+                const Tab(key: Key('tab-invites'), text: 'Invitations'),
+              ],
+            ),
+          ),
+          body: HalftoneBackground(
+            child: TabBarView(
+              children: [
+                Column(
+                  children: [
+                    if (widget.code != null)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: FriendCodeCard(
+                          code: widget.code!,
+                          onRegenerate: widget.onRegenerate ?? () {},
+                        ),
+                      ),
+                    if (widget.onAddByCode != null)
+                      AddFriendField(onSubmit: widget.onAddByCode!),
+                    Expanded(
+                      child: FriendsTab(
+                        friends: widget.friends,
+                        onRemove: widget.onRemove,
+                        onInvite: widget.onInvite,
+                        nameOf: widget.nameOf,
                       ),
                     ),
-                  if (widget.onAddByCode != null)
-                    AddFriendField(onSubmit: widget.onAddByCode!),
-                  Expanded(
-                    child: FriendsTab(
-                      friends: widget.friends,
-                      onRemove: widget.onRemove,
-                      onInvite: widget.onInvite,
-                      nameOf: widget.nameOf,
-                    ),
-                  ),
-                ],
-              ),
-              RequestsTab(
-                incoming: _requests.stream,
-                onAccept: widget.onAccept,
-                onDecline: widget.onDecline,
-              ),
-              InvitesTab(
-                invites: widget.invites,
-                onAccept: widget.onAcceptInvite ?? _noopInvite,
-                onDecline: widget.onDeclineInvite ?? _noopInvite,
-              ),
-            ],
+                  ],
+                ),
+                RequestsTab(
+                  incoming: _requests.stream,
+                  onAccept: widget.onAccept,
+                  onDecline: widget.onDecline,
+                ),
+                InvitesTab(
+                  invites: widget.invites,
+                  onAccept: widget.onAcceptInvite ?? _noopInvite,
+                  onDecline: widget.onDeclineInvite ?? _noopInvite,
+                ),
+              ],
+            ),
           ),
         ),
       ),
