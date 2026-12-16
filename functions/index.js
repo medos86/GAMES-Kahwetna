@@ -6,6 +6,7 @@
 // et si l'adversaire est encore présent. Même règle que lib/core/multiplayer/forfeit.dart.
 
 const { onValueWritten } = require('firebase-functions/v2/database');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -13,6 +14,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
+const { staleRoomIds } = require('./room_cleanup');
 
 initializeApp();
 
@@ -94,3 +96,28 @@ exports.checkFriendAction = onCall({ region: 'europe-west1' }, async (request) =
     throw err;
   }
 });
+
+// Supprime les salles abandonnées en attente (issue #1883). Passe admin : les règles
+// Firestore ne s'appliquent pas, la suppression n'est donc pas bloquée.
+exports.cleanupStaleRooms = onSchedule(
+  { schedule: 'every 5 minutes', region: 'europe-west1' },
+  async () => {
+    const db = getFirestore();
+    const snap = await db.collection('rooms').where('status', '==', 'waiting').get();
+    const rooms = snap.docs.map((doc) => {
+      const createdAt = doc.get('createdAt');
+      return {
+        id: doc.id,
+        status: doc.get('status'),
+        createdAtMs: createdAt ? createdAt.toMillis() : null,
+      };
+    });
+    const ids = staleRoomIds(rooms, Date.now());
+    // Un batch Firestore accepte au plus 500 écritures.
+    for (let i = 0; i < ids.length; i += 400) {
+      const batch = db.batch();
+      ids.slice(i, i + 400).forEach((id) => batch.delete(db.collection('rooms').doc(id)));
+      await batch.commit();
+    }
+  },
+);
