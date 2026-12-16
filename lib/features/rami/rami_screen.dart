@@ -1579,7 +1579,6 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Récapitulatif de manche : la fin de partie passe par [_matchEnd].
   /// Texte de l'éclat d'annonce : qui a gagné la manche (#417).
   String _revealBurst(rules.RamiState g) {
     final winner = g.roundResult?.winner;
@@ -1588,28 +1587,32 @@ class _RamiScreenState extends State<RamiScreen>
   }
 
   /// Fin de partie : même écran que Chkobba et Domino, avec le rang du joueur.
-  Widget _matchEnd(rules.RamiState g) {
+  Widget _matchEndCard(rules.RamiState g) {
     final rank = ramiRankOf(g.scores, 0);
+    return GameEndCard(
+      won: rank <= 2,
+      title: ramiRankTitle(rank),
+      score: '${g.scores[0]}',
+      prefix: 'rami',
+      revealed: _endSeq.revealed,
+      onReplay: () => _deal(_c.restart),
+    );
+  }
+
+  Widget _summary(rules.RamiState g) {
     return ColoredBox(
       color: Colors.black54,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: GameEndCard(
-            won: rank <= 2,
-            title: ramiRankTitle(rank),
-            score: '${g.scores[0]}',
-            prefix: 'rami',
-            revealed: _endSeq.revealed,
-            onReplay: () => _deal(_c.restart),
-          ),
+          child: g.matchWinner != null ? _matchEndCard(g) : _roundPanel(g),
         ),
       ),
     );
   }
 
-  Widget _summary(rules.RamiState g) {
-    if (g.matchWinner != null) return _matchEnd(g);
+  /// Récapitulatif de manche.
+  Widget _roundPanel(rules.RamiState g) {
     final result = g.roundResult!;
     final winner = result.winner;
     final title = winner == 0
@@ -1617,39 +1620,31 @@ class _RamiScreenState extends State<RamiScreen>
         : winner == null
             ? Strings.drawExhausted
             : '${_nameOf(winner)} gagne la manche';
-    return ColoredBox(
-      color: Colors.black54,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: RoundResultPanel(
-            title: title,
-            badge: 'MANCHE ${g.round}',
-            rows: [
-              for (var seat = 0; seat < 4; seat++)
-                RoundResultRow(
-                  name: _nameOf(seat),
-                  color: RoundResultColors.seat(seat),
-                  avatarId: _avatarIds[seat],
-                  avatarState: _avatarStateOf(seat, g),
-                  value: signedScore(result.penalties[seat]),
-                  total: '${g.scores[seat]}',
-                  reason: ramiSeatReason(
-                    isWinner: winner == seat,
-                    opened: g.opened[seat],
-                  ),
-                  highlight: winner == seat,
-                ),
-            ],
-            actions: [
-              DialogButton(
-                label: Strings.nextRoundButton,
-                onTap: () => _deal(_c.nextRound),
-              ),
-            ],
+    return RoundResultPanel(
+      title: title,
+      badge: 'MANCHE ${g.round}',
+      rows: [
+        for (var seat = 0; seat < 4; seat++)
+          RoundResultRow(
+            name: _nameOf(seat),
+            color: RoundResultColors.seat(seat),
+            avatarId: _avatarIds[seat],
+            avatarState: _avatarStateOf(seat, g),
+            value: signedScore(result.penalties[seat]),
+            total: '${g.scores[seat]}',
+            reason: ramiSeatReason(
+              isWinner: winner == seat,
+              opened: g.opened[seat],
+            ),
+            highlight: winner == seat,
           ),
+      ],
+      actions: [
+        DialogButton(
+          label: Strings.nextRoundButton,
+          onTap: () => _deal(_c.nextRound),
         ),
-      ),
+      ],
     );
   }
 }
