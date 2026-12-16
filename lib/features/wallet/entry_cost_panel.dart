@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+
+import '../../core/strings.dart';
+import '../../core/wallet/wallet_source.dart';
+import '../../core/wallet/wallet_state.dart';
+import 'earn_coins_screen.dart';
+
+/// Avant une partie en ligne (issue #1895) : coût, solde, puis « Jouer ».
+/// Si le solde ne suffit pas, le bouton propose de regarder une pub à la place.
+class EntryCostPanel extends StatefulWidget {
+  const EntryCostPanel({
+    super.key,
+    required this.wallet,
+    required this.onPlay,
+    this.watchAd,
+  });
+
+  final WalletSource wallet;
+  final VoidCallback onPlay;
+
+  /// Pub récompensée (par défaut : le service partagé). Voir EarnCoinsScreen.
+  final Future<bool> Function()? watchAd;
+
+  @override
+  State<EntryCostPanel> createState() => _EntryCostPanelState();
+}
+
+class _EntryCostPanelState extends State<EntryCostPanel> {
+  late final Stream<WalletState> _stream = widget.wallet.watch();
+
+  void _openEarnScreen() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EarnCoinsScreen(
+          wallet: widget.wallet,
+          watchAd: widget.watchAd,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<WalletState>(
+      stream: _stream,
+      builder: (context, snapshot) {
+        final balance = snapshot.data?.balance ?? 0;
+        final enough = balance >= kEntryCostCoins;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${Strings.walletCostLabel} '
+              '$kEntryCostCoins ${Strings.walletCoins}',
+              key: const ValueKey('entry-cost'),
+            ),
+            Text(
+              '${Strings.walletYourBalance} $balance ${Strings.walletCoins}',
+              key: const ValueKey('entry-balance'),
+            ),
+            const SizedBox(height: 12),
+            if (enough)
+              ElevatedButton(
+                key: const ValueKey('play-online'),
+                onPressed: widget.onPlay,
+                child: Text(Strings.walletPlayOnline),
+              )
+            else
+              ElevatedButton(
+                key: const ValueKey('watch-for-coins'),
+                onPressed: _openEarnScreen,
+                child: Text(Strings.walletWatchAd),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

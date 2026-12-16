@@ -374,4 +374,7 @@ const Map<String, String> enTexts = {
   'walletToday': 'today',
   'walletNoAd': 'No ad available right now. Try again in a moment.',
   'walletLimitReached': 'Daily limit reached. Come back tomorrow.',
+  'walletCostLabel': 'Cost:',
+  'walletYourBalance': 'Your balance:',
+  'walletPlayOnline': 'Play',
 };

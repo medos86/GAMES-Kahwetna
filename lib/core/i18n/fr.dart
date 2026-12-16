@@ -381,4 +381,7 @@ const Map<String, String> frTexts = {
   'walletNoAd':
       'Pas de pub disponible pour l’instant. Réessaie dans un instant.',
   'walletLimitReached': 'Limite atteinte pour aujourd’hui. Reviens demain.',
+  'walletCostLabel': 'Coût :',
+  'walletYourBalance': 'Ton solde :',
+  'walletPlayOnline': 'Jouer',
 };
