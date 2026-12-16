@@ -59,12 +59,17 @@ class MainMenuScreen extends StatefulWidget {
     super.key,
     this.onPlay,
     this.invites,
+    this.incomingRequests,
   });
 
   final void Function(LaunchRequest request)? onPlay;
 
   /// Invitations reçues (#1741). Null en test : aucun accès Firebase.
   final InviteFeed? invites;
+
+  /// Demandes d'ami reçues, pour la pastille du bouton Amis (#1847).
+  /// Null en test : aucun accès Firebase.
+  final Stream<List<String>>? incomingRequests;
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -436,21 +441,25 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             padding: EdgeInsets.symmetric(horizontal: padding),
                             child: Column(
                               children: [
-                                _Header(
-                                  difficulty: _difficulty,
-                                  screen: _screen,
-                                  onBack: () => setState(() {
-                                    _difficulty = Difficulty.facile;
-                                    _screen = _MenuScreen.menu;
-                                  }),
-                                  profile: _profile,
-                                  onProfileTap: _openProfile,
-                                  onFriends: _screen == _MenuScreen.menu
-                                      ? _openFriends
-                                      : null,
-                                  onStats: _screen == _MenuScreen.difficulty
-                                      ? _openSelectedStats
-                                      : null,
+                                StreamBuilder<List<String>>(
+                                  stream: widget.incomingRequests,
+                                  builder: (context, snap) => _Header(
+                                    difficulty: _difficulty,
+                                    screen: _screen,
+                                    onBack: () => setState(() {
+                                      _difficulty = Difficulty.facile;
+                                      _screen = _MenuScreen.menu;
+                                    }),
+                                    profile: _profile,
+                                    onProfileTap: _openProfile,
+                                    onFriends: _screen == _MenuScreen.menu
+                                        ? _openFriends
+                                        : null,
+                                    onStats: _screen == _MenuScreen.difficulty
+                                        ? _openSelectedStats
+                                        : null,
+                                    pendingRequests: snap.data?.length ?? 0,
+                                  ),
                                 ),
                                 Expanded(
                                   child: _screen == _MenuScreen.menu

@@ -9,7 +9,11 @@ class _Header extends StatelessWidget {
     this.onProfileTap,
     this.onStats,
     this.onFriends,
+    this.pendingRequests = 0,
   });
+
+  /// Demandes d'ami reçues en attente, affichées en pastille sur Amis (#1847).
+  final int pendingRequests;
 
   final Difficulty difficulty;
   final _MenuScreen screen;
@@ -62,11 +66,44 @@ class _Header extends StatelessWidget {
         ],
         // Amis (#1815) : même case BD que Paramètres, juste à sa gauche.
         if (onFriends != null) ...[
-          _ComicSettingsButton(
-            key: const Key('menu-friends'),
-            icon: Icons.group,
-            semanticLabel: 'Amis',
-            onTap: onFriends!,
+          // Pastille (#1847) : nombre de demandes d'ami reçues en attente.
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _ComicSettingsButton(
+                key: const Key('menu-friends'),
+                icon: Icons.group,
+                semanticLabel: 'Amis',
+                onTap: onFriends!,
+              ),
+              if (pendingRequests > 0)
+                Positioned(
+                  top: -6,
+                  right: -6,
+                  child: Container(
+                    key: const Key('menu-friends-badge'),
+                    constraints: const BoxConstraints(
+                      minWidth: 22,
+                      minHeight: 22,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ComicPalette.red,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: ComicPalette.ink, width: 2),
+                    ),
+                    child: Text(
+                      '$pendingRequests',
+                      style: const TextStyle(
+                        fontFamily: 'Bangers',
+                        fontSize: 14,
+                        color: ComicPalette.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 10),
         ],
