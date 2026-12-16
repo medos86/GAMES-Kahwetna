@@ -22,6 +22,7 @@ class GameEndCard extends StatelessWidget {
     required this.onReplay,
     this.subtitle,
     this.revealed,
+    this.title,
   });
 
   final bool won;
@@ -35,6 +36,9 @@ class GameEndCard extends StatelessWidget {
   final VoidCallback onReplay;
   final String? subtitle;
 
+  /// Titre de la bande ; par défaut « Victoire » ou « Défaite » selon [won].
+  final String? title;
+
   /// Issue #932 : l'animation de fête attend la fin de la pub.
   final ValueListenable<bool>? revealed;
 
@@ -45,7 +49,7 @@ class GameEndCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = ResultDialog(
-      title: won ? Strings.victory : Strings.defeat,
+      title: title ?? (won ? Strings.victory : Strings.defeat),
       accent: won ? ComicPalette.gold : ComicPalette.yellow,
       children: [
         Center(
