@@ -21,6 +21,16 @@ enum _StatsTab { summary, games, records }
 
 /// Dashboard d'un jeu en style cartoon (#1312) : cases BD, contours d'encre et
 /// couleur d'accent reprise du jeu. Le filtre daltonien a été retiré.
+/// Libellé de la série en cours : « 3 victoires », « 2 défaites » ou « — ».
+String streakLabel(int streak) {
+  if (streak == 0) return '—';
+  final n = streak.abs();
+  if (streak > 0) {
+    return tf(n > 1 ? 'statsStreakWins' : 'statsStreakWin', {'n': '$n'});
+  }
+  return tf(n > 1 ? 'statsStreakLosses' : 'statsStreakLoss', {'n': '$n'});
+}
+
 class GameStatsScreen extends StatefulWidget {
   const GameStatsScreen({
     super.key,
@@ -213,7 +223,7 @@ class _BackPill extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: onTap,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -470,11 +480,7 @@ class _SummaryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final winRate = kpis.winRate;
     final streak = kpis.currentStreak;
-    final streakText = streak > 0
-        ? (streak > 1 ? tf('statsStreakWins', {'n': '$streak'}) : tf('statsStreakWin', {'n': '$streak'}))
-        : streak < 0
-            ? (-streak > 1 ? tf('statsStreakLosses', {'n': '${-streak}'}) : tf('statsStreakLoss', {'n': '${-streak}'}))
-            : '—';
+    final streakText = streakLabel(streak);
     final byDifficulty = <String, List<GameRecord>>{};
     for (final r in records) {
       final d = r.difficulty;
