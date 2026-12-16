@@ -362,4 +362,9 @@ const Map<String, String> arTexts = {
   'updateButton': 'تحديث',
   'updateLater': 'لاحقًا',
   'walletCoins': 'عملة',
+  'walletEarnTitle': 'اربح العملات',
+  'walletWatchAd': 'شاهد إعلانًا',
+  'walletToday': 'اليوم',
+  'walletNoAd': 'لا يوجد إعلان متاح الآن. حاول بعد لحظة.',
+  'walletLimitReached': 'وصلت إلى الحد اليومي. عُد غدًا.',
 };

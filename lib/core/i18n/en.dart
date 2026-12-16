@@ -369,4 +369,9 @@ const Map<String, String> enTexts = {
   'updateButton': 'Update',
   'updateLater': 'Later',
   'walletCoins': 'coins',
+  'walletEarnTitle': 'Earn coins',
+  'walletWatchAd': 'Watch an ad',
+  'walletToday': 'today',
+  'walletNoAd': 'No ad available right now. Try again in a moment.',
+  'walletLimitReached': 'Daily limit reached. Come back tomorrow.',
 };

@@ -375,4 +375,10 @@ const Map<String, String> frTexts = {
   'updateButton': 'Mettre à jour',
   'updateLater': 'Plus tard',
   'walletCoins': 'pièces',
+  'walletEarnTitle': 'Gagner des pièces',
+  'walletWatchAd': 'Regarder une pub',
+  'walletToday': 'aujourd’hui',
+  'walletNoAd':
+      'Pas de pub disponible pour l’instant. Réessaie dans un instant.',
+  'walletLimitReached': 'Limite atteinte pour aujourd’hui. Reviens demain.',
 };
