@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/avatars/avatar_catalog.dart';
 import '../../widgets/avatar_view.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Avatar miniature posé sur le bord d'un paquet, à la place du pseudo (#942).
 /// Un simple médaillon : la couleur du siège encadre l'avatar.
@@ -34,7 +35,7 @@ class RamiMeldOwnerTag extends StatelessWidget {
         avatarId: avatarId,
         state: state,
         size: size,
-        semanticLabel: 'Avatar du paquet',
+        semanticLabel: t('ramiMeldOwnerAvatar'),
       ),
     );
   }
