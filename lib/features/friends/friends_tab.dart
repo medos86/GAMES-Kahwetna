@@ -7,7 +7,7 @@ import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
 
 /// Onglet « Amis » de l'écran Amis (issue #1741) : liste en direct des amis,
-/// avec un bouton pour inviter (si [onInvite] est fourni) et un bouton pour
+/// avec un bouton pour défier (si [onInvite] est fourni) et un bouton pour
 /// retirer un ami. Sans amis, un message d'aide s'affiche.
 class FriendsTab extends StatelessWidget {
   const FriendsTab({
@@ -27,7 +27,7 @@ class FriendsTab extends StatelessWidget {
   /// Appelé quand le joueur retire l'ami [friendUid]. Null : pas de bouton Retirer (#1817).
   final ValueChanged<String>? onRemove;
 
-  /// Appelé quand le joueur invite l'ami [friendUid]. Null : pas de bouton.
+  /// Appelé quand le joueur défie l'ami [friendUid]. Null : pas de bouton.
   final ValueChanged<String>? onInvite;
 
   @override
@@ -106,7 +106,7 @@ class _FriendRowState extends State<_FriendRow> {
       key: const Key('friend-row'),
       shadowOffset: const Offset(3, 3),
       radius: 12,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -128,21 +128,64 @@ class _FriendRowState extends State<_FriendRow> {
             ),
           ),
           if (widget.onInvite != null)
-            ComicButton(
-              key: Key('friend-invite'),
-              label: t('friendChallenge'),
-              onPressed: widget.onInvite,
+            _ChallengeIconButton(
+              key: const Key('friend-invite'),
+              semanticLabel: t('friendChallenge'),
+              onTap: widget.onInvite!,
             ),
           if (widget.onRemove != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             ComicButton(
-              key: Key('friend-remove'),
+              key: const Key('friend-remove'),
               label: t('friendRemove'),
               variant: ComicButtonVariant.neutral,
               onPressed: widget.onRemove,
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Bouton défi sans texte : une cible dans une case BD jaune (icône seule).
+class _ChallengeIconButton extends StatelessWidget {
+  const _ChallengeIconButton({
+    super.key,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFE16B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: ComicPalette.ink, width: 3),
+            boxShadow: const [
+              BoxShadow(color: ComicPalette.ink, offset: Offset(0, 3)),
+            ],
+          ),
+          child: const Icon(
+            Icons.gps_fixed,
+            color: ComicPalette.ink,
+            size: 26,
+            key: Key('friend-invite-icon'),
+          ),
+        ),
       ),
     );
   }
