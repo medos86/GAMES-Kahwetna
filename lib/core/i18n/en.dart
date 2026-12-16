@@ -361,4 +361,11 @@ const Map<String, String> enTexts = {
   'chkSeeFinal': 'See final result',
   'chkNextRound': 'Next round →',
   'chkPickCapture': 'What do you want to take?',
+  'updateTitleForced': 'Update required',
+  'updateBodyForced':
+      'A new major version is available. Update the app to keep playing.',
+  'updateTitleSoft': 'Update available',
+  'updateBodySoft': 'A new version is available on the Play Store.',
+  'updateButton': 'Update',
+  'updateLater': 'Later',
 };

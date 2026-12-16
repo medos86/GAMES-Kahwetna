@@ -367,4 +367,11 @@ const Map<String, String> frTexts = {
   'chkSeeFinal': 'Voir le résultat final',
   'chkNextRound': 'Manche suivante →',
   'chkPickCapture': 'Que veux-tu prendre ?',
+  'updateTitleForced': 'Mise à jour obligatoire',
+  'updateBodyForced':
+      'Une nouvelle version majeure est disponible. Mets l’application à jour pour continuer à jouer.',
+  'updateTitleSoft': 'Mise à jour disponible',
+  'updateBodySoft': 'Une nouvelle version est disponible sur le Play Store.',
+  'updateButton': 'Mettre à jour',
+  'updateLater': 'Plus tard',
 };
