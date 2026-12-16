@@ -367,4 +367,7 @@ const Map<String, String> arTexts = {
   'walletToday': 'اليوم',
   'walletNoAd': 'لا يوجد إعلان متاح الآن. حاول بعد لحظة.',
   'walletLimitReached': 'وصلت إلى الحد اليومي. عُد غدًا.',
+  'walletCostLabel': 'التكلفة:',
+  'walletYourBalance': 'رصيدك:',
+  'walletPlayOnline': 'العب',
 };
