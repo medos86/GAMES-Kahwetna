@@ -355,4 +355,10 @@ const Map<String, String> arTexts = {
   'chkSeeFinal': 'عرض النتيجة النهائية',
   'chkNextRound': 'الجولة التالية ←',
   'chkPickCapture': 'ماذا تريد أن تأخذ؟',
+  'updateTitleForced': 'تحديث مطلوب',
+  'updateBodyForced': 'يتوفر إصدار رئيسي جديد. حدّث التطبيق لمواصلة اللعب.',
+  'updateTitleSoft': 'تحديث متاح',
+  'updateBodySoft': 'يتوفر إصدار جديد على متجر Play.',
+  'updateButton': 'تحديث',
+  'updateLater': 'لاحقًا',
 };

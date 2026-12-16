@@ -27,6 +27,7 @@ import 'features/friends/friend_request_feed.dart';
 import 'features/friends/invite_feed.dart';
 import 'core/menu/menu_models.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/update/update_gate.dart';
 
 /// Lancer avec `flutter run --dart-define=PROBE=true` pour afficher l'écran de contrôle des tailles.
 const bool kSizeProbe = bool.fromEnvironment('PROBE');
@@ -77,6 +78,21 @@ void _onPlay(LaunchRequest request) {
   _navigatorKey.currentState?.pushNamed(request.location);
 }
 
+/// Premier écran : vérification de mise à jour, puis splash, âge, menu (issue #1856).
+Widget _firstScreen() {
+  return UpdateGate(
+    child: SplashScreen(
+      next: AgeGateGate(
+        next: MainMenuScreen(
+          onPlay: _onPlay,
+          invites: liveInviteFeed(),
+          incomingRequests: liveIncomingRequests(),
+        ),
+      ),
+    ),
+  );
+}
+
 class KahwetneApp extends StatelessWidget {
   const KahwetneApp({super.key});
 
@@ -114,15 +130,7 @@ class KahwetneApp extends StatelessWidget {
             ? const ComicDemoScreen()
             : kSizeProbe
                 ? const SizeProbeScreen()
-                : SplashScreen(
-                    next: AgeGateGate(
-                      next: MainMenuScreen(
-                        onPlay: _onPlay,
-                        invites: liveInviteFeed(),
-                        incomingRequests: liveIncomingRequests(),
-                      ),
-                    ),
-                  ),
+                : _firstScreen(),
       ),
     );
   }

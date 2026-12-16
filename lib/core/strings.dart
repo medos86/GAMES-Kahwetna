@@ -10,6 +10,12 @@ import 'i18n/app_language.dart';
 /// Les textes sont dans lib/core/i18n/translations.dart.
 abstract final class Strings {
   static String get pickerTitle => t('pickerTitle');
+  static String get updateTitleForced => t('updateTitleForced');
+  static String get updateBodyForced => t('updateBodyForced');
+  static String get updateTitleSoft => t('updateTitleSoft');
+  static String get updateBodySoft => t('updateBodySoft');
+  static String get updateButton => t('updateButton');
+  static String get updateLater => t('updateLater');
   static String get pickerConfirm => t('pickerConfirm');
   static String get pickerCancel => t('pickerCancel');
   static String get pickerCurrent => t('pickerCurrent');
