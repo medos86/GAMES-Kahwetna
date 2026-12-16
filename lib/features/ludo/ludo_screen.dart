@@ -102,13 +102,17 @@ String _noteText(LudoNote note, bool solo) {
     // Formulé au passé : la note reste affichée après que le tour a changé (#155).
     NoMoveNote() => tf('ludoNoMoveNote', {'c': label(note.color)}),
     ThreeSixesNote() => tf('ludoThreeSixes', {'c': label(note.color)}),
-    CapturedNote(:final victims) =>
-      tf('ludoCaptured', {'victims': victims.map(label).join(', ')}),
-    FinishedNote(:final place) => tf('ludoFinished', {
-      'c': label(note.color),
-      'place': place == 1 ? t('ludoFirst') : tf('ludoNth', {'n': '$place'}),
-    }),
+    CapturedNote(:final victims) => _capturedText(victims.map(label)),
+    FinishedNote(:final place) => _finishedText(label(note.color), place),
   };
+}
+
+String _capturedText(Iterable<String> names) =>
+    tf('ludoCaptured', {'victims': names.join(', ')});
+
+String _finishedText(String name, int place) {
+  final rank = place == 1 ? t('ludoFirst') : tf('ludoNth', {'n': '$place'});
+  return tf('ludoFinished', {'c': name, 'place': rank});
 }
 
 /// Écran du Ludo. Logique dans LudoController et lib/game/ludo.dart.
