@@ -76,8 +76,7 @@ class _RoomGateway implements RoomGateway {
     String uid,
     String playerId,
     String name,
-  ) =>
-      throw UnimplementedError();
+  ) => throw UnimplementedError();
   @override
   Future<void> deleteRoom(String code) async {
     deleted.add(code);
@@ -118,8 +117,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Défier garde l\'écran Amis et ouvre la salle à l\'acceptation',
-      (tester) async {
+  testWidgets('Défier garde l\'écran Amis', (tester) async {
     final room = StreamController<RoomSnapshot?>();
     final opened = <String>[];
     await tester.pumpWidget(
