@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'room_data.dart';
 import 'room_service.dart';
 
 /// Salles dans Firestore (issue #1343). Les règles de firestore/firestore.rules font foi.
@@ -22,12 +23,15 @@ class FirestoreRoomGateway implements RoomGateway {
       final ref = db.collection('rooms').doc(code);
       final snap = await tx.get(ref);
       if (snap.exists) return false;
-      tx.set(ref, {
-        'players': [uid],
-        'playerIds': [playerId],
-        'names': [name],
-        'status': 'waiting'
-      });
+      tx.set(
+        ref,
+        newRoomData(
+          uid: uid,
+          playerId: playerId,
+          name: name,
+          createdAt: FieldValue.serverTimestamp(),
+        ),
+      );
       return true;
     });
   }
