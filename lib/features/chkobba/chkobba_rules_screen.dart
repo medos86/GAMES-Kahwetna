@@ -13,56 +13,58 @@ const _purpleColor = Color(0xFF7E22CE);
 /// Une section des règles (Rules.tsx). Le texte est repris tel quel ; « ** » encadre le gras.
 typedef _RuleSection = ({String title, String? paragraph, List<String> items});
 
-List<_RuleSection> _chkobbaRules() => [
-  (
-    title: t('chkRuleGameTitle'),
-    paragraph: t('chkRuleGameText'),
-    items: [],
-  ),
-  (
-    title: t('chkRuleGoalTitle'),
-    paragraph: t('chkRuleGoalText'),
-    items: [],
-  ),
-  (
-    title: t('chkRuleDealTitle'),
-    paragraph: null,
-    items: [
-      t('chkRuleDeal1'),
-      t('chkRuleDeal2'),
-      t('chkRuleDeal3'),
-    ],
-  ),
-  (
-    title: t('chkRulePlayTitle'),
-    paragraph: null,
-    items: [
-      t('chkRulePlay1'),
-      t('chkRulePlay2'),
-      t('chkRulePlay3'),
-      t('chkRulePlay4'),
-      t('chkRulePlay5'),
-      t('chkRulePlay6'),
-      Strings.chkobbaRuleHaya,
-    ],
-  ),
-  (
-    title: t('chkRulePointsTitle'),
-    paragraph: null,
-    items: [
-      t('chkRulePts1'),
-      t('chkRulePts2'),
-      t('chkRulePts3'),
-      t('chkRulePts4'),
-      t('chkRulePts5'),
-    ],
-  ),
-  (
-    title: t('chkRuleValuesTitle'),
-    paragraph: t('chkRuleValues'),
-    items: [],
-  ),
-];
+List<_RuleSection> _chkobbaRules() {
+  return [
+    (
+      title: t('chkRuleGameTitle'),
+      paragraph: t('chkRuleGameText'),
+      items: [],
+    ),
+    (
+      title: t('chkRuleGoalTitle'),
+      paragraph: t('chkRuleGoalText'),
+      items: [],
+    ),
+    (
+      title: t('chkRuleDealTitle'),
+      paragraph: null,
+      items: [
+        t('chkRuleDeal1'),
+        t('chkRuleDeal2'),
+        t('chkRuleDeal3'),
+      ],
+    ),
+    (
+      title: t('chkRulePlayTitle'),
+      paragraph: null,
+      items: [
+        t('chkRulePlay1'),
+        t('chkRulePlay2'),
+        t('chkRulePlay3'),
+        t('chkRulePlay4'),
+        t('chkRulePlay5'),
+        t('chkRulePlay6'),
+        Strings.chkobbaRuleHaya,
+      ],
+    ),
+    (
+      title: t('chkRulePointsTitle'),
+      paragraph: null,
+      items: [
+        t('chkRulePts1'),
+        t('chkRulePts2'),
+        t('chkRulePts3'),
+        t('chkRulePts4'),
+        t('chkRulePts5'),
+      ],
+    ),
+    (
+      title: t('chkRuleValuesTitle'),
+      paragraph: t('chkRuleValues'),
+      items: [],
+    ),
+  ];
+}
 
 /// Règles de la Chkobba (Rules.tsx), ouvertes depuis l'écran de jeu.
 class ChkobbaRulesScreen extends StatelessWidget {
