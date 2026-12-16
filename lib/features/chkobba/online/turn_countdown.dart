@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../game/chkobba_turn_clock.dart';
+import '../../../core/i18n/app_language.dart';
 
 /// Sous ce seuil, l'adversaire voit aussi le chiffre (au-dessus, il ne voit que l'anneau).
 const int turnRevealForOpponentSeconds = 5;
@@ -58,7 +59,7 @@ class TurnCountdownRing extends StatelessWidget {
 
     return Semantics(
       liveRegion: urgent,
-      label: '${myTurn ? 'À toi' : 'Adversaire'}, $secondsLeft secondes',
+      label: tf('chkobbaTurnCountdown', {'who': myTurn ? t('chkobbaYourTurn') : t('chkobbaOpponent'), 's': '$secondsLeft'}),
       child: AnimatedScale(
         scale: urgent ? 1.08 : 1,
         duration: const Duration(milliseconds: 300),

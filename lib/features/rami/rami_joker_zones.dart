@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/rami.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Vrai si le paquet affiche ses deux zones gauche/droite : joker sélectionné et pose permise (#1377).
 bool ramiJokerZonesShown({
@@ -46,7 +47,7 @@ class RamiJokerZones extends StatelessWidget {
           child: _JokerZone(
             zoneKey: const ValueKey('joker-zone-left'),
             glyph: '‹',
-            label: 'Joker à gauche',
+            label: t('ramiJokerLeft'),
             color: leftColor,
             onTap: onLeft,
           ),
@@ -55,7 +56,7 @@ class RamiJokerZones extends StatelessWidget {
           child: _JokerZone(
             zoneKey: const ValueKey('joker-zone-right'),
             glyph: '›',
-            label: 'Joker à droite',
+            label: t('ramiJokerRight'),
             color: rightColor,
             onTap: onRight,
           ),

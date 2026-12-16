@@ -5,6 +5,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../widgets/turn_avatar.dart';
 import 'rami_hand_layout.dart';
+import '../../core/i18n/app_language.dart';
 
 /// Ordre de distribution : une carte à gauche, en haut, à droite, puis à moi en bas (#532, #589).
 /// Les indices sont ceux des sièges (0 = moi, 1 = Ali à gauche, 2 = Karim en haut, 3 = Sami à droite).
@@ -142,7 +143,7 @@ class RamiSeatBadge extends StatelessWidget {
       labelled = replacement!;
     } else {
       labelled = Semantics(
-        label: '$name, $cards cartes',
+        label: tf('ramiSeatBadge', {'name': name, 'cards': '$cards'}),
         button: onTap != null,
         child: ExcludeSemantics(child: content),
       );
