@@ -1,5 +1,10 @@
 part of '../chkobba_screen.dart';
 
+String _roundsLabel(int rounds) {
+  if (rounds > 1) return tf('chkRoundMany', {'n': '$rounds'});
+  return tf('chkRoundOne', {'n': '$rounds'});
+}
+
 /// Résultat final de la partie (affiché sur le tapis après le récapitulatif).
 class _FinalCard extends StatelessWidget {
   const _FinalCard({required this.state});
@@ -24,7 +29,7 @@ class _FinalCard extends StatelessWidget {
           ChkobbaEndGif(won: won),
           const SizedBox(height: 8),
           Text(
-            won ? '🏆 Victoire !' : 'Défaite',
+            won ? t('chkFinalWin') : t('chkFinalLose'),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w900,
@@ -33,7 +38,7 @@ class _FinalCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '${state.scores[Player.player]} – ${state.scores[Player.opponent]} · $rounds manche${rounds > 1 ? 's' : ''}',
+            '${state.scores[Player.player]} – ${state.scores[Player.opponent]} · ${_roundsLabel(rounds)}',
             style: const TextStyle(
               color: Colors.white70,
               fontWeight: FontWeight.w800,
@@ -134,15 +139,15 @@ class ChkobbaRoundCard extends StatelessWidget {
       return GameEndCard(
         won: state.winner == Player.player,
         score: '$me – $them',
-        subtitle: '${state.round} manche${state.round > 1 ? 's' : ''}',
+        subtitle: _roundsLabel(state.round),
         prefix: 'chkobba',
         revealed: revealed,
         onReplay: onReplay ?? onContinue,
       );
     }
     return RoundResultPanel(
-      title: 'Manche ${state.round}',
-      badge: 'OBJECTIF ${state.targetScore} POINTS',
+      title: tf('chkRoundTitle', {'n': '${state.round}'}),
+      badge: tf('chkTargetBadge', {'n': '${state.targetScore}'}),
       won: hasWinner ? state.winner == Player.player : null,
       revealed: revealed,
       rows: const [],
@@ -162,8 +167,8 @@ class ChkobbaRoundCard extends StatelessWidget {
       actions: [
         _ComicButton(
           label: hasWinner
-              ? 'Voir le résultat final'
-              : (continueLabel ?? 'Manche suivante →'),
+              ? t('chkSeeFinal')
+              : (continueLabel ?? t('chkNextRound')),
           onTap: onContinue,
         ),
       ],
@@ -538,8 +543,8 @@ class _CapturePicker extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Que veux-tu prendre ?',
+              Text(
+                t('chkPickCapture'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: ScobaPalette.ink,
