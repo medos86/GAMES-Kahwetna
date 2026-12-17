@@ -39,4 +39,39 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('sent-requests-title')), findsNothing);
   });
+
+  testWidgets('rien tant que le flux n\'a rien émis', (tester) async {
+    final sent = StreamController<List<String>>();
+    addTearDown(sent.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SentRequestsSection(sent: sent.stream, onCancel: (_) {}),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('sent-request-row')), findsNothing);
+    expect(find.byKey(const Key('sent-requests-title')), findsNothing);
+  });
+
+  testWidgets('la ligne disparaît quand la demande n\'est plus en attente', (
+    tester,
+  ) async {
+    final sent = StreamController<List<String>>();
+    addTearDown(sent.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SentRequestsSection(sent: sent.stream, onCancel: (_) {}),
+        ),
+      ),
+    );
+    sent.add(['bob', 'dan']);
+    await tester.pump();
+    expect(find.byKey(const Key('sent-request-row')), findsNWidgets(2));
+    sent.add(['dan']);
+    await tester.pump();
+    expect(find.byKey(const Key('sent-request-row')), findsOneWidget);
+    expect(find.byKey(const Key('sent-request-cancel')), findsOneWidget);
+  });
 }

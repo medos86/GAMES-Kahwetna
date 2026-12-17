@@ -27,4 +27,8 @@ void main() {
     ];
     expect(sentRecipients(docs, 'alice'), isEmpty);
   });
+
+  test('aucun document : liste vide', () {
+    expect(sentRecipients(const [], 'alice'), isEmpty);
+  });
 }

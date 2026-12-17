@@ -110,4 +110,26 @@ void main() {
     await tester.tap(find.byKey(const Key('sent-request-cancel')));
     expect(cancelled, 'dan');
   });
+
+  testWidgets('pas de section « Demandes envoyées » sans annulation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FriendsScreen(
+          friends: Stream.value(const []),
+          incoming: Stream.value(const []),
+          onRemove: (_) {},
+          onAccept: (_) {},
+          onDecline: (_) {},
+          sent: Stream.value(const ['dan']),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tab-requests')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sent-requests-title')), findsNothing);
+    expect(find.byKey(const Key('requests-empty')), findsOneWidget);
+  });
 }
