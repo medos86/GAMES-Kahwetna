@@ -1,9 +1,9 @@
-// Tests du bloc profil + solde (issue #1934).
+// Tests de la pastille de solde du menu principal (issue #1960).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/wallet/wallet_source.dart';
 import 'package:kahwetne/core/wallet/wallet_state.dart';
-import 'package:kahwetne/widgets/profile_wallet_card.dart';
+import 'package:kahwetne/widgets/coin_balance_pill.dart';
 
 class _FakeWallet implements WalletSource {
   _FakeWallet(this.balance);
@@ -23,54 +23,47 @@ class _ErrorWallet implements WalletSource {
   Stream<WalletState> watch() => Stream.error(StateError('hors ligne'));
 }
 
-Widget _host(Widget child) =>
-    MaterialApp(home: Scaffold(body: Row(children: [Expanded(child: child)])));
+Widget _host(Widget child) {
+  return MaterialApp(
+    home: Scaffold(
+      body: Row(children: [Expanded(child: child)]),
+    ),
+  );
+}
 
 void main() {
-  testWidgets('affiche le pseudo et le solde de pièces', (tester) async {
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Sfaxi_Lion',
-      avatarId: 'lion',
+  testWidgets('affiche le nombre de pièces', (tester) async {
+    await tester.pumpWidget(_host(CoinBalancePill(
       wallet: _FakeWallet(120),
       onTap: () {},
     )));
     await tester.pumpAndSettle();
-    expect(find.text('SFAXI_LION'), findsWidgets);
     expect(
       find.byKey(const ValueKey('profile-wallet-balance')),
       findsOneWidget,
     );
-    expect(find.textContaining('120'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
   });
 
-  testWidgets('sans portefeuille, seul le profil est affiché', (tester) async {
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Sfaxi_Lion',
-      avatarId: 'lion',
-      onTap: () {},
-    )));
+  testWidgets('sans portefeuille, rien n\'est affiché', (tester) async {
+    await tester.pumpWidget(_host(CoinBalancePill(onTap: () {})));
     await tester.pumpAndSettle();
-    expect(find.text('SFAXI_LION'), findsWidgets);
     expect(find.byKey(const ValueKey('profile-wallet-balance')), findsNothing);
   });
 
   testWidgets('un tap appelle onTap (ouvre le Portefeuille)', (tester) async {
     var taps = 0;
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Sfaxi_Lion',
-      avatarId: 'lion',
+    await tester.pumpWidget(_host(CoinBalancePill(
       wallet: _FakeWallet(5),
       onTap: () => taps++,
     )));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SFAXI_LION').first);
+    await tester.tap(find.text('5'));
     expect(taps, 1);
   });
 
   testWidgets('solde pas encore lu : affiche « … »', (tester) async {
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Sfaxi_Lion',
-      avatarId: 'lion',
+    await tester.pumpWidget(_host(CoinBalancePill(
       wallet: _NeverWallet(),
       onTap: () {},
     )));
@@ -79,34 +72,28 @@ void main() {
   });
 
   testWidgets('erreur de lecture : pas de pastille', (tester) async {
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Sfaxi_Lion',
-      avatarId: 'lion',
+    await tester.pumpWidget(_host(CoinBalancePill(
       wallet: _ErrorWallet(),
       onTap: () {},
     )));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('profile-wallet-balance')), findsNothing);
-    expect(find.text('SFAXI_LION'), findsWidgets);
   });
 
-  testWidgets('pseudo long : pas de débordement', (tester) async {
+  testWidgets('gros solde : pas de débordement', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(_host(ProfileWalletCard(
-      name: 'Chkobba_Champion_Ultime',
-      avatarId: 'lion',
-      wallet: _FakeWallet(99999),
+    await tester.pumpWidget(_host(CoinBalancePill(
+      wallet: _FakeWallet(999999),
       onTap: () {},
     )));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  // Régression #1956 : sur un écran étroit, comme dans l'en-tête du menu
-  // (carte dans un Expanded, deux boutons de 52 px à droite), le solde reste entier.
-  testWidgets('menu étroit : solde entier (#1956)', (tester) async {
+  // Régression #1960 : à côté des deux boutons de l'en-tête, le nombre reste entier.
+  testWidgets('menu étroit : solde entier (#1960)', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -116,14 +103,14 @@ void main() {
           body: Row(
             children: [
               Expanded(
-                child: ProfileWalletCard(
-                  name: 'Sfaxi_Lion',
-                  avatarId: 'lion',
-                  wallet: _FakeWallet(1250),
-                  onTap: () {},
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: CoinBalancePill(
+                    wallet: _FakeWallet(1250),
+                    onTap: () {},
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
               const SizedBox(width: 52, height: 52),
               const SizedBox(width: 10),
               const SizedBox(width: 52, height: 52),
@@ -137,7 +124,7 @@ void main() {
     final pill = tester.getRect(
       find.byKey(const ValueKey('profile-wallet-balance')),
     );
-    final label = tester.getRect(find.textContaining('1250'));
+    final label = tester.getRect(find.text('1250'));
     expect(label.left, greaterThanOrEqualTo(pill.left));
     expect(label.right, lessThanOrEqualTo(pill.right));
     expect(pill.right, lessThanOrEqualTo(360 - 52 - 10 - 52));

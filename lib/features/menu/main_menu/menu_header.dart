@@ -35,19 +35,19 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showProfileCard = screen == _MenuScreen.menu && profile != null;
+    // Solde seul sur l'écran principal (#1960) : pièce + nombre, sans avatar ni pseudo.
+    final showBalance = screen == _MenuScreen.menu && wallet != null;
     return Row(
       children: [
-        // Bloc profil + solde (issue #1934) : avatar, pseudo et pièces, sur l'écran principal seulement.
-        // Elle prend toute la place libre (Expanded, sans Spacer) : sinon le Spacer
-        // lui en retire la moitié et les pièces sont coupées sur téléphone étroit (#1956).
-        if (showProfileCard)
+        // Pastille de solde à gauche, dans la place libre (Expanded, sans Spacer).
+        if (showBalance)
           Expanded(
-            child: ProfileWalletCard(
-              name: profile!.name,
-              avatarId: profile!.avatarId,
-              wallet: wallet,
-              onTap: onProfileTap ?? () {},
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CoinBalancePill(
+                wallet: wallet,
+                onTap: onProfileTap ?? () {},
+              ),
             ),
           ),
         if (screen != _MenuScreen.menu)
@@ -66,7 +66,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-        if (!showProfileCard) Spacer(),
+        if (!showBalance) Spacer(),
         if (onStats != null) ...[
           _ComicSettingsButton(
             icon: Icons.bar_chart,
