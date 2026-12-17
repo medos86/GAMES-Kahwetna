@@ -46,6 +46,7 @@ flutter:
     - assets/images/chkobba_reactions/
     - assets/images/domino_end/
     - assets/images/chkobba_end/
+    - assets/images/ludo_end/
     - assets/images/rami_end/
     - assets/images/avatars/neutral/
     - assets/images/avatars/happy/

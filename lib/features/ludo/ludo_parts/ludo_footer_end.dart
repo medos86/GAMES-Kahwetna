@@ -269,14 +269,9 @@ Color ludoRankDigitColor(Color fill) {
 String _placeLabel(int index) => index == 0 ? '1er' : '${index + 1}e';
 
 class _EndDialog extends StatelessWidget {
-  const _EndDialog({
-    required this.controller,
-    required this.onMenu,
-    this.revealed,
-  });
+  const _EndDialog({required this.controller, this.revealed});
 
   final LudoController controller;
-  final VoidCallback onMenu;
 
   /// Issue #932 : animation de fin montée après la pub.
   final ValueListenable<bool>? revealed;
@@ -289,40 +284,24 @@ class _EndDialog extends StatelessWidget {
     final title = solo && first == LudoColor.blue
         ? 'Victoire !'
         : '${_colorName(first, solo)} gagne';
+    // Meilleur rang d'un humain : c'est le gros score de l'écran de fin.
+    final best = game.rankings.indexWhere(controller.humans.contains);
+    final score = best < 0 ? '' : _placeLabel(best);
+    final podium = [
+      for (var i = 0; i < game.rankings.length; i++)
+        '${_placeLabel(i)} ${_colorName(game.rankings[i], solo)}',
+    ].join(' · ');
 
-    return ColoredBox(
-      color: Colors.black54,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: RoundResultPanel(
-            title: title,
-            badge: 'PARTIE TERMINÉE',
-            won: solo ? first == LudoColor.blue : null,
-            revealed: revealed,
-            rows: [
-              for (var i = 0; i < game.rankings.length; i++)
-                RoundResultRow(
-                  name: _colorName(game.rankings[i], solo),
-                  color: _toneOf(game.rankings[i]).fill,
-                  leading: '${i + 1}',
-                  value: _placeLabel(i),
-                  highlight: i == 0,
-                ),
-            ],
-            actions: [
-              DialogButton(label: t('replay'), onTap: controller.restart),
-              TextButton(
-                onPressed: onMenu,
-                child: Text(
-                  t('backToMenu'),
-                  style: const TextStyle(color: ComicPalette.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    // Même écran que Chkobba, Belote et Domino (issue #1929) : gros score,
+    // gif gagné ou perdu à fond transparent, Rejouer / Quitter.
+    return GameEndCard(
+      won: controller.humans.contains(first),
+      score: score,
+      prefix: 'ludo',
+      title: title,
+      subtitle: podium,
+      revealed: revealed,
+      onReplay: controller.restart,
     );
   }
 }
