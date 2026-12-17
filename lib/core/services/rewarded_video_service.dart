@@ -33,11 +33,17 @@ abstract interface class RewardedAdAdapter {
 
 /// Vidéo récompensée réelle via `google_mobile_ads`.
 class GoogleRewardedAdAdapter implements RewardedAdAdapter {
-  GoogleRewardedAdAdapter({Future<String?> Function()? userId})
-      : _userId = userId ?? firebaseAnonymousSignIn;
+  GoogleRewardedAdAdapter({
+    Future<String?> Function()? userId,
+    Future<void> Function()? ready,
+  })  : _userId = userId ?? firebaseAnonymousSignIn,
+        _ready = ready ?? (() => AdsService.instance.initialize());
 
   /// Identifiant du joueur, transmis au serveur avec la récompense (#1907).
   final Future<String?> Function() _userId;
+
+  // Attend la fin de l'initialisation du SDK avant de demander une vidéo (#1958).
+  final Future<void> Function() _ready;
 
   RewardedAd? _ad;
   String? _loadedUserId;
@@ -49,6 +55,7 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
   Future<void> load() async {
     _loadedUserId = null;
     try {
+      await _ready();
       final uid = await _userId();
       await RewardedAd.load(
         adUnitId: AdUnitIds.rewarded(defaultTargetPlatform),
@@ -58,7 +65,10 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
             _ad = ad;
             _loadedUserId = uid;
           },
-          onAdFailedToLoad: (_) {
+          onAdFailedToLoad: (error) {
+            debugPrint(
+              '[ads] vidéo récompensée : échec de chargement ${error.message}',
+            );
             _ad = null;
             _loadedUserId = null;
           },

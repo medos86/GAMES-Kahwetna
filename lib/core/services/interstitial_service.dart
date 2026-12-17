@@ -37,14 +37,18 @@ class GoogleInterstitialAdAdapter implements InterstitialAdAdapter {
     InterstitialLoader? loader,
     String Function()? adUnitId,
     AdRequest Function()? request,
+    Future<void> Function()? ready,
   })  : _loader = loader ?? InterstitialAd.load,
         _adUnitId =
             adUnitId ?? (() => AdUnitIds.interstitial(defaultTargetPlatform)),
-        _request = request ?? currentAdRequest;
+        _request = request ?? currentAdRequest,
+        _ready = ready ?? (() => AdsService.instance.initialize());
 
   final InterstitialLoader _loader;
   final String Function() _adUnitId;
   final AdRequest Function() _request;
+  // Attend la fin de l'initialisation du SDK avant de demander une pub (#1958).
+  final Future<void> Function() _ready;
 
   InterstitialAd? _ad;
 
@@ -52,7 +56,20 @@ class GoogleInterstitialAdAdapter implements InterstitialAdAdapter {
   bool get loaded => _ad != null;
 
   @override
-  Future<void> load() {
+  Future<void> load() async {
+    try {
+      await _ready();
+    } catch (error) {
+      debugPrint(
+        '[ads] interstitiel non chargé, SDK non initialisé : $error',
+      );
+      _ad = null;
+      return;
+    }
+    return _loadNow();
+  }
+
+  Future<void> _loadNow() {
     final done = Completer<void>();
     void finish() {
       if (!done.isCompleted) done.complete();
@@ -67,7 +84,10 @@ class GoogleInterstitialAdAdapter implements InterstitialAdAdapter {
             _ad = ad;
             finish();
           },
-          onAdFailedToLoad: (_) {
+          onAdFailedToLoad: (error) {
+            debugPrint(
+              '[ads] interstitiel : échec de chargement ${error.message}',
+            );
             _ad = null;
             finish();
           },

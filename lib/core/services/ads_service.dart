@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -111,13 +113,24 @@ class AdsService {
   final Future<void> Function() _initializer;
   Future<void>? _initialization;
 
+  /// Délai maximum d'attente du consentement (UMP puis ATT) (#1958).
+  /// Au-delà, le SDK démarre quand même : les pubs sont non personnalisées.
+  static const Duration consentTimeout = Duration(seconds: 30);
+
   static Future<void> _defaultInitializer() async {
     // Consentement (UMP puis ATT) avant le SDK : les pubs ne sont demandées qu'après (#466).
-    await syncConsent(
-      consent: ConsentService.instance,
-      ump: const GoogleUmpGateway(),
-      tracking: PlatformTrackingAuthorizer(),
-    );
+    try {
+      await syncConsent(
+        consent: ConsentService.instance,
+        ump: const GoogleUmpGateway(),
+        tracking: PlatformTrackingAuthorizer(),
+      ).timeout(consentTimeout);
+    } on TimeoutException {
+      // Un callback UMP ou ATT jamais revenu ne doit pas bloquer les pubs pour toujours (#1958).
+      debugPrint(
+        '[ads] consentement non obtenu à temps : pubs non personnalisées',
+      );
+    }
     await MobileAds.instance.initialize();
   }
 

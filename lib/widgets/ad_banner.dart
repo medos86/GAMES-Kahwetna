@@ -31,6 +31,8 @@ class _AdBannerState extends State<AdBanner> {
 
   Future<void> _load() async {
     try {
+      // Pas de demande avant la fin de l'initialisation du SDK (#1958).
+      await AdsService.instance.initialize();
       final ad = BannerAd(
         adUnitId: AdUnitIds.banner(defaultTargetPlatform),
         size: AdSize.banner,
@@ -39,7 +41,12 @@ class _AdBannerState extends State<AdBanner> {
           onAdLoaded: (_) {
             if (mounted) setState(() => _loaded = true);
           },
-          onAdFailedToLoad: (failed, _) => failed.dispose(),
+          onAdFailedToLoad: (failed, error) {
+            debugPrint(
+              '[ads] bannière : échec de chargement ${error.message}',
+            );
+            failed.dispose();
+          },
         ),
       );
       _ad = ad;

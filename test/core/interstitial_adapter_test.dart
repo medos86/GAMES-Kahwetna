@@ -12,6 +12,7 @@ void main() {
     final adapter = GoogleInterstitialAdAdapter(
       adUnitId: () => 'test-unit',
       request: () => AdRequest(),
+      ready: () async {},
       loader: ({
         required String adUnitId,
         required AdRequest request,
@@ -41,6 +42,7 @@ void main() {
     final adapter = GoogleInterstitialAdAdapter(
       adUnitId: () => 'test-unit',
       request: () => AdRequest(),
+      ready: () async {},
       loader: ({
         required String adUnitId,
         required AdRequest request,
@@ -52,5 +54,36 @@ void main() {
 
     await adapter.load();
     expect(adapter.loaded, isFalse);
+  });
+
+  // Régression #1958 : aucune demande de pub avant la fin de l'initialisation du SDK.
+  test('load() attend la fin de l\'initialisation du SDK (#1958)', () async {
+    final ready = Completer<void>();
+    var loaderCalls = 0;
+    final adapter = GoogleInterstitialAdAdapter(
+      adUnitId: () => 'test-unit',
+      request: () => AdRequest(),
+      ready: () => ready.future,
+      loader: ({
+        required String adUnitId,
+        required AdRequest request,
+        required InterstitialAdLoadCallback adLoadCallback,
+      }) {
+        loaderCalls++;
+        return Future<void>.value();
+      },
+    );
+
+    unawaited(adapter.load());
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      loaderCalls,
+      0,
+      reason: 'pas de demande tant que le SDK n\'est pas prêt',
+    );
+
+    ready.complete();
+    await Future<void>.delayed(Duration.zero);
+    expect(loaderCalls, 1);
   });
 }
