@@ -42,7 +42,7 @@ class GoogleInterstitialAdAdapter implements InterstitialAdAdapter {
         _adUnitId =
             adUnitId ?? (() => AdUnitIds.interstitial(defaultTargetPlatform)),
         _request = request ?? currentAdRequest,
-        _ready = ready ?? (() => AdsService.instance.initialize());
+        _ready = ready ?? (() => AdsService.waitUntilReady());
 
   final InterstitialLoader _loader;
   final String Function() _adUnitId;

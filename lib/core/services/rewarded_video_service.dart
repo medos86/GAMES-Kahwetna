@@ -37,7 +37,7 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
     Future<String?> Function()? userId,
     Future<void> Function()? ready,
   })  : _userId = userId ?? firebaseAnonymousSignIn,
-        _ready = ready ?? (() => AdsService.instance.initialize());
+        _ready = ready ?? (() => AdsService.waitUntilReady());
 
   /// Identifiant du joueur, transmis au serveur avec la récompense (#1907).
   final Future<String?> Function() _userId;

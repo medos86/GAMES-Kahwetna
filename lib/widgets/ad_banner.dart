@@ -32,7 +32,7 @@ class _AdBannerState extends State<AdBanner> {
   Future<void> _load() async {
     try {
       // Pas de demande avant la fin de l'initialisation du SDK (#1958).
-      await AdsService.instance.initialize();
+      await AdsService.waitUntilReady();
       final ad = BannerAd(
         adUnitId: AdUnitIds.banner(defaultTargetPlatform),
         size: AdSize.banner,
