@@ -62,6 +62,11 @@ class OnlineChkobbaView extends StatefulWidget {
   State<OnlineChkobbaView> createState() => _OnlineChkobbaViewState();
 }
 
+const String _inviteGoneMessage =
+    'Ton invitation a été refusée ou annulée.';
+const String _inviteExpiredMessage =
+    "Pas de réponse : l'invitation a expiré.";
+
 class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   StreamSubscription<RoomSnapshot?>? _sub;
   bool _started = false;
@@ -70,6 +75,8 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   bool _starting = false;
   String? _startError;
   OnlineChkobbaController? _controller;
+  // Fermeture en cours (expiration, refus) : évite une double fermeture.
+  bool _closing = false;
 
   @override
   void initState() {
@@ -108,6 +115,26 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     }
   }
 
+  /// Ferme l'écran d'attente : annule la table (libère aussi la réservation) et montre [message].
+  Future<void> _closeWithMessage(String message) async {
+    if (_closing || _started) return;
+    _closing = true;
+    final cancel = widget.onCancel;
+    if (cancel != null) {
+      try {
+        await cancel();
+      } catch (error) {
+        // La salle peut déjà être supprimée (refus de l'ami) : on ferme quand même.
+        debugPrint('Fermeture de la table ($error)');
+      }
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+    Navigator.of(context).pop();
+  }
+
   @override
   void didUpdateWidget(OnlineChkobbaView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -125,6 +152,13 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         // Forfait annoncé par la salle (#1688) : transmis même après le démarrage.
         final winner = snapshot?.forfeitWinnerUid;
         if (winner != null) _controller?.onForfeit(winner);
+        // Salle supprimée pendant l'attente : l'ami a refusé, ou l'invitation a expiré (#1917).
+        if (snapshot == null &&
+            !_started &&
+            widget.phase == OnlinePhase.waitingOpponent) {
+          _closeWithMessage(_inviteGoneMessage).ignore();
+          return;
+        }
         if (_started || snapshot == null || !snapshot.started) return;
         if (!mounted) return;
         setState(() {
@@ -235,51 +269,61 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
       );
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Chkobba en ligne')),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _message,
-              key: const Key('online-message'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            if (_effectivePhase == OnlinePhase.waitingOpponent ||
-                _effectivePhase == OnlinePhase.connecting) ...[
-              const SizedBox(height: 16),
-              const WaitingCountdown(),
-            ],
-            if (showCode) ...[
-              const SizedBox(height: 16),
-              const Text('Code de la salle'),
-              SelectableText(
-                widget.roomCode,
-                key: const Key('online-room-code'),
-                style: Theme.of(context).textTheme.headlineMedium,
+    // Attente bloquante (#1917) : seul « Annuler la table » quitte l'écran, pas le bouton retour.
+    final blocking = _effectivePhase == OnlinePhase.waitingOpponent &&
+        widget.onCancel != null;
+    return PopScope(
+      canPop: !blocking,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Chkobba en ligne')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _message,
+                key: const Key('online-message'),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('invite-share'),
-                onPressed: _share,
-                child: const Text('Partager l\'invitation'),
-              ),
-              TextButton(
-                key: const Key('invite-copy'),
-                onPressed: () => Clipboard.setData(
-                  ClipboardData(text: widget.roomCode),
+              if (_effectivePhase == OnlinePhase.waitingOpponent ||
+                  _effectivePhase == OnlinePhase.connecting) ...[
+                const SizedBox(height: 16),
+                WaitingCountdown(
+                  onExpired: _effectivePhase == OnlinePhase.waitingOpponent
+                      ? () => _closeWithMessage(_inviteExpiredMessage).ignore()
+                      : null,
                 ),
-                child: const Text('Copier le code'),
-              ),
-              if (widget.onCancel != null)
-                OutlinedButton(
-                  key: const Key('invite-cancel'),
-                  onPressed: _cancel,
-                  child: const Text('Annuler la table'),
+              ],
+              if (showCode) ...[
+                const SizedBox(height: 16),
+                const Text('Code de la salle'),
+                SelectableText(
+                  widget.roomCode,
+                  key: const Key('online-room-code'),
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('invite-share'),
+                  onPressed: _share,
+                  child: const Text('Partager l\'invitation'),
+                ),
+                TextButton(
+                  key: const Key('invite-copy'),
+                  onPressed: () => Clipboard.setData(
+                    ClipboardData(text: widget.roomCode),
+                  ),
+                  child: const Text('Copier le code'),
+                ),
+                if (widget.onCancel != null)
+                  OutlinedButton(
+                    key: const Key('invite-cancel'),
+                    onPressed: _cancel,
+                    child: const Text('Annuler la table'),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
