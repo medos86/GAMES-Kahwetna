@@ -62,10 +62,8 @@ class OnlineChkobbaView extends StatefulWidget {
   State<OnlineChkobbaView> createState() => _OnlineChkobbaViewState();
 }
 
-const String _inviteGoneMessage =
-    'Ton invitation a été refusée ou annulée.';
-const String _inviteExpiredMessage =
-    "Pas de réponse : l'invitation a expiré.";
+const String _inviteGoneMessage = 'Ton invitation a été refusée ou annulée.';
+const String _inviteExpiredMessage = "Pas de réponse : l'invitation a expiré.";
 
 class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   StreamSubscription<RoomSnapshot?>? _sub;

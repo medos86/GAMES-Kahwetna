@@ -1,4 +1,5 @@
 // Réservation de pièces du joueur (issue #1917) : décisions pures sur le champ hold.
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/own_hold.dart';
 
