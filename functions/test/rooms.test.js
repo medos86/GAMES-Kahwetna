@@ -55,12 +55,14 @@ test('code de salle : même règle que le client', () => {
   assert.equal(isValidRoomCode('AB0C'), false); // 0 exclu de l'alphabet
 });
 
-test('créer une salle débite 10 pièces et écrit la salle', async () => {
+test('créer une salle réserve 10 pièces sans débiter et écrit la salle', async () => {
   const db = fakeDb();
   withCoins(db, 'alice', 30);
   const res = await create(db, 'ROOM1', 'alice');
   assert.equal(res.outcome, 'created');
-  assert.equal(res.balance, 20);
+  assert.equal(res.balance, 30);
+  assert.deepEqual(db.data.get('wallets/alice').hold, { amount: 10, roomId: 'ROOM1', until: NOW + 60_000 });
+  assert.equal(db.data.get('wallets/alice').balance, 30);
   assert.deepEqual(db.data.get('rooms/ROOM1'), {
     players: ['alice'],
     playerIds: ['alice-id'],
@@ -68,7 +70,34 @@ test('créer une salle débite 10 pièces et écrit la salle', async () => {
     status: 'waiting',
     createdAt: 'TS',
   });
-  assert.equal(db.data.get('entries/ROOM1_alice').uid, 'alice');
+  assert.equal(db.data.has('entries/ROOM1_alice'), false);
+});
+
+test('envoi refusé si une réservation active existe déjà', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice');
+  await assert.rejects(create(db, 'ROOM2', 'alice'), WalletError);
+  assert.equal(db.data.has('rooms/ROOM2'), false);
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'ROOM1');
+});
+
+test('réservation expirée ignorée : un nouvel envoi réussit', async () => {
+  const db = fakeDb();
+  db.data.set('wallets/alice', {
+    balance: 30, adsToday: 0, lastAdDate: null,
+    hold: { amount: 10, roomId: 'OLD', until: NOW - 1 },
+  });
+  const res = await create(db, 'ROOM1', 'alice');
+  assert.equal(res.outcome, 'created');
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'ROOM1');
+});
+
+test('solde couvert seulement par la réservation : envoi refusé', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 9);
+  await assert.rejects(create(db, 'ROOM1', 'alice'), WalletError);
+  assert.equal(db.data.has('rooms/ROOM1'), false);
 });
 
 test('créer sans assez de pièces : rien n\'est écrit', async () => {
@@ -119,7 +148,7 @@ test('revenir dans sa salle ne débite pas une seconde fois', async () => {
   await create(db, 'ROOM1', 'alice');
   const res = await join(db, 'ROOM1', 'alice');
   assert.equal(res.outcome, 'rejoined');
-  assert.equal(db.data.get('wallets/alice').balance, 20);
+  assert.equal(db.data.get('wallets/alice').balance, 30);
 });
 
 test('salle pleine ou inexistante : aucun débit', async () => {

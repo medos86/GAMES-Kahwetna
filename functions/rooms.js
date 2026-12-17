@@ -5,7 +5,7 @@
 // salle (ou ajoute le joueur) dans la même transaction : pas de salle sans paiement.
 // Miroir de lib/core/multiplayer/room_service.dart (decideJoin) et room_data.dart.
 
-const { debitEntry, WalletError } = require('./wallet');
+const { debitEntry, reserveEntry, WalletError } = require('./wallet');
 
 const ROOM_PLAYER_COUNT = 2;
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -31,18 +31,17 @@ function decideJoin(players, uid) {
   return 'joined';
 }
 
-/// Crée la salle si le code est libre et débite le créateur. Renvoie { outcome: 'created' | 'taken' }.
+/// Crée la salle si le code est libre, après réservation de 10 pièces (issue #1915).
+/// Rien n'est débité à l'envoi : le solde est seulement réservé pendant l'attente.
+/// Renvoie { outcome: 'created', balance } ou { outcome: 'taken' }.
 async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt }) {
   const roomRef = db.collection('rooms').doc(code);
   const walletRef = db.collection('wallets').doc(uid);
-  const entryRef = db.collection('entries').doc(`${code}_${uid}`);
   return db.runTransaction(async (tx) => {
     const [room, wallet] = await Promise.all([tx.get(roomRef), tx.get(walletRef)]);
     if (room.exists) return { outcome: 'taken' };
-    const { next, balance } = debitEntry(wallet.exists ? wallet.data() : null, now);
+    const { next, balance } = reserveEntry(wallet.exists ? wallet.data() : null, code, now);
     tx.set(walletRef, next);
-    // Écrasé volontairement : un ancien paiement pour un code réutilisé ne vaut pas pour cette salle.
-    tx.set(entryRef, { uid, roomId: code, createdAt: now });
     tx.set(roomRef, {
       players: [uid],
       playerIds: [playerId],
