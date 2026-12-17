@@ -171,6 +171,10 @@ const gameEntries = <GameEntry>[
   ),
 ];
 
+/// Couleurs du fond de l'écran niveau (#1927) : les deux couleurs du bouton du jeu sur le menu.
+List<Color> levelBackgroundColors(GameEntry game) =>
+    [game.gradientFrom, game.gradientTo];
+
 /// Difficulté mémorisée (#113) : Facile si rien ou une valeur inconnue n'est enregistrée.
 Difficulty difficultyFromPrefs(String? name) => Difficulty.values.firstWhere(
       (d) => d.name == name,
