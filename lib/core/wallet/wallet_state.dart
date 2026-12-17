@@ -3,7 +3,7 @@
 /// Le client ne l'écrit jamais : les fonctions serveur créditent et débitent.
 const int kAdRewardCoins = 30;
 const int kEntryCostCoins = 10;
-const int kDailyAdLimit = 10;
+const int kDailyAdLimit = 15;
 
 class WalletState {
   const WalletState({
