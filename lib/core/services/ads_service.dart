@@ -6,19 +6,27 @@ import 'consent_sync.dart';
 
 /// Identifiants d'unités publicitaires (issue #465).
 ///
-/// Les bannières et interstitiels utilisent des identifiants de test.
-/// Les vidéos récompensées utilisent les blocs de production configurés dans AdMob.
+/// Les formats utilisent les blocs AdMob configurés lorsqu'ils sont disponibles.
+/// Les formats sans identifiant fourni restent en test.
 class AdUnitIds {
   const AdUnitIds._();
 
-  /// Les bannières et interstitiels restent en test.
+  /// Les formats sans identifiant de production configuré restent en test.
   static const bool useTestIds = true;
+  static const bool useProductionBannerAndroid = true;
+  static const bool useProductionBannerIos = true;
+  static const bool useProductionInterstitialAndroid = true;
+  static const bool useProductionInterstitialIos = true;
   static const bool useProductionRewardedAndroid = true;
   static const bool useProductionRewardedIos = true;
 
   static const String _testBannerAndroid =
       'ca-app-pub-3940256099942544/6300978111';
   static const String _testBannerIos = 'ca-app-pub-3940256099942544/2934735716';
+  static const String _productionBannerAndroid =
+      'ca-app-pub-8112474614416750/6675438455';
+  static const String _productionBannerIos =
+      'ca-app-pub-8112474614416750/3182916007';
 
   static const String _testRewardedAndroid =
       'ca-app-pub-3940256099942544/5224354917';
@@ -31,6 +39,12 @@ class AdUnitIds {
 
   /// Identifiant de bannière pour la plateforme donnée.
   static String banner(TargetPlatform platform) {
+    if (platform == TargetPlatform.android && useProductionBannerAndroid) {
+      return _productionBannerAndroid;
+    }
+    if (platform == TargetPlatform.iOS && useProductionBannerIos) {
+      return _productionBannerIos;
+    }
     if (!useTestIds) {
       throw StateError(
         'Identifiants de production non configurés (voir #466).',
@@ -43,9 +57,20 @@ class AdUnitIds {
       'ca-app-pub-3940256099942544/1033173712';
   static const String _testInterstitialIos =
       'ca-app-pub-3940256099942544/4411468910';
+  static const String _productionInterstitialAndroid =
+      'ca-app-pub-8112474614416750/1346080991';
+  static const String _productionInterstitialIos =
+      'ca-app-pub-8112474614416750/5532738014';
 
   /// Identifiant d'interstitiel entre deux parties (issue #471).
   static String interstitial(TargetPlatform platform) {
+    if (platform == TargetPlatform.android &&
+        useProductionInterstitialAndroid) {
+      return _productionInterstitialAndroid;
+    }
+    if (platform == TargetPlatform.iOS && useProductionInterstitialIos) {
+      return _productionInterstitialIos;
+    }
     if (!useTestIds) {
       throw StateError(
         'Identifiants de production non configurés (voir #466).',
