@@ -86,7 +86,7 @@ jobs:
           - name: friends
             paths: test/features/friends
             # Un test bloqué fait échouer le shard au lieu de tourner 1 h 40.
-            extra: "--timeout 240s"
+            extra: "--timeout 120s --reporter expanded"
           - name: reste
             paths: test/app test/architecture test/layout test/parity test/style test/features/chkobba/online_chkobba_round_ack_test.dart test/features/chkobba/online_chkobba_round_end_test.dart test/rami_scores_overlay_test.dart test/rami_seat_badge_test.dart
     steps:
@@ -102,6 +102,8 @@ jobs:
         run: flutter pub get
 
       - name: Tests unitaires du shard ${{ matrix.shard.name }} (avec couverture)
+        # Borne : un shard bloqué échoue en 12 min, avec le nom du dernier test lancé dans le log.
+        timeout-minutes: 12
         run: flutter test --coverage --concurrency=4 ${{ matrix.shard.extra }} ${{ matrix.shard.paths }}
 
       - name: Renommer la couverture du shard
