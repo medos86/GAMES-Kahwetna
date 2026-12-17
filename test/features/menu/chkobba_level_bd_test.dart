@@ -53,7 +53,15 @@ void main() {
         .whereType<LinearGradient>()
         .map((g) => g.colors)
         .toList();
-    expect(colors, contains(levelBackgroundColors(chkobba)));
+    expect(
+      colors.any(
+        (c) =>
+            c.length == 2 &&
+            c[0] == chkobba.gradientFrom &&
+            c[1] == chkobba.gradientTo,
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('Solo et En ligne sont des boutons BD', (tester) async {
