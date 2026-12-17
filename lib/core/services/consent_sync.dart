@@ -101,6 +101,7 @@ Future<void> syncConsent({
   await consent.load();
   try {
     await ump.requestUpdate();
+    // Attend la fermeture du formulaire UMP (son callback) avant de demander ATT.
     await ump.loadAndShowFormIfRequired();
     if (!await ump.canRequestAds()) {
       await consent.deny();
