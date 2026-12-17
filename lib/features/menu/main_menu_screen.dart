@@ -24,7 +24,7 @@ import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
 import '../../core/services/first_launch_profile.dart';
 import '../../core/services/profile_store.dart';
-import '../../widgets/profile_wallet_card.dart';
+import '../../widgets/coin_balance_pill.dart';
 import '../wallet/wallet_screen.dart';
 import 'profile_setup_screen.dart';
 import 'welcome_banner.dart';
