@@ -684,15 +684,20 @@ ChkobbaAiMove chooseOpponentMove(
   final hand = state.hands[Player.opponent]!;
 
   if (level == AiLevel.facile) {
-    // Le facile capture environ 60 % du temps quand une prise existe. Sinon (40 %), il joue une
-    // autre carte au hasard sans capturer. Sans prise possible, il défausse au hasard.
-    final withCapture = hand
-        .where((c) => _captureOptions(state.table, c.rank).isNotEmpty)
-        .toList();
-    if (withCapture.isNotEmpty && r() < _facileCaptureRate) {
-      final card = withCapture[(r() * withCapture.length).floor()];
-      return (cardId: card.id, capture: true);
+    // Capture obligatoire (#278) : quand une prise existe, il capture toujours, mais avec la carte
+    // qui rapporte le moins. Sans prise possible, il défausse au hasard.
+    String? weakId;
+    var weakValue = 0;
+    for (final card in hand) {
+      final best = _bestCapture(state.table, card.rank);
+      if (best.isEmpty) continue;
+      final value = _cardsValue(best);
+      if (weakId == null || value < weakValue) {
+        weakId = card.id;
+        weakValue = value;
+      }
     }
+    if (weakId != null) return (cardId: weakId, capture: true);
     final card = hand[(r() * hand.length).floor()];
     return (cardId: card.id, capture: false);
   }
@@ -728,9 +733,6 @@ ChkobbaAiMove chooseOpponentMove(
   }
   return (cardId: bestCard.id, capture: true);
 }
-
-/// Probabilité que le facile capture quand une prise existe (sinon il joue une autre carte).
-const double _facileCaptureRate = 0.6;
 
 /// Nombre de manches simulées par carte pour le niveau difficile.
 const int _difficileRollouts = 100;

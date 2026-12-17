@@ -248,7 +248,7 @@ void main() {
     });
 
     test(
-      'facile : quand il capture, il joue la carte qui prend ; sinon il ne capture pas (#1860)',
+      'facile : capture toujours quand une prise existe (#278), quel que soit le tirage',
       () {
         final s = makeState(
           hands: {
@@ -263,16 +263,30 @@ void main() {
             AiLevel.facile,
             random: () => i / 100,
           );
-          if (move.capture) {
-            // La seule carte qui capture est le 6 : s'il capture, c'est avec lui.
-            expect(move.cardId, 'batons-6');
-          } else {
-            // Non-capture : n'importe quelle carte de la main, le facile peut rater la prise.
-            expect(['batons-6', 'batons-2'], contains(move.cardId));
-          }
+          // La seule carte qui capture est le 6 : le facile doit la jouer en capturant.
+          expect(move.cardId, 'batons-6');
+          expect(move.capture, isTrue);
         }
       },
     );
+
+    test('facile : ne propose jamais une non-capture si une prise existe', () {
+      final s = makeState(
+        hands: {
+          Player.player: [card(1)],
+          Player.opponent: [card(6), card(2), card(4)],
+        },
+        table: [card(6, Suit.coupes), card(4, Suit.deniers)],
+      );
+      for (var i = 0; i < 100; i++) {
+        final move = chooseOpponentMove(
+          s,
+          AiLevel.facile,
+          random: () => i / 100,
+        );
+        expect(move.capture, isTrue);
+      }
+    });
 
     test('moyen : priorité au 7 de carreau capturé', () {
       final s = makeState(

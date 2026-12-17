@@ -1,4 +1,4 @@
-// Issue #1860 : le niveau facile ne capture qu'environ 60 % du temps quand une prise existe.
+// Issue #1860 (révisée) : le facile capture toujours quand une prise existe, avec la carte la plus faible.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
@@ -24,48 +24,64 @@ ChkobbaState _capturableState() {
   );
 }
 
-RandomDouble _lcg(int seed) {
-  var s = seed;
-  return () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
-
 void main() {
-  group('Chkobba : niveau facile, capture à environ 60 %', () {
-    test('tirage bas : le facile capture', () {
+  group('Chkobba : niveau facile, capture obligatoire (#278)', () {
+    test('une prise existe : le facile capture à tous les tirages', () {
+      for (var i = 0; i <= 100; i++) {
+        final move = chooseOpponentMove(
+          _capturableState(),
+          AiLevel.facile,
+          random: () => i / 100,
+        );
+        expect(move.capture, isTrue, reason: 'tirage $i');
+        expect(move.cardId, 'o-7');
+      }
+    });
+
+    test('plusieurs prises : il choisit la carte qui rapporte le moins', () {
+      // Table : 3 de coupes et 4 de batons. Le 7 de epees prend la paire 3+4,
+      // le 4 de deniers prend le 4 de batons seul (valeur plus faible).
+      final base = newMatch(targetScore: 11, random: () => 0.5);
+      final state = base.copyWith(
+        table: const [
+          ChkobbaCard(suit: Suit.coupes, rank: 3, id: 'table-3'),
+          ChkobbaCard(suit: Suit.batons, rank: 4, id: 'table-4'),
+        ],
+        hands: {
+          Player.player: const [
+            ChkobbaCard(suit: Suit.coupes, rank: 1, id: 'p-1'),
+          ],
+          Player.opponent: const [
+            ChkobbaCard(suit: Suit.epees, rank: 7, id: 'o-7'),
+            ChkobbaCard(suit: Suit.deniers, rank: 4, id: 'o-4'),
+          ],
+        },
+        deck: const [],
+        turn: Player.opponent,
+      );
       final move = chooseOpponentMove(
-        _capturableState(),
+        state,
         AiLevel.facile,
         random: () => 0.0,
       );
       expect(move.capture, isTrue);
-      expect(move.cardId, 'o-7');
+      expect(move.cardId, 'o-4');
     });
 
-    test('tirage haut : le facile ne capture pas', () {
+    test('aucune prise : le facile défausse sans capturer', () {
+      final base = _capturableState();
+      final state = base.copyWith(
+        table: const [
+          ChkobbaCard(suit: Suit.deniers, rank: 9, id: 'table-9'),
+        ],
+      );
       final move = chooseOpponentMove(
-        _capturableState(),
+        state,
         AiLevel.facile,
-        random: () => 0.99,
+        random: () => 0.0,
       );
       expect(move.capture, isFalse);
       expect(['o-7', 'o-2'], contains(move.cardId));
-    });
-
-    test('taux de capture mesuré proche de 60 %', () {
-      final state = _capturableState();
-      final rnd = _lcg(42);
-      var captures = 0;
-      const n = 4000;
-      for (var i = 0; i < n; i++) {
-        final move = chooseOpponentMove(state, AiLevel.facile, random: rnd);
-        if (move.capture) captures++;
-      }
-      final rate = captures / n;
-      expect(rate, greaterThan(0.55));
-      expect(rate, lessThan(0.65));
     });
   });
 }
