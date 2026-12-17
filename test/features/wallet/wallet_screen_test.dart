@@ -138,7 +138,7 @@ void main() {
     expect(find.text('+5'), findsOneWidget);
   });
 
-  testWidgets('flèche retour : retour à l\'écran précédent', (tester) async {
+  testWidgets('flèche retour : écran précédent', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
