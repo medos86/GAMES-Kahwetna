@@ -90,4 +90,38 @@ void main() {
     expect(find.byKey(const ValueKey('wallet-offline')), findsOneWidget);
     expect(_watchButton(tester).onPressed, isNull);
   });
+
+  testWidgets(
+    'pub non vue sans ScaffoldMessenger ne plante pas (#1948)',
+    (tester) async {
+      final wallet = _FakeWallet();
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const [
+            DefaultMaterialLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: EarnCoinsScreen(
+                wallet: wallet,
+                watchAd: () async => false,
+              ),
+            ),
+          ),
+        ),
+      );
+      wallet.push(_withAds(0));
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('watch-ad')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
