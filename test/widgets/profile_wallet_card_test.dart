@@ -106,28 +106,32 @@ void main() {
 
   // Régression #1956 : sur un écran étroit, comme dans l'en-tête du menu
   // (carte dans un Expanded, deux boutons de 52 px à droite), le solde reste entier.
-  testWidgets('menu étroit : le solde n\'est pas coupé (#1956)', (tester) async {
+  testWidgets('menu étroit : solde entier (#1956)', (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Row(children: [
-          Expanded(
-            child: ProfileWalletCard(
-              name: 'Sfaxi_Lion',
-              avatarId: 'lion',
-              wallet: _FakeWallet(1250),
-              onTap: () {},
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              Expanded(
+                child: ProfileWalletCard(
+                  name: 'Sfaxi_Lion',
+                  avatarId: 'lion',
+                  wallet: _FakeWallet(1250),
+                  onTap: () {},
+                ),
+              ),
+              const SizedBox(width: 10),
+              const SizedBox(width: 52, height: 52),
+              const SizedBox(width: 10),
+              const SizedBox(width: 52, height: 52),
+            ],
           ),
-          const SizedBox(width: 10),
-          const SizedBox(width: 52, height: 52),
-          const SizedBox(width: 10),
-          const SizedBox(width: 52, height: 52),
-        ]),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final pill = tester.getRect(
