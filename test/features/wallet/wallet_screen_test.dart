@@ -40,7 +40,7 @@ WalletLedgerEntry _entry(int at) => WalletLedgerEntry(
 
 class _NeverLedger implements WalletLedgerSource {
   @override
-  Stream<List<WalletLedgerEntry>> watch() => Stream.never();
+  Stream<List<WalletLedgerEntry>> watch() => Stream.empty();
 }
 
 Future<void> _pump(

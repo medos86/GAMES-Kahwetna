@@ -15,7 +15,7 @@ class _FakeWallet implements WalletSource {
 
 class _NeverWallet implements WalletSource {
   @override
-  Stream<WalletState> watch() => Stream.never();
+  Stream<WalletState> watch() => Stream.empty();
 }
 
 class _ErrorWallet implements WalletSource {
