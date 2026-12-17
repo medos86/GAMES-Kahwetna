@@ -215,9 +215,15 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     });
   }
 
+  /// Délai dépassé : on arrête d'écouter et on supprime la salle restée vide.
   void _onWaitExpired() {
     _roomSub?.cancel();
     _roomSub = null;
+    final code = _waitingRoom;
+    final invites = widget.invites;
+    if (code != null && invites != null) {
+      unawaited(invites.rooms.cancelRoom(code));
+    }
   }
 
   void _acceptFriendInvite(FriendInvite invite) =>
