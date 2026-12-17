@@ -47,11 +47,17 @@ Future<void> _pump(
   WidgetTester tester, {
   WalletSource? wallet,
   WalletLedgerSource? ledger,
+  bool settle = true,
 }) async {
   await tester.pumpWidget(MaterialApp(
     home: WalletScreen(wallet: wallet, ledger: ledger),
   ));
-  await tester.pumpAndSettle();
+  // Un indicateur de chargement animé ne se stabilise jamais : on pompe une fois.
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 void main() {
@@ -117,6 +123,7 @@ void main() {
       tester,
       wallet: _Wallet(WalletState.empty),
       ledger: _NeverLedger(),
+      settle: false,
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
