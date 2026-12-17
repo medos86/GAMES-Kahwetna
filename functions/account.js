@@ -27,6 +27,11 @@ async function collectAccountRefs(db, uid) {
     keep(db.collection('friends').doc(doc.id).collection('list').doc(uid));
   }
 
+  // Portefeuille (solde, réservation) et son historique : effacés avec le compte (issue #1939).
+  const wallet = db.collection('wallets').doc(uid);
+  keep(wallet);
+  keepAll(await wallet.collection('ledger').get());
+
   // Blocages déclarés par le joueur.
   keepAll(await db.collection('blocks').doc(uid).collection('list').get());
 

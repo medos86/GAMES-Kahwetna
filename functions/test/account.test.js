@@ -150,9 +150,25 @@ test('efface les salles du joueur avec leurs sous-collections de jeu', async () 
   assert.deepEqual([...db.store.keys()].sort(), ['rooms/R2', 'rooms/R2/moves/m1']);
 });
 
+test('efface le portefeuille et son historique (ledger), sans toucher aux autres joueurs', async () => {
+  const db = new FakeDb({
+    'wallets/alice': { balance: 30 },
+    'wallets/alice/ledger/l1': { type: 'ad', amount: 30 },
+    'wallets/alice/ledger/l2': { type: 'entry', amount: -10 },
+    'wallets/bob': { balance: 10 },
+    'wallets/bob/ledger/l1': { type: 'ad', amount: 30 },
+  });
+  await deleteAccountData(db, alice);
+  assert.deepEqual(
+    [...db.store.keys()].sort(),
+    ['wallets/bob', 'wallets/bob/ledger/l1'],
+  );
+});
+
 test('renvoie le nombre de références traitées, sans erreur si le compte est vide', async () => {
   const db = new FakeDb({ 'users/bob': {} });
-  assert.equal(await deleteAccountData(db, alice), 1);
-  assert.equal(await deleteAccountData(db, alice), 1);
+  // users/alice et wallets/alice sont visés même absents : la suppression d'un document absent est sans effet.
+  assert.equal(await deleteAccountData(db, alice), 2);
+  assert.equal(await deleteAccountData(db, alice), 2);
   assert.deepEqual([...db.store.keys()], ['users/bob']);
 });
