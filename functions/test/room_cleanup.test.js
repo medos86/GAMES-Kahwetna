@@ -1,26 +1,33 @@
-// Tests du nettoyage des salles (issue #1883). Lancés par `node --test functions/test/*.test.js`.
+// Tests du nettoyage des salles (issues #1883, #1920). Lancés par `node --test functions/test/*.test.js`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { staleRoomIds, STALE_AFTER_MS } = require('../room_cleanup');
+const fs = require('node:fs');
+const path = require('node:path');
+const { staleCutoffMs, isStaleAt, STALE_AFTER_MS } = require('../room_cleanup');
 
 const NOW = 1_000_000_000_000;
 
-test('supprime une salle en attente plus vieille que le délai', () => {
-  const rooms = [{ id: 'OLD', status: 'waiting', createdAtMs: NOW - STALE_AFTER_MS }];
-  assert.deepEqual(staleRoomIds(rooms, NOW), ['OLD']);
+test('le seuil de suppression est maintenant moins 10 minutes', () => {
+  assert.equal(staleCutoffMs(NOW), NOW - STALE_AFTER_MS);
 });
 
-test('garde une salle en attente récente', () => {
-  const rooms = [{ id: 'NEW', status: 'waiting', createdAtMs: NOW - 1000 }];
-  assert.deepEqual(staleRoomIds(rooms, NOW), []);
+test('une salle créée avant le seuil est abandonnée', () => {
+  assert.equal(isStaleAt(NOW - STALE_AFTER_MS - 1, staleCutoffMs(NOW)), true);
 });
 
-test('ne touche jamais une partie lancée', () => {
-  const rooms = [{ id: 'PLAYING', status: 'playing', createdAtMs: NOW - 10 * STALE_AFTER_MS }];
-  assert.deepEqual(staleRoomIds(rooms, NOW), []);
+test('une salle récente n\'est pas listée', () => {
+  assert.equal(isStaleAt(NOW - 1000, staleCutoffMs(NOW)), false);
 });
 
-test('supprime une ancienne salle sans horodatage', () => {
-  const rooms = [{ id: 'LEGACY', status: 'waiting', createdAtMs: null }];
-  assert.deepEqual(staleRoomIds(rooms, NOW), ['LEGACY']);
+test('une salle sans createdAt n\'est pas ciblée par la requête', () => {
+  assert.equal(isStaleAt(null, staleCutoffMs(NOW)), false);
+});
+
+test('index composite status + createdAt présent pour la requête de nettoyage', () => {
+  const file = JSON.parse(fs.readFileSync(path.join(__dirname, '../../firestore/firestore.indexes.json'), 'utf8'));
+  const index = file.indexes.find((i) => i.collectionGroup === 'rooms');
+  assert.deepEqual(index.fields, [
+    { fieldPath: 'status', order: 'ASCENDING' },
+    { fieldPath: 'createdAt', order: 'ASCENDING' },
+  ]);
 });
