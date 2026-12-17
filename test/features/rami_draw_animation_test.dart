@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/core/strings.dart';
@@ -27,13 +28,22 @@ int visibleCopies(String id) {
   return count;
 }
 
+// L'écran précharge un interstitiel : sans plugin en test, sa libération lève une exception.
+const _adChannel = MethodChannel('plugins.flutter.io/google_mobile_ads');
+
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     cardAnimations.value = true;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_adChannel, (call) async => null);
   });
 
-  tearDown(() => cardAnimations.value = false);
+  tearDown(() {
+    cardAnimations.value = false;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(_adChannel, null);
+  });
 
   testWidgets('la pioche lance un vol qui se termine sur la main', (
     tester,

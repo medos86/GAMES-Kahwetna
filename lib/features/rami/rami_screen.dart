@@ -1210,12 +1210,17 @@ class _RamiScreenState extends State<RamiScreen>
                     discardLit ? Border.all(color: _goldColor, width: 3) : null,
               ),
               child: shown == null
-                  ? Container(
-                      width: width,
-                      height: width * 1.4,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(width * 0.14),
-                        border: Border.all(color: Colors.white54, width: 2),
+                  // Défausse vide (début de manche) : on peut quand même y défausser un tap.
+                  ? GestureDetector(
+                      key: const ValueKey('discard_tap'),
+                      onTap: c.canDiscard ? _onDiscardTap : null,
+                      child: Container(
+                        width: width,
+                        height: width * 1.4,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(width * 0.14),
+                          border: Border.all(color: Colors.white54, width: 2),
+                        ),
                       ),
                     )
                   : GestureDetector(
