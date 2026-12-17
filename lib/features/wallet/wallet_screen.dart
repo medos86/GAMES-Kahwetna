@@ -190,9 +190,8 @@ class _BalanceCard extends StatelessWidget {
           TweenAnimationBuilder<int>(
             key: const ValueKey('wallet-balance-value'),
             tween: IntTween(begin: 0, end: state.balance),
-            duration: reduce
-                ? Duration.zero
-                : const Duration(milliseconds: 600),
+            duration:
+                reduce ? Duration.zero : const Duration(milliseconds: 600),
             builder: (context, value, _) => Row(
               children: [
                 Text(

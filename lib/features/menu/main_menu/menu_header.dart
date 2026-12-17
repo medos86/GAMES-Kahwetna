@@ -23,6 +23,7 @@ class _Header extends StatelessWidget {
   final _MenuScreen screen;
   final VoidCallback onBack;
   final PlayerProfile? profile;
+
   /// Ouvre le Portefeuille (issue #1934) ; le changement d'avatar reste dans Paramètres.
   final VoidCallback? onProfileTap;
 
