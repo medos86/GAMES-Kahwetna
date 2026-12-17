@@ -411,7 +411,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: GameStyle.current.levelGradient,
+                          colors: levelBackgroundColors(_selected),
                         ),
                       ),
                       child: const HalftoneOverlay(child: SizedBox.expand()),

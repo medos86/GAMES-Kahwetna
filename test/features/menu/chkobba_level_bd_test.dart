@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/theme/game_style.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
@@ -38,6 +39,29 @@ void main() {
       }
     }
     expect(GameStyle.current.levelGradient, hasLength(2));
+  });
+
+  testWidgets('écran niveau Chkobba : dégradé aux couleurs du bouton',
+      (tester) async {
+    await _pumpMenuOnGame(tester, 'Chkobba');
+    final chkobba = gameEntries.firstWhere((g) => g.name == 'Chkobba');
+    final colors = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.gradient)
+        .whereType<LinearGradient>()
+        .map((g) => g.colors)
+        .toList();
+    expect(
+      colors.any(
+        (c) =>
+            c.length == 2 &&
+            c[0] == chkobba.gradientFrom &&
+            c[1] == chkobba.gradientTo,
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('Solo et En ligne sont des boutons BD', (tester) async {
