@@ -75,10 +75,10 @@ async function creditAdOnce(db, uid, transactionId, now = Date.now()) {
 }
 
 /// Débite le coût d'entrée d'une partie. Refuse si le solde est insuffisant.
-function debitEntry(current, now) {
+function debitEntry(current, now, message) {
   const wallet = current ?? emptyWallet();
   if (wallet.balance < ENTRY_COST) {
-    throw new WalletError('failed-precondition', `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
+    throw new WalletError('failed-precondition', message ?? `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
   }
   const next = { ...wallet, balance: wallet.balance - ENTRY_COST };
   return { next, balance: next.balance };
