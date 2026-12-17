@@ -129,11 +129,11 @@ jobs:
       - name: Seuil de couverture (80 %)
         # Couverture des lignes de coverage/lcov.info. Seuil à 80 % (#167), à relever au fil des tests. Objectif : 90 %.
         run: |
+          echo "Fichiers avec le plus de lignes non couvertes (non couvertes, couvertes/total, fichier) :"
+          awk -F: '/^SF:/{f=substr($0,4)} /^LF:/{lf=$2} /^LH:/{lh=$2} /^end_of_record/{printf "%d\t%d/%d\t%s\n", lf-lh, lh, lf, f}' coverage/lcov.info | sort -rn | head -25
           awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END {
             if (lf == 0) { print "Aucune ligne dans lcov.info"; exit 1 }
             pct = 100 * lh / lf
             printf "Couverture : %.2f %% (%d / %d lignes)\n", pct, lh, lf
             if (pct < 80) { print "Échec : couverture sous le seuil de 80 %"; exit 1 }
           }' coverage/lcov.info
-          echo "Fichiers avec le plus de lignes non couvertes (non couvertes, couvertes/total, fichier) :"
-          awk -F: '/^SF:/{f=substr($0,4)} /^LF:/{lf=$2} /^LH:/{lh=$2} /^end_of_record/{printf "%d\t%d/%d\t%s\n", lf-lh, lh, lf, f}' coverage/lcov.info | sort -rn | head -25
