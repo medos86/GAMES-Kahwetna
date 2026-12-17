@@ -13,7 +13,10 @@ import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/multiplayer/room_snapshot.dart';
 import '../../core/services/profile_store.dart';
+import '../../core/strings.dart';
+import '../../core/wallet/wallet_source.dart';
 import '../chkobba/online/waiting_countdown.dart';
+import '../wallet/entry_cost_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
 import 'invite_feed.dart';
@@ -39,6 +42,7 @@ class LiveFriendsScreen extends StatefulWidget {
     this.onRoomCode,
     this.watchRoom,
     this.friendsOnly = false,
+    this.wallet,
   });
 
   /// Suit une salle créée par une invitation : elle passe à « started » quand l'ami accepte.
@@ -49,6 +53,9 @@ class LiveFriendsScreen extends StatefulWidget {
 
   /// Panneau En ligne (#1817) : seulement la liste des amis, avec Défier.
   final bool friendsOnly;
+
+  /// Solde de pièces (#1906) : défier un ami coûte 10 pièces. Null : pas de contrôle.
+  final WalletSource? wallet;
 
   /// Reçoit le code d'une salle (ami accepté, invitation) quand l'écran est
   /// affiché dans le panneau En ligne (#1811). Null : l'écran se ferme avec le code.
@@ -127,16 +134,41 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final playerId = widget.loadOnlineId == null
         ? await ensureOnlineId()
         : await widget.loadOnlineId!();
+    if (widget.wallet != null && !await _confirmEntry()) return null;
     String? roomId;
-    await invites.send(
-      fromUid: widget.uid,
-      playerId: playerId,
-      name: name,
-      targetUid: friendUid,
-      game: kInviteGameChkobba,
-      onSent: (id) => roomId = id,
-    );
+    try {
+      await invites.send(
+        fromUid: widget.uid,
+        playerId: playerId,
+        name: name,
+        targetUid: friendUid,
+        game: kInviteGameChkobba,
+        onSent: (id) => roomId = id,
+      );
+    } on NotEnoughCoinsException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Strings.walletNotEnough)),
+        );
+      }
+      return null;
+    }
     return roomId;
+  }
+
+  /// Confirmation avant de défier (#1906) : coût, solde, puis « Jouer » ou « Regarder une pub ».
+  Future<bool> _confirmEntry() async {
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: EntryCostPanel(
+          wallet: widget.wallet!,
+          onPlay: () => Navigator.of(sheetContext).pop(true),
+        ),
+      ),
+    );
+    return confirmed ?? false;
   }
 
   /// Rejoint la salle de l'invitation reçue.
@@ -303,6 +335,7 @@ Future<Widget> _buildLiveFriendsScreen(
   );
   return LiveFriendsScreen(
     friendsOnly: friendsOnly,
+    wallet: liveWalletSource(),
     uid: uid,
     publicNames: names,
     service: service,
