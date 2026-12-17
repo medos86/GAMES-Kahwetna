@@ -53,13 +53,13 @@ async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt })
   });
 }
 
-/// Rejoint une salle à une place libre et débite le joueur, sauf s'il y est déjà.
+/// Rejoint une salle à une place libre (issue #1916). Une seule transaction débite les deux joueurs :
+/// l'ami qui rejoint, et l'expéditeur (players[0]) dont la réservation de cette salle est levée.
 /// Renvoie { outcome: 'joined' | 'rejoined' | 'full' | 'notFound', balance? }.
-/// Solde insuffisant : WalletError (failed-precondition), et rien n'est écrit.
+/// Solde insuffisant de l'un des deux : WalletError, et rien n'est écrit.
 async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
   const roomRef = db.collection('rooms').doc(code);
-  const walletRef = db.collection('wallets').doc(uid);
-  const entryRef = db.collection('entries').doc(`${code}_${uid}`);
+  const friendRef = db.collection('wallets').doc(uid);
   return db.runTransaction(async (tx) => {
     const room = await tx.get(roomRef);
     const data = room.exists ? room.data() : null;
@@ -67,17 +67,28 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
     const decision = decideJoin(players, uid);
     if (decision !== 'joined') return { outcome: decision };
 
-    const wallet = await tx.get(walletRef);
-    const { next, balance } = debitEntry(wallet.exists ? wallet.data() : null, now);
-    tx.set(walletRef, next);
-    tx.set(entryRef, { uid, roomId: code, createdAt: now });
+    const senderRef = db.collection('wallets').doc(players[0]);
+    const [friendSnap, senderSnap] = await Promise.all([tx.get(friendRef), tx.get(senderRef)]);
+    const friend = debitEntry(friendSnap.exists ? friendSnap.data() : null, now);
+    const sender = debitEntry(
+      senderSnap.exists ? senderSnap.data() : null,
+      now,
+      "Ton ami n'a plus assez de pièces.",
+    );
+    const senderHold = senderSnap.exists ? senderSnap.data().hold : null;
+
+    tx.set(friendRef, friend.next);
+    tx.set(senderRef, {
+      ...sender.next,
+      hold: senderHold?.roomId === code ? null : senderHold ?? null,
+    });
     tx.update(roomRef, {
       players: [...players, uid],
       playerIds: [...(data.playerIds ?? []), playerId],
       names: [...(data.names ?? []), name],
       status: 'playing',
     });
-    return { outcome: 'joined', balance };
+    return { outcome: 'joined', balance: friend.balance };
   });
 }
 

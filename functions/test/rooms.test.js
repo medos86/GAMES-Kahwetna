@@ -126,6 +126,8 @@ test('rejoindre une salle à une place libre débite et ajoute le joueur', async
   const res = await join(db, 'ROOM1', 'bob');
   assert.equal(res.outcome, 'joined');
   assert.equal(res.balance, 20);
+  assert.equal(db.data.get('wallets/alice').balance, 20);
+  assert.equal(db.data.get('wallets/alice').hold, null);
   const room = db.data.get('rooms/ROOM1');
   assert.deepEqual(room.players, ['alice', 'bob']);
   assert.equal(room.status, 'playing');
@@ -140,6 +142,8 @@ test('rejoindre sans assez de pièces : le joueur n\'entre pas', async () => {
   await assert.rejects(join(db, 'ROOM1', 'bob'), WalletError);
   assert.deepEqual(db.data.get('rooms/ROOM1').players, ['alice']);
   assert.equal(db.data.get('wallets/bob').balance, 5);
+  assert.equal(db.data.get('wallets/alice').balance, 30);
+  assert.equal(db.data.get('rooms/ROOM1').status, 'waiting');
 });
 
 test('revenir dans sa salle ne débite pas une seconde fois', async () => {
@@ -174,4 +178,34 @@ test('deux joueurs pour la dernière place : un seul entre, l\'autre n\'est pas 
   assert.deepEqual(outcomes, ['full', 'joined']);
   assert.equal(db.data.get('rooms/ROOM1').players.length, 2);
   assert.equal(db.data.get('wallets/carol').balance, 10);
+});
+
+test('départ refusé si l\'expéditeur n\'a plus assez : la salle reste en attente, rien n\'est débité', async () => {
+  const db = fakeDb();
+  db.data.set('wallets/alice', { balance: 5, adsToday: 0, lastAdDate: null, hold: { amount: 10, roomId: 'ROOM1', until: NOW + 60_000 } });
+  db.data.set('rooms/ROOM1', { players: ['alice'], playerIds: ['a'], names: ['alice'], status: 'waiting', createdAt: 'TS' });
+  withCoins(db, 'bob', 30);
+  await assert.rejects(join(db, 'ROOM1', 'bob'), (err) => err instanceof WalletError && /Ton ami n'a plus assez/.test(err.message));
+  assert.equal(db.data.get('rooms/ROOM1').status, 'waiting');
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'ROOM1');
+  assert.equal(db.data.get('wallets/bob').balance, 30);
+});
+
+test('la réservation d\'une autre salle n\'est pas levée au départ', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  db.data.set('wallets/alice', { ...db.data.get('wallets/alice'), hold: { amount: 10, roomId: 'OTHER', until: NOW + 60_000 } });
+  await join(db, 'ROOM1', 'bob');
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'OTHER');
+});
+
+test('aucune écriture dans la collection entries', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  await join(db, 'ROOM1', 'bob');
+  assert.equal([...db.data.keys()].some((k) => k.startsWith('entries/')), false);
 });
