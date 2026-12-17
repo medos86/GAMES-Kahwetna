@@ -8,6 +8,7 @@ class FakeRewardedAd implements RewardedAdAdapter {
   bool ready;
   bool completes;
   int shows = 0;
+  String? customData;
 
   @override
   bool get loaded => ready;
@@ -16,8 +17,9 @@ class FakeRewardedAd implements RewardedAdAdapter {
   Future<void> load() async {}
 
   @override
-  Future<bool> show() async {
+  Future<bool> show({required String customData}) async {
     shows++;
+    this.customData = customData;
     ready = false; // La vidéo est consommée après la lecture.
     return completes;
   }
@@ -39,6 +41,18 @@ void main() {
 
     expect(await service.watch(), isTrue);
     expect(ad.shows, 1);
+    expect(ad.customData, 'wallet_coins');
+  });
+
+  test('le mode sans pub transmet sa catégorie sans pièces', () async {
+    final ad = FakeRewardedAd(completes: true);
+    final service = RewardedVideoService(adapter: ad);
+
+    expect(
+      await service.watch(purpose: RewardedVideoPurpose.adFree),
+      isTrue,
+    );
+    expect(ad.customData, 'ad_free');
   });
 
   test('pas de récompense si la vidéo est fermée avant la fin', () async {

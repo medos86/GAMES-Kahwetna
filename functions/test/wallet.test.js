@@ -1,7 +1,17 @@
 // Tests du solde de pièces (issue #1891). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { AD_REWARD, DAILY_AD_LIMIT, WalletError, creditAd, creditAdOnce, dayKey, ledgerEntry, updateWalletInTransaction } = require('../wallet');
+const {
+  AD_REWARD,
+  DAILY_AD_LIMIT,
+  WalletError,
+  creditAd,
+  creditAdOnce,
+  dayKey,
+  ledgerEntry,
+  processAdReward,
+  updateWalletInTransaction,
+} = require('../wallet');
 
 // 2026-12-16 10:00 à Paris (UTC+1 en hiver).
 const NOON_PARIS = Date.parse('2026-12-16T10:00:00+01:00');
@@ -83,6 +93,30 @@ test('une replay de pub ne crée pas de deuxième ligne d historique', async () 
   await creditAdOnce(db, 'alice', 'tx-3', NOON_PARIS);
   const rows = [...data.keys()].filter((path) => path.includes('/ledger/'));
   assert.equal(rows.length, 1);
+});
+
+test('une vidéo sans pub ne crédite pas de pièces', async () => {
+  const data = new Map();
+  const result = await processAdReward(fakeWalletDb(data), {
+    user_id: 'alice',
+    transaction_id: 'tx-ad-free',
+    custom_data: 'ad_free',
+  }, NOON_PARIS);
+
+  assert.deepEqual(result, { skipped: true });
+  assert.equal(data.size, 0);
+});
+
+test('une vidéo pour pièces garde le crédit SSV de 30 pièces', async () => {
+  const data = new Map();
+  const result = await processAdReward(fakeWalletDb(data), {
+    user_id: 'alice',
+    transaction_id: 'tx-coins',
+    custom_data: 'wallet_coins',
+  }, NOON_PARIS);
+
+  assert.equal(result.balance, 30);
+  assert.equal(data.get('wallets/alice').balance, 30);
 });
 
 test('ledgerEntry : une dépense garde son signe, un room id optionnel', () => {

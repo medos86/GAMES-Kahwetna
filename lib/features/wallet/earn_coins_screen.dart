@@ -26,7 +26,10 @@ class _EarnCoinsScreenState extends State<EarnCoinsScreen> {
 
   Future<void> _watch() async {
     setState(() => _busy = true);
-    final watch = widget.watchAd ?? RewardedVideoService.instance.watch;
+    final watch = widget.watchAd ??
+        () => RewardedVideoService.instance.watch(
+              purpose: RewardedVideoPurpose.walletCoins,
+            );
     final earned = await watch();
     if (!mounted) return;
     setState(() => _busy = false);

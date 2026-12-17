@@ -96,6 +96,12 @@ async function creditAdOnce(db, uid, transactionId, now = Date.now()) {
   });
 }
 
+/// Traite le callback SSV : l'offre « ad_free » ne crédite pas de pièces.
+async function processAdReward(db, params, now = Date.now()) {
+  if (params.custom_data === 'ad_free') return { skipped: true };
+  return creditAdOnce(db, params.user_id, params.transaction_id, now);
+}
+
 /// Débite le coût d'entrée d'une partie. Refuse si le solde est insuffisant.
 function debitEntry(current, now, message) {
   const wallet = current ?? emptyWallet();
@@ -141,5 +147,6 @@ module.exports = {
   creditAd,
   updateWalletInTransaction,
   creditAdOnce,
+  processAdReward,
   debitEntry,
 };

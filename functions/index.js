@@ -123,8 +123,8 @@ exports.cleanupStaleRooms = onSchedule(
   },
 );
 
-// Récompense « pub vue » (issues #1890, #1891) : crédit de 30 pièces, appelé par le réseau de pubs.
-// Pas d'appel client : la signature AdMob prouve que la vidéo a été vue jusqu'au bout.
+// Callback SSV AdMob : seule la vidéo « wallet_coins » crédite le portefeuille.
+// La vidéo « ad_free » est validée mais ne crée aucune écriture de pièces.
 const SSV_KEYS_URL = 'https://gstatic.com/admob/reward/verifier-keys.json';
 const SSV_KEYS_TTL_MS = 24 * 60 * 60 * 1000; // Google fait tourner les clés : pas plus de 24 h.
 let ssvKeysCache = { at: 0, keys: [] };
@@ -155,7 +155,7 @@ exports.adRewardCallback = onRequest({ region: 'europe-west1' }, async (req, res
     return;
   }
   try {
-    const result = await wallet.creditAdOnce(getFirestore(), params.user_id, params.transaction_id);
+    const result = await wallet.processAdReward(getFirestore(), params);
     res.status(200).json(result);
   } catch (err) {
     if (err instanceof wallet.WalletError) {

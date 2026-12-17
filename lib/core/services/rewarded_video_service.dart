@@ -8,6 +8,15 @@ import 'ad_request_policy.dart';
 import 'ad_ssv.dart';
 import 'ads_service.dart';
 
+enum RewardedVideoPurpose {
+  walletCoins('wallet_coins'),
+  adFree('ad_free');
+
+  const RewardedVideoPurpose(this.ssvCustomData);
+
+  final String ssvCustomData;
+}
+
 /// Source d'une vidéo récompensée (issue #470).
 ///
 /// Séparée du SDK pour que la logique de récompense soit testable sans AdMob.
@@ -19,7 +28,7 @@ abstract interface class RewardedAdAdapter {
   Future<void> load();
 
   /// Montre la vidéo. Renvoie `true` seulement si le joueur l'a regardée jusqu'au bout.
-  Future<bool> show();
+  Future<bool> show({required String customData});
 }
 
 /// Vidéo récompensée réelle via `google_mobile_ads`.
@@ -31,12 +40,14 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
   final Future<String?> Function() _userId;
 
   RewardedAd? _ad;
+  String? _loadedUserId;
 
   @override
   bool get loaded => _ad != null;
 
   @override
   Future<void> load() async {
+    _loadedUserId = null;
     try {
       final uid = await _userId();
       await RewardedAd.load(
@@ -44,24 +55,40 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
         request: currentAdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
-            final options = ssvOptionsFor(uid);
-            if (options != null) ad.setServerSideOptions(options);
             _ad = ad;
+            _loadedUserId = uid;
           },
-          onAdFailedToLoad: (_) => _ad = null,
+          onAdFailedToLoad: (_) {
+            _ad = null;
+            _loadedUserId = null;
+          },
         ),
       );
     } catch (_) {
       // La vidéo est optionnelle : une erreur ne doit jamais bloquer le jeu.
       _ad = null;
+      _loadedUserId = null;
     }
   }
 
   @override
-  Future<bool> show() async {
+  Future<bool> show({required String customData}) async {
     final ad = _ad;
     if (ad == null) return false;
     _ad = null;
+    final uid = _loadedUserId;
+    _loadedUserId = null;
+
+    final options = ssvOptionsFor(uid, customData: customData);
+    if (options != null) {
+      try {
+        await ad.setServerSideOptions(options);
+      } catch (error, stackTrace) {
+        ad.dispose();
+        unawaited(load());
+        Error.throwWithStackTrace(error, stackTrace);
+      }
+    }
 
     final done = Completer<bool>();
     var earned = false;
@@ -112,11 +139,13 @@ class RewardedVideoService {
   }
 
   /// Propose la vidéo au joueur. Renvoie `true` uniquement si la récompense est acquise.
-  Future<bool> watch() async {
+  Future<bool> watch({
+    RewardedVideoPurpose purpose = RewardedVideoPurpose.walletCoins,
+  }) async {
     // Issue #504 : si la vidéo n'est pas prête, on tente un rechargement avant d'abandonner.
     if (!isReady) await preload();
     if (!isReady) return false;
-    final earned = await _adapter.show();
+    final earned = await _adapter.show(customData: purpose.ssvCustomData);
     ready.value = _adapter.loaded;
     return earned;
   }

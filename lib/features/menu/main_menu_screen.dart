@@ -257,7 +257,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Active 30 minutes sans pub après une vidéo récompensée vue en entier (#1309).
   Future<void> _onAdFreeTap() async {
     final activated = await _adFree.activateAfterReward(
-      RewardedVideoService.instance.watch,
+      () => RewardedVideoService.instance.watch(
+        purpose: RewardedVideoPurpose.adFree,
+      ),
     );
     if (!activated || !mounted) return;
     showToast(
