@@ -9,6 +9,8 @@
 const AD_REWARD = 30;
 const DAILY_AD_LIMIT = 10;
 const ENTRY_COST = 10;
+/// Durée d'une réservation (hold) pendant l'attente d'une invitation (issue #1915).
+const HOLD_DURATION_MS = 60 * 1000;
 
 /// Jour calendaire (YYYY-MM-DD) à Paris : le compteur de pubs repart à minuit, heure de Paris.
 function dayKey(now) {
@@ -82,7 +84,30 @@ function debitEntry(current, now) {
   return { next, balance: next.balance };
 }
 
+/// Réservation active (non expirée) du portefeuille, ou null. Un hold expiré ne compte plus.
+function activeHold(wallet, now) {
+  const hold = wallet?.hold;
+  return hold && hold.until > now ? hold : null;
+}
+
+/// Réserve le coût d'entrée pour une invitation sans débiter. Une seule réservation à la fois.
+/// Refuse si une réservation active existe, ou si le solde est insuffisant.
+function reserveEntry(current, roomId, now) {
+  const wallet = current ?? emptyWallet();
+  if (activeHold(wallet, now)) {
+    throw new WalletError('failed-precondition', 'Une invitation est déjà en attente. Attends sa réponse ou 60 secondes.');
+  }
+  if (wallet.balance < ENTRY_COST) {
+    throw new WalletError('failed-precondition', `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
+  }
+  const next = { ...wallet, hold: { amount: ENTRY_COST, roomId, until: now + HOLD_DURATION_MS } };
+  return { next, balance: wallet.balance };
+}
+
 module.exports = {
+  HOLD_DURATION_MS,
+  activeHold,
+  reserveEntry,
   AD_REWARD,
   DAILY_AD_LIMIT,
   ENTRY_COST,
