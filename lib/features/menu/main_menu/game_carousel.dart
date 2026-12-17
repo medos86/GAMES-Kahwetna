@@ -35,6 +35,9 @@ class GameCarousel extends StatefulWidget {
   State<GameCarousel> createState() => _GameCarouselState();
 }
 
+/// Largeur réservée à chaque flèche (la case fait 48 px).
+const double _arrowSlotWidth = 72;
+
 class _GameCarouselState extends State<GameCarousel> {
   // Page de départ multiple du nombre de jeux : le carrousel boucle sans bord.
   final int _start = gameEntries.length * 1000;
@@ -76,15 +79,11 @@ class _GameCarouselState extends State<GameCarousel> {
         return Column(
           children: [
             Expanded(
-              child: Row(
+              // Flèches superposées au PageView : les cartes voisines gardent
+              // toute leur largeur et leurs coins arrondis (#1946).
+              child: Stack(
                 children: [
-                  _ArrowButton(
-                    icon: Icons.chevron_left,
-                    semanticLabel: t('menuPrevGame'),
-                    color: focused.gradientFrom,
-                    onTap: () => _move(-1),
-                  ),
-                  Expanded(
+                  Positioned.fill(
                     child: PageView.builder(
                       controller: _controller,
                       onPageChanged: (page) {
@@ -123,11 +122,29 @@ class _GameCarouselState extends State<GameCarousel> {
                       },
                     ),
                   ),
-                  _ArrowButton(
-                    icon: Icons.chevron_right,
-                    semanticLabel: t('menuNextGame'),
-                    color: focused.gradientFrom,
-                    onTap: () => _move(1),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: _arrowSlotWidth,
+                    child: _ArrowButton(
+                      icon: Icons.chevron_left,
+                      semanticLabel: t('menuPrevGame'),
+                      color: focused.gradientFrom,
+                      onTap: () => _move(-1),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: _arrowSlotWidth,
+                    child: _ArrowButton(
+                      icon: Icons.chevron_right,
+                      semanticLabel: t('menuNextGame'),
+                      color: focused.gradientFrom,
+                      onTap: () => _move(1),
+                    ),
                   ),
                 ],
               ),

@@ -1,4 +1,5 @@
 // Carrousel 3D des jeux : flèches, glisser, sélection et teinte d'ambiance.
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/main_menu/game_carousel.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
@@ -36,6 +37,19 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets(
+      'le carrousel occupe toute la largeur : les cartes voisines ne sont '
+      'plus coupées par les flèches (#1946)', (tester) async {
+    await _pump(
+      tester,
+      onSelect: (_) {},
+      onChanged: (_) {},
+    );
+
+    final pageSize = tester.getSize(find.byType(PageView));
+    expect(pageSize.width, 400);
+  });
+
   test('carouselIndexOf boucle sur la liste des jeux', () {
     final n = gameEntries.length;
     expect(carouselIndexOf(0), 0);
