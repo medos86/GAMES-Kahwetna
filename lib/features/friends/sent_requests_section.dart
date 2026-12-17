@@ -59,7 +59,7 @@ class SentRequestsSection extends StatelessWidget {
 }
 
 class _SentRow extends StatelessWidget {
-  const _SentRow({required this.label, required this.onCancel});
+  const _SentRow({super.key, required this.label, required this.onCancel});
 
   final String label;
   final VoidCallback onCancel;
