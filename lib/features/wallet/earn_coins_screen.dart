@@ -34,7 +34,8 @@ class _EarnCoinsScreenState extends State<EarnCoinsScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!earned) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      // maybeOf évite le crash sans ScaffoldMessenger (#1948).
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(Strings.walletNoAd)),
       );
     }
