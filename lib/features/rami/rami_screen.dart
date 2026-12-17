@@ -1311,8 +1311,12 @@ class _RamiScreenState extends State<RamiScreen>
           avatarState: _ownerAvatarState(meld.owner, g),
           hot: _isHotMeld(target, meld.id),
           eligible: c.layEligible,
-          // Deux boutons seulement pour une suite sans as (#1394).
-          jokerZones: jokerShown && ramiMeldAllowsJokerZones(meld.cards),
+          // Zones joker : seulement les côtés où la pose réussit ; brelans inchangés (#1394, #1935).
+          jokerSides: jokerShown &&
+                  c.selectedCardId != null &&
+                  !rules.meldIsSet(meld.cards)
+              ? ramiJokerSides(g, c.selectedCardId!, meld.id)
+              : null,
           hiddenJoker: g.hiddenJokers[meld.id],
           arriving: landing,
           draggingId: _drag?.id,

@@ -18,7 +18,7 @@ class _MeldView extends StatelessWidget {
     this.onLongPress,
     this.onCardPointerDown,
     this.slotKey,
-    this.jokerZones = false,
+    this.jokerSides,
     this.hiddenJoker,
   });
 
@@ -49,8 +49,12 @@ class _MeldView extends StatelessWidget {
   final bool eligible;
   final void Function(bool right)? onTap;
 
-  /// Joker sélectionné : deux zones pleine hauteur (moitié gauche et droite) remplacent le tap (#1377).
-  final bool jokerZones;
+  /// Joker sélectionné : zones pleine hauteur sur les côtés valides remplacent le tap (#1377, #1935).
+  /// Null quand le joker ne se pose pas ici : tap normal.
+  final RamiJokerSides? jokerSides;
+
+  bool get _jokerZones =>
+      jokerSides != null && (jokerSides!.left || jokerSides!.right);
 
   /// Appui long : reprend le paquet posé pendant le tour (#661).
   final VoidCallback? onLongPress;
@@ -75,7 +79,7 @@ class _MeldView extends StatelessWidget {
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
     return GestureDetector(
-      onTapUp: jokerZones ? null : _onTapUp,
+      onTapUp: _jokerZones ? null : _onTapUp,
       onLongPress: onLongPress,
       child: Stack(
         clipBehavior: Clip.none,
@@ -141,9 +145,11 @@ class _MeldView extends StatelessWidget {
               ),
             ),
           ),
-          if (jokerZones)
+          if (_jokerZones)
             Positioned.fill(
               child: RamiJokerZones(
+                showLeft: jokerSides!.left,
+                showRight: jokerSides!.right,
                 onLeft: () => onTap?.call(false),
                 onRight: () => onTap?.call(true),
               ),

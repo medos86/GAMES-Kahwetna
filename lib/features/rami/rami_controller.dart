@@ -236,6 +236,9 @@ class RamiController extends PersistentGameController {
   bool get selectedIsJoker =>
       ramiSelectedIsJoker(_selected, _game.hands[_game.turn]);
 
+  /// Id de la carte sélectionnée, si une seule carte l'est (#1935).
+  String? get selectedCardId => _selected.length == 1 ? _selected.first : null;
+
   /// Vrai si des poses de ce tour (avant ouverture) peuvent encore être annulées.
   /// Caché dès que la mise min est atteinte (#1374) : le joueur est alors ouvert.
   bool get canCancel =>

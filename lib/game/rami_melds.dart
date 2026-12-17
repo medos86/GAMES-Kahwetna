@@ -152,3 +152,6 @@ bool jokerMisplaced(List<RamiCard> picked) {
   final now = arranged.indexWhere((c) => c.isJoker);
   return now == 0 || now == arranged.length - 1;
 }
+
+/// Vrai si le paquet est un brelan ou un carré (même valeur). Sert à l'affichage des zones joker (#1935).
+bool meldIsSet(List<RamiCard> cards) => _isSet(cards);
