@@ -82,21 +82,6 @@ function debitEntry(current, now) {
   return { next, balance: next.balance };
 }
 
-/// Débit d'entrée pour une salle, une seule fois : un nouvel appel pour la même salle ne redébite pas.
-/// Renvoie { duplicate: true } si ce joueur a déjà payé cette salle.
-async function debitEntryOnce(db, uid, roomId, now = Date.now()) {
-  const walletRef = db.collection('wallets').doc(uid);
-  const entryRef = db.collection('entries').doc(`${roomId}_${uid}`);
-  return db.runTransaction(async (tx) => {
-    const [entrySnap, walletSnap] = await Promise.all([tx.get(entryRef), tx.get(walletRef)]);
-    if (entrySnap.exists) return { duplicate: true, balance: walletSnap.exists ? walletSnap.data().balance : 0 };
-    const result = debitEntry(walletSnap.exists ? walletSnap.data() : null, now);
-    tx.set(walletRef, result.next);
-    tx.set(entryRef, { uid, roomId, createdAt: now });
-    return { duplicate: false, balance: result.balance };
-  });
-}
-
 module.exports = {
   AD_REWARD,
   DAILY_AD_LIMIT,
@@ -108,5 +93,4 @@ module.exports = {
   updateWalletInTransaction,
   creditAdOnce,
   debitEntry,
-  debitEntryOnce,
 };

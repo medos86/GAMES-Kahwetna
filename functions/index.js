@@ -17,6 +17,7 @@ const { consumeInTransaction, RateLimitError } = require('./rate_limit');
 const { staleRoomIds } = require('./room_cleanup');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
+const rooms = require('./rooms');
 
 initializeApp();
 
@@ -168,23 +169,46 @@ exports.adRewardCallback = onRequest({ region: 'europe-west1' }, async (req, res
 });
 
 
-// Débit d'entrée d'une partie en ligne (issue #1892) : vérifie le solde et débite 10 pièces,
-// une seule fois par salle. Le client rejoint la salle ensuite.
-exports.joinGame = onCall({ region: 'europe-west1' }, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError('unauthenticated', 'Connexion requise');
+// Création et adhésion aux salles, avec débit de 10 pièces (issues #1892, #1905).
+// Le client n'écrit plus dans rooms : ces deux fonctions sont le seul chemin.
+function requireRoomArgs(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Connexion requise');
+  const { code, playerId, name } = request.data ?? {};
+  if (!rooms.isValidRoomCode(code)) throw new HttpsError('invalid-argument', 'Code de salle invalide');
+  if (typeof playerId !== 'string' || !playerId) {
+    throw new HttpsError('invalid-argument', 'Identifiant de joueur manquant');
   }
-  const roomId = request.data?.roomId;
-  if (typeof roomId !== 'string' || !roomId) {
-    throw new HttpsError('invalid-argument', 'Code de salle manquant');
-  }
+  return {
+    uid: request.auth.uid,
+    code: rooms.normalizeRoomCode(code),
+    playerId,
+    name: typeof name === 'string' ? name.slice(0, 30) : '',
+  };
+}
+
+function asHttpsError(err) {
+  if (err instanceof wallet.WalletError) return new HttpsError(err.code, err.message);
+  return err;
+}
+
+exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
+  const args = requireRoomArgs(request);
   try {
-    const { balance } = await wallet.debitEntryOnce(getFirestore(), request.auth.uid, roomId);
-    return { balance };
+    return await rooms.createRoomPaid(getFirestore(), {
+      ...args,
+      now: Date.now(),
+      createdAt: FieldValue.serverTimestamp(),
+    });
   } catch (err) {
-    if (err instanceof wallet.WalletError) {
-      throw new HttpsError(err.code, err.message);
-    }
-    throw err;
+    throw asHttpsError(err);
+  }
+});
+
+exports.joinRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
+  const args = requireRoomArgs(request);
+  try {
+    return await rooms.joinRoomPaid(getFirestore(), { ...args, now: Date.now() });
+  } catch (err) {
+    throw asHttpsError(err);
   }
 });

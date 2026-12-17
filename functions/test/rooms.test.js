@@ -1,0 +1,148 @@
+// Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createRoomPaid, joinRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
+
+const NOW = Date.parse('2026-12-17T08:00:00+01:00');
+
+/// Faux Firestore : transactions exécutées l'une après l'autre (comme un verrou Firestore).
+function fakeDb() {
+  const data = new Map();
+  let queue = Promise.resolve();
+  return {
+    data,
+    collection: (name) => ({ doc: (id) => ({ path: `${name}/${id}` }) }),
+    runTransaction: (fn) => {
+      const run = queue.then(() => {
+        const writes = [];
+        const tx = {
+          get: async (ref) => ({
+            exists: data.has(ref.path),
+            data: () => data.get(ref.path),
+          }),
+          set: (ref, value) => writes.push(() => data.set(ref.path, value)),
+          update: (ref, patch) => writes.push(() => data.set(ref.path, { ...data.get(ref.path), ...patch })),
+        };
+        return fn(tx).then((result) => {
+          writes.forEach((w) => w()); // Écritures appliquées seulement si la transaction réussit.
+          return result;
+        });
+      });
+      queue = run.catch(() => {});
+      return run;
+    },
+  };
+}
+
+const withCoins = (db, uid, balance) => db.data.set(`wallets/${uid}`, { balance, adsToday: 0, lastAdDate: null });
+
+const create = (db, code, uid, extra = {}) =>
+  createRoomPaid(db, { code, uid, playerId: `${uid}-id`, name: uid, now: NOW, createdAt: 'TS', ...extra });
+const join = (db, code, uid, extra = {}) =>
+  joinRoomPaid(db, { code, uid, playerId: `${uid}-id`, name: uid, now: NOW, ...extra });
+
+test('décision de jonction : miroir de decideJoin (Dart)', () => {
+  assert.equal(decideJoin(null, 'a'), 'notFound');
+  assert.equal(decideJoin(['a'], 'a'), 'rejoined');
+  assert.equal(decideJoin(['a', 'b'], 'c'), 'full');
+  assert.equal(decideJoin(['a'], 'b'), 'joined');
+});
+
+test('code de salle : même règle que le client', () => {
+  assert.equal(isValidRoomCode(' ab3c '), true);
+  assert.equal(isValidRoomCode('ABC'), false);
+  assert.equal(isValidRoomCode('ABCDEFG'), false);
+  assert.equal(isValidRoomCode('AB0C'), false); // 0 exclu de l'alphabet
+});
+
+test('créer une salle débite 10 pièces et écrit la salle', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  const res = await create(db, 'ROOM1', 'alice');
+  assert.equal(res.outcome, 'created');
+  assert.equal(res.balance, 20);
+  assert.deepEqual(db.data.get('rooms/ROOM1'), {
+    players: ['alice'],
+    playerIds: ['alice-id'],
+    names: ['alice'],
+    status: 'waiting',
+    createdAt: 'TS',
+  });
+  assert.equal(db.data.get('entries/ROOM1_alice').uid, 'alice');
+});
+
+test('créer sans assez de pièces : rien n\'est écrit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 9);
+  await assert.rejects(create(db, 'ROOM1', 'alice'), WalletError);
+  assert.equal(db.data.has('rooms/ROOM1'), false);
+  assert.equal(db.data.get('wallets/alice').balance, 9);
+});
+
+test('code déjà pris : aucun débit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  const res = await create(db, 'ROOM1', 'bob');
+  assert.equal(res.outcome, 'taken');
+  assert.equal(db.data.get('wallets/bob').balance, 30);
+});
+
+test('rejoindre une salle à une place libre débite et ajoute le joueur', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  const res = await join(db, 'ROOM1', 'bob');
+  assert.equal(res.outcome, 'joined');
+  assert.equal(res.balance, 20);
+  const room = db.data.get('rooms/ROOM1');
+  assert.deepEqual(room.players, ['alice', 'bob']);
+  assert.equal(room.status, 'playing');
+  assert.deepEqual(room.names, ['alice', 'bob']);
+});
+
+test('rejoindre sans assez de pièces : le joueur n\'entre pas', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 5);
+  await create(db, 'ROOM1', 'alice');
+  await assert.rejects(join(db, 'ROOM1', 'bob'), WalletError);
+  assert.deepEqual(db.data.get('rooms/ROOM1').players, ['alice']);
+  assert.equal(db.data.get('wallets/bob').balance, 5);
+});
+
+test('revenir dans sa salle ne débite pas une seconde fois', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice');
+  const res = await join(db, 'ROOM1', 'alice');
+  assert.equal(res.outcome, 'rejoined');
+  assert.equal(db.data.get('wallets/alice').balance, 20);
+});
+
+test('salle pleine ou inexistante : aucun débit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'carol', 30);
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  await join(db, 'ROOM1', 'bob');
+  assert.equal((await join(db, 'ROOM1', 'carol')).outcome, 'full');
+  assert.equal((await join(db, 'NOPE', 'carol')).outcome, 'notFound');
+  assert.equal(db.data.get('wallets/carol').balance, 30);
+});
+
+test('deux joueurs pour la dernière place : un seul entre, l\'autre n\'est pas débité', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 10);
+  withCoins(db, 'carol', 10);
+  await create(db, 'ROOM1', 'alice');
+  const results = await Promise.all([join(db, 'ROOM1', 'bob'), join(db, 'ROOM1', 'carol')]);
+  const outcomes = results.map((r) => r.outcome).sort();
+  assert.deepEqual(outcomes, ['full', 'joined']);
+  assert.equal(db.data.get('rooms/ROOM1').players.length, 2);
+  assert.equal(db.data.get('wallets/carol').balance, 10);
+});

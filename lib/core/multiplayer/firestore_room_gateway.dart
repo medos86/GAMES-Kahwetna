@@ -1,16 +1,45 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
-import 'room_data.dart';
 import 'room_service.dart';
+
+/// Région des fonctions Cloud, comme les autres appels (deleteAccount).
+const String kFunctionsRegion = 'europe-west1';
+
+/// Code d'erreur renvoyé par le serveur quand le solde ne suffit pas (wallet.js).
+const String kNotEnoughCoinsCode = 'failed-precondition';
+
+/// Vrai si l'erreur serveur signifie « pas assez de pièces ».
+bool isNotEnoughCoinsCode(String code) => code == kNotEnoughCoinsCode;
+
+/// Résultat de joinRoomPaid (functions/rooms.js) en valeur de l'application.
+JoinOutcome joinOutcomeFromWire(String? wire) {
+  return switch (wire) {
+    'joined' => JoinOutcome.joined,
+    'rejoined' => JoinOutcome.rejoined,
+    'full' => JoinOutcome.full,
+    _ => JoinOutcome.notFound,
+  };
+}
+
+/// Traduit l'erreur serveur : solde insuffisant devient une exception dédiée.
+Never throwCallableError(FirebaseFunctionsException error) {
+  if (isNotEnoughCoinsCode(error.code)) throw const NotEnoughCoinsException();
+  throw error;
+}
 
 /// Salles dans Firestore (issue #1343). Les règles de firestore/firestore.rules font foi.
 ///
-/// Création et adhésion passent par une transaction : deux joueurs ne peuvent pas
-/// prendre la dernière place ni le même code en même temps.
+/// Création et adhésion passent par les fonctions createRoomPaid / joinRoomPaid (#1905) :
+/// elles débitent 10 pièces et écrivent la salle dans la même transaction. Le client
+/// ne peut plus écrire dans rooms directement.
 class FirestoreRoomGateway implements RoomGateway {
-  FirestoreRoomGateway({required this.db});
+  FirestoreRoomGateway({required this.db, FirebaseFunctions? functions})
+      : _functions = functions ??
+            FirebaseFunctions.instanceFor(region: kFunctionsRegion);
 
   final FirebaseFirestore db;
+  final FirebaseFunctions _functions;
 
   @override
   Future<bool> createRoom(
@@ -18,22 +47,19 @@ class FirestoreRoomGateway implements RoomGateway {
     String uid,
     String playerId,
     String name,
-  ) {
-    return db.runTransaction<bool>((tx) async {
-      final ref = db.collection('rooms').doc(code);
-      final snap = await tx.get(ref);
-      if (snap.exists) return false;
-      tx.set(
-        ref,
-        newRoomData(
-          uid: uid,
-          playerId: playerId,
-          name: name,
-          createdAt: FieldValue.serverTimestamp(),
-        ),
-      );
-      return true;
-    });
+  ) async {
+    try {
+      final res = await _functions
+          .httpsCallable('createRoomPaid')
+          .call<Map<dynamic, dynamic>>({
+        'code': code,
+        'playerId': playerId,
+        'name': name,
+      });
+      return res.data['outcome'] == 'created';
+    } on FirebaseFunctionsException catch (error) {
+      throwCallableError(error);
+    }
   }
 
   @override
@@ -44,31 +70,16 @@ class FirestoreRoomGateway implements RoomGateway {
     String name,
   ) async {
     try {
-      return await db.runTransaction<JoinOutcome>((tx) async {
-        final ref = db.collection('rooms').doc(code);
-        final snap = await tx.get(ref);
-        final raw = snap.data()?['players'] as List<dynamic>?;
-        final players = raw?.cast<String>();
-        final outcome = decideJoin(snap.exists ? players : null, uid);
-        if (outcome == JoinOutcome.joined) {
-          final rawIds = snap.data()?['playerIds'] as List<dynamic>?;
-          final ids = rawIds?.cast<String>() ?? const <String>[];
-          final rawNames = snap.data()?['names'] as List<dynamic>?;
-          final names = rawNames?.cast<String>() ?? const <String>[];
-          tx.update(ref, {
-            'players': [...players!, uid],
-            'playerIds': [...ids, playerId],
-            'names': [...names, name],
-            'status': 'playing'
-          });
-        }
-        return outcome;
+      final res = await _functions
+          .httpsCallable('joinRoomPaid')
+          .call<Map<dynamic, dynamic>>({
+        'code': code,
+        'playerId': playerId,
+        'name': name,
       });
-    } on FirebaseException catch (error) {
-      // Les règles refusent à un non-membre la lecture d'une salle pleine :
-      // c'est donc une salle pleine, pas une erreur.
-      if (error.code == 'permission-denied') return JoinOutcome.full;
-      rethrow;
+      return joinOutcomeFromWire(res.data['outcome'] as String?);
+    } on FirebaseFunctionsException catch (error) {
+      throwCallableError(error);
     }
   }
 

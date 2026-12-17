@@ -41,6 +41,11 @@ abstract interface class RoomGateway {
   Future<void> deleteRoom(String code);
 }
 
+/// Solde de pièces insuffisant pour entrer dans une salle (#1905).
+class NotEnoughCoinsException implements Exception {
+  const NotEnoughCoinsException();
+}
+
 /// Aucun code libre trouvé après plusieurs tirages.
 class RoomCodeUnavailableException implements Exception {
   const RoomCodeUnavailableException();

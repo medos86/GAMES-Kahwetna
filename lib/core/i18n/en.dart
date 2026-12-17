@@ -378,4 +378,5 @@ const Map<String, String> enTexts = {
   'walletYourBalance': 'Your balance:',
   'walletPlayOnline': 'Play',
   'walletOffline': 'Connect to earn coins',
+  'walletNotEnough': 'Not enough coins: you need 10 to play.',
 };
