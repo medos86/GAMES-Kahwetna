@@ -9,12 +9,12 @@ const { onValueWritten } = require('firebase-functions/v2/database');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
-const { staleRoomIds } = require('./room_cleanup');
+const { staleCutoffMs } = require('./room_cleanup');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
@@ -106,16 +106,14 @@ exports.cleanupStaleRooms = onSchedule(
   { schedule: 'every 5 minutes', region: 'europe-west1' },
   async () => {
     const db = getFirestore();
-    const snap = await db.collection('rooms').where('status', '==', 'waiting').get();
-    const rooms = snap.docs.map((doc) => {
-      const createdAt = doc.get('createdAt');
-      return {
-        id: doc.id,
-        status: doc.get('status'),
-        createdAtMs: createdAt ? createdAt.toMillis() : null,
-      };
-    });
-    const ids = staleRoomIds(rooms, Date.now());
+    // Requête ciblée : seules les salles en attente depuis plus de 10 min sont lues (issue #1920).
+    const cutoff = Timestamp.fromMillis(staleCutoffMs(Date.now()));
+    const snap = await db
+      .collection('rooms')
+      .where('status', '==', 'waiting')
+      .where('createdAt', '<', cutoff)
+      .get();
+    const ids = snap.docs.map((doc) => doc.id);
     // Un batch Firestore accepte au plus 500 écritures.
     for (let i = 0; i < ids.length; i += 400) {
       const batch = db.batch();
