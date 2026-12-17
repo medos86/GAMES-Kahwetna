@@ -35,15 +35,20 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showProfileCard = screen == _MenuScreen.menu && profile != null;
     return Row(
       children: [
         // Bloc profil + solde (issue #1934) : avatar, pseudo et pièces, sur l'écran principal seulement.
-        if (screen == _MenuScreen.menu && profile != null)
-          ProfileWalletCard(
-            name: profile!.name,
-            avatarId: profile!.avatarId,
-            wallet: wallet,
-            onTap: onProfileTap ?? () {},
+        // Elle prend toute la place libre (Expanded, sans Spacer) : sinon le Spacer
+        // lui en retire la moitié et les pièces sont coupées sur téléphone étroit (#1956).
+        if (showProfileCard)
+          Expanded(
+            child: ProfileWalletCard(
+              name: profile!.name,
+              avatarId: profile!.avatarId,
+              wallet: wallet,
+              onTap: onProfileTap ?? () {},
+            ),
           ),
         if (screen != _MenuScreen.menu)
           _GlassButton(
@@ -61,7 +66,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-        Spacer(),
+        if (!showProfileCard) Spacer(),
         if (onStats != null) ...[
           _ComicSettingsButton(
             icon: Icons.bar_chart,

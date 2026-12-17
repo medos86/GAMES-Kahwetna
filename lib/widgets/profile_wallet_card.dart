@@ -10,6 +10,8 @@ import 'pressable.dart';
 /// Bloc unique « avatar + pseudo + solde » du menu principal (issue #1934).
 /// Remplace la pastille profil et la pastille de solde séparées.
 /// Un tap ouvre le Portefeuille (et non plus le changement d'avatar, accessible dans Paramètres).
+/// La largeur est fournie par le parent (Expanded dans l'en-tête) : le solde ne doit jamais
+/// être coupé, il se réduit à la place (#1956).
 class ProfileWalletCard extends StatelessWidget {
   const ProfileWalletCard({
     super.key,
@@ -28,56 +30,54 @@ class ProfileWalletCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Flexible(
-      child: Pressable(
-        semanticLabel: name,
-        onTap: onTap,
-        pressedScale: 0.96,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
-          decoration: BoxDecoration(
-            color: ComicPalette.paper,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: ComicPalette.ink, width: 3),
-            boxShadow: const [
-              BoxShadow(color: ComicPalette.ink, offset: Offset(4, 4)),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AvatarView(avatarId: avatarId, size: 46, semanticLabel: name),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        name.toUpperCase(),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: const TextStyle(
-                          fontFamily: 'Bangers',
-                          fontSize: 24,
-                          height: 1,
-                          letterSpacing: 1.2,
-                          color: ComicPalette.ink,
-                        ),
+    return Pressable(
+      semanticLabel: name,
+      onTap: onTap,
+      pressedScale: 0.96,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+        decoration: BoxDecoration(
+          color: ComicPalette.paper,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: ComicPalette.ink, width: 3),
+          boxShadow: const [
+            BoxShadow(color: ComicPalette.ink, offset: Offset(4, 4)),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AvatarView(avatarId: avatarId, size: 46, semanticLabel: name),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      name.toUpperCase(),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        fontFamily: 'Bangers',
+                        fontSize: 24,
+                        height: 1,
+                        letterSpacing: 1.2,
+                        color: ComicPalette.ink,
                       ),
                     ),
-                    if (wallet != null) ...[
-                      const SizedBox(height: 4),
-                      _BalancePill(wallet: wallet!),
-                    ],
+                  ),
+                  if (wallet != null) ...[
+                    const SizedBox(height: 4),
+                    _BalancePill(wallet: wallet!),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -85,6 +85,7 @@ class ProfileWalletCard extends StatelessWidget {
 }
 
 /// Pastille jaune « 120 pièces ». « … » tant que le solde n'est pas lu, rien en cas d'erreur.
+/// Le texte n'est jamais tronqué : il se réduit (FittedBox) si la place manque.
 class _BalancePill extends StatelessWidget {
   const _BalancePill({required this.wallet});
 
@@ -120,14 +121,18 @@ class _BalancePill extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                      color: ComicPalette.ink,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        color: ComicPalette.ink,
+                      ),
                     ),
                   ),
                 ),
