@@ -86,10 +86,17 @@ service cloud.firestore {
 
     // Solde de pièces (issue #1890) : { balance, adsToday, lastAdDate }.
     // Le joueur lit son solde ; seules les fonctions serveur (Admin SDK) l'écrivent.
+    // Réservation (hold, issue #1915) : le propriétaire peut seulement la RETIRER (issue #1918),
+    // sans toucher au solde ni au compteur de pubs. Poser un hold reste réservé au serveur.
     match /wallets/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;
-      allow write: if false;
+      allow create, delete: if false;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.balance == resource.data.balance
+        && request.resource.data.adsToday == resource.data.adsToday
+        && (!('hold' in request.resource.data) || request.resource.data.hold == null)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hold']);
     }
 
     // Récompenses pub déjà créditées (issue #1891) : serveur seul.

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
@@ -473,6 +473,47 @@ describe('Solde de pièces (issue #1890)', () => {
 
   it('un visiteur non connecté ne lit rien', async () => {
     await assertFails(getDoc(doc(anon(), 'wallets/alice')));
+  });
+});
+
+describe('Retrait de réservation (issue #1918)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wallets/alice'), {
+        balance: 30, adsToday: 0, lastAdDate: '2026-01-01',
+        hold: { amount: 10, roomId: 'ROOM9', until: Timestamp.fromMillis(Date.now() + 60000) },
+      });
+    });
+  });
+
+  it('le propriétaire retire son hold (champ supprimé) : accepté', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'wallets/alice'), { hold: deleteField() }));
+  });
+
+  it('le propriétaire retire son hold (null) : accepté', async () => {
+    await assertSucceeds(updateDoc(doc(as('alice'), 'wallets/alice'), { hold: null }));
+  });
+
+  it('modifier le solde en même temps : refusé', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'wallets/alice'), { hold: null, balance: 999 }));
+  });
+
+  it('modifier le compteur de pubs : refusé', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'wallets/alice'), { hold: null, adsToday: 0, lastAdDate: '2026-02-02' }));
+  });
+
+  it('poser un hold : refusé', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'wallets/alice'), {
+      hold: { amount: 10, roomId: 'ROOM1', until: Timestamp.fromMillis(Date.now() + 60000) },
+    }));
+  });
+
+  it('ajouter un autre champ en retirant le hold : refusé', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'wallets/alice'), { hold: null, extra: 'x' }));
+  });
+
+  it('un autre joueur ne peut pas retirer le hold : refusé', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'wallets/alice'), { hold: null }));
   });
 });
 
