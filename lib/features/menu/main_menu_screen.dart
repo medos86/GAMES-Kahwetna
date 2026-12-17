@@ -119,6 +119,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     _adFreeLeft = _secondsLeft();
     _adFree.active.addListener(_syncAdFree);
     _startCountdown();
+    // Précharge la vidéo récompensée dès le menu (#1948) : sur iPhone elle n'était chargée qu'au tap.
+    unawaited(RewardedVideoService.instance.preload());
   }
 
   /// Premier lancement (#631) : l'écran de bienvenue demande le pseudo avant le menu,
