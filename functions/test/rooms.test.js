@@ -5,13 +5,23 @@ const { createRoomPaid, joinRoomPaid, decideJoin, isValidRoomCode, WalletError }
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
 
+/// Référence de document avec sous-collections ; un id est généré si absent (historique).
+let autoIds = 0;
+function docPath(base) {
+  return (id) => {
+    const docId = id ?? `auto${++autoIds}`;
+    const path = `${base}/${docId}`;
+    return { path, collection: (sub) => ({ doc: docPath(`${path}/${sub}`) }) };
+  };
+}
+
 /// Faux Firestore : transactions exécutées l'une après l'autre (comme un verrou Firestore).
 function fakeDb() {
   const data = new Map();
   let queue = Promise.resolve();
   return {
     data,
-    collection: (name) => ({ doc: (id) => ({ path: `${name}/${id}` }) }),
+    collection: (name) => ({ doc: docPath(name) }),
     runTransaction: (fn) => {
       const run = queue.then(() => {
         const writes = [];
@@ -132,6 +142,27 @@ test('rejoindre une salle à une place libre débite et ajoute le joueur', async
   assert.deepEqual(room.players, ['alice', 'bob']);
   assert.equal(room.status, 'playing');
   assert.deepEqual(room.names, ['alice', 'bob']);
+});
+
+test('départ payé : chaque joueur voit une ligne d historique de -10 pour la salle', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM1', 'alice');
+  await join(db, 'ROOM1', 'bob');
+  const rows = [...db.data.entries()]
+    .filter(([path]) => path.includes('/ledger/'))
+    .map(([path, value]) => ({ path, ...value }));
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    assert.equal(row.type, 'entry');
+    assert.equal(row.amount, -10);
+    assert.equal(row.roomId, 'ROOM1');
+    assert.equal(row.createdAt, NOW);
+  }
+  assert.deepEqual(rows.map((r) => r.path.split('/')[1]).sort(), ['alice', 'bob']);
+  assert.equal(rows.find((r) => r.path.startsWith('wallets/bob')).balance, 20);
+  assert.equal(rows.find((r) => r.path.startsWith('wallets/alice')).balance, 20);
 });
 
 test('rejoindre sans assez de pièces : le joueur n\'entre pas', async () => {

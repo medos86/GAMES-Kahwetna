@@ -474,6 +474,21 @@ describe('Solde de pièces (issue #1890)', () => {
   it('un visiteur non connecté ne lit rien', async () => {
     await assertFails(getDoc(doc(anon(), 'wallets/alice')));
   });
+
+  it('le joueur lit son historique (issue #1934)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'wallets/alice/ledger/e1'), { type: 'ad', amount: 30, balance: 80, createdAt: 1 });
+    });
+    await assertSucceeds(getDocs(collection(as('alice'), 'wallets/alice/ledger')));
+  });
+
+  it('un autre joueur ne lit pas l historique d alice (issue #1934)', async () => {
+    await assertFails(getDocs(collection(as('bob'), 'wallets/alice/ledger')));
+  });
+
+  it('le joueur ne peut pas écrire dans son historique (issue #1934)', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'wallets/alice/ledger/e2'), { type: 'ad', amount: 9999, balance: 9999, createdAt: 2 }));
+  });
 });
 
 describe('Retrait de réservation (issue #1918)', () => {

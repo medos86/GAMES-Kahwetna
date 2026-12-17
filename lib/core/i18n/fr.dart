@@ -376,6 +376,13 @@ const Map<String, String> frTexts = {
   'updateLater': 'Plus tard',
   'walletCoins': 'pièces',
   'walletEarnTitle': 'Gagner des pièces',
+  'walletScreenTitle': 'Mon portefeuille',
+  'walletBalanceTitle': 'Ton solde',
+  'walletHistoryTitle': 'Historique',
+  'walletHistoryEmpty': 'Aucune opération pour le moment. Regarde une vidéo pour gagner tes premières pièces !',
+  'walletHistoryAd': 'Vidéo récompensée',
+  'walletHistoryEntry': 'Entrée en partie',
+  'walletHistoryOther': 'Opération',
   'walletWatchAd': 'Regarder une pub',
   'walletToday': 'aujourd’hui',
   'walletNoAd':
