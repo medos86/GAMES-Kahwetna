@@ -70,6 +70,7 @@ class _RoomGateway implements RoomGateway {
     created.add(code);
     return true;
   }
+
   @override
   Future<JoinOutcome> joinRoom(
     String code,
@@ -79,6 +80,7 @@ class _RoomGateway implements RoomGateway {
   ) async {
     throw UnimplementedError();
   }
+
   @override
   Future<void> deleteRoom(String code) async {
     deleted.add(code);
