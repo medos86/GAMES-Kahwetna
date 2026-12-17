@@ -96,13 +96,20 @@ void main() {
     (tester) async {
       final wallet = _FakeWallet();
       await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: EarnCoinsScreen(
-              wallet: wallet,
-              watchAd: () async => false,
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const [
+            DefaultMaterialLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: EarnCoinsScreen(
+                wallet: wallet,
+                watchAd: () async => false,
+              ),
             ),
           ),
         ),
