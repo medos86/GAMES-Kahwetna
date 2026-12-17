@@ -13,6 +13,7 @@ import 'friends_tab.dart';
 import 'invites_tab.dart';
 import 'replay_stream.dart';
 import 'requests_tab.dart';
+import 'sent_requests_section.dart';
 
 void _noopInvite(FriendInvite _) {}
 
@@ -36,6 +37,8 @@ class FriendsScreen extends StatefulWidget {
     this.onDeclineInvite,
     this.onAddByCode,
     this.nameOf,
+    this.sent,
+    this.onCancelSent,
   });
 
   /// Pseudo d'un ami (issue #1802). Null : « Joueur » à la place.
@@ -62,6 +65,10 @@ class FriendsScreen extends StatefulWidget {
   /// Envoi d'une demande par code d'ami. Null : pas de champ.
   final Future<SendOutcome> Function(String code)? onAddByCode;
 
+  /// Demandes envoyées en attente et leur annulation. Null : pas de section.
+  final Stream<List<String>>? sent;
+  final ValueChanged<String>? onCancelSent;
+
   @override
   State<FriendsScreen> createState() => _FriendsScreenState();
 }
@@ -70,15 +77,22 @@ class _FriendsScreenState extends State<FriendsScreen> {
   /// Demandes reçues partagées entre la pastille de l'onglet et la liste (#1840).
   late final ReplayStream<List<String>> _requests;
 
+  /// Demandes envoyées partagées : même raison que _requests (flux à écoute unique).
+  ReplayStream<List<String>>? _sentReplay;
+
   @override
   void initState() {
     super.initState();
     _requests = ReplayStream(widget.incoming);
+    final sent = widget.sent;
+    _sentReplay = sent == null ? null : ReplayStream(sent);
   }
 
   @override
   void dispose() {
     unawaited(_requests.dispose());
+    final sentReplay = _sentReplay;
+    if (sentReplay != null) unawaited(sentReplay.dispose());
     super.dispose();
   }
 
@@ -155,10 +169,21 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     ),
                   ],
                 ),
-                RequestsTab(
-                  incoming: _requests.stream,
-                  onAccept: widget.onAccept,
-                  onDecline: widget.onDecline,
+                Column(
+                  children: [
+                    if (_sentReplay != null && widget.onCancelSent != null)
+                      SentRequestsSection(
+                        sent: _sentReplay!.stream,
+                        onCancel: widget.onCancelSent!,
+                      ),
+                    Expanded(
+                      child: RequestsTab(
+                        incoming: _requests.stream,
+                        onAccept: widget.onAccept,
+                        onDecline: widget.onDecline,
+                      ),
+                    ),
+                  ],
                 ),
                 InvitesTab(
                   invites: widget.invites,

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { collection, collectionGroup, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, deleteDoc, where, Timestamp } from 'firebase/firestore';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
@@ -529,6 +529,35 @@ describe('Retrait de réservation (issue #1918)', () => {
 
   it('un autre joueur ne peut pas retirer le hold : refusé', async () => {
     await assertFails(updateDoc(doc(as('bob'), 'wallets/alice'), { hold: null }));
+  });
+});
+
+describe('Demandes envoyées (annulation par l\'expéditeur)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'friendRequests/bob/incoming/alice'), { fromUid: 'alice', toUid: 'bob' });
+      await setDoc(doc(ctx.firestore(), 'friendRequests/bob/incoming/carol'), { fromUid: 'carol', toUid: 'bob' });
+    });
+  });
+
+  it('l\'expéditeur liste ses demandes en attente (requête filtrée sur fromUid)', async () => {
+    await assertSucceeds(getDocs(query(collectionGroup(as('alice'), 'incoming'), where('fromUid', '==', 'alice'))));
+  });
+
+  it('listing sans filtre sur fromUid : refusé', async () => {
+    await assertFails(getDocs(collectionGroup(as('alice'), 'incoming')));
+  });
+
+  it('un joueur ne liste pas les demandes envoyées par un autre', async () => {
+    await assertFails(getDocs(query(collectionGroup(as('bob'), 'incoming'), where('fromUid', '==', 'alice'))));
+  });
+
+  it('l\'expéditeur annule sa demande : accepté', async () => {
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'friendRequests/bob/incoming/alice')));
+  });
+
+  it('un tiers ne peut pas annuler la demande d\'un autre : refusé', async () => {
+    await assertFails(deleteDoc(doc(as('carol'), 'friendRequests/bob/incoming/alice')));
   });
 });
 

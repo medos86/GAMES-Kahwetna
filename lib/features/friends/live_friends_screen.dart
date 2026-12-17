@@ -12,6 +12,7 @@ import '../../core/multiplayer/invite_service.dart';
 import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/multiplayer/room_snapshot.dart';
+import '../../core/multiplayer/sent_requests.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/strings.dart';
 import '../../core/wallet/wallet_source.dart';
@@ -43,7 +44,11 @@ class LiveFriendsScreen extends StatefulWidget {
     this.watchRoom,
     this.friendsOnly = false,
     this.wallet,
+    this.sentRequests,
   });
+
+  /// Demandes envoyées de ce joueur (annulables). Null : pas de section (tests).
+  final Stream<List<String>> Function(String uid)? sentRequests;
 
   /// Suit une salle créée par une invitation : elle passe à « started » quand l'ami accepte.
   final Stream<RoomSnapshot?> Function(String code)? watchRoom;
@@ -84,6 +89,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   late String _code;
   late final Stream<List<String>> _friends;
   late final Stream<List<String>> _incoming;
+  Stream<List<String>>? _sent;
   StreamSubscription<RoomSnapshot?>? _roomSub;
   String? _waitingRoom;
 
@@ -93,6 +99,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     _code = widget.initialCode;
     _friends = widget.service.graph.friendsOf(widget.uid);
     _incoming = widget.service.graph.incomingFrom(widget.uid);
+    _sent = widget.sentRequests?.call(widget.uid);
   }
 
   @override
@@ -273,6 +280,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       onRemove: (friend) => unawaited(
         service.removeFriend(uid: uid, friendUid: friend),
       ),
+      sent: _sent,
+      onCancelSent: (to) => unawaited(service.cancel(fromUid: uid, toUid: to)),
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
       onInvite: null,
@@ -352,5 +361,6 @@ Future<Widget> _buildLiveFriendsScreen(
     invites: invites,
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
+    sentRequests: (uid) => sentRequestsTo(db, uid),
   );
 }

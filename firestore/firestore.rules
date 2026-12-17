@@ -144,6 +144,12 @@ service cloud.firestore {
     }
 
     // Demandes d'ami (issue #1737). Identifiant de la demande = uid de l'expéditeur.
+    // Demandes envoyées (annulation, #friend-cancel) : l'expéditeur liste ses demandes en attente.
+    // Liste seulement, par requête filtrée sur fromUid : pas de lecture d'un document d'autrui.
+    match /{path=**}/incoming/{pendingId} {
+      allow list: if signedIn() && resource.data.fromUid == request.auth.uid;
+    }
+
     match /friendRequests/{toUid}/incoming/{fromUid} {
       allow read: if signedIn() && request.auth.uid == toUid;
       allow create: if signedIn()
