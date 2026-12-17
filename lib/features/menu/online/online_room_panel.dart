@@ -9,6 +9,7 @@ import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_round_ack_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
+import '../../../core/multiplayer/own_hold.dart';
 import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
@@ -125,6 +126,8 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   String? _uid;
   String _pseudo = '';
   Future<Widget>? _friends;
+  // Nettoyage au lancement fait une seule fois par session (coût Firestore, #1917).
+  bool _leftoverChecked = false;
 
   @override
   void didUpdateWidget(OnlineRoomPanel oldWidget) {
@@ -197,7 +200,31 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
       setState(() => _error = 'Connexion impossible : vérifie le réseau');
     }
     _uid = uid;
+    if (uid != null && !_leftoverChecked) {
+      _leftoverChecked = true;
+      unawaited(_releaseLeftover(uid));
+    }
     return uid;
+  }
+
+  /// Libère une réservation restée d'une invitation interrompue (#1917). Sans effet si Firebase
+  /// n'est pas disponible : le hold expire seul en 60 s.
+  Future<void> _releaseLeftover(String uid) async {
+    try {
+      await releaseLeftoverHold(FirebaseFirestore.instance, uid);
+    } catch (error) {
+      debugPrint('Nettoyage de la réservation impossible ($error)');
+    }
+  }
+
+  /// Lève la réservation de la salle [code] quand l'invitation est annulée (#1917).
+  Future<void> _releaseHold(String? uid, String code) async {
+    if (uid == null) return;
+    try {
+      await releaseOwnHold(FirebaseFirestore.instance, uid, code);
+    } catch (error) {
+      debugPrint('Réservation non levée ($error)');
+    }
   }
 
   Future<void> _run(Future<void> Function(OnlineDeps deps) action) async {
@@ -239,6 +266,8 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
             autoShare: autoShare,
             onCancel: phase == OnlinePhase.waitingOpponent
                 ? () async {
+                    // Réservation levée d'abord : elle n'échoue pas si la salle a déjà disparu.
+                    await _releaseHold(uid, code);
                     await deps.roomService.cancelRoom(code);
                     await clearActiveRoom();
                   }
