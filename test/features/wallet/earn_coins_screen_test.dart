@@ -76,4 +76,18 @@ void main() {
     final button = _watchButton(tester);
     expect(button.onPressed, isNotNull);
   });
+
+  testWidgets('hors connexion : message et bouton désactivé', (tester) async {
+    final wallet = _FakeWallet();
+    await tester.pumpWidget(MaterialApp(
+      home: EarnCoinsScreen(wallet: wallet, watchAd: () async => true),
+    ));
+    wallet.push(
+      const WalletState(balance: 30, adsToday: 1, fromCache: true),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('wallet-offline')), findsOneWidget);
+    expect(_watchButton(tester).onPressed, isNull);
+  });
 }

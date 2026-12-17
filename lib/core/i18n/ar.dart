@@ -370,4 +370,5 @@ const Map<String, String> arTexts = {
   'walletCostLabel': 'التكلفة:',
   'walletYourBalance': 'رصيدك:',
   'walletPlayOnline': 'العب',
+  'walletOffline': 'اتصل بالإنترنت لكسب العملات',
 };

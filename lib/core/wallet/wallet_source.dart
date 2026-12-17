@@ -24,11 +24,13 @@ class FirestoreWalletSource implements WalletSource {
       yield WalletState.empty;
       return;
     }
-    yield* _db
-        .collection('wallets')
-        .doc(id)
-        .snapshots()
-        .map((snap) => WalletState.fromMap(snap.data()));
+    final snapshots = _db.collection('wallets').doc(id).snapshots();
+    yield* snapshots.map(
+      (snap) => WalletState.fromMap(
+        snap.data(),
+        fromCache: snap.metadata.isFromCache,
+      ),
+    );
   }
 }
 

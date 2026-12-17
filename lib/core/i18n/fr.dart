@@ -384,4 +384,5 @@ const Map<String, String> frTexts = {
   'walletCostLabel': 'Coût :',
   'walletYourBalance': 'Ton solde :',
   'walletPlayOnline': 'Jouer',
+  'walletOffline': 'Connecte-toi pour gagner des pièces',
 };

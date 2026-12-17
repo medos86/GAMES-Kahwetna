@@ -10,6 +10,7 @@ class WalletState {
     required this.balance,
     required this.adsToday,
     this.lastAdDate,
+    this.fromCache = false,
   });
 
   /// Joueur sans document : 0 pièce, aucune pub vue.
@@ -21,15 +22,24 @@ class WalletState {
   /// Jour (AAAA-MM-JJ, heure de Paris) du dernier compteur de pubs.
   final String? lastAdDate;
 
+  /// Vrai quand la valeur vient du cache local : pas de connexion (issue #1896).
+  final bool fromCache;
+
   /// Pubs vues aujourd'hui. Un compteur d'un autre jour compte pour zéro.
   int adsTodayOn(String todayKey) => lastAdDate == todayKey ? adsToday : 0;
 
-  factory WalletState.fromMap(Map<String, dynamic>? data) {
-    if (data == null) return empty;
+  factory WalletState.fromMap(
+    Map<String, dynamic>? data, {
+    bool fromCache = false,
+  }) {
+    if (data == null) {
+      return WalletState(balance: 0, adsToday: 0, fromCache: fromCache);
+    }
     return WalletState(
       balance: (data['balance'] as num?)?.toInt() ?? 0,
       adsToday: (data['adsToday'] as num?)?.toInt() ?? 0,
       lastAdDate: data['lastAdDate'] as String?,
+      fromCache: fromCache,
     );
   }
 
@@ -38,10 +48,11 @@ class WalletState {
       other is WalletState &&
       other.balance == balance &&
       other.adsToday == adsToday &&
-      other.lastAdDate == lastAdDate;
+      other.lastAdDate == lastAdDate &&
+      other.fromCache == fromCache;
 
   @override
-  int get hashCode => Object.hash(balance, adsToday, lastAdDate);
+  int get hashCode => Object.hash(balance, adsToday, lastAdDate, fromCache);
 }
 
 /// Jour calendaire de Paris (AAAA-MM-JJ) pour un instant donné.

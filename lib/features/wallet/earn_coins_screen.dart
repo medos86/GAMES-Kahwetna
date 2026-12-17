@@ -48,6 +48,7 @@ class _EarnCoinsScreenState extends State<EarnCoinsScreen> {
             final state = snapshot.data ?? WalletState.empty;
             final used = state.adsTodayOn(parisDayKey(DateTime.now()));
             final limitReached = used >= kDailyAdLimit;
+            final offline = state.fromCache;
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -58,9 +59,14 @@ class _EarnCoinsScreenState extends State<EarnCoinsScreen> {
                 const SizedBox(height: 16),
                 ElevatedButton(
                   key: const ValueKey('watch-ad'),
-                  onPressed: limitReached || _busy ? null : _watch,
+                  onPressed: limitReached || offline || _busy ? null : _watch,
                   child: Text('${Strings.walletWatchAd} (+$kAdRewardCoins)'),
                 ),
+                if (offline)
+                  Text(
+                    Strings.walletOffline,
+                    key: const ValueKey('wallet-offline'),
+                  ),
                 if (limitReached) Text(Strings.walletLimitReached),
               ],
             );
