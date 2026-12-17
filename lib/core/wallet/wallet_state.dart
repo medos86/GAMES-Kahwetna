@@ -28,6 +28,14 @@ class WalletState {
   /// Pubs vues aujourd'hui. Un compteur d'un autre jour compte pour zéro.
   int adsTodayOn(String todayKey) => lastAdDate == todayKey ? adsToday : 0;
 
+  /// Même solde, avec l'indicateur hors connexion donné.
+  WalletState withFromCache(bool value) => WalletState(
+        balance: balance,
+        adsToday: adsToday,
+        lastAdDate: lastAdDate,
+        fromCache: value,
+      );
+
   factory WalletState.fromMap(
     Map<String, dynamic>? data, {
     bool fromCache = false,

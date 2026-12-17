@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../multiplayer/firebase_anonymous.dart';
+import 'wallet_offline.dart';
 import 'wallet_state.dart';
 
 /// Source du solde en temps réel (issue #1893). Interface pour tester sans Firebase.
@@ -24,13 +25,13 @@ class FirestoreWalletSource implements WalletSource {
       yield WalletState.empty;
       return;
     }
-    final snapshots = _db.collection('wallets').doc(id).snapshots();
-    yield* snapshots.map(
-      (snap) => WalletState.fromMap(
-        snap.data(),
-        fromCache: snap.metadata.isFromCache,
-      ),
-    );
+    final raw = _db.collection('wallets').doc(id).snapshots().map(
+          (snap) => WalletState.fromMap(
+            snap.data(),
+            fromCache: snap.metadata.isFromCache,
+          ),
+        );
+    yield* withOfflineGrace(raw);
   }
 }
 
