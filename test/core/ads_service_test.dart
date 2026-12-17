@@ -19,7 +19,7 @@ void main() {
     expect(service.isInitialized, isTrue);
   });
 
-  test('les identifiants utilisés sont des identifiants de test', () {
+  test('les bannières utilisent des identifiants de test', () {
     expect(AdUnitIds.useTestIds, isTrue);
     const prefix = 'ca-app-pub-3940256099942544/';
     expect(AdUnitIds.banner(TargetPlatform.android), startsWith(prefix));
@@ -27,6 +27,17 @@ void main() {
     expect(
       AdUnitIds.banner(TargetPlatform.android),
       isNot(AdUnitIds.banner(TargetPlatform.iOS)),
+    );
+  });
+
+  test('les vidéos récompensées utilisent les blocs configurés dans AdMob', () {
+    expect(
+      AdUnitIds.rewarded(TargetPlatform.android),
+      'ca-app-pub-8112474614416750/5031184295',
+    );
+    expect(
+      AdUnitIds.rewarded(TargetPlatform.iOS),
+      'ca-app-pub-8112474614416750/6451756376',
     );
   });
 }

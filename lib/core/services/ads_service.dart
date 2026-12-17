@@ -6,14 +6,15 @@ import 'consent_sync.dart';
 
 /// Identifiants d'unités publicitaires (issue #465).
 ///
-/// Tant que [useTestIds] est vrai, seuls les identifiants de test Google sont utilisés :
-/// aucune vraie pub n'est diffusée, et aucun revenu n'est généré par erreur pendant le développement.
-/// Les identifiants de production seront ajoutés à l'issue #466 / publication.
+/// Les bannières et interstitiels utilisent des identifiants de test.
+/// Les vidéos récompensées utilisent les blocs de production configurés dans AdMob.
 class AdUnitIds {
   const AdUnitIds._();
 
-  /// Passer à `false` seulement avec les identifiants de production.
+  /// Les bannières et interstitiels restent en test.
   static const bool useTestIds = true;
+  static const bool useProductionRewardedAndroid = true;
+  static const bool useProductionRewardedIos = true;
 
   static const String _testBannerAndroid =
       'ca-app-pub-3940256099942544/6300978111';
@@ -23,6 +24,10 @@ class AdUnitIds {
       'ca-app-pub-3940256099942544/5224354917';
   static const String _testRewardedIos =
       'ca-app-pub-3940256099942544/1712485313';
+  static const String _productionRewardedAndroid =
+      'ca-app-pub-8112474614416750/5031184295';
+  static const String _productionRewardedIos =
+      'ca-app-pub-8112474614416750/6451756376';
 
   /// Identifiant de bannière pour la plateforme donnée.
   static String banner(TargetPlatform platform) {
@@ -53,6 +58,12 @@ class AdUnitIds {
 
   /// Identifiant de vidéo récompensée pour la plateforme donnée (issue #470).
   static String rewarded(TargetPlatform platform) {
+    if (platform == TargetPlatform.android && useProductionRewardedAndroid) {
+      return _productionRewardedAndroid;
+    }
+    if (platform == TargetPlatform.iOS && useProductionRewardedIos) {
+      return _productionRewardedIos;
+    }
     if (!useTestIds) {
       throw StateError(
         'Identifiants de production non configurés (voir #466).',
