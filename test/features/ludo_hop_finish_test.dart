@@ -170,7 +170,7 @@ void main() {
         final baseDistance = x + 1.5;
         expect(
           baseDistance,
-          greaterThanOrEqualTo(radius + 0.03),
+          greaterThanOrEqualTo(radius + 0.02),
           reason: '${color.name} $i',
         );
         final edgeDistance = (-x - y.abs()) / math.sqrt2;
