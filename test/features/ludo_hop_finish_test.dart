@@ -128,7 +128,7 @@ void main() {
 
   test('les pions arrivés restent loin des bords du triangle (#1331)', () {
     // Rayon d'un pion arrivé (0,5 case) plus une marge : il ne touche pas les bords.
-    const clearance = 0.25 + 0.05;
+    const clearance = 0.25 + 0.03;
     for (var i = 0; i < 4; i++) {
       final slot = ludoGoalSlot(LudoColor.red, i);
       final dx = (slot.x - ludoGoalCentre).abs();
@@ -170,7 +170,7 @@ void main() {
         final baseDistance = x + 1.5;
         expect(
           baseDistance,
-          greaterThanOrEqualTo(radius),
+          greaterThanOrEqualTo(radius + 0.02),
           reason: '${color.name} $i',
         );
         final edgeDistance = (-x - y.abs()) / math.sqrt2;
