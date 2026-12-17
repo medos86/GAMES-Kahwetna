@@ -5,7 +5,7 @@
 // salle (ou ajoute le joueur) dans la même transaction : pas de salle sans paiement.
 // Miroir de lib/core/multiplayer/room_service.dart (decideJoin) et room_data.dart.
 
-const { debitEntry, reserveEntry, WalletError } = require('./wallet');
+const { debitEntry, reserveEntry, WalletError, ledgerEntry, writeLedger, ENTRY_COST } = require('./wallet');
 
 const ROOM_PLAYER_COUNT = 2;
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -82,6 +82,8 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
       ...sender.next,
       hold: senderHold?.roomId === code ? null : senderHold ?? null,
     });
+    writeLedger(db, tx, uid, ledgerEntry({ type: 'entry', amount: -ENTRY_COST, balance: friend.balance, now, roomId: code }));
+    writeLedger(db, tx, players[0], ledgerEntry({ type: 'entry', amount: -ENTRY_COST, balance: sender.balance, now, roomId: code }));
     tx.update(roomRef, {
       players: [...players, uid],
       playerIds: [...(data.playerIds ?? []), playerId],

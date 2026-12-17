@@ -1,13 +1,14 @@
 // Solde de pièces du mode en ligne (issues #1890, #1891, #1892).
 //
 // Document wallets/{uid} : { balance, adsToday, lastAdDate }.
-// Écrit uniquement par le serveur ; le client le lit seulement (règles Firestore).
+// Historique wallets/{uid}/ledger/{id} : { type, amount, balance, createdAt, roomId?, transactionId? }.
+// Écrits uniquement par le serveur ; le client les lit seulement (règles Firestore).
 //
 // Logique pure : les fonctions prennent l'état courant et renvoient l'état suivant.
 // Le stockage transactionnel est injecté (Firestore Admin en production, un faux dans les tests).
 
 const AD_REWARD = 30;
-const DAILY_AD_LIMIT = 10;
+const DAILY_AD_LIMIT = 15;
 const ENTRY_COST = 10;
 /// Durée d'une réservation (hold) pendant l'attente d'une invitation (issue #1915).
 const HOLD_DURATION_MS = 60 * 1000;
@@ -36,7 +37,21 @@ function withTodayCounter(wallet, now) {
   return wallet.lastAdDate === today ? wallet : { ...wallet, adsToday: 0, lastAdDate: today };
 }
 
-/// Crédite 30 pièces après une pub vue. Refuse à partir de la 11e pub du jour.
+/// Ligne d'historique (signée : + pour un gain, - pour une dépense).
+function ledgerEntry({ type, amount, balance, now, roomId, transactionId }) {
+  const entry = { type, amount, balance, createdAt: now };
+  if (roomId !== undefined) entry.roomId = roomId;
+  if (transactionId !== undefined) entry.transactionId = transactionId;
+  return entry;
+}
+
+/// Écrit une ligne dans l'historique du joueur, dans la même transaction que le solde.
+function writeLedger(db, tx, uid, entry) {
+  const ref = db.collection('wallets').doc(uid).collection('ledger').doc();
+  tx.set(ref, entry);
+}
+
+/// Crédite 30 pièces après une pub vue. Refuse à partir de la 16e pub du jour.
 function creditAd(current, now) {
   const wallet = withTodayCounter(current ?? emptyWallet(), now);
   if (wallet.adsToday >= DAILY_AD_LIMIT) {
@@ -70,6 +85,13 @@ async function creditAdOnce(db, uid, transactionId, now = Date.now()) {
     const result = creditAd(walletSnap.exists ? walletSnap.data() : null, now);
     tx.set(walletRef, result.next);
     tx.set(rewardRef, { uid, createdAt: now });
+    writeLedger(db, tx, uid, ledgerEntry({
+      type: 'ad',
+      amount: AD_REWARD,
+      balance: result.balance,
+      now,
+      transactionId,
+    }));
     return { duplicate: false, balance: result.balance, adsToday: result.adsToday };
   });
 }
@@ -106,6 +128,8 @@ function reserveEntry(current, roomId, now) {
 
 module.exports = {
   HOLD_DURATION_MS,
+  ledgerEntry,
+  writeLedger,
   activeHold,
   reserveEntry,
   AD_REWARD,

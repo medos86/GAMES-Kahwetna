@@ -17,7 +17,6 @@ import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
 import '../settings/profile_screen.dart';
 import '../../core/wallet/wallet_source.dart';
-import '../wallet/wallet_badge.dart';
 import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
 import '../friends/live_friends_screen.dart';
@@ -25,7 +24,8 @@ import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
 import '../../core/services/first_launch_profile.dart';
 import '../../core/services/profile_store.dart';
-import '../../widgets/profile_chip.dart';
+import '../../widgets/profile_wallet_card.dart';
+import '../wallet/wallet_screen.dart';
 import 'profile_setup_screen.dart';
 import 'welcome_banner.dart';
 import '../../widgets/pressable.dart';
@@ -211,6 +211,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       if (!mounted || code is! String) return;
       _showRoomCode(code);
     });
+  }
+
+  /// Ouvre le Portefeuille depuis le bloc profil (issue #1934) : solde, historique, gagner des pièces.
+  void _openWallet() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WalletScreen(wallet: widget.wallet),
+      ),
+    );
   }
 
   /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
@@ -469,7 +478,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                       _screen = _MenuScreen.menu;
                                     }),
                                     profile: _profile,
-                                    onProfileTap: _openProfile,
+                                    wallet: widget.wallet,
+                                    onProfileTap: _openWallet,
                                     onFriends: _screen == _MenuScreen.menu
                                         ? _openFriends
                                         : null,
@@ -493,25 +503,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
-              if (widget.wallet != null)
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 4, 12, 0),
-                      child: WalletBadge(source: widget.wallet!),
-                    ),
-                  ),
-                ),
               // Invitation reçue : bandeau en haut, peint en dernier pour rester
               // au-dessus des boutons et des titres (#1741).
               if (widget.invites != null)
                 Positioned(
                   left: 0,
-                  // La pastille de solde (#1893) occupe le coin droit : le bandeau s'arrête avant (#1909).
-                  right: widget.wallet != null ? kWalletBadgeReserve : 0,
+                  // Le bandeau occupe toute la largeur : la pastille de solde n'est plus en haut à droite (#1934).
+                  right: 0,
                   top: 0,
                   child: SafeArea(
                     bottom: false,

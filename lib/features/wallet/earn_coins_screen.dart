@@ -6,7 +6,7 @@ import '../../core/wallet/wallet_source.dart';
 import '../../core/wallet/wallet_state.dart';
 
 /// Écran « Gagner des pièces » (issue #1894) : une pub récompensée donne 30 pièces,
-/// 10 pubs par jour au plus. La récompense est créditée par le serveur (callback AdMob),
+/// 15 pubs par jour au plus. La récompense est créditée par le serveur (callback AdMob),
 /// jamais par cet écran.
 class EarnCoinsScreen extends StatefulWidget {
   const EarnCoinsScreen({super.key, required this.wallet, this.watchAd});

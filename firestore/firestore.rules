@@ -98,6 +98,11 @@ service cloud.firestore {
         && (!('hold' in request.resource.data) || request.resource.data.hold == null)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hold']);
     }
+    // Historique des pièces (issue #1934) : le joueur lit ses lignes ; seul le serveur écrit.
+    match /wallets/{uid}/ledger/{entryId} {
+      allow get, list: if signedIn() && request.auth.uid == uid;
+      allow create, update, delete: if false;
+    }
 
     // Récompenses pub déjà créditées (issue #1891) : serveur seul.
     match /adRewards/{txId} {

@@ -70,6 +70,13 @@ abstract final class Strings {
   static String get menuStart => t('menuStart');
   static String get walletCoins => t('walletCoins');
   static String get walletEarnTitle => t('walletEarnTitle');
+  static String get walletScreenTitle => t('walletScreenTitle');
+  static String get walletBalanceTitle => t('walletBalanceTitle');
+  static String get walletHistoryTitle => t('walletHistoryTitle');
+  static String get walletHistoryEmpty => t('walletHistoryEmpty');
+  static String get walletHistoryAd => t('walletHistoryAd');
+  static String get walletHistoryEntry => t('walletHistoryEntry');
+  static String get walletHistoryOther => t('walletHistoryOther');
   static String get walletWatchAd => t('walletWatchAd');
   static String get walletToday => t('walletToday');
   static String get walletNoAd => t('walletNoAd');

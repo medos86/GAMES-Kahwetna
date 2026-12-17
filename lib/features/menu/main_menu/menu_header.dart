@@ -10,7 +10,11 @@ class _Header extends StatelessWidget {
     this.onStats,
     this.onFriends,
     this.pendingRequests = 0,
+    this.wallet,
   });
+
+  /// Solde affiché dans le bloc profil (issue #1934). Null : pas de pièces affichées.
+  final WalletSource? wallet;
 
   /// Demandes d'ami reçues en attente, affichées en pastille sur Amis (#1847).
   final int pendingRequests;
@@ -19,6 +23,8 @@ class _Header extends StatelessWidget {
   final _MenuScreen screen;
   final VoidCallback onBack;
   final PlayerProfile? profile;
+
+  /// Ouvre le Portefeuille (issue #1934) ; le changement d'avatar reste dans Paramètres.
   final VoidCallback? onProfileTap;
 
   /// Statistiques du jeu choisi : affiché en haut à droite sur l'écran de niveau.
@@ -31,14 +37,14 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Pastille profil (#546) : avatar + pseudo, sur l'écran principal seulement.
+        // Bloc profil + solde (issue #1934) : avatar, pseudo et pièces, sur l'écran principal seulement.
         if (screen == _MenuScreen.menu && profile != null)
-          ProfileChip(
+          ProfileWalletCard(
             name: profile!.name,
             avatarId: profile!.avatarId,
+            wallet: wallet,
             onTap: onProfileTap ?? () {},
           ),
-        // Pas de solde affiché : aucune économie n'est définie (#118).
         if (screen != _MenuScreen.menu)
           _GlassButton(
             onTap: onBack,
