@@ -67,6 +67,7 @@ Future<_FakeGraph> pumpLive(
   List<String> incoming = const [],
   String initialCode = 'ABC234',
   String nextCode = 'ZZZ999',
+  Stream<List<String>> Function(String uid)? sentRequests,
 }) async {
   final graph = _FakeGraph(friends: friends, incoming: incoming);
   final repo = _FakeCodes()..owners['me'] = initialCode;
@@ -76,6 +77,7 @@ Future<_FakeGraph> pumpLive(
       home: LiveFriendsScreen(
         uid: 'me',
         service: FriendRequestService(graph: graph),
+        sentRequests: sentRequests,
         codes: FriendCodeStore(repo: repo, generate: () => nextCode),
         initialCode: initialCode,
       ),
@@ -125,5 +127,20 @@ void main() {
     await tester.tap(find.byKey(const Key('request-decline')));
     await tester.pump();
     expect(graph.calls, ['deleteRequest:me:bob']);
+  });
+
+  testWidgets('annule une demande envoyée : la demande est supprimée', (
+    tester,
+  ) async {
+    final graph = await pumpLive(
+      tester,
+      sentRequests: (uid) => Stream.value(const ['dan']),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tab-requests')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sent-request-cancel')));
+    await tester.pump();
+    expect(graph.calls, contains('deleteRequest:dan:me'));
   });
 }
