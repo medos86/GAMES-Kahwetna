@@ -44,6 +44,8 @@ class SentRequestsSection extends StatelessWidget {
               for (var i = 0; i < list.length; i++) ...[
                 const SizedBox(height: 8),
                 _SentRow(
+                  // Clé par destinataire : une ligne retirée ne réutilise pas l'état d'une autre.
+                  key: ValueKey('sent-row-${list[i]}'),
                   label: tf('sentRequestLabel', {'n': '${i + 1}'}),
                   onCancel: () => onCancel(list[i]),
                 ),

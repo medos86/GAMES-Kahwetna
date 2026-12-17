@@ -257,16 +257,20 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         nameOf: widget.publicNames?.nameOf,
       );
       final waiting = _waitingRoom;
-      if (waiting == null) return list;
+      // Emplacement du compte à rebours toujours présent : la liste garde la même
+      // position dans l'arbre, donc son flux (mono-abonnement) n'est pas réabonné.
       return Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: WaitingCountdown(
-              key: ValueKey(waiting),
-              onExpired: _onWaitExpired,
+          if (waiting == null)
+            const SizedBox.shrink()
+          else
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: WaitingCountdown(
+                key: ValueKey(waiting),
+                onExpired: _onWaitExpired,
+              ),
             ),
-          ),
           Expanded(child: list),
         ],
       );
