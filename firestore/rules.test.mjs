@@ -64,21 +64,21 @@ describe('Salles : lecture', () => {
   });
 });
 
-describe('Salles : création et adhésion', () => {
-  it('créer une salle avec soi comme seul joueur', async () => {
-    await assertSucceeds(
+describe('Salles : création et adhésion (#1905, passent par le serveur)', () => {
+  it('le client ne crée pas de salle, même avec soi comme seul joueur', async () => {
+    await assertFails(
       setDoc(doc(as('carol'), 'rooms/NEW'), { players: ['carol'], status: 'waiting' }),
     );
   });
 
-  it('créer une salle au nom d\'un autre joueur est refusé', async () => {
+  it('le client ne crée pas de salle au nom d\'un autre', async () => {
     await assertFails(
       setDoc(doc(as('carol'), 'rooms/NEW'), { players: ['alice'], status: 'waiting' }),
     );
   });
 
-  it('rejoindre une salle à une place libre', async () => {
-    await assertSucceeds(updateDoc(doc(as('bob'), 'rooms/OPEN'), { players: ['alice', 'bob'] }));
+  it('le client ne rejoint pas une salle à une place libre (sans paiement)', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'rooms/OPEN'), { players: ['alice', 'bob'] }));
   });
 
   it('rejoindre une salle pleine est refusé', async () => {

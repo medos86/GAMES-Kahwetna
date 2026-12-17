@@ -96,12 +96,18 @@ InviteFeed _buildLiveFeed() {
       final id = await uid;
       if (id == null) return null;
       final playerId = await ensureOnlineId();
-      final outcome = await service.accept(
-        uid: id,
-        playerId: playerId,
-        name: name,
-        invite: invite,
-      );
+      JoinOutcome? outcome;
+      try {
+        outcome = await service.accept(
+          uid: id,
+          playerId: playerId,
+          name: name,
+          invite: invite,
+        );
+      } on NotEnoughCoinsException {
+        // Pas assez de pièces : l'invitation reste en attente, la salle n'est pas touchée.
+        return null;
+      }
       if (outcome == JoinOutcome.joined || outcome == JoinOutcome.rejoined) {
         return invite.roomId;
       }

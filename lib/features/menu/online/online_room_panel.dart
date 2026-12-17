@@ -13,6 +13,7 @@ import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/services/active_room_store.dart';
+import '../../../core/strings.dart';
 import '../../../core/services/profile_store.dart';
 import '../../../core/services/recent_opponents_store.dart';
 import '../../../core/theme/game_style.dart';
@@ -206,7 +207,13 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
     } catch (error, stack) {
       // Journal visible dans logcat (filtre « flutter ») pour trouver la vraie cause (issue #1442).
       debugPrint('Jouer en ligne : échec $error\n$stack');
-      if (mounted) setState(() => _error = 'Erreur réseau, réessaie');
+      if (mounted) {
+        setState(() {
+          _error = error is NotEnoughCoinsException
+              ? Strings.walletNotEnough
+              : 'Erreur réseau, réessaie';
+        });
+      }
     }
   }
 

@@ -385,4 +385,5 @@ const Map<String, String> frTexts = {
   'walletYourBalance': 'Ton solde :',
   'walletPlayOnline': 'Jouer',
   'walletOffline': 'Connecte-toi pour gagner des pièces',
+  'walletNotEnough': 'Pas assez de pièces : il te faut 10 pièces pour jouer.',
 };
