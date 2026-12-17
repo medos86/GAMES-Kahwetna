@@ -64,8 +64,12 @@ Future<void> main() async {
   await migrateLegacyOnlinePseudo();
   // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
   await initFirebaseIfConfigured();
-  // SDK publicitaire initialisé sans bloquer le jeu : une erreur d'init ne doit jamais empêcher de jouer.
-  unawaited(AdsService.instance.initialize().catchError((Object _) {}));
+  // Consentement (UMP puis ATT) et SDK publicitaire lancés seulement après la première frame :
+  // iOS n'affiche ni le formulaire UMP ni l'alerte ATT tant que l'interface n'est pas visible.
+  // Une erreur d'init ne doit jamais empêcher de jouer.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(AdsService.instance.initialize().catchError((Object _) {}));
+  });
   runApp(const KahwetneApp());
 }
 
