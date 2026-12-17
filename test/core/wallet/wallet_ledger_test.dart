@@ -42,8 +42,9 @@ void main() {
   });
 
   test('deux lignes identiques sont égales', () {
-    final a = WalletLedgerEntry.fromMap({'type': 'ad', 'amount': 30, 'balance': 30, 'createdAt': 1});
-    final b = WalletLedgerEntry.fromMap({'type': 'ad', 'amount': 30, 'balance': 30, 'createdAt': 1});
+    final data = {'type': 'ad', 'amount': 30, 'balance': 30, 'createdAt': 1};
+    final a = WalletLedgerEntry.fromMap(data);
+    final b = WalletLedgerEntry.fromMap(data);
     expect(a, equals(b));
   });
 

@@ -5,7 +5,7 @@ import 'package:kahwetne/widgets/comic/comic_gradient_backdrop.dart';
 import 'package:kahwetne/widgets/comic/halftone_overlay.dart';
 
 void main() {
-  testWidgets('affiche le contenu et une trame de points, sans bloquer les touches', (tester) async {
+  testWidgets('contenu et trame, touches non bloquées', (tester) async {
     var taps = 0;
     await tester.pumpWidget(MaterialApp(
       home: ComicGradientBackdrop(
@@ -15,7 +15,9 @@ void main() {
       ),
     ));
     expect(
-      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HalftonePainter),
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is HalftonePainter,
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('ok'));
@@ -23,6 +25,9 @@ void main() {
   });
 
   test('les deux couleurs du dégradé sont différentes', () {
-    expect(ComicGradientBackdrop.gradientTop, isNot(ComicGradientBackdrop.gradientBottom));
+    expect(
+      ComicGradientBackdrop.gradientTop,
+      isNot(ComicGradientBackdrop.gradientBottom),
+    );
   });
 }

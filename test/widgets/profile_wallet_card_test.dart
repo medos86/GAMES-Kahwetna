@@ -9,10 +9,12 @@ class _FakeWallet implements WalletSource {
   _FakeWallet(this.balance);
   final int balance;
   @override
-  Stream<WalletState> watch() => Stream.value(WalletState(balance: balance, adsToday: 0));
+  Stream<WalletState> watch() =>
+      Stream.value(WalletState(balance: balance, adsToday: 0));
 }
 
-Widget _host(Widget child) => MaterialApp(home: Scaffold(body: Row(children: [child])));
+Widget _host(Widget child) =>
+    MaterialApp(home: Scaffold(body: Row(children: [child])));
 
 void main() {
   testWidgets('affiche le pseudo et le solde de pièces', (tester) async {
@@ -24,7 +26,10 @@ void main() {
     )));
     await tester.pumpAndSettle();
     expect(find.text('SFAXI_LION'), findsWidgets);
-    expect(find.byKey(const ValueKey('profile-wallet-balance')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('profile-wallet-balance')),
+      findsOneWidget,
+    );
     expect(find.textContaining('120'), findsOneWidget);
   });
 
@@ -39,7 +44,7 @@ void main() {
     expect(find.byKey(const ValueKey('profile-wallet-balance')), findsNothing);
   });
 
-  testWidgets('un tap appelle onTap (ouvre le Portefeuille, pas l\'avatar)', (tester) async {
+  testWidgets('un tap appelle onTap (ouvre le Portefeuille)', (tester) async {
     var taps = 0;
     await tester.pumpWidget(_host(ProfileWalletCard(
       name: 'Sfaxi_Lion',
@@ -52,7 +57,7 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('pseudo long : pas de débordement sur petit écran', (tester) async {
+  testWidgets('pseudo long : pas de débordement', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
