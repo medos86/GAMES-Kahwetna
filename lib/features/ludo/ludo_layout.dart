@@ -77,10 +77,10 @@ const ludoGoalCentre = 7.5;
 /// le triangle rouge (dx négatif, |dy| ≤ |dx|). Le rang 0 est le premier arrivé, le même ordre
 /// pour toutes les couleurs (les autres couleurs tournent cette figure de 90° autour du centre).
 const _ludoGoalGridRed = <List<double>>[
-  [-0.65, -0.25],
-  [-0.65, 0.25],
-  [-1.15, -0.25],
-  [-1.15, 0.25],
+  [-0.72, -0.25],
+  [-0.72, 0.25],
+  [-1.22, -0.25],
+  [-1.22, 0.25],
 ];
 
 /// Nombre de quarts de tour (sens horaire) depuis le rouge : ouest, nord, est, sud.
