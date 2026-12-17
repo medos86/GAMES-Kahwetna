@@ -25,8 +25,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../widgets/resume_game.dart';
 import '../../widgets/game_header.dart';
 import '../../widgets/pulse_glow.dart';
-import '../../widgets/dialog_button.dart';
-import '../../widgets/round_result_panel.dart';
+import '../../widgets/game_end_card.dart';
 import '../../widgets/turn_avatar.dart';
 import '../../widgets/difficulty_chip.dart';
 import '../../widgets/game_scores_dialog.dart';
@@ -202,7 +201,6 @@ class _LudoScreenState extends State<LudoScreen> {
                   child: _EndDialog(
                     revealed: _endSeq.revealed,
                     controller: c,
-                    onMenu: () => Navigator.of(context).maybePop(),
                   ),
                 ),
               if (c.choiceOpen)
