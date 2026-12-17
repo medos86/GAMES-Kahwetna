@@ -24,14 +24,31 @@ bool ramiMeldAllowsJokerZones(List<RamiCard> cards) {
   return naturals.every((c) => c.rank != 1);
 }
 
+/// Côtés où le joker sélectionné peut être posé sur un paquet (#1935).
+typedef RamiJokerSides = ({bool left, bool right});
+
+/// Côtés valides pour poser la carte [cardId] (un joker) sur [meldId] (#1935).
+/// Même règle que la pose réelle ([layOff]) : une zone n'est affichée que si la pose réussirait.
+RamiJokerSides ramiJokerSides(RamiState game, String cardId, String meldId) {
+  bool allowed(bool left) =>
+      !identical(layOff(game, cardId, meldId, left: left), game);
+  return (left: allowed(true), right: allowed(false));
+}
+
 /// Deux zones pleine hauteur couvrant chaque moitié d'un paquet : le joker part à gauche ou à droite (#1377).
-/// Chaque bouton a sa couleur propre (#1394).
+/// Chaque bouton a sa couleur propre (#1394). Une seule zone si un seul côté est valide (#1935) :
+/// elle reste dans sa moitié, pour montrer de quel côté poser.
 class RamiJokerZones extends StatelessWidget {
   const RamiJokerZones({
     super.key,
     required this.onLeft,
     required this.onRight,
+    this.showLeft = true,
+    this.showRight = true,
   });
+
+  final bool showLeft;
+  final bool showRight;
 
   static const Color leftColor = ComicPalette.tunisBlue;
   static const Color rightColor = ComicPalette.red;
@@ -44,22 +61,26 @@ class RamiJokerZones extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _JokerZone(
-            zoneKey: const ValueKey('joker-zone-left'),
-            glyph: '‹',
-            label: t('ramiJokerLeft'),
-            color: leftColor,
-            onTap: onLeft,
-          ),
+          child: showLeft
+              ? _JokerZone(
+                  zoneKey: const ValueKey('joker-zone-left'),
+                  glyph: '‹',
+                  label: t('ramiJokerLeft'),
+                  color: leftColor,
+                  onTap: onLeft,
+                )
+              : const SizedBox.shrink(),
         ),
         Expanded(
-          child: _JokerZone(
-            zoneKey: const ValueKey('joker-zone-right'),
-            glyph: '›',
-            label: t('ramiJokerRight'),
-            color: rightColor,
-            onTap: onRight,
-          ),
+          child: showRight
+              ? _JokerZone(
+                  zoneKey: const ValueKey('joker-zone-right'),
+                  glyph: '›',
+                  label: t('ramiJokerRight'),
+                  color: rightColor,
+                  onTap: onRight,
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );
