@@ -8,6 +8,10 @@ import 'earn_coins_screen.dart';
 /// Pastille du solde de pièces (issue #1893), à afficher dans la barre du haut.
 /// Se met à jour dès que le solde change. Un appui ouvre « Gagner des pièces » (#1894).
 /// Rien à afficher tant que le solde n'est pas lu.
+/// Largeur réservée à droite du bandeau d'invitation (#1909), pour que la pastille
+/// ne soit jamais recouverte. Un test mesure la pastille et vérifie qu'elle tient ici.
+const double kWalletBadgeReserve = 150;
+
 class WalletBadge extends StatefulWidget {
   const WalletBadge({super.key, required this.source});
 

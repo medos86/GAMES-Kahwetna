@@ -510,7 +510,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               if (widget.invites != null)
                 Positioned(
                   left: 0,
-                  right: 0,
+                  // La pastille de solde (#1893) occupe le coin droit : le bandeau s'arrête avant (#1909).
+                  right: widget.wallet != null ? kWalletBadgeReserve : 0,
                   top: 0,
                   child: SafeArea(
                     bottom: false,
