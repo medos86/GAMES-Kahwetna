@@ -19,14 +19,37 @@ void main() {
     expect(service.isInitialized, isTrue);
   });
 
-  test('les identifiants utilisés sont des identifiants de test', () {
+  test('les bannières utilisent les blocs AdMob Android et iOS', () {
     expect(AdUnitIds.useTestIds, isTrue);
-    const prefix = 'ca-app-pub-3940256099942544/';
-    expect(AdUnitIds.banner(TargetPlatform.android), startsWith(prefix));
-    expect(AdUnitIds.banner(TargetPlatform.iOS), startsWith(prefix));
     expect(
       AdUnitIds.banner(TargetPlatform.android),
-      isNot(AdUnitIds.banner(TargetPlatform.iOS)),
+      'ca-app-pub-8112474614416750/6675438455',
+    );
+    expect(
+      AdUnitIds.banner(TargetPlatform.iOS),
+      'ca-app-pub-8112474614416750/3182916007',
+    );
+  });
+
+  test('les vidéos récompensées utilisent les blocs configurés dans AdMob', () {
+    expect(
+      AdUnitIds.rewarded(TargetPlatform.android),
+      'ca-app-pub-8112474614416750/5031184295',
+    );
+    expect(
+      AdUnitIds.rewarded(TargetPlatform.iOS),
+      'ca-app-pub-8112474614416750/6451756376',
+    );
+  });
+
+  test('les interstitiels utilisent les blocs AdMob Android et iOS', () {
+    expect(
+      AdUnitIds.interstitial(TargetPlatform.android),
+      'ca-app-pub-8112474614416750/1346080991',
+    );
+    expect(
+      AdUnitIds.interstitial(TargetPlatform.iOS),
+      'ca-app-pub-8112474614416750/5532738014',
     );
   });
 }

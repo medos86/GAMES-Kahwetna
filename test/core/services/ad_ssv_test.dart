@@ -7,7 +7,12 @@ void main() {
     expect(ssvOptionsFor(''), isNull);
   });
 
-  test('avec un identifiant : options produites pour la pub', () {
-    expect(ssvOptionsFor('alice-uid'), isNotNull);
+  test('les options SSV transportent le joueur et le type de récompense', () {
+    final options = ssvOptionsFor(
+      'alice-uid',
+      customData: 'ad_free',
+    );
+    expect(options?.userId, 'alice-uid');
+    expect(options?.customData, 'ad_free');
   });
 }

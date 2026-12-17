@@ -16,7 +16,7 @@ class ReloadableRewardedAd implements RewardedAdAdapter {
   }
 
   @override
-  Future<bool> show() async {
+  Future<bool> show({required String customData}) async {
     ready = false;
     return true;
   }
