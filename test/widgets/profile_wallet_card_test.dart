@@ -24,7 +24,7 @@ class _ErrorWallet implements WalletSource {
 }
 
 Widget _host(Widget child) =>
-    MaterialApp(home: Scaffold(body: Row(children: [child])));
+    MaterialApp(home: Scaffold(body: Row(children: [Expanded(child: child)])));
 
 void main() {
   testWidgets('affiche le pseudo et le solde de pièces', (tester) async {
