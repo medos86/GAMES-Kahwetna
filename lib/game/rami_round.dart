@@ -23,8 +23,8 @@ RamiState dealRound(
   List<List<int>> roundHistory = const [],
 ]) {
   final deck = _createDeck(random ?? defaultRandomDouble);
+  // La défausse commence vide : le premier joueur pioche forcément dans la pioche.
   final stock = deck.sublist(ramiSeats.length * _handSize);
-  final discardCard = stock.removeLast();
   return RamiState(
     targetScore: targetScore,
     round: round,
@@ -32,7 +32,7 @@ RamiState dealRound(
     turn: nextSeat(dealer),
     phase: RamiPhase.draw,
     stock: stock,
-    discard: [discardCard],
+    discard: const [],
     hands: [
       for (final seat in ramiSeats)
         deck.sublist(seat * _handSize, (seat + 1) * _handSize),

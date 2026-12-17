@@ -20,7 +20,9 @@ void main() {
       await tester.pump();
 
       final pioche = tester.getRect(find.byType(RamiBackView).first);
-      final defausse = tester.getRect(find.byType(RamiCardView).first);
+      // La défausse est vide en début de manche : on la repère par sa case, pas par une carte.
+      final defausse =
+          tester.getRect(find.byKey(const ValueKey('discard_tap')));
 
       expect(pioche.center.dy, lessThan(defausse.center.dy));
       expect((pioche.center.dx - defausse.center.dx).abs(), lessThan(4));
