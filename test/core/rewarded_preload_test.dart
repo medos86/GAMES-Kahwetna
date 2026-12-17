@@ -36,7 +36,7 @@ void main() {
     expect(ad.loads, 1);
   });
 
-  test('watch n\'recharge pas si la vidéo est déjà préchargée (#1948)', () async {
+  test('watch ne recharge pas une vidéo préchargée (#1948)', () async {
     final ad = CountingRewardedAd();
     final service = RewardedVideoService(adapter: ad);
 
