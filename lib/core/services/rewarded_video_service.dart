@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../multiplayer/firebase_anonymous.dart';
 import 'ad_request_policy.dart';
+import 'ad_ssv.dart';
 import 'ads_service.dart';
 
 /// Source d'une vidéo récompensée (issue #470).
@@ -22,6 +24,12 @@ abstract interface class RewardedAdAdapter {
 
 /// Vidéo récompensée réelle via `google_mobile_ads`.
 class GoogleRewardedAdAdapter implements RewardedAdAdapter {
+  GoogleRewardedAdAdapter({Future<String?> Function()? userId})
+      : _userId = userId ?? firebaseAnonymousSignIn;
+
+  /// Identifiant du joueur, transmis au serveur avec la récompense (#1907).
+  final Future<String?> Function() _userId;
+
   RewardedAd? _ad;
 
   @override
@@ -30,11 +38,16 @@ class GoogleRewardedAdAdapter implements RewardedAdAdapter {
   @override
   Future<void> load() async {
     try {
+      final uid = await _userId();
       await RewardedAd.load(
         adUnitId: AdUnitIds.rewarded(defaultTargetPlatform),
         request: currentAdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
-          onAdLoaded: (ad) => _ad = ad,
+          onAdLoaded: (ad) {
+            final options = ssvOptionsFor(uid);
+            if (options != null) ad.setServerSideOptions(options);
+            _ad = ad;
+          },
           onAdFailedToLoad: (_) => _ad = null,
         ),
       );
