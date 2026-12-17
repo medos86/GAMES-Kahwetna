@@ -48,6 +48,17 @@ void main() {
     expect(a, equals(b));
   });
 
+  test('deux lignes différentes ne sont pas égales', () {
+    final a = WalletLedgerEntry.fromMap(
+      {'type': 'ad', 'amount': 30, 'balance': 30, 'createdAt': 1},
+    );
+    final b = WalletLedgerEntry.fromMap(
+      {'type': 'ad', 'amount': 30, 'balance': 60, 'createdAt': 1},
+    );
+    expect(a == b, isFalse);
+    expect({a, b}.length, 2);
+  });
+
   test('la limite de pubs par jour est de 15 (issue #1934)', () {
     expect(kDailyAdLimit, 15);
     expect(kLedgerPageSize, 30);

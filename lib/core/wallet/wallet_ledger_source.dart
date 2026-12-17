@@ -12,10 +12,10 @@ abstract interface class WalletLedgerSource {
 /// Historique lu dans `wallets/{uid}/ledger`. Sans uid, la liste reste vide.
 class FirestoreWalletLedgerSource implements WalletLedgerSource {
   FirestoreWalletLedgerSource({required this.uid, FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+      : _injected = db;
 
   final Future<String?> uid;
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _injected;
 
   @override
   Stream<List<WalletLedgerEntry>> watch() async* {
@@ -24,18 +24,24 @@ class FirestoreWalletLedgerSource implements WalletLedgerSource {
       yield const [];
       return;
     }
-    yield* _db
+    final db = _injected ?? FirebaseFirestore.instance;
+    yield* db
         .collection('wallets')
         .doc(id)
         .collection('ledger')
         .orderBy('createdAt', descending: true)
         .limit(kLedgerPageSize)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => WalletLedgerEntry.fromMap(doc.data()))
-            .toList(growable: false));
+        .map((snap) => ledgerEntriesFromMaps(snap.docs.map((d) => d.data())));
   }
 }
+
+/// Transforme les documents lus en lignes, dans l'ordre reçu.
+/// La requête trie déjà par date, la plus récente d'abord.
+List<WalletLedgerEntry> ledgerEntriesFromMaps(
+  Iterable<Map<String, dynamic>> maps,
+) =>
+    List.unmodifiable(maps.map(WalletLedgerEntry.fromMap));
 
 WalletLedgerSource? _liveLedger;
 

@@ -13,6 +13,16 @@ class _FakeWallet implements WalletSource {
       Stream.value(WalletState(balance: balance, adsToday: 0));
 }
 
+class _NeverWallet implements WalletSource {
+  @override
+  Stream<WalletState> watch() => Stream.never();
+}
+
+class _ErrorWallet implements WalletSource {
+  @override
+  Stream<WalletState> watch() => Stream.error(StateError('hors ligne'));
+}
+
 Widget _host(Widget child) =>
     MaterialApp(home: Scaffold(body: Row(children: [child])));
 
@@ -55,6 +65,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('SFAXI_LION').first);
     expect(taps, 1);
+  });
+
+  testWidgets('solde pas encore lu : affiche « … »', (tester) async {
+    await tester.pumpWidget(_host(ProfileWalletCard(
+      name: 'Sfaxi_Lion',
+      avatarId: 'lion',
+      wallet: _NeverWallet(),
+      onTap: () {},
+    )));
+    await tester.pump();
+    expect(find.text('…'), findsOneWidget);
+  });
+
+  testWidgets('erreur de lecture : pas de pastille', (tester) async {
+    await tester.pumpWidget(_host(ProfileWalletCard(
+      name: 'Sfaxi_Lion',
+      avatarId: 'lion',
+      wallet: _ErrorWallet(),
+      onTap: () {},
+    )));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-wallet-balance')), findsNothing);
+    expect(find.text('SFAXI_LION'), findsWidgets);
   });
 
   testWidgets('pseudo long : pas de débordement', (tester) async {

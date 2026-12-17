@@ -38,6 +38,11 @@ WalletLedgerEntry _entry(int at) => WalletLedgerEntry(
       roomId: 'ROOM1',
     );
 
+class _NeverLedger implements WalletLedgerSource {
+  @override
+  Stream<List<WalletLedgerEntry>> watch() => Stream.never();
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   WalletSource? wallet,
@@ -105,6 +110,55 @@ void main() {
     await _pump(tester);
     expect(find.text(Strings.walletOffline), findsOneWidget);
     expect(find.byKey(const ValueKey('wallet-earn-button')), findsNothing);
+  });
+
+  testWidgets('historique en attente : chargement', (tester) async {
+    await _pump(
+      tester,
+      wallet: _Wallet(WalletState.empty),
+      ledger: _NeverLedger(),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('type inconnu : libellé générique et montant', (tester) async {
+    await _pump(
+      tester,
+      wallet: _Wallet(WalletState.empty),
+      ledger: _Ledger([
+        const WalletLedgerEntry(
+          type: WalletLedgerType.other,
+          amount: 5,
+          balance: 5,
+          createdAt: 1,
+        ),
+      ]),
+    );
+    expect(find.text('Opération'), findsOneWidget);
+    expect(find.text('+5'), findsOneWidget);
+  });
+
+  testWidgets('flèche retour : retour à l\'écran précédent', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => WalletScreen(
+                wallet: _Wallet(WalletState.empty),
+                ledger: _Ledger(const []),
+              ),
+            ),
+          ),
+          child: const Text('ouvrir'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('ouvrir'), findsOneWidget);
   });
 
   test('la date de l\'historique tient sur deux chiffres par champ', () {
