@@ -127,9 +127,8 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
       }
     }
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
     Navigator.of(context).pop();
   }
 
@@ -268,8 +267,8 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;
     // Attente bloquante (#1917) : seul « Annuler la table » quitte l'écran, pas le bouton retour.
-    final blocking = _effectivePhase == OnlinePhase.waitingOpponent &&
-        widget.onCancel != null;
+    final isWaiting = _effectivePhase == OnlinePhase.waitingOpponent;
+    final blocking = isWaiting && widget.onCancel != null;
     return PopScope(
       canPop: !blocking,
       child: Scaffold(

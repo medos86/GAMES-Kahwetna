@@ -37,7 +37,8 @@ void main() {
   });
 
   test('un hold sans délai valide n\'est pas actif', () {
-    expect(holdIsActive({'hold': {'roomId': 'A'}}, now), isFalse);
+    final malformed = {'hold': 'pas une map'};
+    expect(holdIsActive(malformed, now), isFalse);
     expect(holdIsActive({'balance': 10}, now), isFalse);
   });
 }
