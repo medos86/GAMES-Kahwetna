@@ -97,7 +97,9 @@ class _BalancePill extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) return const SizedBox.shrink();
         final state = snapshot.data;
-        final label = state == null ? '…' : '${state.balance} ${Strings.walletCoins}';
+        final label = state == null
+            ? '…'
+            : '${state.balance} ${Strings.walletCoins}';
         return Container(
           key: const ValueKey('profile-wallet-balance'),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -112,7 +114,11 @@ class _BalancePill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.monetization_on, size: 16, color: ComicPalette.ink),
+                const Icon(
+                  Icons.monetization_on,
+                  size: 16,
+                  color: ComicPalette.ink,
+                ),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(

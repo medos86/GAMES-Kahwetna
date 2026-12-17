@@ -379,7 +379,8 @@ const Map<String, String> frTexts = {
   'walletScreenTitle': 'Mon portefeuille',
   'walletBalanceTitle': 'Ton solde',
   'walletHistoryTitle': 'Historique',
-  'walletHistoryEmpty': 'Aucune opération pour le moment. Regarde une vidéo pour gagner tes premières pièces !',
+  'walletHistoryEmpty':
+      'Aucune opération pour le moment. Regarde une vidéo pour gagner tes premières pièces !',
   'walletHistoryAd': 'Vidéo récompensée',
   'walletHistoryEntry': 'Entrée en partie',
   'walletHistoryOther': 'Opération',

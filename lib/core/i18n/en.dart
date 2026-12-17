@@ -373,7 +373,8 @@ const Map<String, String> enTexts = {
   'walletScreenTitle': 'My wallet',
   'walletBalanceTitle': 'Your balance',
   'walletHistoryTitle': 'History',
-  'walletHistoryEmpty': 'No activity yet. Watch a video to earn your first coins!',
+  'walletHistoryEmpty':
+      'No activity yet. Watch a video to earn your first coins!',
   'walletHistoryAd': 'Rewarded video',
   'walletHistoryEntry': 'Game entry',
   'walletHistoryOther': 'Transaction',

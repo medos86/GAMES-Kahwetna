@@ -182,12 +182,17 @@ class _BalanceCard extends StatelessWidget {
         children: [
           Text(
             Strings.walletBalanceTitle,
-            style: const TextStyle(fontWeight: FontWeight.w800, color: ComicPalette.ink),
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: ComicPalette.ink,
+            ),
           ),
           TweenAnimationBuilder<int>(
             key: const ValueKey('wallet-balance-value'),
             tween: IntTween(begin: 0, end: state.balance),
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 600),
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 600),
             builder: (context, value, _) => Row(
               children: [
                 Text(
@@ -202,7 +207,11 @@ class _BalanceCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   Strings.walletCoins,
-                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: ComicPalette.ink),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    color: ComicPalette.ink,
+                  ),
                 ),
               ],
             ),
@@ -210,7 +219,10 @@ class _BalanceCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             '$today/$kDailyAdLimit ${Strings.walletToday}',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: ComicPalette.ink),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: ComicPalette.ink,
+            ),
           ),
         ],
       ),
@@ -230,7 +242,9 @@ class _EarnButton extends StatelessWidget {
       key: const ValueKey('wallet-earn-button'),
       semanticLabel: Strings.walletEarnTitle,
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => EarnCoinsScreen(wallet: wallet)),
+        MaterialPageRoute<void>(
+          builder: (_) => EarnCoinsScreen(wallet: wallet),
+        ),
       ),
       child: Container(
         height: 56,
@@ -274,7 +288,10 @@ class _EmptyHistory extends StatelessWidget {
       child: Text(
         Strings.walletHistoryEmpty,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontWeight: FontWeight.w700, color: ComicPalette.ink),
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          color: ComicPalette.ink,
+        ),
       ),
     );
   }
@@ -307,7 +324,9 @@ class _LedgerRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            entry.type == WalletLedgerType.ad ? Icons.ondemand_video : Icons.sports_esports,
+            entry.type == WalletLedgerType.ad
+                ? Icons.ondemand_video
+                : Icons.sports_esports,
             color: ComicPalette.ink,
           ),
           const SizedBox(width: 10),
@@ -317,10 +336,15 @@ class _LedgerRow extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: ComicPalette.ink),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: ComicPalette.ink,
+                  ),
                 ),
                 Text(
-                  formatLedgerDate(DateTime.fromMillisecondsSinceEpoch(entry.createdAt)),
+                  formatLedgerDate(
+                    DateTime.fromMillisecondsSinceEpoch(entry.createdAt),
+                  ),
                   style: const TextStyle(fontSize: 12, color: ComicPalette.ink),
                 ),
               ],

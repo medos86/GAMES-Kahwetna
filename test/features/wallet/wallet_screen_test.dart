@@ -23,12 +23,26 @@ class _Ledger implements WalletLedgerSource {
   Stream<List<WalletLedgerEntry>> watch() => Stream.value(rows);
 }
 
-WalletLedgerEntry _ad(int at) =>
-    WalletLedgerEntry(type: WalletLedgerType.ad, amount: 30, balance: 30, createdAt: at);
-WalletLedgerEntry _entry(int at) =>
-    WalletLedgerEntry(type: WalletLedgerType.entry, amount: -10, balance: 20, createdAt: at, roomId: 'ROOM1');
+WalletLedgerEntry _ad(int at) => WalletLedgerEntry(
+      type: WalletLedgerType.ad,
+      amount: 30,
+      balance: 30,
+      createdAt: at,
+    );
 
-Future<void> _pump(WidgetTester tester, {WalletSource? wallet, WalletLedgerSource? ledger}) async {
+WalletLedgerEntry _entry(int at) => WalletLedgerEntry(
+      type: WalletLedgerType.entry,
+      amount: -10,
+      balance: 20,
+      createdAt: at,
+      roomId: 'ROOM1',
+    );
+
+Future<void> _pump(
+  WidgetTester tester, {
+  WalletSource? wallet,
+  WalletLedgerSource? ledger,
+}) async {
   await tester.pumpWidget(MaterialApp(
     home: WalletScreen(wallet: wallet, ledger: ledger),
   ));
@@ -55,7 +69,7 @@ void main() {
     expect(find.textContaining('4/$kDailyAdLimit'), findsOneWidget);
   });
 
-  testWidgets('l\'historique liste gains et dépenses avec leur signe', (tester) async {
+  testWidgets('historique : gains et dépenses signés', (tester) async {
     await _pump(
       tester,
       wallet: _Wallet(const WalletState(balance: 20, adsToday: 0)),
@@ -76,7 +90,7 @@ void main() {
     expect(find.byKey(const ValueKey('wallet-ledger-row')), findsNothing);
   });
 
-  testWidgets('le bouton Gagner des pièces ouvre l\'écran de vidéos', (tester) async {
+  testWidgets('Gagner des pièces ouvre l\'écran de vidéos', (tester) async {
     await _pump(
       tester,
       wallet: _Wallet(WalletState.empty),
@@ -87,7 +101,7 @@ void main() {
     expect(find.byType(EarnCoinsScreen), findsOneWidget);
   });
 
-  testWidgets('hors ligne (pas de portefeuille) : message de connexion, pas de bouton', (tester) async {
+  testWidgets('hors ligne : message de connexion seul', (tester) async {
     await _pump(tester);
     expect(find.text(Strings.walletOffline), findsOneWidget);
     expect(find.byKey(const ValueKey('wallet-earn-button')), findsNothing);

@@ -216,7 +216,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Ouvre le Portefeuille depuis le bloc profil (issue #1934) : solde, historique, gagner des pièces.
   void _openWallet() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => WalletScreen(wallet: widget.wallet)),
+      MaterialPageRoute<void>(
+        builder: (_) => WalletScreen(wallet: widget.wallet),
+      ),
     );
   }
 
