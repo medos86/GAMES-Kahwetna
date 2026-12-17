@@ -112,7 +112,6 @@ class AdsService {
 
   /// Attente d'initialisation utilisée par les formats de pub (#1958).
   /// Remplaçable dans les tests (`test/flutter_test_config.dart`) pour ne pas démarrer le SDK.
-  @visibleForTesting
   static Future<void> Function() waitUntilReady = () => instance.initialize();
 
   final Future<void> Function() _initializer;
