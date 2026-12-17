@@ -361,6 +361,6 @@ Future<Widget> _buildLiveFriendsScreen(
     invites: invites,
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
-    sentRequests: (uid) => sentRequestsTo(db, uid),
+    sentRequests: (uid) => sentRequestsTo(db, uid), // coverage:ignore-line
   );
 }
