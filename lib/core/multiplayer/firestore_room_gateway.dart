@@ -92,7 +92,9 @@ class FirestoreRoomGateway implements RoomGateway {
   @override
   Future<void> deleteRoom(String code) async {
     try {
-      await _functions.httpsCallable('cancelRoomPaid').call<Map<dynamic, dynamic>>({'code': code});
+      await _functions
+          .httpsCallable('cancelRoomPaid')
+          .call<Map<dynamic, dynamic>>({'code': code});
     } on FirebaseFunctionsException catch (error) {
       throwCallableError(error);
     }
