@@ -1,7 +1,7 @@
 // Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRoomPaid, joinRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
+const { createRoomPaid, joinRoomPaid, cancelRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
 
@@ -19,9 +19,27 @@ function docPath(base) {
 function fakeDb() {
   const data = new Map();
   let queue = Promise.resolve();
+  // Requêtes where (une seule, sur un champ égal), pour les sous-collections.
+  const whereOn = (base) => (field, _op, value) => ({
+    limit: () => ({
+      get: async () => {
+        const docs = [...data.entries()]
+          .filter(([key, v]) => key.startsWith(`${base}/`) && !key.slice(base.length + 1).includes('/') && v[field] === value)
+          .map(([key, v]) => ({ id: key.slice(base.length + 1), data: () => v }));
+        return { empty: docs.length === 0, docs };
+      },
+    }),
+  });
+  const docWithWhere = (base) => {
+    const ref = docPath(base);
+    return (id) => {
+      const r = ref(id);
+      return { ...r, collection: (sub) => ({ doc: docPath(`${r.path}/${sub}`), where: whereOn(`${r.path}/${sub}`) }) };
+    };
+  };
   return {
     data,
-    collection: (name) => ({ doc: docPath(name) }),
+    collection: (name) => ({ doc: docWithWhere(name) }),
     runTransaction: (fn) => {
       const run = queue.then(() => {
         const writes = [];
@@ -32,6 +50,7 @@ function fakeDb() {
           }),
           set: (ref, value) => writes.push(() => data.set(ref.path, value)),
           update: (ref, patch) => writes.push(() => data.set(ref.path, { ...data.get(ref.path), ...patch })),
+          delete: (ref) => writes.push(() => data.delete(ref.path)),
         };
         return fn(tx).then((result) => {
           writes.forEach((w) => w()); // Écritures appliquées seulement si la transaction réussit.
@@ -239,4 +258,45 @@ test('aucune écriture dans la collection entries', async () => {
   await create(db, 'ROOM1', 'alice');
   await join(db, 'ROOM1', 'bob');
   assert.equal([...db.data.keys()].some((k) => k.startsWith('entries/')), false);
+});
+
+test('annulation : un joueur supprime la salle et libère la réservation du même code (#1965)', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice');
+  assert.ok(db.data.get('wallets/alice').hold);
+  const res = await cancelRoomPaid(db, { code: 'ROOM1', uid: 'alice' });
+  assert.equal(res.outcome, 'cancelled');
+  assert.equal(db.data.has('rooms/ROOM1'), false);
+  assert.equal(db.data.get('wallets/alice').hold, null);
+});
+
+test('annulation : une réservation d\'une autre salle est conservée', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice'], status: 'waiting' });
+  db.data.set('wallets/alice', { balance: 30, adsToday: 0, lastAdDate: null, hold: { amount: 10, roomId: 'OTHER', until: NOW + 60_000 } });
+  await cancelRoomPaid(db, { code: 'ROOM1', uid: 'alice' });
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'OTHER');
+});
+
+test('annulation : le destinataire d\'une invitation vers la salle peut refuser', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice'], status: 'waiting' });
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'ROOM1' });
+  const res = await cancelRoomPaid(db, { code: 'ROOM1', uid: 'bob' });
+  assert.equal(res.outcome, 'cancelled');
+  assert.equal(db.data.has('rooms/ROOM1'), false);
+});
+
+test('annulation : un inconnu ne peut pas supprimer la salle', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice'], status: 'waiting' });
+  const res = await cancelRoomPaid(db, { code: 'ROOM1', uid: 'mallory' });
+  assert.equal(res.outcome, 'forbidden');
+  assert.equal(db.data.has('rooms/ROOM1'), true);
+});
+
+test('annulation : salle absente', async () => {
+  const db = fakeDb();
+  assert.equal((await cancelRoomPaid(db, { code: 'NOPE', uid: 'alice' })).outcome, 'notFound');
 });
