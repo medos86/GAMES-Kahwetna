@@ -123,7 +123,7 @@ function activeHold(wallet, now) {
 function reserveEntry(current, roomId, now) {
   const wallet = current ?? emptyWallet();
   if (activeHold(wallet, now)) {
-    throw new WalletError('failed-precondition', 'Une invitation est déjà en attente. Attends sa réponse ou 60 secondes.');
+    throw new WalletError('already-exists', 'Une invitation est déjà en attente. Attends sa réponse ou 60 secondes.');
   }
   if (wallet.balance < ENTRY_COST) {
     throw new WalletError('failed-precondition', `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);

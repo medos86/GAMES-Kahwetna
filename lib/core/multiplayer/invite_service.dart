@@ -121,8 +121,9 @@ class InviteService {
     required String uid,
     required FriendInvite invite,
   }) async {
-    await invites.delete(uid, invite.id);
+    // La salle d'abord : la règle serveur reconnaît le destinataire grâce à son invitation.
     await rooms.cancelRoom(invite.roomId);
+    await invites.delete(uid, invite.id);
   }
 
   /// Retire l'invitation sans toucher à la salle (salle pleine ou introuvable).

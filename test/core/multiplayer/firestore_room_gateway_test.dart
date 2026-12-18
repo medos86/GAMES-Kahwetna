@@ -22,4 +22,10 @@ void main() {
     expect(isNotEnoughCoinsCode('unauthenticated'), isFalse);
     expect(isNotEnoughCoinsCode('invalid-argument'), isFalse);
   });
+
+  test('réservation déjà active : code distinct des pièces insuffisantes (#1965)', () {
+    expect(isInvitePendingCode('already-exists'), isTrue);
+    expect(isInvitePendingCode('failed-precondition'), isFalse);
+    expect(isNotEnoughCoinsCode('already-exists'), isFalse);
+  });
 }

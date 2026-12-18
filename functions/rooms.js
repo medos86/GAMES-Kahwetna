@@ -94,7 +94,38 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
   });
 }
 
+/// Annule une salle en attente et libère la réservation de l'expéditeur (#1965).
+/// Autorisé : un joueur de la salle, ou le destinataire d'une invitation vers cette salle.
+/// Sans cela, un refus laissait la réservation active 60 s et l'expéditeur ne savait rien.
+async function cancelRoomPaid(db, { code, uid }) {
+  const roomRef = db.collection('rooms').doc(code);
+  const invited = await db
+    .collection('users')
+    .doc(uid)
+    .collection('invites')
+    .where('roomId', '==', code)
+    .limit(1)
+    .get();
+  const isInvitee = !invited.empty;
+  return db.runTransaction(async (tx) => {
+    const room = await tx.get(roomRef);
+    if (!room.exists) return { outcome: 'notFound' };
+    const players = room.data().players ?? [];
+    if (!isInvitee && !players.includes(uid)) return { outcome: 'forbidden' };
+    if (players.length > 0) {
+      const senderRef = db.collection('wallets').doc(players[0]);
+      const sender = await tx.get(senderRef);
+      if (sender.exists && sender.data().hold?.roomId === code) {
+        tx.set(senderRef, { ...sender.data(), hold: null });
+      }
+    }
+    tx.delete(roomRef);
+    return { outcome: 'cancelled' };
+  });
+}
+
 module.exports = {
+  cancelRoomPaid,
   ROOM_PLAYER_COUNT,
   normalizeRoomCode,
   isValidRoomCode,

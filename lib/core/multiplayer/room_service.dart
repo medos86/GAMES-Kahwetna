@@ -42,6 +42,11 @@ abstract interface class RoomGateway {
 }
 
 /// Solde de pièces insuffisant pour entrer dans une salle (#1905).
+/// Une invitation est déjà en attente : la réservation de 10 pièces est active (#1965).
+class InvitePendingException implements Exception {
+  const InvitePendingException();
+}
+
 class NotEnoughCoinsException implements Exception {
   const NotEnoughCoinsException();
 }

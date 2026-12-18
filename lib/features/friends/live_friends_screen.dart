@@ -154,6 +154,9 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     } on NotEnoughCoinsException {
       _notify(Strings.walletNotEnough);
       return null;
+    } on InvitePendingException {
+      _notify(Strings.invitePending);
+      return null;
     }
     return roomId;
   }
@@ -234,7 +237,16 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final watch = widget.watchRoom;
     if (watch == null) return;
     _roomSub = watch(code).listen((snapshot) {
-      if (snapshot == null || !snapshot.started) return;
+      // Salle supprimée : l'ami a refusé (ou la salle a expiré). On arrête d'attendre.
+      if (snapshot == null) {
+        _roomSub?.cancel();
+        _roomSub = null;
+        if (!mounted) return;
+        setState(() => _waitingRoom = null);
+        _notify(Strings.inviteDeclined);
+        return;
+      }
+      if (!snapshot.started) return;
       _roomSub?.cancel();
       _roomSub = null;
       if (!mounted) return;

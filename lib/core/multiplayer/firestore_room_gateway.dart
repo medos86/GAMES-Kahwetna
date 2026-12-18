@@ -9,8 +9,13 @@ const String kFunctionsRegion = 'europe-west1';
 /// Code d'erreur renvoyé par le serveur quand le solde ne suffit pas (wallet.js).
 const String kNotEnoughCoinsCode = 'failed-precondition';
 
+/// Réservation déjà active pour une autre invitation (#1965).
+const String kInvitePendingCode = 'already-exists';
+
 /// Vrai si l'erreur serveur signifie « pas assez de pièces ».
 bool isNotEnoughCoinsCode(String code) => code == kNotEnoughCoinsCode;
+
+bool isInvitePendingCode(String code) => code == kInvitePendingCode;
 
 /// Résultat de joinRoomPaid (functions/rooms.js) en valeur de l'application.
 JoinOutcome joinOutcomeFromWire(String? wire) {
@@ -25,6 +30,7 @@ JoinOutcome joinOutcomeFromWire(String? wire) {
 /// Traduit l'erreur serveur : solde insuffisant devient une exception dédiée.
 Never throwCallableError(FirebaseFunctionsException error) {
   if (isNotEnoughCoinsCode(error.code)) throw const NotEnoughCoinsException();
+  if (isInvitePendingCode(error.code)) throw const InvitePendingException();
   throw error;
 }
 
@@ -84,7 +90,11 @@ class FirestoreRoomGateway implements RoomGateway {
   }
 
   @override
-  Future<void> deleteRoom(String code) {
-    return db.collection('rooms').doc(code).delete();
+  Future<void> deleteRoom(String code) async {
+    try {
+      await _functions.httpsCallable('cancelRoomPaid').call<Map<dynamic, dynamic>>({'code': code});
+    } on FirebaseFunctionsException catch (error) {
+      throwCallableError(error);
+    }
   }
 }

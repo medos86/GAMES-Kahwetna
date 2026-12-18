@@ -388,4 +388,6 @@ const Map<String, String> enTexts = {
   'walletOffline': 'Connect to earn coins',
   'walletNotEnough': 'Not enough coins: you need 10 to play.',
   'inviteNotSent': 'Invitation not sent. Try again in a moment.',
+  'invitePending': 'An invitation is already pending. Try again in a moment.',
+  'inviteDeclined': 'Your friend declined the challenge.',
 };
