@@ -51,6 +51,17 @@ grep -q "<string>$expected_ios</string>" ios/Runner/Info.plist \
   || { echo "FAIL: GADApplicationIdentifier iOS absent"; exit 1; }
 grep -q NSUserTrackingUsageDescription ios/Runner/Info.plist \
   || { echo "FAIL: clé ATT absente"; exit 1; }
+# SKAdNetwork (#1953) : chaque identifiant de la liste doit être dans Info.plist.
+expected_skan="$(grep -c . "$repo/tool/skadnetwork_ids.txt")"
+actual_skan="$(grep -c 'SKAdNetworkIdentifier' ios/Runner/Info.plist)"
+[ "$actual_skan" -eq "$expected_skan" ] && [ "$actual_skan" -gt 0 ] \
+  || { echo "FAIL: SKAdNetworkItems incomplet ($actual_skan/$expected_skan)"; exit 1; }
+grep -q "<string>cstr6suwn9.skadnetwork</string>" ios/Runner/Info.plist \
+  || { echo "FAIL: identifiant SKAdNetwork Google absent"; exit 1; }
+# Relancer le script ne doit pas dupliquer la liste (idempotence).
+bash "$script" ios >/dev/null
+[ "$(grep -c 'SKAdNetworkIdentifier' ios/Runner/Info.plist)" -eq "$expected_skan" ] \
+  || { echo "FAIL: SKAdNetwork dupliqué au second passage"; exit 1; }
 
 bash "$script" android >/dev/null
 grep -q "android:value=\"$expected_android\"" android/app/src/main/AndroidManifest.xml \
