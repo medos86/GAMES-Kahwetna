@@ -379,4 +379,5 @@ const Map<String, String> arTexts = {
   'walletPlayOnline': 'العب',
   'walletOffline': 'اتصل بالإنترنت لكسب العملات',
   'walletNotEnough': 'ليس لديك عملات كافية: تحتاج إلى 10 لتلعب.',
+  'inviteNotSent': 'لم يتم إرسال الدعوة. حاول مرة أخرى بعد لحظة.',
 };

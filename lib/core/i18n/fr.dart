@@ -394,4 +394,5 @@ const Map<String, String> frTexts = {
   'walletPlayOnline': 'Jouer',
   'walletOffline': 'Connecte-toi pour gagner des pièces',
   'walletNotEnough': 'Pas assez de pièces : il te faut 10 pièces pour jouer.',
+  'inviteNotSent': "Invitation non envoyée. Réessaie dans un instant.",
 };
