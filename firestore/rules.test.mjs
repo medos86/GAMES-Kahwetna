@@ -356,6 +356,11 @@ describe('Invitations directes (#1738)', () => {
     await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice')));
   });
 
+  it('une horloge d\'appareil en avance de 90 s ne fait pas refuser l\'invitation (#1963)', async () => {
+    const skewed = { ...invite('alice'), expiresAt: Timestamp.fromMillis(Date.now() + 5 * 60 * 1000 + 90 * 1000) };
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), skewed));
+  });
+
   it('une durée supérieure à 5 minutes est refusée', async () => {
     const long = { ...invite('alice'), expiresAt: Timestamp.fromMillis(Date.now() + 60 * 60 * 1000) };
     await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), long));

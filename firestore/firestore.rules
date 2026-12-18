@@ -192,7 +192,8 @@ service cloud.firestore {
         && inviteId.matches(request.resource.data.fromUid + '_.*')
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['fromUid', 'game', 'roomId', 'createdAt', 'expiresAt'])
-        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm')
+        // Tolérance de 2 min : l'expiration est calculée avec l'horloge de l'appareil (#1963).
+        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm') + duration.value(2, 'm')
         && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(uid))
         && !exists(/databases/$(database)/documents/blocks/$(uid)/list/$(request.auth.uid));
       // Le destinataire accepte ou refuse (suppression), l'expéditeur annule.
