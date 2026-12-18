@@ -361,6 +361,20 @@ describe('Invitations directes (#1738)', () => {
     await assertSucceeds(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), skewed));
   });
 
+  it('une invitation expirée encore stockée peut être remplacée par l\'expéditeur (#1963)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/bob/invites/alice_rami'), {
+        ...invite('alice'), expiresAt: Timestamp.fromMillis(Date.now() - 60 * 1000),
+      });
+    });
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice')));
+  });
+
+  it('une invitation encore valide ne se remplace pas (#1963)', async () => {
+    await setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice'));
+    await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), invite('alice')));
+  });
+
   it('une durée supérieure à 5 minutes est refusée', async () => {
     const long = { ...invite('alice'), expiresAt: Timestamp.fromMillis(Date.now() + 60 * 60 * 1000) };
     await assertFails(setDoc(doc(as('alice'), 'users/bob/invites/alice_rami'), long));

@@ -187,18 +187,26 @@ service cloud.firestore {
     }
 
     match /users/{uid}/invites/{inviteId} {
+      function validInvite() {
+        return inviteId.matches(request.resource.data.fromUid + '_.*')
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['fromUid', 'game', 'roomId', 'createdAt', 'expiresAt'])
+          // Tolérance de 2 min : l'expiration est calculée avec l'horloge de l'appareil (#1963).
+          && request.resource.data.expiresAt <= request.time + duration.value(5, 'm') + duration.value(2, 'm')
+          && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(uid))
+          && !exists(/databases/$(database)/documents/blocks/$(uid)/list/$(request.auth.uid));
+      }
+
       allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn()
-        && inviteId.matches(request.resource.data.fromUid + '_.*')
-        && request.resource.data.fromUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['fromUid', 'game', 'roomId', 'createdAt', 'expiresAt'])
-        // Tolérance de 2 min : l'expiration est calculée avec l'horloge de l'appareil (#1963).
-        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm') + duration.value(2, 'm')
-        && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(uid))
-        && !exists(/databases/$(database)/documents/blocks/$(uid)/list/$(request.auth.uid));
+      allow create: if signedIn() && validInvite();
+      // Une invitation expirée encore stockée (jamais acceptée ni refusée) ne bloque pas
+      // la suivante : l'expéditeur peut la remplacer (#1963).
+      allow update: if signedIn()
+        && resource.data.fromUid == request.auth.uid
+        && resource.data.expiresAt < request.time
+        && validInvite();
       // Le destinataire accepte ou refuse (suppression), l'expéditeur annule.
       allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == resource.data.fromUid);
-      allow update: if false;
     }
   }
 }
