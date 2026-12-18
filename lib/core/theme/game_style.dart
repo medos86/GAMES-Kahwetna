@@ -43,6 +43,7 @@ class GameStyle {
     required this.surface,
     required this.accent,
     required this.levelGradient,
+    required this.inviteGradient,
   });
 
   final Color felt;
@@ -68,6 +69,11 @@ class GameStyle {
   /// Fond de l'écran « Niveau et score » : dégradé de haut en bas (#1869).
   final List<Color> levelGradient;
 
+  /// Fond du bandeau « DÉFI ! » (invitation reçue) : vert iguane, du plus foncé
+  /// en haut au plus clair en bas. Le papier reste lisible sur les deux teintes
+  /// (contraste WCAG ≥ 4,5 : voir invite_banner_test.dart).
+  final List<Color> inviteGradient;
+
   // Palette A (issue #64, révisée #311 et #324) : tapis rouge BD comics, sans zellige, cadre noir, bannières jaune-orange et rose-jaune.
   static const cartoon = GameStyle(
     felt: Color(0xFFE63946),
@@ -82,6 +88,7 @@ class GameStyle {
     surface: Color(0xFFFFF8E7),
     accent: Color(0xFF1676D2),
     levelGradient: [Color(0xFF2BB8EA), Color(0xFF1676D2)],
+    inviteGradient: [Color(0xFF1B6A3D), Color(0xFF24804A)],
   );
 
   // Valeurs d'origine (React) : emerald-500, cadre brun, yellow-300 → orange-500, sky-300 → indigo-600.
@@ -98,6 +105,7 @@ class GameStyle {
     surface: Color(0xFFFFF8E7),
     accent: Color(0xFF1676D2),
     levelGradient: [Color(0xFF2BB8EA), Color(0xFF1676D2)],
+    inviteGradient: [Color(0xFF1B6A3D), Color(0xFF24804A)],
   );
 
   static GameStyle get current => kCartoonStyle ? cartoon : original;

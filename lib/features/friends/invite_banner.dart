@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/theme/comic_palette.dart';
+import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
 
@@ -33,7 +34,7 @@ class InviteBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: ComicPanel(
-        color: ComicPalette.gold,
+        gradient: GameStyle.current.inviteGradient,
         padding: const EdgeInsets.all(12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -45,7 +46,7 @@ class InviteBanner extends StatelessWidget {
                 fontFamily: 'Bangers',
                 fontSize: 28,
                 letterSpacing: 1,
-                color: ComicPalette.red,
+                color: ComicPalette.gold,
               ),
             ),
             Text(
@@ -54,7 +55,7 @@ class InviteBanner extends StatelessWidget {
                 fontFamily: 'Nunito',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: ComicPalette.ink,
+                color: ComicPalette.paper,
               ),
             ),
             const SizedBox(height: 10),

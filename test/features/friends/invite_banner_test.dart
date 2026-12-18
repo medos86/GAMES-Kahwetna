@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/invite_service.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
+import 'package:kahwetne/core/theme/game_style.dart';
 import 'package:kahwetne/features/friends/invite_banner.dart';
 import 'package:kahwetne/widgets/comic/comic_panel.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
@@ -122,5 +124,22 @@ void main() {
     await pumpBanner(tester, invites: [valid], now: now, hideAccept: true);
     expect(find.byType(ComicButton), findsOneWidget);
     expect(find.text('Refuser'), findsOneWidget);
+  });
+
+  testWidgets('bandeau : dégradé vert iguane du thème', (tester) async {
+    await pumpBanner(tester, invites: [valid], now: now);
+    final panel = tester.widget<ComicPanel>(find.byType(ComicPanel));
+    expect(panel.gradient, GameStyle.current.inviteGradient);
+  });
+
+  testWidgets('le texte papier reste lisible sur toute la plage du dégradé',
+      (tester) async {
+    for (final c in GameStyle.current.inviteGradient) {
+      expect(contrastRatio(ComicPalette.paper, c), greaterThanOrEqualTo(4.5));
+    }
+    expect(
+      contrastRatio(ComicPalette.gold, GameStyle.current.inviteGradient.last),
+      greaterThanOrEqualTo(3),
+    );
   });
 }
