@@ -86,6 +86,7 @@ abstract final class Strings {
   static String get walletPlayOnline => t('walletPlayOnline');
   static String get walletOffline => t('walletOffline');
   static String get walletNotEnough => t('walletNotEnough');
+  static String get inviteNotSent => t('inviteNotSent');
   static String get menuAdFreeEnable => t('menuAdFreeEnable');
   static String get menuAdFreeActive => t('menuAdFreeActive');
   static String get menuAdFreeOffer => t('menuAdFreeOffer');

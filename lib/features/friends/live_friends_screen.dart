@@ -137,7 +137,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     if (widget.wallet != null && !await _confirmEntry()) return null;
     String? roomId;
     try {
-      await invites.send(
+      final refusal = await invites.send(
         fromUid: widget.uid,
         playerId: playerId,
         name: name,
@@ -145,15 +145,43 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         game: kInviteGameChkobba,
         onSent: (id) => roomId = id,
       );
-    } on NotEnoughCoinsException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.walletNotEnough)),
-        );
+      // Un refus (ami bloqué, invitation déjà en attente) doit être visible :
+      // sinon l'expéditeur attend une partie qui n'arrivera jamais (#1965).
+      if (refusal != null) {
+        _notify(Strings.inviteNotSent);
+        return null;
       }
+    } on NotEnoughCoinsException {
+      _notify(Strings.walletNotEnough);
       return null;
     }
     return roomId;
+  }
+
+  /// Affiche un message sans supposer de ScaffoldMessenger au-dessus : l'écran
+  /// Amis est aussi monté dans le panneau En ligne, qui n'en a pas (#1965).
+  /// Sans messenger, on bascule sur une boîte de dialogue.
+  void _notify(String text) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+      return;
+    }
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Confirmation avant de défier (#1906) : coût, solde, puis « Jouer » ou « Regarder une pub ».
