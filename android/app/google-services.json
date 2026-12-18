@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "28128883399",
+    "firebase_url": "https://igua-fans-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "igua-fans",
+    "storage_bucket": "igua-fans.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:28128883399:android:64515a9ab20c118cce04e2",
+        "android_client_info": {
+          "package_name": "com.kahwetne.kahwetne"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwFuhF55SLAmlikBJJJguVOCaeX-6Ow5c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
