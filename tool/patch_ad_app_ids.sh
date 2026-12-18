@@ -41,6 +41,24 @@ PY
 grep -q "$id" "$file" || { echo "App ID absent de $file" >&2; exit 1; }
 echo "App ID AdMob ($platform) présent dans $file"
 
+# SKAdNetwork (#1953, #1948) : sans ces identifiants, AdMob ne remplit pas les pubs sur iOS.
+if [ "$platform" = ios ] && ! grep -q SKAdNetworkItems "$file"; then
+  ids_file="$(dirname "$0")/skadnetwork_ids.txt"
+  python3 - "$file" "$ids_file" <<'PY'
+import sys
+path, ids_path = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read()
+ids = [l.strip() for l in open(ids_path, encoding="utf-8") if l.strip()]
+items = "".join(
+    "\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n"
+    f"\t\t\t<string>{i}</string>\n\t\t</dict>\n" for i in ids)
+entry = "\t<key>SKAdNetworkItems</key>\n\t<array>\n" + items + "\t</array>\n"
+idx = text.rindex("</dict>")
+open(path, "w", encoding="utf-8").write(text[:idx] + entry + text[idx:])
+PY
+  grep -q SKAdNetworkItems "$file" || { echo "SKAdNetworkItems absent de $file" >&2; exit 1; }
+fi
+
 # Demande ATT iOS (#466) : le texte affiché au joueur est obligatoire, sinon l'app plante à la demande.
 if [ "$platform" = ios ] && ! grep -q NSUserTrackingUsageDescription "$file"; then
   python3 - "$file" <<'PY'
