@@ -395,6 +395,7 @@ const Map<String, String> frTexts = {
   'walletOffline': 'Connecte-toi pour gagner des pièces',
   'walletNotEnough': 'Pas assez de pièces : il te faut 10 pièces pour jouer.',
   'inviteNotSent': "Invitation non envoyée. Réessaie dans un instant.",
-  'invitePending': 'Une invitation est déjà en attente. Réessaie dans un instant.',
+  'invitePending':
+      'Une invitation est déjà en attente. Réessaie dans un instant.',
   'inviteDeclined': 'Ton ami a refusé le défi.',
 };
