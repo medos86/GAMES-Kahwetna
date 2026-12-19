@@ -3,7 +3,8 @@ import 'dart:math';
 import 'network_guard.dart';
 import 'room_code.dart';
 
-/// Nombre de joueurs par salle en ligne (Chkobba : 2 joueurs).
+/// Nombre de joueurs par salle en ligne par défaut (Chkobba : 2 joueurs).
+/// Doit rester égal à `chkobbaGame.playerCount` (vérifié dans online_game_test).
 const int kRoomPlayerCount = 2;
 
 /// Issue d'une tentative pour rejoindre une salle.
@@ -11,10 +12,14 @@ enum JoinOutcome { joined, rejoined, full, notFound, invalidCode }
 
 /// Décision pure : que se passe-t-il si [uid] rejoint une salle avec ces [players] ?
 /// [players] vaut null si la salle n'existe pas. Un joueur déjà présent revient dans sa salle.
-JoinOutcome decideJoin(List<String>? players, String uid) {
+JoinOutcome decideJoin(
+  List<String>? players,
+  String uid, {
+  int playerCount = kRoomPlayerCount,
+}) {
   if (players == null) return JoinOutcome.notFound;
   if (players.contains(uid)) return JoinOutcome.rejoined;
-  if (players.length >= kRoomPlayerCount) return JoinOutcome.full;
+  if (players.length >= playerCount) return JoinOutcome.full;
   return JoinOutcome.joined;
 }
 

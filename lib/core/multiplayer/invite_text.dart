@@ -1,13 +1,18 @@
+import 'online_game.dart';
 import 'room_code.dart';
 
 /// Texte d'invitation à envoyer à un copain (issue #1637). Le code y figure
 /// après un libellé fixe, pour que l'invité le retrouve en collant le message.
-String buildInviteText(String code, {bool arabic = false}) {
+String buildInviteText(
+  String code, {
+  bool arabic = false,
+  OnlineGame game = chkobbaGame,
+}) {
   if (arabic) {
-    return 'تعال العب الشكوبة معايا! الرمز: $code\n'
+    return 'تعال العب ${game.arabicLabel} معايا! الرمز: $code\n'
         'افتح التطبيق وأدخل الرمز، أو الصق هذه الرسالة كاملة.';
   }
-  return 'Viens jouer la Chkobba avec moi ! Code : $code\n'
+  return 'Viens jouer ${game.frenchLabel} avec moi ! Code : $code\n'
       'Ouvre l\'appli et colle ce message dans « Code de la salle ».';
 }
 
