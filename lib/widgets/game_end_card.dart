@@ -7,6 +7,21 @@ import 'comic_button.dart';
 import 'result_dialog.dart';
 import 'win_celebration.dart';
 
+/// Une ligne du classement final : un joueur (ou une équipe), son total, et s'il a gagné.
+class GameEndStanding {
+  const GameEndStanding({
+    required this.name,
+    required this.score,
+    this.winner = false,
+  });
+
+  final String name;
+
+  /// Total affiché tel quel, par ex. « 45 pts » ou « 11 ».
+  final String score;
+  final bool winner;
+}
+
 /// Écran de fin de partie (issue #1729), commun à Chkobba, Belote et Domino :
 /// gros score, gif gagné ou perdu (fond transparent), deux boutons seulement
 /// (Rejouer, Quitter). Quitter sort directement, sans seconde confirmation.
@@ -23,6 +38,7 @@ class GameEndCard extends StatelessWidget {
     this.subtitle,
     this.revealed,
     this.title,
+    this.standings,
   });
 
   final bool won;
@@ -35,6 +51,9 @@ class GameEndCard extends StatelessWidget {
 
   final VoidCallback onReplay;
   final String? subtitle;
+
+  /// Classement final : une ligne par joueur avec son total, pour que chacun voie son score.
+  final List<GameEndStanding>? standings;
 
   /// Titre de la bande ; par défaut « Victoire » ou « Défaite » selon [won].
   final String? title;
@@ -75,6 +94,8 @@ class GameEndCard extends StatelessWidget {
               ),
             ),
           ),
+        if (standings != null && standings!.isNotEmpty)
+          _StandingsList(standings: standings!),
         const SizedBox(height: 8),
         Center(
           child: SizedBox(
@@ -122,6 +143,53 @@ class GameEndCard extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Tableau des totaux de tous les joueurs, le gagnant en tête (gras, couleur or).
+class _StandingsList extends StatelessWidget {
+  const _StandingsList({required this.standings});
+
+  final List<GameEndStanding> standings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        key: const ValueKey('game-end:standings'),
+        children: [
+          for (final s in standings)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ComicPalette.ink,
+                        fontWeight: s.winner ? FontWeight.w900 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    s.score,
+                    key: ValueKey('game-end:standing:${s.name}'),
+                    style: TextStyle(
+                      fontFamily: 'Bangers',
+                      fontSize: 22,
+                      letterSpacing: 1,
+                      color: s.winner ? ComicPalette.gold : ComicPalette.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

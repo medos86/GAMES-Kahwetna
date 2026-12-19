@@ -1602,6 +1602,14 @@ class _RamiScreenState extends State<RamiScreen>
       won: rank <= 2,
       title: ramiRankTitle(rank),
       score: '${g.scores[0]}',
+      standings: [
+        for (final seat in ramiSeatOrder(g.scores))
+          GameEndStanding(
+            name: _nameOf(seat),
+            score: '${g.scores[seat]} pts',
+            winner: ramiRankOf(g.scores, seat) == 1,
+          ),
+      ],
       prefix: 'rami',
       revealed: _endSeq.revealed,
       onReplay: () => _deal(_c.restart),
