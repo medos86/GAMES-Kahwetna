@@ -49,4 +49,10 @@ void main() {
       expect(content, contains(pattern), reason: name);
     }
   });
+
+  test('flutter_soloud reste en 4.x (#2028)', () {
+    final content = File('pubspec.yaml').readAsStringSync();
+    const constraint = r'^  flutter_soloud: \^4\.\d+\.\d+\s*$';
+    expect(content, contains(RegExp(constraint, multiLine: true)));
+  });
 }
