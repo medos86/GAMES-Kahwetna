@@ -5,15 +5,15 @@ import 'package:kahwetne/widgets/comic/comic_panel.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
 
 void main() {
-  testWidgets('affiche le message dans une case BD centrée, fermée par OK',
-      (tester) async {
+  testWidgets('message en case BD, fermé par OK', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
               child: TextButton(
-                onPressed: () => showComicMessage(context, 'Joueur pas en ligne'),
+                onPressed: () =>
+                    showComicMessage(context, 'Joueur pas en ligne'),
                 child: const Text('ouvrir'),
               ),
             ),
