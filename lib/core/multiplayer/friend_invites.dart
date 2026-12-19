@@ -1,7 +1,12 @@
 /// Invitations directes entre amis (issue #1738). Logique pure, sans Firestore.
 
-/// Durée de vie d'une invitation, validée par défaut à 5 minutes.
-const Duration kInviteTtl = Duration(minutes: 5);
+/// Durée de vie d'une invitation, en secondes (#1980). Une seule valeur : la réservation
+/// de pièces (functions/wallet.js, HOLD_DURATION_MS) et le compte à rebours l'utilisent aussi.
+/// Test de parité : functions/test/invite_parity.test.js.
+const int kInviteTtlSeconds = 60;
+
+/// Durée de vie d'une invitation.
+const Duration kInviteTtl = Duration(seconds: kInviteTtlSeconds);
 
 /// Identifiant déterministe : une seule invitation par expéditeur et par jeu
 /// pour un destinataire donné. Les règles refusent une seconde écriture.

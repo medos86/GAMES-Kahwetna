@@ -52,10 +52,10 @@ void main() {
     );
   });
 
-  test('l\'invitation expire après 5 minutes', () {
+  test('l\'invitation expire après 60 secondes (#1980)', () {
     final created = DateTime(2026, 12, 14, 9);
-    final justBefore = created.add(const Duration(minutes: 4, seconds: 59));
-    final atLimit = created.add(const Duration(minutes: 5));
+    final justBefore = created.add(const Duration(seconds: 59));
+    final atLimit = created.add(const Duration(seconds: 60));
     expect(isInviteExpired(createdAt: created, now: justBefore), isFalse);
     expect(isInviteExpired(createdAt: created, now: atLimit), isTrue);
   });

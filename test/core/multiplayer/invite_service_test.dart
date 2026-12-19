@@ -140,7 +140,7 @@ void main() {
     expect(rooms.players.containsKey(invite.roomId), isTrue);
   });
 
-  test('l\'invitation expire 5 minutes après l\'envoi', () async {
+  test('l\'invitation expire après kInviteTtl (60 s)', () async {
     final invite = await sendOne();
     expect(invite.expiresAt, now.add(kInviteTtl));
   });
