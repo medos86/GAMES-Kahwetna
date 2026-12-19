@@ -22,6 +22,9 @@ import '../../core/multiplayer/room_snapshot.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/strings.dart';
 import '../../core/wallet/wallet_source.dart';
+import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic/comic_message.dart';
+import '../../widgets/comic/comic_panel.dart';
 import '../wallet/entry_cost_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
@@ -195,41 +198,25 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     return roomId;
   }
 
-  /// Affiche un message sans supposer de ScaffoldMessenger au-dessus : l'écran
-  /// Amis est aussi monté dans le panneau En ligne, qui n'en a pas (#1965).
-  /// Sans messenger, on bascule sur une boîte de dialogue.
+  /// Affiche le message dans une fenêtre centrée en style BD (même style que l'appli).
   void _notify(String text) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger != null) {
-      messenger.showSnackBar(SnackBar(content: Text(text)));
-      return;
-    }
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          content: Text(text),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      ),
-    );
+    unawaited(showComicMessage(context, text));
   }
 
   /// Confirmation avant de défier (#1906) : coût, solde, puis « Jouer » ou « Regarder une pub ».
   Future<bool> _confirmEntry() async {
-    final confirmed = await showModalBottomSheet<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: EntryCostPanel(
-          wallet: widget.wallet!,
-          onPlay: () => Navigator.of(sheetContext).pop(true),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: ComicPalette.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: ComicPanel(
+          padding: const EdgeInsets.all(16),
+          child: EntryCostPanel(
+            wallet: widget.wallet!,
+            onPlay: () => Navigator.of(dialogContext).pop(true),
+          ),
         ),
       ),
     );
