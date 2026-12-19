@@ -334,20 +334,20 @@ class _RamiScreenState extends State<RamiScreen>
     _holdTimer = null;
     final press = _press;
     if (!mounted || press == null || press.id != id || press.active) return;
-    final rect = _rectOf(_key('hand:$id'));
+    final rect = _rectOf(_key('dest:0'));
     if (rect == null) return;
     final size = MediaQuery.sizeOf(context);
-    // Le menu s'étale de part et d'autre du centre : on garde ses disques dans l'écran.
-    const edge = RamiHandMenu.buttonWidth / 2 + 72;
-    final anchor = _toLocal(rect.topCenter);
+    // L'anneau est centré sur mon avatar : on garde l'anneau entier dans l'écran.
+    final ring = RamiHandMenu.radius + 8;
+    final centre = _toLocal(rect.center);
     HapticFeedback.mediumImpact();
     setState(() {
       _press = null;
       _setDrag(null);
       _menuCardId = id;
       _menuAnchor = Offset(
-        anchor.dx.clamp(edge, math.max(edge, size.width - edge)).toDouble(),
-        math.max(anchor.dy, RamiHandMenu.radius + 40),
+        centre.dx.clamp(ring, math.max(ring, size.width - ring)).toDouble(),
+        centre.dy.clamp(ring, math.max(ring, size.height - ring)).toDouble(),
       );
     });
   }

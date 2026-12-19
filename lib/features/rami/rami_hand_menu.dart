@@ -8,8 +8,8 @@ import '../../core/theme/comic_palette.dart';
 /// l'ouvrir pendant une pose rapide, assez court pour rester réactif.
 const Duration ramiHandHoldDelay = Duration(milliseconds: 1000);
 
-/// Menu circulaire ouvert par un appui long sur la main (#2018) : trois disques BD
-/// en arc au-dessus de la carte appuyée, même style que le bouton Annuler.
+/// Anneau ouvert par un appui long sur la main (#2018) : un grand cercle posé sur mon avatar,
+/// avec trois boutons BD sur sa circonférence, même style que le bouton Annuler.
 class RamiHandMenu extends StatelessWidget {
   const RamiHandMenu({
     super.key,
@@ -25,7 +25,7 @@ class RamiHandMenu extends StatelessWidget {
     required this.canUnlink,
   });
 
-  /// Centre du menu, en coordonnées du corps de l'écran (le haut de la carte appuyée).
+  /// Centre de l'anneau, en coordonnées du corps de l'écran (le centre de mon avatar).
   final Offset anchor;
   final VoidCallback onDismiss;
   final VoidCallback onSort;
@@ -43,10 +43,10 @@ class RamiHandMenu extends StatelessWidget {
   /// Largeur d'un bouton, étiquette comprise.
   static const double buttonWidth = 84;
 
-  /// Distance entre le centre du menu et le centre de chaque disque.
-  static const double radius = 74;
+  /// Rayon de l'anneau : les boutons sont posés sur sa circonférence.
+  static const double radius = 96;
 
-  /// Angles des trois disques (en degrés, 0 = droite, -90 = haut) : en arc au-dessus.
+  /// Angles des trois boutons (en degrés, 0 = droite, -90 = haut), répartis sur l'anneau.
   static const List<double> angles = [-150, -90, -30];
 
   /// Centre d'un disque d'indice [index] autour de [anchor].
@@ -57,6 +57,28 @@ class RamiHandMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ring = Positioned(
+      left: anchor.dx - radius,
+      top: anchor.dy - radius,
+      child: IgnorePointer(
+        child: Container(
+          width: radius * 2,
+          height: radius * 2,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: ComicPalette.ink.withValues(alpha: 0.55),
+            border: Border.all(color: ComicPalette.gold, width: 3),
+            boxShadow: const [
+              BoxShadow(
+                color: ComicPalette.ink,
+                offset: Offset(0, 4),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     final buttons = <Widget>[
       _positioned(
         0,
@@ -102,6 +124,7 @@ class RamiHandMenu extends StatelessWidget {
             child: ColoredBox(color: ComicPalette.ink.withValues(alpha: 0.35)),
           ),
         ),
+        ring,
         ...buttons,
       ],
     );
