@@ -7,6 +7,9 @@ import 'package:kahwetne/game/rami.dart' as rules;
 rules.RamiCard c0(String id) =>
     rules.RamiCard(id: id, suit: rules.Suit.epees, rank: 5);
 
+rules.RamiCard cr(String id, int rank) =>
+    rules.RamiCard(id: id, suit: rules.Suit.epees, rank: rank);
+
 RamiController controllerWith(List<rules.RamiCard> hand) {
   final base = rules.dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
   final state = base.copyWith(
@@ -73,14 +76,16 @@ void main() {
     });
   });
 
-  test('trier la main défait les liens', () {
+  test('trier ne touche que les cartes libres, les paquets liés restent', () {
     fakeAsync((async) {
-      final c = controllerWith([c0('a'), c0('b'), c0('c')]);
-      c.tap('a');
-      c.tap('b');
+      final hand = [cr('p', 13), cr('q', 4), cr('r', 2), cr('s', 9)];
+      final c = controllerWith(hand);
+      c.tap('p');
+      c.tap('s');
       c.linkSelected();
       c.sortBy(RamiSortMode.rank);
-      expect(c.links.isEmpty, isTrue);
+      expect([for (final card in c.displayed) card.id], ['p', 'r', 'q', 's']);
+      expect(c.links.sameGroup('p', 's'), isTrue);
       c.dispose();
     });
   });
