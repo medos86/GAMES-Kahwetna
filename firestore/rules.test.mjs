@@ -91,8 +91,13 @@ describe('Salles : création et adhésion (#1905, passent par le serveur)', () =
 });
 
 describe('Salles : écriture de l\'état', () => {
-  it('un joueur met à jour l\'état de sa salle', async () => {
-    await assertSucceeds(updateDoc(doc(as('alice'), 'rooms/ROOM1'), { turn: 'bob' }));
+  it('un joueur ne modifie pas l\'état de sa salle (écrit par le serveur, #1993)', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'rooms/ROOM1'), { turn: 'bob' }));
+  });
+
+  it('un joueur ne peut pas marquer sa salle comme refusée ni changer son résultat (#1993)', async () => {
+    await assertFails(updateDoc(doc(as('bob'), 'rooms/ROOM1'), { declined: true }));
+    await assertFails(updateDoc(doc(as('alice'), 'rooms/ROOM1'), { status: 'finished', winner: 'alice' }));
   });
 
   it('un étranger n\'écrit pas dans une salle', async () => {
@@ -182,6 +187,24 @@ describe('Coups (#1346)', () => {
 
   it('un étranger n\'envoie aucun coup', async () => {
     await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/moves/000001'), move('carol')));
+  });
+
+  it('un coup avec un champ inconnu est refusé (#1993)', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: 2, admin: true }));
+  });
+
+  it('un coup au mauvais type est refusé (#1993)', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: '2' }));
+    await assertFails(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: 2, cardId: 42 }));
+    await assertFails(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: 2, tableIds: 'x' }));
+  });
+
+  it('un coup avec une carte trop longue est refusé (#1993)', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: 2, cardId: 'x'.repeat(21) }));
+  });
+
+  it('un coup complet du client (avec auto) est accepté (#1993)', async () => {
+    await assertSucceeds(setDoc(doc(as('bob'), 'rooms/ROOM1/moves/000002'), { ...move('bob'), index: 2, auto: false }));
   });
 });
 
