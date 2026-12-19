@@ -43,18 +43,21 @@ void main() {
     expect(RamiHandMenu.orbitRadius, greaterThan(RamiHandMenu.radius));
   });
 
-  testWidgets('le fond ne couvre pas l\'avatar : pas de fond sur l\'anneau', (tester) async {
-    await tester.pumpWidget(_host(_menu()));
-    final ring = tester.widget<Container>(
-      find.descendant(
-        of: find.byType(IgnorePointer).first,
-        matching: find.byType(Container),
-      ),
-    );
-    final deco = ring.decoration! as BoxDecoration;
-    expect(deco.color, isNull);
-    expect(deco.boxShadow, isNull);
-  });
+  testWidgets(
+    'le fond ne couvre pas l\'avatar : pas de fond sur l\'anneau',
+    (tester) async {
+      await tester.pumpWidget(_host(_menu()));
+      final ring = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(IgnorePointer).first,
+          matching: find.byType(Container),
+        ),
+      );
+      final deco = ring.decoration! as BoxDecoration;
+      expect(deco.color, isNull);
+      expect(deco.boxShadow, isNull);
+    },
+  );
 
   test('les trois disques forment un arc au-dessus de l\'ancre', () {
     const anchor = Offset(200, 500);
