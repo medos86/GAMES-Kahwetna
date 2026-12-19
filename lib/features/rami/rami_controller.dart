@@ -281,10 +281,14 @@ class RamiController extends PersistentGameController {
   /// Un tap sélectionne ou désélectionne une carte.
   void tap(String id) {
     if (!canPlay) return;
+    // Un paquet lié se sélectionne d'un bloc : toucher une carte prend tout le paquet (#2018).
+    final members = links.membersOf(id);
     if (_selected.contains(id)) {
-      _selected.remove(id);
+      _selected.removeWhere(members.contains);
     } else {
-      _selected.add(id);
+      for (final member in members) {
+        if (!_selected.contains(member)) _selected.add(member);
+      }
     }
     notifyListeners();
   }
@@ -443,7 +447,23 @@ class RamiController extends PersistentGameController {
     if (!canLinkSelected) return;
     links.link(_selected);
     _selected.clear();
+    _linksToFront();
     notifyListeners();
+  }
+
+  /// Range les paquets liés à gauche de la main, chacun d'un bloc (#2018).
+  void _linksToFront() {
+    final ids = [for (final card in displayed) card.id];
+    final front = [
+      for (final group in links.groups)
+        for (final id in group)
+          if (ids.contains(id)) id,
+    ];
+    _order = [
+      ...front,
+      for (final id in ids)
+        if (!front.contains(id)) id,
+    ];
   }
 
   /// Défait le paquet lié de chaque carte sélectionnée, puis vide la sélection.

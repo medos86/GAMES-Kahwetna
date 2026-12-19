@@ -321,7 +321,7 @@ class _RamiScreenState extends State<RamiScreen>
     if (rect == null) return;
     final size = MediaQuery.sizeOf(context);
     // L'anneau entier doit rester dans l'écran : on borne son centre.
-    final ring = RamiHandMenu.radius + 8;
+    final ring = RamiHandMenu.reach;
     final centre = _toLocal(rect.center);
     HapticFeedback.mediumImpact();
     setState(() {
@@ -1624,9 +1624,37 @@ class _RamiScreenState extends State<RamiScreen>
         onPointerCancel: (_) => _onPointerCancel(),
         child: Opacity(
           opacity: dragged ? 0.3 : (arriving ? 0 : 1),
-          child: RamiCardView(card: card, width: width, selected: selected),
+          child: _linkTint(
+            card.id,
+            width,
+            RamiCardView(card: card, width: width, selected: selected),
+          ),
         ),
       ),
+    );
+  }
+
+  /// Liseré de couleur propre à chaque paquet lié (#2018), pour les repérer d'un coup d'œil.
+  Widget _linkTint(String id, double width, Widget card) {
+    final group = _c.links.groupIndexOf(id);
+    if (group == null) return card;
+    final color = Color(
+      ramiLinkColorValues[group % ramiLinkColorValues.length],
+    );
+    return Stack(
+      children: [
+        card,
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(width * 0.08),
+                border: Border.all(color: color, width: 3),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

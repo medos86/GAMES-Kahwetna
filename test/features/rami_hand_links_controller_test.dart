@@ -89,4 +89,30 @@ void main() {
       c.dispose();
     });
   });
+
+  test('toucher une carte liée sélectionne tout le paquet', () {
+    fakeAsync((async) {
+      final c = controllerWith([c0('a'), c0('b'), c0('c')]);
+      c.tap('a');
+      c.tap('b');
+      c.linkSelected();
+      c.tap('c');
+      c.tap('b');
+      expect(c.selected.toSet(), {'a', 'b'});
+      c.tap('a');
+      expect(c.selected, ['c']);
+      c.dispose();
+    });
+  });
+
+  test('lier range le paquet à gauche de la main', () {
+    fakeAsync((async) {
+      final c = controllerWith([c0('a'), c0('b'), c0('c'), c0('d')]);
+      c.tap('c');
+      c.tap('d');
+      c.linkSelected();
+      expect([for (final card in c.displayed) card.id], ['c', 'd', 'a', 'b']);
+      c.dispose();
+    });
+  });
 }
