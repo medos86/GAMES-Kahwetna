@@ -18,5 +18,10 @@ void main() {
       expect(presenceOnline, 'online');
       expect(presenceOffline, 'offline');
     });
+
+    test('une sortie volontaire écrit left, distinct d\'une coupure (#2034)', () {
+      expect(presenceLeft, 'left');
+      expect(presenceLeft == presenceOffline, isFalse);
+    });
   });
 }

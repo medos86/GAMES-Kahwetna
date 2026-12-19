@@ -12,7 +12,7 @@
         "$uid": {
           ".read": "auth != null",
           ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.isString() && (newData.val() === 'online' || newData.val() === 'offline')"
+          ".validate": "newData.isString() && (newData.val() === 'online' || newData.val() === 'offline' || newData.val() === 'left')"
         }
       }
     }

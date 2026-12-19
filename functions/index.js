@@ -1,8 +1,9 @@
 // Forfait Chkobba quand un joueur quitte une partie en ligne (issue #1688).
 //
 // Le client écrit presence/{salle}/{uid} = "online", et le serveur RTDB le passe à
-// "offline" à la coupure (onDisconnect). Cette fonction lit ce passage à "offline",
-// attend la fenêtre de reconnexion, puis déclare le forfait si le joueur n'est pas revenu
+// "offline" à la coupure (onDisconnect), ou le client écrit "left" en quittant (#2034).
+// Cette fonction lit ce passage, attend la fenêtre de reconnexion (aucune si "left"),
+// puis déclare le forfait si le joueur n'est pas revenu
 // et si l'adversaire est encore présent. Même règle que lib/core/multiplayer/forfeit.dart.
 
 const { onValueWritten } = require('firebase-functions/v2/database');
@@ -21,11 +22,9 @@ const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
 const { notifyInvitee, notifyInviteClosed } = require('./invite_push');
+const { isGone, reconnectWaitMs } = require('./forfeit_rules');
 
 initializeApp();
-
-// Fenêtre de reconnexion, alignée sur ReconnectPolicy (10 s) côté client, avec une marge.
-const RECONNECT_WINDOW_MS = 15000;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -36,14 +35,15 @@ exports.forfeitOnDisconnect = onValueWritten(
   },
   async (event) => {
     const after = event.data.after.val();
-    if (after !== 'offline') return null;
+    if (!isGone(after)) return null;
 
     const { room, uid: leaver } = event.params;
-    await wait(RECONNECT_WINDOW_MS);
+    // Sortie volontaire ('left') : forfait immédiat ; coupure ('offline') : fenêtre de reconnexion.
+    await wait(reconnectWaitMs(after));
 
     const db = getDatabase();
-    const stillOffline = (await db.ref(`presence/${room}/${leaver}`).get()).val();
-    if (stillOffline !== 'offline') return null; // reconnecté à temps
+    const stillGone = (await db.ref(`presence/${room}/${leaver}`).get()).val();
+    if (!isGone(stillGone)) return null; // reconnecté à temps
 
     const roomRef = getFirestore().collection('rooms').doc(room);
     return getFirestore().runTransaction(async (tx) => {
@@ -57,7 +57,7 @@ exports.forfeitOnDisconnect = onValueWritten(
 
       // Les deux joueurs hors ligne : pas de gagnant, la salle reste en l'état.
       const opponentPresence = (await db.ref(`presence/${room}/${opponent}`).get()).val();
-      if (opponentPresence === 'offline') return null;
+      if (isGone(opponentPresence)) return null;
 
       tx.update(roomRef, {
         status: 'finished',
