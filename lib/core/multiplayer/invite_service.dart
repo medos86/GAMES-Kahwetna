@@ -1,4 +1,5 @@
 import 'friend_invites.dart';
+import 'presence_reader.dart';
 import 'room_service.dart';
 
 /// Invitation reçue, telle que stockée dans users/{uid}/invites (#1738).
@@ -45,11 +46,13 @@ class InviteService {
   InviteService({
     required this.invites,
     required this.rooms,
+    required this.presence,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
   final InviteGateway invites;
   final RoomService rooms;
+  final PresenceReader presence;
   final DateTime Function() clock;
 
   /// Envoie une invitation à un ami. Crée la salle d'abord, puis l'invitation.
@@ -63,12 +66,15 @@ class InviteService {
     void Function(String roomId)? onSent,
   }) async {
     final friends = await invites.isFriend(fromUid, targetUid);
+    // Ami hors ligne : on s'arrête avant toute écriture, donc aucune réservation (#1973).
+    final online = friends && await presence.isOnline(targetUid);
     final refusal = inviteRefusal(
       senderUid: fromUid,
       targetUid: targetUid,
       areFriends: friends,
       targetBlockedSender: false,
       pendingForSameGame: false,
+      targetOnline: online,
     );
     if (refusal != null) return refusal;
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/presence_fakes.dart';
 import 'package:kahwetne/core/multiplayer/friend_code_store.dart';
 import 'package:kahwetne/core/multiplayer/friend_request_service.dart';
 import 'package:kahwetne/core/multiplayer/invite_service.dart';
@@ -102,6 +104,7 @@ Future<void> _pump(
         invites: InviteService(
           invites: inviteGateway,
           rooms: RoomService(gateway: rooms),
+          presence: const AlwaysOnlinePresence(),
         ),
         loadName: () async => 'Moi',
         loadOnlineId: () async => 'pid',
