@@ -94,8 +94,30 @@ bool isValidMeld(List<RamiCard> cards) {
   return _runOrder(cards) != null;
 }
 
-List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
-    _isSet(cards) ? cards : (_runOrder(cards) ?? cards);
+/// Couleurs rouges : carreau (deniers) et cœur (coupes).
+bool _isRedSuit(Suit? suit) => suit == Suit.deniers || suit == Suit.coupes;
+
+/// Brelan : si une seule carte a la couleur unique (rouge ou noire, les autres étant de l'autre couleur),
+/// elle passe en tête pour rester lisible.
+List<RamiCard> _uniqueColourFirst(List<RamiCard> cards) {
+  final naturals = cards.where((c) => !c.isJoker).toList();
+  final reds = naturals.where((c) => _isRedSuit(c.suit)).toList();
+  final blacks = naturals.where((c) => !_isRedSuit(c.suit)).toList();
+  final RamiCard? unique;
+  if (reds.length == 1 && blacks.length >= 2) {
+    unique = reds.first;
+  } else if (blacks.length == 1 && reds.length >= 2) {
+    unique = blacks.first;
+  } else {
+    unique = null;
+  }
+  if (unique == null) return cards;
+  return [unique, ...cards.where((c) => c.id != unique!.id)];
+}
+
+List<RamiCard> arrangeMeld(List<RamiCard> cards) => _isSet(cards)
+    ? _uniqueColourFirst(cards)
+    : (_runOrder(cards) ?? cards);
 
 /// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
 /// garde sa place la plus haute, la nouvelle carte se glisse avant lui (#838).
