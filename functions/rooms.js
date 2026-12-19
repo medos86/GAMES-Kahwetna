@@ -112,6 +112,8 @@ async function cancelRoomPaid(db, { code, uid }) {
     if (!room.exists) return { outcome: 'notFound' };
     const players = room.data().players ?? [];
     if (!isInvitee && !players.includes(uid)) return { outcome: 'forbidden' };
+    // Une partie déjà lancée n'est jamais supprimée par une annulation tardive (#1981).
+    if (room.data().status !== 'waiting') return { outcome: 'started' };
     if (players.length > 0) {
       const senderRef = db.collection('wallets').doc(players[0]);
       const sender = await tx.get(senderRef);

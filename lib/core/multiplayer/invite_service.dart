@@ -69,6 +69,10 @@ class InviteService {
   final RoomDecliner decliner;
   final DateTime Function() clock;
 
+  /// Envois et acceptations en cours : un second appel identique ne fait rien (#1981).
+  final Set<String> _sending = {};
+  final Set<String> _accepting = {};
+
   /// Envoie une invitation à un ami. Crée la salle d'abord, puis l'invitation.
   /// Renvoie null si l'envoi a réussi, sinon la raison du refus.
   Future<InviteRefusal?> send({
@@ -79,37 +83,44 @@ class InviteService {
     required String game,
     void Function(String roomId)? onSent,
   }) async {
-    final friends = await invites.isFriend(fromUid, targetUid);
-    // Ami hors ligne : on s'arrête avant toute écriture, donc aucune réservation (#1973).
-    final online = friends && await presence.isOnline(targetUid);
-    final refusal = inviteRefusal(
-      senderUid: fromUid,
-      targetUid: targetUid,
-      areFriends: friends,
-      targetBlockedSender: false,
-      pendingForSameGame: false,
-      targetOnline: online,
-    );
-    if (refusal != null) return refusal;
+    // Double tap : un seul envoi à la fois pour ce couple (#1981).
+    final key = '${fromUid}_${targetUid}_$game';
+    if (!_sending.add(key)) return InviteRefusal.alreadyPending;
+    try {
+      final friends = await invites.isFriend(fromUid, targetUid);
+      // Ami hors ligne : on s'arrête avant toute écriture, donc aucune réservation (#1973).
+      final online = friends && await presence.isOnline(targetUid);
+      final refusal = inviteRefusal(
+        senderUid: fromUid,
+        targetUid: targetUid,
+        areFriends: friends,
+        targetBlockedSender: false,
+        pendingForSameGame: false,
+        targetOnline: online,
+      );
+      if (refusal != null) return refusal;
 
-    final roomId = await rooms.createRoom(fromUid, playerId, name: name);
-    final invite = FriendInvite(
-      id: inviteId(fromUid: fromUid, game: game),
-      fromUid: fromUid,
-      game: game,
-      roomId: roomId,
-      expiresAt: clock().add(kInviteTtl),
-    );
-    final result = await invites.write(targetUid, invite);
-    if (result == InviteWrite.written) {
-      onSent?.call(roomId);
-      return null;
+      final roomId = await rooms.createRoom(fromUid, playerId, name: name);
+      final invite = FriendInvite(
+        id: inviteId(fromUid: fromUid, game: game),
+        fromUid: fromUid,
+        game: game,
+        roomId: roomId,
+        expiresAt: clock().add(kInviteTtl),
+      );
+      final result = await invites.write(targetUid, invite);
+      if (result == InviteWrite.written) {
+        onSent?.call(roomId);
+        return null;
+      }
+
+      // Pas d'invitation : la salle créée pour rien est supprimée. Le motif
+      // (blocage ou invitation déjà en attente) n'est pas révélé à l'expéditeur.
+      await rooms.cancelRoom(roomId);
+      return InviteRefusal.blockedByTarget;
+    } finally {
+      _sending.remove(key);
     }
-
-    // Pas d'invitation : la salle créée pour rien est supprimée. Le motif
-    // (blocage ou invitation déjà en attente) n'est pas révélé à l'expéditeur.
-    await rooms.cancelRoom(roomId);
-    return InviteRefusal.blockedByTarget;
   }
 
   /// Accepte une invitation reçue et rejoint la salle.
@@ -120,20 +131,26 @@ class InviteService {
     required String name,
     required FriendInvite invite,
   }) async {
-    if (clock().isAfter(invite.expiresAt)) {
-      await invites.delete(uid, invite.id);
-      return null;
+    // Double tap sur « Accepter » : la seconde demande est ignorée (#1981).
+    if (!_accepting.add(invite.id)) return null;
+    try {
+      if (clock().isAfter(invite.expiresAt)) {
+        await invites.delete(uid, invite.id);
+        return null;
+      }
+      final outcome = await rooms.joinRoom(
+        invite.roomId,
+        uid,
+        playerId,
+        name: name,
+      );
+      if (outcome == JoinOutcome.joined || outcome == JoinOutcome.rejoined) {
+        await invites.delete(uid, invite.id);
+      }
+      return outcome;
+    } finally {
+      _accepting.remove(invite.id);
     }
-    final outcome = await rooms.joinRoom(
-      invite.roomId,
-      uid,
-      playerId,
-      name: name,
-    );
-    if (outcome == JoinOutcome.joined || outcome == JoinOutcome.rejoined) {
-      await invites.delete(uid, invite.id);
-    }
-    return outcome;
   }
 
   /// Refuse une invitation : elle disparaît et la salle est libérée.

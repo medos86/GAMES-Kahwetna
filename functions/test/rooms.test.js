@@ -288,6 +288,14 @@ test('annulation : le destinataire d\'une invitation vers la salle peut refuser'
   assert.equal(db.data.has('rooms/ROOM1'), false);
 });
 
+test('annulation tardive : une partie déjà lancée n\'est jamais supprimée', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice', 'bob'], status: 'playing' });
+  const res = await cancelRoomPaid(db, { code: 'ROOM1', uid: 'alice' });
+  assert.equal(res.outcome, 'started');
+  assert.equal(db.data.has('rooms/ROOM1'), true);
+});
+
 test('annulation : un inconnu ne peut pas supprimer la salle', async () => {
   const db = fakeDb();
   db.data.set('rooms/ROOM1', { players: ['alice'], status: 'waiting' });
