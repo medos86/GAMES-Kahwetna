@@ -124,27 +124,7 @@ class _ScoreBox extends StatelessWidget {
       activeSize: _seatAvatarActiveSize,
     );
     // Anneau 3D couleur du joueur, comme au Chkobba.
-    final ring = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            Color.lerp(color, Colors.white, 0.45)!,
-            color,
-            Color.lerp(color, Colors.black, 0.35)!,
-          ],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black54,
-            offset: Offset(0, 3),
-            blurRadius: 2,
-          ),
-        ],
-      ),
-      child: avatar,
-    );
+    final ring = PlayerRing(color: color, child: avatar);
     return Semantics(
       container: true,
       label: tf('sScoreOf', {
