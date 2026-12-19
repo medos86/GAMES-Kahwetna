@@ -17,6 +17,7 @@ PushPermission _fromStatus(AuthorizationStatus status) {
     case AuthorizationStatus.provisional:
       return PushPermission.granted;
     case AuthorizationStatus.denied:
+    case AuthorizationStatus.deniedPermanently:
       return PushPermission.denied;
     case AuthorizationStatus.notDetermined:
       return PushPermission.notDetermined;

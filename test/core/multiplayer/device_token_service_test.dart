@@ -6,15 +6,9 @@ import 'package:kahwetne/core/multiplayer/device_tokens.dart';
 import 'package:kahwetne/core/multiplayer/push_gateway.dart';
 
 class _FakeGateway implements PushGateway {
-  _FakeGateway({
-    this.current = PushPermission.notDetermined,
-    this.afterRequest = PushPermission.granted,
-    this.tokenValue = 't1',
-  });
-
-  PushPermission current;
-  PushPermission afterRequest;
-  String? tokenValue;
+  PushPermission current = PushPermission.notDetermined;
+  PushPermission afterRequest = PushPermission.granted;
+  String? tokenValue = 't1';
   int requests = 0;
   final refreshes = StreamController<String>.broadcast();
 
