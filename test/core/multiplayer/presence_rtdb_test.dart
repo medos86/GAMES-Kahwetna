@@ -18,5 +18,10 @@ void main() {
       expect(presenceOnline, 'online');
       expect(presenceOffline, 'offline');
     });
+
+    test('sortie volontaire : left, pas offline (#2034)', () {
+      expect(presenceLeft, 'left');
+      expect(presenceLeft == presenceOffline, isFalse);
+    });
   });
 }
