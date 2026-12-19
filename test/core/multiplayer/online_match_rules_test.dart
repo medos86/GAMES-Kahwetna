@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/chkobba_online_rules.dart';
 import 'package:kahwetne/core/multiplayer/move_sync.dart';
+import 'package:kahwetne/core/multiplayer/online_game_rules.dart';
 import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
@@ -14,7 +15,7 @@ class _SilentStore implements MoveStore {
 
   @override
   Stream<List<MoveRecord>> watchMovesFrom(int index) =>
-      const Stream<List<MoveRecord>>.empty();
+      Stream<List<MoveRecord>>.empty();
 }
 
 /// Règles qui refusent tout et comptent leurs appels.
