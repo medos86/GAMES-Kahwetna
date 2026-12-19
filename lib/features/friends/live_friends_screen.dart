@@ -10,6 +10,7 @@ import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/connection_watcher.dart';
 import '../../core/multiplayer/presence_reader.dart';
 import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
@@ -39,6 +40,7 @@ class LiveFriendsScreen extends StatefulWidget {
     required this.initialCode,
     this.invites,
     this.inviteFeed,
+    this.connection,
     this.loadName,
     this.loadOnlineId,
     this.publicNames,
@@ -72,6 +74,9 @@ class LiveFriendsScreen extends StatefulWidget {
   /// Service d'envoi d'invitation. Null : le bouton « Inviter » est masqué.
   final InviteService? invites;
 
+  /// Suivi de la connexion temps réel (#1982). Null : pas d'alerte de coupure.
+  final ConnectionWatcher? connection;
+
   /// Flux des invitations reçues et leurs actions. Null : onglet vide.
   final InviteFeed? inviteFeed;
 
@@ -94,17 +99,25 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   String? _waitingFriend;
   String? _waitingName;
 
+  /// Vrai quand la connexion temps réel est coupée pendant l'attente (#1982).
+  StreamSubscription<bool>? _connSub;
+  bool _offline = false;
+
   @override
   void initState() {
     super.initState();
     _code = widget.initialCode;
     _friends = widget.service.graph.friendsOf(widget.uid);
     _incoming = widget.service.graph.incomingFrom(widget.uid);
+    _connSub = widget.connection?.connected.listen((on) {
+      if (mounted) setState(() => _offline = !on);
+    });
   }
 
   @override
   void dispose() {
     _roomSub?.cancel();
+    _connSub?.cancel();
     // Écran fermé pendant l'attente : la salle est libérée, donc la réservation aussi (#1979).
     unawaited(releaseWaitingRoom(_waitingRoom, widget.invites?.rooms));
     super.dispose();
@@ -354,6 +367,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
             friendName: _waitingName,
             onCancel: () => unawaited(_cancelWaiting()),
             onExpired: _onWaitExpired,
+            offline: _offline,
           ),
           Expanded(child: list),
         ],
@@ -447,6 +461,7 @@ Future<Widget> _buildLiveFriendsScreen(
     onRoomCode: onRoomCode,
     watchRoom: (room) => watchRoomInFirestore(db, room),
     invites: invites,
+    connection: RtdbConnectionWatcher(db: FirebaseDatabase.instance),
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
   );
