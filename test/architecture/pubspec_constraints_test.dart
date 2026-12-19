@@ -49,4 +49,12 @@ void main() {
       expect(content, contains(pattern), reason: name);
     }
   });
+
+  test('flutter_soloud reste en 4.x (compatible avec meta épinglé par le SDK, #2028)', () {
+    final content = File('pubspec.yaml').readAsStringSync();
+    expect(
+      content,
+      contains(RegExp(r'^  flutter_soloud: \^4\.\d+\.\d+\s*$', multiLine: true)),
+    );
+  });
 }
