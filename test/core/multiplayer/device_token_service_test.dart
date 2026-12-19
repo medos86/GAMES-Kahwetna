@@ -135,7 +135,7 @@ void main() {
       );
       gateway.refreshes.add('t2');
       await Future<void>.delayed(Duration.zero);
-      expect(store.log, ['save u1 t1 fr', 'save u1 t2 fr']);
+      expect(store.log, ['save u1 t1 fr', 'remove u1 t1', 'save u1 t2 fr']);
     });
 
     test('déconnexion : jeton retiré et renouvellements ignorés ensuite',
