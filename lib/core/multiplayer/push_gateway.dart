@@ -11,7 +11,7 @@ abstract interface class PushGateway {
   Stream<String> get tokenRefreshes;
 }
 
-PushPermission _fromStatus(AuthorizationStatus status) {
+PushPermission pushPermissionFromStatus(AuthorizationStatus status) {
   switch (status) {
     case AuthorizationStatus.authorized:
     case AuthorizationStatus.provisional:
@@ -34,13 +34,13 @@ class FirebaseMessagingGateway implements PushGateway {
   @override
   Future<PushPermission> permission() async {
     final settings = await _messaging.getNotificationSettings();
-    return _fromStatus(settings.authorizationStatus);
+    return pushPermissionFromStatus(settings.authorizationStatus);
   }
 
   @override
   Future<PushPermission> requestPermission() async {
     final settings = await _messaging.requestPermission();
-    return _fromStatus(settings.authorizationStatus);
+    return pushPermissionFromStatus(settings.authorizationStatus);
   }
 
   @override
