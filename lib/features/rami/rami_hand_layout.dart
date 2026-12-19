@@ -497,3 +497,36 @@ bool ramiPilesVisible({
 
 /// Boutons d'action du tapis affichés seulement quand il y en a au moins un (#1168).
 bool ramiActionsVisible(int count) => count > 0;
+
+/// Loupe au toucher : un appui maintenu sur une carte de la main l'affiche agrandie au-dessus
+/// de la main. Le délai évite le conflit avec le glisser-déposer (qui démarre dès 8 px).
+const Duration ramiLoupeDelay = Duration(milliseconds: 350);
+
+/// Agrandissement de la loupe, en multiple de la largeur d'une carte de la main.
+const double ramiLoupeScale = 1.6;
+
+/// Marge entre la loupe et la carte, et entre la loupe et le bord de l'écran, en dp.
+const double ramiLoupeGap = 12;
+
+/// Largeur de la loupe pour une carte de la main de largeur [cardWidth].
+double ramiLoupeWidth(double cardWidth) => cardWidth * ramiLoupeScale;
+
+/// Coin haut-gauche de la loupe : centrée sur la carte, au-dessus d'elle, et ramenée dans
+/// l'écran si elle en sort. [cardCentre] est le centre de la carte à l'écran, [cardHeight]
+/// sa hauteur affichée.
+Offset ramiLoupeTopLeft({
+  required Offset cardCentre,
+  required double cardHeight,
+  required double loupeWidth,
+  required Size screen,
+}) {
+  final loupeHeight = loupeWidth * 1.4;
+  final left = cardCentre.dx - loupeWidth / 2;
+  final top = cardCentre.dy - cardHeight / 2 - ramiLoupeGap - loupeHeight;
+  final maxLeft = screen.width - loupeWidth - ramiLoupeGap;
+  final maxTop = screen.height - loupeHeight - ramiLoupeGap;
+  return Offset(
+    math.min(math.max(left, ramiLoupeGap), math.max(ramiLoupeGap, maxLeft)),
+    math.min(math.max(top, ramiLoupeGap), math.max(ramiLoupeGap, maxTop)),
+  );
+}

@@ -98,6 +98,8 @@ class _RamiScreenState extends State<RamiScreen>
   // La position est séparée, lue par l'overlay seul.
   final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
   final ValueNotifier<Offset> _dragPointer = ValueNotifier<Offset>(Offset.zero);
+  // Carte affichée en loupe (appui maintenu sur la main), ou null.
+  final ValueNotifier<String?> _loupeNotifier = ValueNotifier<String?>(null);
   _Drag? get _drag => _dragNotifier.value;
   // Largeur réelle des cartes de la main (la carte glissée garde cette taille).
   double _handCardWidth = 0;
@@ -166,6 +168,7 @@ class _RamiScreenState extends State<RamiScreen>
     _c.dispose();
     _dragNotifier.dispose();
     _dragPointer.dispose();
+    _loupeNotifier.dispose();
     super.dispose();
   }
 
@@ -311,8 +314,26 @@ class _RamiScreenState extends State<RamiScreen>
     _closeScores();
     // Un appui précédent resté sans relâchement (tap sur un paquet posé) ne doit pas
     // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
-    _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
+    _press?.loupeTimer?.cancel();
+    final press = _Press(id, event.position, fromMeld: fromMeld, card: card);
+    _press = press;
     _setDrag(null);
+    // Loupe : seulement pour les cartes de la main, après un appui maintenu sans glisser.
+    if (fromMeld == null) {
+      press.loupeTimer = Timer(ramiLoupeDelay, () {
+        if (_press != press || press.active) return;
+        press.loupe = true;
+        HapticFeedback.selectionClick();
+        _loupeNotifier.value = id;
+      });
+    }
+  }
+
+  /// Ferme la loupe et annule son délai pour l'appui [press].
+  void _endLoupe(_Press? press) {
+    press?.loupeTimer?.cancel();
+    if (press != null) press.loupe = false;
+    if (_loupeNotifier.value != null) _loupeNotifier.value = null;
   }
 
   /// Ouvre l'anneau de menu centré sur mon avatar (#2018), ou le ferme s'il est déjà ouvert.
@@ -351,6 +372,8 @@ class _RamiScreenState extends State<RamiScreen>
     if (!press.active) {
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
+      // Un glisser annule la loupe : la carte suit le doigt, comme avant.
+      _endLoupe(press);
     }
     _setDrag(
       _Drag(
@@ -375,6 +398,7 @@ class _RamiScreenState extends State<RamiScreen>
     final press = _press;
     _press = null;
     _setDrag(null);
+    _endLoupe(press);
     if (press == null) return;
     final from = press.fromMeld;
     if (press.active) {
@@ -393,7 +417,8 @@ class _RamiScreenState extends State<RamiScreen>
       } finally {
         _silentDrop = false;
       }
-    } else if (from == null) {
+    } else if (from == null && !press.loupe) {
+      // Un appui maintenu (loupe) ne sélectionne pas la carte.
       _c.tap(press.id);
     }
   }
@@ -402,6 +427,7 @@ class _RamiScreenState extends State<RamiScreen>
   bool _silentDrop = false;
 
   void _onPointerCancel() {
+    _endLoupe(_press);
     _press = null;
     _setDrag(null);
   }
@@ -468,10 +494,49 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
                 _dragOverlay(handWidth),
+                _loupeOverlay(),
                 if (_handMenuOpen && _menuAnchor != null)
                   Positioned.fill(child: _handMenu()),
               ],
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Loupe au toucher : la carte maintenue, agrandie au-dessus de la main. Non interactive.
+  Widget _loupeOverlay() {
+    return Positioned.fill(
+      child: ValueListenableBuilder<String?>(
+        valueListenable: _loupeNotifier,
+        builder: (context, id, _) {
+          if (id == null) return const SizedBox.shrink();
+          rules.RamiCard? card;
+          for (final item in _c.hand) {
+            if (item.id == id) card = item;
+          }
+          final rect = _rectOf(_key('hand:$id'));
+          if (card == null || rect == null) return const SizedBox.shrink();
+          final cardWidth = _handCardWidth;
+          final loupeWidth = ramiLoupeWidth(cardWidth);
+          final topLeft = ramiLoupeTopLeft(
+            cardCentre: _toLocal(rect.center),
+            cardHeight: cardWidth * 1.4,
+            loupeWidth: loupeWidth,
+            screen: MediaQuery.sizeOf(context),
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: topLeft.dx,
+                top: topLeft.dy,
+                child: IgnorePointer(
+                  child: RamiCardView(card: card, width: loupeWidth),
+                ),
+              ),
+            ],
           );
         },
       ),
