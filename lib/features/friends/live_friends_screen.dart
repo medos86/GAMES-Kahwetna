@@ -5,7 +5,6 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/firebase_anonymous.dart';
-import '../../core/multiplayer/friend_invites.dart';
 import '../../core/multiplayer/firestore_invite_gateway.dart';
 import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
