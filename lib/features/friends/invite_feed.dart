@@ -85,6 +85,7 @@ InviteFeed _buildLiveFeed() {
     invites: gateway,
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
     presence: RtdbPresenceReader(db: FirebaseDatabase.instance),
+    decliner: FirestoreRoomDecliner(),
   );
   final uid = firebaseAnonymousSignIn();
   final stream = inviteStreamFor(uid, gateway);

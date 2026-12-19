@@ -47,12 +47,14 @@ class InviteService {
     required this.invites,
     required this.rooms,
     required this.presence,
+    required this.decliner,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
   final InviteGateway invites;
   final RoomService rooms;
   final PresenceReader presence;
+  final RoomDecliner decliner;
   final DateTime Function() clock;
 
   /// Envoie une invitation à un ami. Crée la salle d'abord, puis l'invitation.
@@ -127,8 +129,8 @@ class InviteService {
     required String uid,
     required FriendInvite invite,
   }) async {
-    // La salle d'abord : la règle serveur reconnaît le destinataire grâce à son invitation.
-    await rooms.cancelRoom(invite.roomId);
+    // Le refus d'abord : le serveur reconnaît le destinataire grâce à son invitation (#1975).
+    await decliner.decline(invite.roomId);
     await invites.delete(uid, invite.id);
   }
 

@@ -4,6 +4,19 @@ import 'package:kahwetne/core/multiplayer/invite_service.dart';
 import 'package:kahwetne/core/multiplayer/presence_reader.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
 
+/// Refus simulé : enregistre l'appel et marque la salle comme refusée (#1975).
+class _FakeDecliner implements RoomDecliner {
+  _FakeDecliner(this.rooms);
+  final _FakeRooms rooms;
+  final List<String> declined = [];
+
+  @override
+  Future<void> decline(String code) async {
+    declined.add(code);
+    rooms.declinedCodes.add(code);
+  }
+}
+
 /// Présence simulée : [online] décide si l'ami est connecté.
 class _FakePresence implements PresenceReader {
   bool online = true;
@@ -46,6 +59,7 @@ class _FakeInvites implements InviteGateway {
 class _FakeRooms implements RoomGateway {
   final Map<String, List<String>> players = {};
   final List<String> cancelled = [];
+  final List<String> declinedCodes = [];
   JoinOutcome joinResult = JoinOutcome.joined;
   int joinCalls = 0;
 
@@ -82,6 +96,7 @@ void main() {
   late _FakeInvites invites;
   late _FakeRooms rooms;
   late _FakePresence presence;
+  late _FakeDecliner decliner;
   late InviteService service;
   final now = DateTime(2026, 12, 14, 10);
   DateTime clock() => now;
@@ -90,10 +105,12 @@ void main() {
     invites = _FakeInvites();
     rooms = _FakeRooms();
     presence = _FakePresence();
+    decliner = _FakeDecliner(rooms);
     service = InviteService(
       invites: invites,
       rooms: RoomService(gateway: rooms),
       presence: presence,
+      decliner: decliner,
       clock: clock,
     );
   });
@@ -262,5 +279,13 @@ void main() {
       game: 'rami',
     );
     expect(presence.calls, 0);
+  });
+
+  test('refus : le serveur est prévenu avant l\'invitation', () async {
+    final invite = await sendOne();
+    await service.decline(uid: 'bob', invite: invite);
+    expect(decliner.declined, [invite.roomId]);
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, isEmpty, reason: 'salle conservée');
   });
 }

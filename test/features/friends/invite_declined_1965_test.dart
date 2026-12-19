@@ -106,6 +106,7 @@ Future<void> _pump(
           invites: _InviteGateway(),
           rooms: RoomService(gateway: rooms),
           presence: const AlwaysOnlinePresence(),
+          decliner: const NoopRoomDecliner(),
         ),
         loadName: () async => 'Moi',
         loadOnlineId: () async => 'pid',
@@ -132,15 +133,44 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    // Salle en attente, puis supprimée par le refus de l'ami.
+    // Salle en attente, puis marquée refusée par l'ami (#1975).
+    room.add(const RoomSnapshot(players: ['me'], status: 'waiting'));
+    await tester.pump();
+    room.add(const RoomSnapshot(
+      players: ['me'],
+      status: 'waiting',
+      declined: true,
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text(Strings.inviteDeclined), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('salle supprimée sans refus : message « plus disponible »',
+      (tester) async {
+    final room = StreamController<RoomSnapshot?>();
+    addTearDown(room.close);
+    await _pump(
+      tester,
+      rooms: _RoomGateway(),
+      watchRoom: (_) => room.stream,
+    );
+
+    await tester.tap(find.byKey(const Key('friend-invite')));
+    await tester.pump();
+    await tester.pump();
+
     room.add(const RoomSnapshot(players: ['me'], status: 'waiting'));
     await tester.pump();
     room.add(null);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text(Strings.inviteDeclined), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(find.text(Strings.inviteGone), findsOneWidget);
+    expect(find.text(Strings.inviteDeclined), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

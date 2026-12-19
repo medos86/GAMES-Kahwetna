@@ -1,7 +1,7 @@
 // Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRoomPaid, joinRoomPaid, cancelRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
+const { createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
 
@@ -299,4 +299,51 @@ test('annulation : un inconnu ne peut pas supprimer la salle', async () => {
 test('annulation : salle absente', async () => {
   const db = fakeDb();
   assert.equal((await cancelRoomPaid(db, { code: 'NOPE', uid: 'alice' })).outcome, 'notFound');
+});
+
+// Refus du destinataire (#1975) : la salle reste marquée, la réservation de l'expéditeur est levée.
+test('refus : la salle reste, marquée declined, et la réservation de l\'expéditeur est levée', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice');
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'ROOM1' });
+  assert.ok(db.data.get('wallets/alice').hold);
+  const res = await declineRoomPaid(db, { code: 'ROOM1', uid: 'bob' });
+  assert.equal(res.outcome, 'declined');
+  assert.equal(db.data.get('rooms/ROOM1').declined, true);
+  assert.equal(db.data.get('wallets/alice').hold, null);
+});
+
+test('refus : sans invitation vers la salle, rien n\'est écrit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice');
+  const res = await declineRoomPaid(db, { code: 'ROOM1', uid: 'mallory' });
+  assert.equal(res.outcome, 'forbidden');
+  assert.equal(db.data.get('rooms/ROOM1').declined, undefined);
+  assert.ok(db.data.get('wallets/alice').hold);
+});
+
+test('refus : une réservation d\'une autre salle est conservée', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice'], status: 'waiting' });
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'ROOM1' });
+  db.data.set('wallets/alice', { balance: 30, adsToday: 0, lastAdDate: null, hold: { amount: 10, roomId: 'OTHER', until: NOW + 60_000 } });
+  await declineRoomPaid(db, { code: 'ROOM1', uid: 'bob' });
+  assert.equal(db.data.get('wallets/alice').hold.roomId, 'OTHER');
+});
+
+test('refus : salle déjà démarrée, pas de refus possible', async () => {
+  const db = fakeDb();
+  db.data.set('rooms/ROOM1', { players: ['alice', 'bob'], status: 'playing' });
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'ROOM1' });
+  const res = await declineRoomPaid(db, { code: 'ROOM1', uid: 'bob' });
+  assert.equal(res.outcome, 'notWaiting');
+  assert.equal(db.data.get('rooms/ROOM1').declined, undefined);
+});
+
+test('refus : salle absente', async () => {
+  const db = fakeDb();
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'NOPE' });
+  assert.equal((await declineRoomPaid(db, { code: 'NOPE', uid: 'bob' })).outcome, 'notFound');
 });

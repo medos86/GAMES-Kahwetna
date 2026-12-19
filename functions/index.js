@@ -209,6 +209,14 @@ exports.cancelRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   return rooms.cancelRoomPaid(getFirestore(), { code, uid: request.auth.uid });
 });
 
+// Refus par le destinataire (#1975) : la salle reste marquée `declined` pour l'expéditeur.
+exports.declineRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Connexion requise');
+  const code = rooms.normalizeRoomCode(request.data?.code);
+  if (!rooms.isValidRoomCode(code)) throw new HttpsError('invalid-argument', 'Code de salle invalide');
+  return rooms.declineRoomPaid(getFirestore(), { code, uid: request.auth.uid });
+});
+
 exports.joinRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
   try {

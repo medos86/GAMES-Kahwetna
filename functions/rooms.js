@@ -124,8 +124,41 @@ async function cancelRoomPaid(db, { code, uid }) {
   });
 }
 
+/// Refus du destinataire (#1975) : la salle reste, marquée `declined`, pour que l'expéditeur
+/// voie un refus explicite. La réservation de l'expéditeur est levée dans la même transaction.
+/// Réservé au destinataire qui a encore son invitation vers cette salle, salle en attente.
+/// Renvoie { outcome: 'declined' | 'forbidden' | 'notFound' | 'notWaiting' }.
+async function declineRoomPaid(db, { code, uid }) {
+  const roomRef = db.collection('rooms').doc(code);
+  const invited = await db
+    .collection('users')
+    .doc(uid)
+    .collection('invites')
+    .where('roomId', '==', code)
+    .limit(1)
+    .get();
+  if (invited.empty) return { outcome: 'forbidden' };
+  return db.runTransaction(async (tx) => {
+    const room = await tx.get(roomRef);
+    if (!room.exists) return { outcome: 'notFound' };
+    const data = room.data();
+    const players = data.players ?? [];
+    if (data.status !== 'waiting' || players.includes(uid)) return { outcome: 'notWaiting' };
+    if (players.length > 0) {
+      const senderRef = db.collection('wallets').doc(players[0]);
+      const sender = await tx.get(senderRef);
+      if (sender.exists && sender.data().hold?.roomId === code) {
+        tx.set(senderRef, { ...sender.data(), hold: null });
+      }
+    }
+    tx.update(roomRef, { declined: true });
+    return { outcome: 'declined' };
+  });
+}
+
 module.exports = {
   cancelRoomPaid,
+  declineRoomPaid,
   ROOM_PLAYER_COUNT,
   normalizeRoomCode,
   isValidRoomCode,

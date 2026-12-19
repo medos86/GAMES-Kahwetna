@@ -34,6 +34,26 @@ Never throwCallableError(FirebaseFunctionsException error) {
   throw error;
 }
 
+/// Refus par le destinataire via la fonction declineRoomPaid (#1975).
+class FirestoreRoomDecliner implements RoomDecliner {
+  FirestoreRoomDecliner({FirebaseFunctions? functions})
+      : _functions = functions ??
+            FirebaseFunctions.instanceFor(region: kFunctionsRegion);
+
+  final FirebaseFunctions _functions;
+
+  @override
+  Future<void> decline(String code) async {
+    try {
+      await _functions
+          .httpsCallable('declineRoomPaid')
+          .call<Map<dynamic, dynamic>>({'code': code});
+    } on FirebaseFunctionsException catch (error) {
+      throwCallableError(error);
+    }
+  }
+}
+
 /// Salles dans Firestore (issue #1343). Les règles de firestore/firestore.rules font foi.
 ///
 /// Création et adhésion passent par les fonctions createRoomPaid / joinRoomPaid (#1905) :
