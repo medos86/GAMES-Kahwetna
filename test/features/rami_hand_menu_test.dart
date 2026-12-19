@@ -39,10 +39,6 @@ RamiHandMenu _menu({
 }
 
 void main() {
-  test('le délai d\'appui est d\'une seconde', () {
-    expect(ramiHandHoldDelay, const Duration(milliseconds: 1000));
-  });
-
   test('les trois disques forment un arc au-dessus de l\'ancre', () {
     const anchor = Offset(200, 500);
     final left = RamiHandMenu.discCenter(anchor, 0);

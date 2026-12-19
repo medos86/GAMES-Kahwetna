@@ -91,9 +91,8 @@ class _RamiScreenState extends State<RamiScreen>
   final Map<String, GlobalKey> _keys = {};
   final GlobalKey _bodyKey = GlobalKey();
   _Press? _press;
-  // Appui long sur la main (#2018) : minuterie, carte du menu ouvert et son centre.
-  Timer? _holdTimer;
-  String? _menuCardId;
+  // Anneau de menu ouvert par un tap sur mon avatar (#2018) : son centre.
+  bool _handMenuOpen = false;
   Offset? _menuAnchor;
   // Glisser en cours : notifié seulement si la carte ou la cible change (#1622).
   // La position est séparée, lue par l'overlay seul.
@@ -159,7 +158,6 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
-    _holdTimer?.cancel();
     Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
@@ -315,36 +313,19 @@ class _RamiScreenState extends State<RamiScreen>
     // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
     _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
     _setDrag(null);
-    _cancelHold();
-    // Seule la main ouvre le menu sur appui long ; un paquet posé garde son appui long (#661).
-    if (fromMeld == null) {
-      _holdTimer = Timer(ramiHandHoldDelay, () => _openHandMenu(id));
-    }
   }
 
-  /// Arrête la minuterie d'appui long.
-  void _cancelHold() {
-    _holdTimer?.cancel();
-    _holdTimer = null;
-  }
-
-  /// Ouvre le menu de la main pour la carte [id], si l'appui y est toujours resté immobile (#2018).
-  /// L'appui est abandonné : le relâchement ne joue donc pas la carte.
-  void _openHandMenu(String id) {
-    _holdTimer = null;
-    final press = _press;
-    if (!mounted || press == null || press.id != id || press.active) return;
+  /// Ouvre l'anneau de menu centré sur mon avatar (#2018), ou le ferme s'il est déjà ouvert.
+  void _openHandMenu() {
     final rect = _rectOf(_key('dest:0'));
     if (rect == null) return;
     final size = MediaQuery.sizeOf(context);
-    // L'anneau est centré sur mon avatar : on garde l'anneau entier dans l'écran.
+    // L'anneau entier doit rester dans l'écran : on borne son centre.
     final ring = RamiHandMenu.radius + 8;
     final centre = _toLocal(rect.center);
     HapticFeedback.mediumImpact();
     setState(() {
-      _press = null;
-      _setDrag(null);
-      _menuCardId = id;
+      _handMenuOpen = true;
       _menuAnchor = Offset(
         centre.dx.clamp(ring, math.max(ring, size.width - ring)).toDouble(),
         centre.dy.clamp(ring, math.max(ring, size.height - ring)).toDouble(),
@@ -353,9 +334,9 @@ class _RamiScreenState extends State<RamiScreen>
   }
 
   void _closeHandMenu() {
-    if (_menuCardId == null) return;
+    if (!_handMenuOpen) return;
     setState(() {
-      _menuCardId = null;
+      _handMenuOpen = false;
       _menuAnchor = null;
     });
   }
@@ -363,9 +344,6 @@ class _RamiScreenState extends State<RamiScreen>
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
-    // Un déplacement franc annule l'appui long : c'est un glisser, pas un menu.
-    final moved = (event.position - press.start).distance;
-    if (moved >= _dragThreshold) _cancelHold();
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
     // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
@@ -394,7 +372,6 @@ class _RamiScreenState extends State<RamiScreen>
   }
 
   void _onPointerUp(PointerUpEvent event) {
-    _cancelHold();
     final press = _press;
     _press = null;
     _setDrag(null);
@@ -425,7 +402,6 @@ class _RamiScreenState extends State<RamiScreen>
   bool _silentDrop = false;
 
   void _onPointerCancel() {
-    _cancelHold();
     _press = null;
     _setDrag(null);
   }
@@ -492,7 +468,7 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
                 _dragOverlay(handWidth),
-                if (_menuCardId != null && _menuAnchor != null)
+                if (_handMenuOpen && _menuAnchor != null)
                   Positioned.fill(child: _handMenu()),
               ],
             ),
@@ -836,7 +812,7 @@ class _RamiScreenState extends State<RamiScreen>
                   active: _c.myTurn,
                   replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                   pointsChip: _stagedPointsChip(),
-                  onTap: () => _showSeatInfo(0),
+                  onTap: _openHandMenu,
                 ),
               ),
             ),

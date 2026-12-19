@@ -4,11 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/comic_palette.dart';
 
-/// Délai d'appui sur la main avant l'ouverture du menu (#2018) : assez long pour ne pas
-/// l'ouvrir pendant une pose rapide, assez court pour rester réactif.
-const Duration ramiHandHoldDelay = Duration(milliseconds: 1000);
-
-/// Anneau ouvert par un appui long sur la main (#2018) : un grand cercle posé sur mon avatar,
+/// Anneau ouvert par un tap sur mon avatar (#2018) : un grand cercle posé sur mon avatar,
 /// avec trois boutons BD sur sa circonférence, même style que le bouton Annuler.
 class RamiHandMenu extends StatelessWidget {
   const RamiHandMenu({
