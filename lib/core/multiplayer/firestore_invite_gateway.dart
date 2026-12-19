@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'invite_service.dart';
+import 'network_guard.dart';
 
 /// Invitations dans Firestore (issue #1738). Les règles font foi.
 class FirestoreInviteGateway implements InviteGateway {
@@ -18,13 +19,16 @@ class FirestoreInviteGateway implements InviteGateway {
       // set crée le document si les règles de création l'acceptent (ami, non
       // bloqué). Si une invitation existe déjà pour ce jeu, c'est une mise à
       // jour, que les règles refusent : une seule invitation à la fois.
-      await _invitesOf(targetUid).doc(invite.id).set({
-        'fromUid': invite.fromUid,
-        'game': invite.game,
-        'roomId': invite.roomId,
-        'createdAt': FieldValue.serverTimestamp(),
-        'expiresAt': Timestamp.fromDate(invite.expiresAt),
-      });
+      // Le Future de set ne se résout qu'à la confirmation serveur : on le borne (#1983).
+      await withNetworkTimeout(
+        _invitesOf(targetUid).doc(invite.id).set({
+          'fromUid': invite.fromUid,
+          'game': invite.game,
+          'roomId': invite.roomId,
+          'createdAt': FieldValue.serverTimestamp(),
+          'expiresAt': Timestamp.fromDate(invite.expiresAt),
+        }),
+      );
       return InviteWrite.written;
     } on FirebaseException {
       return InviteWrite.refused;

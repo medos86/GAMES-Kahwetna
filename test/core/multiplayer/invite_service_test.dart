@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/friend_invites.dart';
 import 'package:kahwetne/core/multiplayer/invite_service.dart';
+import 'package:kahwetne/core/multiplayer/network_guard.dart';
 import 'package:kahwetne/core/multiplayer/presence_reader.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
 
@@ -33,6 +34,8 @@ class _FakePresence implements PresenceReader {
 class _FakeInvites implements InviteGateway {
   bool friends = true;
   InviteWrite result = InviteWrite.written;
+  /// Écriture sans confirmation serveur (délai dépassé, #1983).
+  bool unconfirmed = false;
   final Map<String, FriendInvite> stored = {};
   final List<String> deleted = [];
 
@@ -41,6 +44,7 @@ class _FakeInvites implements InviteGateway {
 
   @override
   Future<InviteWrite> write(String targetUid, FriendInvite invite) async {
+    if (unconfirmed) throw const ConnectionLostException();
     if (result == InviteWrite.written) stored[invite.id] = invite;
     return result;
   }
@@ -376,5 +380,24 @@ void main() {
     expect(second, isNull);
     expect(await first, JoinOutcome.joined);
     expect(rooms.joinCalls, 1);
+  });
+
+  test('sans confirmation serveur : pas d\'envoi affiché, salle libérée', () async {
+    invites.unconfirmed = true;
+    var sent = 0;
+    await expectLater(
+      service.send(
+        fromUid: 'alice',
+        playerId: 'p1',
+        name: 'Alice',
+        targetUid: 'bob',
+        game: 'rami',
+        onSent: (_) => sent++,
+      ),
+      throwsA(isA<ConnectionLostException>()),
+    );
+    expect(sent, 0);
+    expect(rooms.players, isEmpty);
+    expect(invites.stored, isEmpty);
   });
 }

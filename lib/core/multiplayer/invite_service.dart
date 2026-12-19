@@ -1,4 +1,5 @@
 import 'friend_invites.dart';
+import 'network_guard.dart';
 import 'presence_reader.dart';
 import 'room_service.dart';
 
@@ -108,7 +109,14 @@ class InviteService {
         roomId: roomId,
         expiresAt: clock().add(kInviteTtl),
       );
-      final result = await invites.write(targetUid, invite);
+      final InviteWrite result;
+      try {
+        result = await invites.write(targetUid, invite);
+      } on ConnectionLostException {
+        // Pas de confirmation serveur : rien n'est affiché comme envoyé (#1983).
+        await _releaseUnconfirmed(roomId, targetUid, invite.id);
+        rethrow;
+      }
       if (result == InviteWrite.written) {
         onSent?.call(roomId);
         return null;
@@ -120,6 +128,25 @@ class InviteService {
       return InviteRefusal.blockedByTarget;
     } finally {
       _sending.remove(key);
+    }
+  }
+
+  /// Nettoie après une écriture non confirmée : la salle libère la réservation, et
+  /// l'invitation est retirée si elle est quand même arrivée. Les échecs sont ignorés.
+  Future<void> _releaseUnconfirmed(
+    String roomId,
+    String targetUid,
+    String inviteId,
+  ) async {
+    try {
+      await rooms.cancelRoom(roomId);
+    } catch (_) {
+      return;
+    }
+    try {
+      await invites.delete(targetUid, inviteId);
+    } catch (_) {
+      return;
     }
   }
 
