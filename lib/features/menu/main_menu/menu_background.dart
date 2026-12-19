@@ -37,20 +37,7 @@ class _Background extends StatelessWidget {
               semanticLabel: Strings.menuBackgroundAlt,
               fit: BoxFit.cover,
               alignment: Alignment.center,
-              errorBuilder: (_, error, __) => ColoredBox(
-                color: const Color(0xFF2BB8EA),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    // Diagnostic temporaire : affiche la raison exacte si l'image ne se charge pas.
-                    child: Text(
-                      'Fond introuvable : $error',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                ),
-              ),
+              errorBuilder: (_, error, __) => BackgroundLoadError(error: error),
             ),
           ),
         ),
