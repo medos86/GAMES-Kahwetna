@@ -45,3 +45,6 @@ ios/.symlinks/
 ios/Flutter/ephemeral/
 ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
+
+# Dépendances npm des Cloud Functions
+functions/node_modules/
