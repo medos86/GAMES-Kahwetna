@@ -35,4 +35,15 @@ void main() {
     ];
     expect(arrangeMeld(cards), cards);
   });
+
+  test('brelan avec joker : ordre inchangé', () {
+    const joker = RamiCard(id: 'joker-0', suit: null, rank: 0);
+    final cards = [
+      _c(Suit.epees, 9),
+      _c(Suit.batons, 9),
+      _c(Suit.deniers, 9),
+      joker,
+    ];
+    expect(arrangeMeld(cards), cards);
+  });
 }

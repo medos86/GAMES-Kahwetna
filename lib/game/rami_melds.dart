@@ -97,26 +97,24 @@ bool isValidMeld(List<RamiCard> cards) {
 /// Couleurs rouges : carreau (deniers) et cœur (coupes).
 bool _isRedSuit(Suit? suit) => suit == Suit.deniers || suit == Suit.coupes;
 
-/// Brelan : si une seule carte a la couleur unique (rouge ou noire, les autres étant de l'autre couleur),
-/// elle passe à droite (dernière position), là où elle est vue en entier.
-List<RamiCard> _uniqueColourFirst(List<RamiCard> cards) {
-  final naturals = cards.where((c) => !c.isJoker).toList();
-  final reds = naturals.where((c) => _isRedSuit(c.suit)).toList();
-  final blacks = naturals.where((c) => !_isRedSuit(c.suit)).toList();
-  final RamiCard? unique;
+/// Brelan sans joker : si une seule carte a la couleur unique (rouge ou noire, les autres étant de
+/// l'autre couleur), elle passe à droite (dernière position), là où elle est vue en entier.
+/// Avec un joker, l'ordre reste inchangé pour ne pas déplacer le joker.
+List<RamiCard> _uniqueColourLast(List<RamiCard> cards) {
+  if (cards.any((c) => c.isJoker)) return cards;
+  final reds = cards.where((c) => _isRedSuit(c.suit)).toList();
+  final blacks = cards.where((c) => !_isRedSuit(c.suit)).toList();
   if (reds.length == 1 && blacks.length >= 2) {
-    unique = reds.first;
-  } else if (blacks.length == 1 && reds.length >= 2) {
-    unique = blacks.first;
-  } else {
-    unique = null;
+    return [...blacks, reds.single];
   }
-  if (unique == null) return cards;
-  return [...cards.where((c) => c.id != unique!.id), unique];
+  if (blacks.length == 1 && reds.length >= 2) {
+    return [...reds, blacks.single];
+  }
+  return cards;
 }
 
 List<RamiCard> arrangeMeld(List<RamiCard> cards) => _isSet(cards)
-    ? _uniqueColourFirst(cards)
+    ? _uniqueColourLast(cards)
     : (_runOrder(cards) ?? cards);
 
 /// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
