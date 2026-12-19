@@ -48,10 +48,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_host(_menu()));
       final ring = tester.widget<Container>(
-        find.descendant(
-          of: find.byType(IgnorePointer).first,
-          matching: find.byType(Container),
-        ),
+        find.byKey(const Key('ramiHandMenuRing')),
       );
       final deco = ring.decoration! as BoxDecoration;
       expect(deco.color, isNull);
