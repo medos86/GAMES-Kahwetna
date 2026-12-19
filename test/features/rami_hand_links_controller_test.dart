@@ -115,4 +115,37 @@ void main() {
       c.dispose();
     });
   });
+
+  test('lier sans sélection lie les combinaisons, à gauche de la main', () {
+    fakeAsync((async) {
+      final c = controllerWith([
+        cr('x', 9),
+        cr('a', 5),
+        cr('y', 2),
+        cr('b', 5),
+        cr('c', 5),
+      ]);
+      expect(c.canLinkSelected, isTrue);
+      c.linkSelected();
+      expect(c.links.sameGroup('a', 'b'), isTrue);
+      expect(c.links.sameGroup('b', 'c'), isTrue);
+      final ids = [for (final card in c.displayed) card.id];
+      expect(ids.take(3).toSet(), {'a', 'b', 'c'});
+      c.dispose();
+    });
+  });
+
+  test('délier sans sélection défait tous les paquets', () {
+    fakeAsync((async) {
+      final c = controllerWith([c0('a'), c0('b'), c0('c')]);
+      c.tap('a');
+      c.tap('b');
+      c.linkSelected();
+      expect(c.canUnlinkSelected, isTrue);
+      c.unlinkSelected();
+      expect(c.links.isEmpty, isTrue);
+      expect(c.canUnlinkSelected, isFalse);
+      c.dispose();
+    });
+  });
 }

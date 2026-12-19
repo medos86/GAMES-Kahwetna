@@ -435,23 +435,52 @@ class RamiController extends PersistentGameController {
   /// Paquets liés de la main (#2018) : visuels, sans effet sur les règles.
   final RamiHandLinks links = RamiHandLinks();
 
-  /// Vrai si la sélection contient au moins deux cartes à lier.
-  bool get canLinkSelected => _selected.length >= 2;
+  /// Vrai si Lier peut agir : deux cartes sélectionnées, ou au moins une combinaison en main.
+  bool get canLinkSelected =>
+      _selected.length >= 2 || _autoLinkGroups().isNotEmpty;
 
-  /// Vrai si une carte sélectionnée fait partie d'un paquet lié.
-  bool get canUnlinkSelected =>
-      _selected.any((id) => links.groupIndexOf(id) != null);
+  /// Vrai s'il existe au moins un paquet lié à défaire.
+  bool get canUnlinkSelected => !links.isEmpty;
 
-  /// Lie la sélection en un paquet serré, puis vide la sélection.
+  /// Combinaisons de la main à lier automatiquement (cartes libres seulement).
+  List<List<String>> _autoLinkGroups() => [
+        for (final group in groups)
+          if (group.length >= 2 &&
+              group.every((card) => links.groupIndexOf(card.id) == null))
+            [for (final card in group) card.id],
+      ];
+
+  /// Lie la sélection en un paquet serré. Sans sélection, lie chaque combinaison de la main
+  /// (#2018), puis range les paquets à gauche.
   void linkSelected() {
     if (!canLinkSelected) return;
-    links.link(_selected);
+    if (_selected.length >= 2) {
+      links.link(_selected);
+    } else {
+      for (final ids in _autoLinkGroups()) {
+        links.link(ids);
+      }
+    }
     _selected.clear();
     _linksToFront();
     notifyListeners();
   }
 
-  /// Range les paquets liés à gauche de la main, chacun d'un bloc (#2018).
+  /// Défait les paquets liés : ceux de la sélection, ou tous sans sélection.
+  void unlinkSelected() {
+    if (!canUnlinkSelected) return;
+    if (_selected.isEmpty) {
+      links.clear();
+    } else {
+      for (final id in List.of(_selected)) {
+        links.unlink(id);
+      }
+    }
+    _selected.clear();
+    notifyListeners();
+  }
+
+  /// Range les paquets liés à gauche de la main, chacun d'un bloc, le reste à droite (#2018).
   void _linksToFront() {
     final ids = [for (final card in displayed) card.id];
     final front = [
@@ -464,16 +493,6 @@ class RamiController extends PersistentGameController {
       for (final id in ids)
         if (!front.contains(id)) id,
     ];
-  }
-
-  /// Défait le paquet lié de chaque carte sélectionnée, puis vide la sélection.
-  void unlinkSelected() {
-    if (!canUnlinkSelected) return;
-    for (final id in List.of(_selected)) {
-      links.unlink(id);
-    }
-    _selected.clear();
-    notifyListeners();
   }
 
   /// Trie les cartes libres de la main ; les paquets liés gardent leur place (#2020).
