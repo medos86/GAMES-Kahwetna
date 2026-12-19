@@ -113,9 +113,8 @@ List<RamiCard> _uniqueColourLast(List<RamiCard> cards) {
   return cards;
 }
 
-List<RamiCard> arrangeMeld(List<RamiCard> cards) => _isSet(cards)
-    ? _uniqueColourLast(cards)
-    : (_runOrder(cards) ?? cards);
+List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
+    _isSet(cards) ? _uniqueColourLast(cards) : (_runOrder(cards) ?? cards);
 
 /// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
 /// garde sa place la plus haute, la nouvelle carte se glisse avant lui (#838).
