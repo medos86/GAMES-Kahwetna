@@ -7,6 +7,7 @@ import '../../core/theme/game_style.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/comic_button.dart';
 import '../../widgets/result_dialog.dart';
+import '../../widgets/seat_info_line.dart';
 
 /// Popup d'un siège, ouvert en touchant son avatar (#887) : pseudo en titre,
 /// puis score et nombre de cartes en main. Style BD, comme les autres boîtes de dialogue.
@@ -37,51 +38,13 @@ class RamiSeatInfo {
             ),
           ),
           const SizedBox(height: 12),
-          _SeatInfoLine(label: Strings.seatInfoScore, value: '$score'),
-          _SeatInfoLine(label: Strings.seatInfoCards, value: '$cards'),
+          SeatInfoLine(label: Strings.seatInfoScore, value: '$score'),
+          SeatInfoLine(label: Strings.seatInfoCards, value: '$cards'),
         ],
         actions: [
           ComicButton(
             label: Strings.close,
             onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SeatInfoLine extends StatelessWidget {
-  const _SeatInfoLine({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = GameStyle.current;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'Bangers',
-                fontSize: 20,
-                letterSpacing: 0.8,
-                color: ComicPalette.ink,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: style.felt,
-            ),
           ),
         ],
       ),
