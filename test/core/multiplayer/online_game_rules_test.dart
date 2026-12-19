@@ -9,8 +9,7 @@ import 'package:kahwetne/game/common.dart';
 /// Jeu factice : un compteur qui ne doit jamais devenir négatif et se termine à 3.
 class _CounterRules implements OnlineGameRules<int, int, String> {
   @override
-  String? validate(int state, int move) =>
-      state + move < 0 ? 'négatif' : null;
+  String? validate(int state, int move) => state + move < 0 ? 'négatif' : null;
 
   @override
   int apply(int state, int move) => state + move;
@@ -46,8 +45,9 @@ void main() {
 
     test('un coup hors tour est refusé', () {
       final state = newMatch();
-      final notTurn =
-          state.turn == Player.player ? Player.opponent : Player.player;
+      final notTurn = state.turn == Player.player
+          ? Player.opponent
+          : Player.player;
       final card = state.hands[notTurn]!.first.id;
       expect(
         rules.validate(
