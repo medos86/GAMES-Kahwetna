@@ -60,6 +60,8 @@ class _FakeRooms implements RoomGateway {
   final Map<String, List<String>> players = {};
   final List<String> cancelled = [];
   final List<String> declinedCodes = [];
+  // Nombre d'annulations qui échouent avant de réussir (panne réseau simulée).
+  int failingCancels = 0;
   JoinOutcome joinResult = JoinOutcome.joined;
   int joinCalls = 0;
 
@@ -87,6 +89,10 @@ class _FakeRooms implements RoomGateway {
 
   @override
   Future<void> deleteRoom(String code) async {
+    if (failingCancels > 0) {
+      failingCancels--;
+      throw StateError('réseau');
+    }
     cancelled.add(code);
     players.remove(code);
   }
@@ -305,5 +311,30 @@ void main() {
       isEmpty,
       reason: 'une annulation n\'est pas un refus',
     );
+  });
+
+  test('annulation : la salle est supprimée avant l\'invitation', () async {
+    final invite = await sendOne();
+    await service.cancel(targetUid: 'bob', invite: invite);
+    expect(rooms.cancelled, [invite.roomId]);
+    expect(invites.deleted, [invite.id]);
+  });
+
+  test('annulation : un échec réseau est réessayé une fois', () async {
+    final invite = await sendOne();
+    rooms.failingCancels = 1;
+    await service.cancel(targetUid: 'bob', invite: invite);
+    expect(rooms.cancelled, [invite.roomId]);
+    expect(invites.deleted, [invite.id]);
+  });
+
+  test('annulation : deux échecs remontent, l\'invitation reste', () async {
+    final invite = await sendOne();
+    rooms.failingCancels = 2;
+    final failed = service.cancel(targetUid: 'bob', invite: invite);
+    await expectLater(failed, throwsA(isA<StateError>()));
+    expect(rooms.cancelled, isEmpty);
+    expect(invites.deleted, isEmpty);
+    expect(invites.stored, contains(invite.id));
   });
 }
