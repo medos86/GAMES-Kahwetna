@@ -18,6 +18,9 @@ String globalPresencePath(String uid) => 'status/$uid';
 const String presenceOnline = 'online';
 const String presenceOffline = 'offline';
 
+/// Sortie volontaire de la partie (#2034) : forfait immédiat, sans fenêtre de reconnexion.
+const String presenceLeft = 'left';
+
 /// Suit la connexion de cet appareil et publie sa présence.
 class RtdbPresence {
   RtdbPresence({required this.db, required this.roomCode, required this.uid});
@@ -42,11 +45,11 @@ class RtdbPresence {
     });
   }
 
-  /// Quitte la partie proprement : plus de forfait à cause de cet appareil.
+  /// Quitte la partie proprement : forfait immédiat pour l'adversaire (#2034).
   Future<void> stop() async {
     await _sub?.cancel();
     await _mine.onDisconnect().cancel();
-    await _mine.set(presenceOffline);
+    await _mine.set(presenceLeft);
   }
 }
 
