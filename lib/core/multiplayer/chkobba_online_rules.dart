@@ -31,12 +31,12 @@ class ChkobbaOnlineRules
 
   @override
   ChkobbaState apply(ChkobbaState state, ChkobbaMove move) => resolveMove(
-    state,
-    move.who,
-    move.cardId,
-    move.tableIds,
-    auto: move.auto,
-  ).state;
+        state,
+        move.who,
+        move.cardId,
+        move.tableIds,
+        auto: move.auto,
+      ).state;
 
   @override
   bool isOver(ChkobbaState state) => state.winner != null;

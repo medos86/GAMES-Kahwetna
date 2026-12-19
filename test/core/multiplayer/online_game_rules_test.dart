@@ -45,9 +45,8 @@ void main() {
 
     test('un coup hors tour est refusé', () {
       final state = newMatch();
-      final notTurn = state.turn == Player.player
-          ? Player.opponent
-          : Player.player;
+      final notTurn =
+          state.turn == Player.player ? Player.opponent : Player.player;
       final card = state.hands[notTurn]!.first.id;
       expect(
         rules.validate(
