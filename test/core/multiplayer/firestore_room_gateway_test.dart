@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/firestore_room_gateway.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
@@ -27,5 +28,14 @@ void main() {
     expect(isInvitePendingCode('already-exists'), isTrue);
     expect(isInvitePendingCode('failed-precondition'), isFalse);
     expect(isNotEnoughCoinsCode('already-exists'), isFalse);
+  });
+
+  group('notice pas assez de pièces (#1919)', () {
+    test('type noCoins et horodatage serveur', () {
+      final notice = buildNoCoinsNotice();
+      expect(notice.keys, unorderedEquals(['type', 'at']));
+      expect(notice['type'], kNoCoinsNoticeType);
+      expect(notice['at'], isA<FieldValue>());
+    });
   });
 }

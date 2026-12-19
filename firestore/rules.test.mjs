@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
 
@@ -614,5 +614,45 @@ describe('Jetons d\'appareil (#1985)', () => {
     });
     await assertFails(deleteDoc(doc(as('bob'), 'users/alice/devices/tok1')));
     await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice/devices/tok1')));
+  });
+});
+
+describe('Notice « pas assez de pièces » (#1919)', () => {
+  const notice = () => ({ notice: { type: 'noCoins', at: serverTimestamp() } });
+
+  it('un étranger pose la notice sur une salle à une place en attente', async () => {
+    await assertSucceeds(updateDoc(doc(as('carol'), 'rooms/OPEN'), notice()));
+  });
+
+  it('la notice ne se pose qu’une fois', async () => {
+    await assertSucceeds(updateDoc(doc(as('carol'), 'rooms/OPEN'), notice()));
+    await assertFails(updateDoc(doc(as('bob'), 'rooms/OPEN'), notice()));
+  });
+
+  it('un joueur déjà dans la salle ne pose pas la notice', async () => {
+    await assertFails(updateDoc(doc(as('alice'), 'rooms/OPEN'), notice()));
+  });
+
+  it('pas de notice sur une salle pleine', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/ROOM1'), notice()));
+  });
+
+  it('la notice refusée si un autre champ change en même temps', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/OPEN'), {
+      ...notice(),
+      players: ['alice', 'carol'],
+    }));
+  });
+
+  it('le type doit être noCoins', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/OPEN'), {
+      notice: { type: 'autre', at: serverTimestamp() },
+    }));
+  });
+
+  it('l’horodatage doit être celui du serveur', async () => {
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/OPEN'), {
+      notice: { type: 'noCoins', at: Timestamp.fromDate(new Date(0)) },
+    }));
   });
 });

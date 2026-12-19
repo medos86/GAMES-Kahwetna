@@ -26,10 +26,20 @@ service cloud.firestore {
       // elles débitent les pièces. Le client ne crée ni ne rejoint une salle directement.
       allow create: if false;
 
-      // Le document de salle n'est jamais écrit par le client : l'état (tour, résultat, refus)
-      // est écrit par les fonctions serveur (Admin SDK, hors règles). Un joueur ne peut donc
-      // ni modifier l'état de la partie ni changer la liste des joueurs (#1993).
-      allow update: if false;
+      // Le document de salle n'est jamais écrit par le client, sauf la notice ci-dessous :
+      // l'état (tour, résultat, refus) est écrit par les fonctions serveur (Admin SDK, hors règles).
+      // Un joueur ne peut donc ni modifier l'état de la partie ni changer la liste des joueurs (#1993).
+      // Notice « pas assez de pièces » (#1919) : un non-membre écrit ce seul champ, une fois,
+      // sur une salle en attente à une place. Aucun autre champ ne change.
+      allow update: if signedIn()
+        && !(request.auth.uid in resource.data.players)
+        && resource.data.players.size() == 1
+        && resource.data.status == 'waiting'
+        && !('notice' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notice'])
+        && request.resource.data.notice.keys().hasOnly(['type', 'at'])
+        && request.resource.data.notice.type == 'noCoins'
+        && request.resource.data.notice.at == request.time;
 
       allow delete: if isMember(resource.data);
 
