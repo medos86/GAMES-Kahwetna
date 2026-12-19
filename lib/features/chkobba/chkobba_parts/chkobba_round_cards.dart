@@ -146,6 +146,18 @@ class ChkobbaRoundCard extends StatelessWidget {
         won: state.winner == Player.player,
         score: '$me – $them',
         subtitle: _roundsLabel(state.round),
+        standings: [
+          GameEndStanding(
+            name: youName ?? t('you'),
+            score: '$me',
+            winner: state.winner == Player.player,
+          ),
+          GameEndStanding(
+            name: oppName ?? t('opponent'),
+            score: '$them',
+            winner: state.winner == Player.opponent,
+          ),
+        ],
         prefix: 'chkobba',
         revealed: revealed,
         onReplay: onReplay ?? onContinue,

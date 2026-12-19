@@ -107,6 +107,18 @@ class DominoRoundOverlay extends StatelessWidget {
             child: GameEndCard(
               won: game.matchWinner == Player.player,
               score: '$me – $them',
+              standings: [
+                GameEndStanding(
+                  name: 'Toi',
+                  score: '$me',
+                  winner: game.matchWinner == Player.player,
+                ),
+                GameEndStanding(
+                  name: 'Le voisin',
+                  score: '$them',
+                  winner: game.matchWinner == Player.opponent,
+                ),
+              ],
               prefix: 'domino',
               revealed: revealed,
               onReplay: onRestart,

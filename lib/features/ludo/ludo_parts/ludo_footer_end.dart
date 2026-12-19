@@ -287,10 +287,14 @@ class _EndDialog extends StatelessWidget {
     // Meilleur rang d'un humain : c'est le gros score de l'écran de fin.
     final best = game.rankings.indexWhere(controller.humans.contains);
     final score = best < 0 ? '' : _placeLabel(best);
-    final podium = [
+    final standings = [
       for (var i = 0; i < game.rankings.length; i++)
-        '${_placeLabel(i)} ${_colorName(game.rankings[i], solo)}',
-    ].join(' · ');
+        GameEndStanding(
+          name: _colorName(game.rankings[i], solo),
+          score: _placeLabel(i),
+          winner: i == 0,
+        ),
+    ];
 
     // Même écran que Chkobba, Belote et Domino (issue #1929) : gros score,
     // gif gagné ou perdu à fond transparent, Rejouer / Quitter.
@@ -299,7 +303,7 @@ class _EndDialog extends StatelessWidget {
       score: score,
       prefix: 'ludo',
       title: title,
-      subtitle: podium,
+      standings: standings,
       revealed: revealed,
       onReplay: controller.restart,
     );

@@ -195,6 +195,18 @@ class _SummaryDialog extends StatelessWidget {
             child: GameEndCard(
               won: winner == Team.ns,
               score: '${match.scores[me]} – ${match.scores[them]}',
+              standings: [
+                GameEndStanding(
+                  name: 'Nous (Nord-Sud)',
+                  score: '${match.scores[me]}',
+                  winner: winner == Team.ns,
+                ),
+                GameEndStanding(
+                  name: 'Eux (Est-Ouest)',
+                  score: '${match.scores[them]}',
+                  winner: winner == Team.ew,
+                ),
+              ],
               prefix: t('coincheBelote'),
               revealed: revealed,
               onReplay: controller.restart,
