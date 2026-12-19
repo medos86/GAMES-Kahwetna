@@ -15,6 +15,7 @@ import '../../widgets/chkobba_showcase_overlay.dart';
 import 'chkobba_hand_grey.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/turn_avatar.dart';
+import '../../widgets/player_ring.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
