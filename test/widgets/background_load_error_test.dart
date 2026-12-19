@@ -8,7 +8,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: fallback));
 
     expect(find.text('Fond introuvable : asset manquant'), findsOneWidget);
-    final box = tester.widget<ColoredBox>(find.byType(ColoredBox).first);
+    final colored = find.descendant(
+      of: find.byType(BackgroundLoadError),
+      matching: find.byType(ColoredBox),
+    );
+    final box = tester.widget<ColoredBox>(colored);
     expect(box.color, const Color(0xFF2BB8EA));
   });
 }
