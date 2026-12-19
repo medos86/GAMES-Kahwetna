@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/strings.dart';
 import '../../core/theme/comic_palette.dart';
-import '../../core/theme/game_style.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/comic_button.dart';
 import '../../widgets/result_dialog.dart';
+import '../../widgets/seat_info_line.dart';
 
 /// Popup d'un joueur de la Chkobba, ouvert en touchant son avatar (#984) :
 /// nombre de cartes gagnées et nombre de Chkobbas, lus dans l'état de jeu.
@@ -38,12 +38,12 @@ class ChkobbaSeatInfo {
             ),
           ),
           const SizedBox(height: 12),
-          _ChkobbaSeatInfoLine(
+          SeatInfoLine(
             label: Strings.seatWonCards,
             value: '$wonCards',
             valueKey: const ValueKey('seat-info:won'),
           ),
-          _ChkobbaSeatInfoLine(
+          SeatInfoLine(
             label: Strings.seatChkobbas,
             value: '$chkobbas',
             valueKey: const ValueKey('seat-info:chkobbas'),
@@ -53,50 +53,6 @@ class ChkobbaSeatInfo {
           ComicButton(
             label: Strings.close,
             onPressed: () => Navigator.of(dialogContext).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChkobbaSeatInfoLine extends StatelessWidget {
-  const _ChkobbaSeatInfoLine({
-    required this.label,
-    required this.value,
-    required this.valueKey,
-  });
-
-  final String label;
-  final String value;
-  final Key valueKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = GameStyle.current;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'Bangers',
-                fontSize: 20,
-                letterSpacing: 0.8,
-                color: ComicPalette.ink,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            key: valueKey,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: style.felt,
-            ),
           ),
         ],
       ),
