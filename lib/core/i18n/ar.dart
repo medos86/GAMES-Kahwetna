@@ -381,6 +381,8 @@ const Map<String, String> arTexts = {
   'walletNotEnough': 'ليس لديك عملات كافية: تحتاج إلى 10 لتلعب.',
   'inviteNotSent': 'لم يتم إرسال الدعوة. حاول مرة أخرى بعد لحظة.',
   'targetOffline': 'اللاعب غير متصل',
+  'inviteNotFriends': 'لم تعد صديقًا لهذا اللاعب.',
+  'connectionLost': 'انقطع الاتصال. حاول مرة أخرى.',
   'inviteGone': 'لم يعد التحدي متاحًا.',
   'invitePending': 'توجد دعوة معلقة بالفعل. حاول مرة أخرى بعد لحظة.',
   'inviteDeclined': 'رفض صديقك التحدي.',
