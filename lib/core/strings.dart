@@ -91,6 +91,9 @@ abstract final class Strings {
   static String get inviteGone => t('inviteGone');
   static String get inviteNotFriends => t('inviteNotFriends');
   static String get connectionLost => t('connectionLost');
+  static String get challengeTitle => t('challengeTitle');
+  static String get challengeWaitingAny => t('challengeWaitingAny');
+  static String get challengeCancel => t('challengeCancel');
   static String get invitePending => t('invitePending');
   static String get inviteDeclined => t('inviteDeclined');
   static String get menuAdFreeEnable => t('menuAdFreeEnable');
