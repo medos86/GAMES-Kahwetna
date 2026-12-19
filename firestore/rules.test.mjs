@@ -581,3 +581,38 @@ describe('Récompenses pub (issue #1891)', () => {
   });
 });
 
+
+describe('Jetons d\'appareil (#1985)', () => {
+  const device = (locale = 'fr') => ({ locale, updatedAt: Timestamp.now() });
+
+  it('un joueur écrit ses propres jetons', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/devices/tok1'), device()));
+  });
+
+  it('un autre joueur ne peut pas écrire les jetons d\'alice', async () => {
+    await assertFails(setDoc(doc(as('bob'), 'users/alice/devices/tok1'), device()));
+  });
+
+  it('un joueur ne lit pas les jetons, même les siens', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/alice/devices/tok1'), device());
+    });
+    await assertFails(getDoc(doc(as('alice'), 'users/alice/devices/tok1')));
+  });
+
+  it('langue hors fr/ar refusée', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice/devices/tok1'), device('de')));
+  });
+
+  it('champs supplémentaires refusés', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice/devices/tok1'), { ...device(), ip: '1.2.3.4' }));
+  });
+
+  it('un joueur supprime ses propres jetons, pas ceux d\'un autre', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/alice/devices/tok1'), device());
+    });
+    await assertFails(deleteDoc(doc(as('bob'), 'users/alice/devices/tok1')));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice/devices/tok1')));
+  });
+});

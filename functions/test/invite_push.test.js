@@ -1,7 +1,7 @@
 // Tests de la notification d'invitation (issue #1985). Lancés par `node --test functions/test/*.test.js`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { INVITE_PUSH_TEXT, buildInvitePush, invalidTokensFrom, notifyInvitee, usableTokens } = require('../invite_push');
+const { INVITE_PUSH_TEXT, buildInvitePush, buildInviteClosePush, invalidTokensFrom, notifyInvitee, notifyInviteClosed, usableTokens } = require('../invite_push');
 
 /** Faux Firestore : collection(...).get() et doc(...).delete(), avec trace des suppressions. */
 function fakeDb(devices) {
@@ -99,4 +99,29 @@ test('langues différentes : un envoi par langue', async () => {
   assert.equal(messaging.calls.length, 2);
   const bodies = messaging.calls.map((c) => c.notification.body).sort();
   assert.deepEqual(bodies, [INVITE_PUSH_TEXT.ar.body, INVITE_PUSH_TEXT.fr.body].sort());
+});
+
+test('retrait : message silencieux, sans texte visible ni donnée de jeu', () => {
+  const msg = buildInviteClosePush({ tokens: ['a'], inviteId: 'inv_1' });
+  assert.equal(msg.notification, undefined);
+  assert.deepEqual(msg.data, { type: 'invite_closed', inviteId: 'inv_1' });
+  assert.equal(msg.apns.payload.aps['content-available'], 1);
+});
+
+test('retrait : envoyé à tous les appareils du destinataire, jetons invalides supprimés', async () => {
+  const db = fakeDb({ 'users/u1/devices': [{ id: 't1' }, { id: 't2' }] });
+  const messaging = fakeMessaging((tokens) => tokens.map((t) => (t === 't2'
+    ? { success: false, error: { code: 'messaging/registration-token-not-registered' } }
+    : { success: true })));
+  const result = await notifyInviteClosed({ db, messaging, uid: 'u1', inviteId: 'inv' });
+  assert.deepEqual(result, { sent: 1, pruned: 1 });
+  assert.equal(messaging.calls[0].data.type, 'invite_closed');
+  assert.deepEqual(db.deleted, ['users/u1/devices/t2']);
+});
+
+test('retrait sans appareil : FCM n\'est pas appelé', async () => {
+  const messaging = fakeMessaging();
+  const result = await notifyInviteClosed({ db: fakeDb({}), messaging, uid: 'u1', inviteId: 'inv' });
+  assert.deepEqual(result, { sent: 0, pruned: 0 });
+  assert.equal(messaging.calls.length, 0);
 });

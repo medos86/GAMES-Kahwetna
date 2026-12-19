@@ -12,7 +12,7 @@ const { getDatabase } = require('firebase-admin/database');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { getMessaging } = require('firebase-admin/messaging');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
@@ -20,7 +20,7 @@ const { staleCutoffMs } = require('./room_cleanup');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
-const { notifyInvitee } = require('./invite_push');
+const { notifyInvitee, notifyInviteClosed } = require('./invite_push');
 
 initializeApp();
 
@@ -240,6 +240,19 @@ exports.notifyInviteCreated = onDocumentCreated(
       await notifyInvitee({ db: getFirestore(), messaging: getMessaging(), uid, inviteId });
     } catch (err) {
       console.error('notifyInviteCreated', uid, inviteId, err);
+    }
+  },
+);
+
+// Retrait de la notification quand l'invitation disparaît (acceptée, refusée, expirée ou annulée).
+exports.notifyInviteClosed = onDocumentDeleted(
+  { document: 'users/{uid}/invites/{inviteId}', region: 'europe-west1' },
+  async (event) => {
+    const { uid, inviteId } = event.params;
+    try {
+      await notifyInviteClosed({ db: getFirestore(), messaging: getMessaging(), uid, inviteId });
+    } catch (err) {
+      console.error('notifyInviteClosed', uid, inviteId, err);
     }
   },
 );

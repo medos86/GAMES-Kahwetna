@@ -197,6 +197,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Jetons FCM d'un appareil (issue #1985) : écrits par le propriétaire, lus seulement par le serveur.
+    match /users/{uid}/devices/{deviceToken} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['locale', 'updatedAt'])
+        && request.resource.data.locale in ['fr', 'ar']
+        && request.resource.data.updatedAt is timestamp
+        && deviceToken.size() <= 4096;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /users/{uid}/invites/{inviteId} {
       function validInvite() {
         return inviteId.matches(request.resource.data.fromUid + '_.*')
