@@ -42,6 +42,7 @@ void main() {
     c(Suit.epees, 7, 'e7'),
   ]);
   final hiddenSlot = JokerSlot(card: joker('jk'), index: 1);
+  final hiddenSlots = [hiddenSlot];
 
   group('défausse avec joker caché', () {
     test(
@@ -52,7 +53,7 @@ void main() {
           opened: [true, false, false, false],
           table: [stagedMeld],
           staged: [stagedMeld.cards],
-          hidden: {'m1': [hiddenSlot]},
+          hidden: {'m1': hiddenSlots},
         );
         expect(canDiscard(state), isTrue);
         final next = discardCard(state, 'last');
@@ -69,7 +70,7 @@ void main() {
           opened: [true, false, false, false],
           table: [stagedMeld],
           staged: [stagedMeld.cards],
-          hidden: {'m1': [hiddenSlot]},
+          hidden: {'m1': hiddenSlots},
         );
         expect(canDiscard(state), isFalse);
         final next = discardCard(state, 'last');
@@ -91,7 +92,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld, other],
         staged: [stagedMeld.cards],
-        hidden: {'m1': [hiddenSlot]},
+        hidden: {'m1': hiddenSlots},
       );
       final next = layOff(state, 'c6', 'm2');
       expect(identical(next, state), isFalse);
@@ -113,7 +114,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld, other],
         staged: [stagedMeld.cards],
-        hidden: {'m1': [hiddenSlot]},
+        hidden: {'m1': hiddenSlots},
       );
       // Le 2 de carreau ne forme pas de suite avec 3-4-5 de trèfle : refusé.
       final next = layOff(state, 'd2', 'm2');
@@ -129,7 +130,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld],
         staged: [stagedMeld.cards],
-        hidden: {'m1': [hiddenSlot]},
+        hidden: {'m1': hiddenSlots},
       );
       final next = cancelStaged(state);
       expect(next.table, isEmpty);
