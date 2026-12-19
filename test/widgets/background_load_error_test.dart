@@ -3,14 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/widgets/background_load_error.dart';
 
 void main() {
-  testWidgets('affiche la raison de l\'échec de chargement du fond', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: BackgroundLoadError(error: 'asset manquant'),
-      ),
-    );
+  testWidgets('affiche la raison du fond manquant', (tester) async {
+    const fallback = BackgroundLoadError(error: 'asset manquant');
+    await tester.pumpWidget(const MaterialApp(home: fallback));
 
     expect(find.text('Fond introuvable : asset manquant'), findsOneWidget);
     final box = tester.widget<ColoredBox>(find.byType(ColoredBox).first);
