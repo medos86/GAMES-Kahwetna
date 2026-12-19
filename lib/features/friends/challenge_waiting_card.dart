@@ -51,7 +51,11 @@ class ChallengeWaitingCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            WaitingCountdown(seconds: seconds, onExpired: onExpired),
+            WaitingCountdown(
+              seconds: seconds,
+              onExpired: onExpired,
+              showSpinner: false,
+            ),
             const SizedBox(height: 12),
             if (offline) ...[
               Text(

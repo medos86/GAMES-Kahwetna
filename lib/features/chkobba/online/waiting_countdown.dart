@@ -16,10 +16,14 @@ class WaitingCountdown extends StatefulWidget {
     super.key,
     this.seconds = waitingCountdownSeconds,
     this.onExpired,
+    this.showSpinner = true,
   });
 
   final int seconds;
   final VoidCallback? onExpired;
+
+  /// Faux : seul le texte du compte à rebours reste (écran Défier, sans anneau).
+  final bool showSpinner;
 
   @override
   State<WaitingCountdown> createState() => _WaitingCountdownState();
@@ -59,15 +63,17 @@ class _WaitingCountdownState extends State<WaitingCountdown> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 48,
-          height: 48,
-          child: CircularProgressIndicator(
-            key: const Key('waiting-spinner'),
-            value: widget.seconds == 0 ? 0 : _left / widget.seconds,
+        if (widget.showSpinner) ...[
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: CircularProgressIndicator(
+              key: const Key('waiting-spinner'),
+              value: widget.seconds == 0 ? 0 : _left / widget.seconds,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
         Text(
           expired ? 'Pas de réponse' : 'Temps restant : $_left s',
           key: const Key('waiting-countdown'),

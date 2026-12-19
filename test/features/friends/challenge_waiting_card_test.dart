@@ -29,12 +29,14 @@ Future<void> _pump(
 
 void main() {
   group('écran d\'attente d\'un défi (#1977)', () {
-    testWidgets('spinner, compte à rebours et titre sont affichés',
+    testWidgets('compte à rebours et titre affichés, sans spinner',
         (tester) async {
       await _pump(tester, onCancel: () {});
       expect(find.text(Strings.challengeTitle), findsOneWidget);
-      expect(find.byKey(const Key('waiting-spinner')), findsOneWidget);
+      expect(find.byKey(const Key('waiting-spinner')), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(WaitingCountdown), findsOneWidget);
+      expect(find.byKey(const Key('waiting-countdown')), findsOneWidget);
     });
 
     testWidgets('connexion coupée : message de connexion perdue (#1982)',
