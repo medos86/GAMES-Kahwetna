@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
@@ -20,6 +21,8 @@ import 'rami_discard_shown.dart';
 import 'rami_meld_owner_tag.dart';
 import 'rami_pose_slot.dart';
 import 'rami_direct_plate.dart';
+import 'rami_hand_links.dart';
+import 'rami_hand_menu.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_hand_spread.dart';
@@ -88,6 +91,10 @@ class _RamiScreenState extends State<RamiScreen>
   final Map<String, GlobalKey> _keys = {};
   final GlobalKey _bodyKey = GlobalKey();
   _Press? _press;
+  // Appui long sur la main (#2018) : minuterie, carte du menu ouvert et son centre.
+  Timer? _holdTimer;
+  String? _menuCardId;
+  Offset? _menuAnchor;
   // Glisser en cours : notifié seulement si la carte ou la cible change (#1622).
   // La position est séparée, lue par l'overlay seul.
   final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
@@ -152,6 +159,7 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
     Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
@@ -307,11 +315,56 @@ class _RamiScreenState extends State<RamiScreen>
     // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
     _press = _Press(id, event.position, fromMeld: fromMeld, card: card);
     _setDrag(null);
+    _cancelHold();
+    // Seule la main ouvre le menu sur appui long ; un paquet posé garde son appui long (#661).
+    if (fromMeld == null) {
+      _holdTimer = Timer(ramiHandHoldDelay, () => _openHandMenu(id));
+    }
+  }
+
+  /// Arrête la minuterie d'appui long.
+  void _cancelHold() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+  }
+
+  /// Ouvre le menu de la main pour la carte [id], si l'appui y est toujours resté immobile (#2018).
+  /// L'appui est abandonné : le relâchement ne joue donc pas la carte.
+  void _openHandMenu(String id) {
+    _holdTimer = null;
+    final press = _press;
+    if (!mounted || press == null || press.id != id || press.active) return;
+    final rect = _rectOf(_key('hand:$id'));
+    if (rect == null) return;
+    final size = MediaQuery.sizeOf(context);
+    // Le menu s'étale de part et d'autre du centre : on garde ses disques dans l'écran.
+    const edge = RamiHandMenu.buttonWidth / 2 + 72;
+    final anchor = _toLocal(rect.topCenter);
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _press = null;
+      _setDrag(null);
+      _menuCardId = id;
+      _menuAnchor = Offset(
+        anchor.dx.clamp(edge, math.max(edge, size.width - edge)).toDouble(),
+        math.max(anchor.dy, RamiHandMenu.radius + 40),
+      );
+    });
+  }
+
+  void _closeHandMenu() {
+    if (_menuCardId == null) return;
+    setState(() {
+      _menuCardId = null;
+      _menuAnchor = null;
+    });
   }
 
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
+    // Un déplacement franc annule l'appui long : c'est un glisser, pas un menu.
+    if ((event.position - press.start).distance >= _dragThreshold) _cancelHold();
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
     // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
@@ -340,6 +393,7 @@ class _RamiScreenState extends State<RamiScreen>
   }
 
   void _onPointerUp(PointerUpEvent event) {
+    _cancelHold();
     final press = _press;
     _press = null;
     _setDrag(null);
@@ -370,6 +424,7 @@ class _RamiScreenState extends State<RamiScreen>
   bool _silentDrop = false;
 
   void _onPointerCancel() {
+    _cancelHold();
     _press = null;
     _setDrag(null);
   }
@@ -436,11 +491,30 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
                 _dragOverlay(handWidth),
+                if (_menuCardId != null && _menuAnchor != null)
+                  Positioned.fill(child: _handMenu()),
               ],
             ),
           );
         },
       ),
+    );
+  }
+
+  /// Menu de la main ouvert par appui long (#2018) : trier, lier ou délier la sélection.
+  Widget _handMenu() {
+    final c = _c;
+    return RamiHandMenu(
+      anchor: _menuAnchor!,
+      onDismiss: _closeHandMenu,
+      onSort: () => c.sortBy(RamiSortMode.rank),
+      onLink: c.linkSelected,
+      onUnlink: c.unlinkSelected,
+      sortLabel: Strings.ramiMenuSort,
+      linkLabel: Strings.ramiMenuLink,
+      unlinkLabel: Strings.ramiMenuUnlink,
+      canLink: c.canLinkSelected,
+      canUnlink: c.canUnlinkSelected,
     );
   }
 
@@ -1482,6 +1556,17 @@ class _RamiScreenState extends State<RamiScreen>
         final dragAt = shown.indexWhere((card) => card.id == dragId);
         final order = ramiDrawOrder(m, dragAt >= 0 ? dragAt : null);
 
+        // Paquets liés (#2018) : pas serré dans un paquet, écarté entre deux paquets.
+        final linkedLefts = c.links.isEmpty || gapAt >= 0 || m == 0
+            ? null
+            : ramiHandLinkedLefts([
+                for (var j = 0; j < m - 1; j++)
+                  c.links.sameGroup(shown[j].id, shown[j + 1].id),
+              ], width, avail);
+        final linkedPad = linkedLefts == null
+            ? pad
+            : ramiHandCenterPad(inset, avail, linkedLefts.last + width);
+
         // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
         double arcAngle(int j) => ramiHandArcAngle(j, m);
 
@@ -1497,9 +1582,11 @@ class _RamiScreenState extends State<RamiScreen>
               for (final j in order)
                 RamiHandSlot(
                   id: shown[j].id,
-                  left: (gapAt >= 0 ? spreadPad : pad) +
-                      j * (gapAt >= 0 ? spreadStep : step) +
-                      ramiGapOffset(j, gapAt, width),
+                  left: linkedLefts != null
+                      ? linkedPad + linkedLefts[j]
+                      : (gapAt >= 0 ? spreadPad : pad) +
+                          j * (gapAt >= 0 ? spreadStep : step) +
+                          ramiGapOffset(j, gapAt, width),
                   top: lift + ramiHandArcDrop(arcAngle(j), width),
                   angle: arcAngle(j),
                   child: Transform.rotate(
