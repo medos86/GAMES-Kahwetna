@@ -10,6 +10,7 @@ Future<void> _pump(
   VoidCallback? onExpired,
   String? friendName,
   int seconds = 60,
+  bool offline = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -19,6 +20,7 @@ Future<void> _pump(
           onExpired: onExpired ?? () {},
           friendName: friendName,
           seconds: seconds,
+          offline: offline,
         ),
       ),
     ),
@@ -33,6 +35,18 @@ void main() {
       expect(find.text(Strings.challengeTitle), findsOneWidget);
       expect(find.byKey(const Key('waiting-spinner')), findsOneWidget);
       expect(find.byType(WaitingCountdown), findsOneWidget);
+    });
+
+    testWidgets('connexion coupée : message de connexion perdue (#1982)',
+        (tester) async {
+      await _pump(tester, onCancel: () {}, offline: true);
+      expect(find.byKey(const Key('challenge-offline')), findsOneWidget);
+      expect(find.text(Strings.connectionLost), findsOneWidget);
+    });
+
+    testWidgets('connexion active : pas de message de coupure', (tester) async {
+      await _pump(tester, onCancel: () {});
+      expect(find.byKey(const Key('challenge-offline')), findsNothing);
     });
 
     testWidgets('le texte nomme l\'ami défié', (tester) async {

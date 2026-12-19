@@ -16,6 +16,7 @@ class ChallengeWaitingCard extends StatelessWidget {
     required this.onExpired,
     this.friendName,
     this.seconds = waitingCountdownSeconds,
+    this.offline = false,
   });
 
   /// Pseudo de l'ami défié, ou null si inconnu.
@@ -23,6 +24,9 @@ class ChallengeWaitingCard extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onExpired;
   final int seconds;
+
+  /// Vrai quand la connexion temps réel est coupée (#1982).
+  final bool offline;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,18 @@ class ChallengeWaitingCard extends StatelessWidget {
             const SizedBox(height: 12),
             WaitingCountdown(seconds: seconds, onExpired: onExpired),
             const SizedBox(height: 12),
+            if (offline) ...[
+              Text(
+                Strings.connectionLost,
+                key: const Key('challenge-offline'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: ComicPalette.red,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               waitingText,
               key: const Key('challenge-waiting-text'),
