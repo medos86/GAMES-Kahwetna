@@ -1,11 +1,11 @@
 import 'dart:math';
 
 import 'network_guard.dart';
-import 'online_game.dart';
 import 'room_code.dart';
 
 /// Nombre de joueurs par salle en ligne par défaut (Chkobba : 2 joueurs).
-const int kRoomPlayerCount = chkobbaGame.playerCount;
+/// Doit rester égal à `chkobbaGame.playerCount` (vérifié dans online_game_test).
+const int kRoomPlayerCount = 2;
 
 /// Issue d'une tentative pour rejoindre une salle.
 enum JoinOutcome { joined, rejoined, full, notFound, invalidCode }
