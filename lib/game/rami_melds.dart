@@ -94,8 +94,27 @@ bool isValidMeld(List<RamiCard> cards) {
   return _runOrder(cards) != null;
 }
 
+/// Couleurs rouges : carreau (deniers) et cœur (coupes).
+bool _isRedSuit(Suit? suit) => suit == Suit.deniers || suit == Suit.coupes;
+
+/// Brelan sans joker : si une seule carte a la couleur unique (rouge ou noire, les autres étant de
+/// l'autre couleur), elle passe à droite (dernière position), là où elle est vue en entier.
+/// Avec un joker, l'ordre reste inchangé pour ne pas déplacer le joker.
+List<RamiCard> _uniqueColourLast(List<RamiCard> cards) {
+  if (cards.any((c) => c.isJoker)) return cards;
+  final reds = cards.where((c) => _isRedSuit(c.suit)).toList();
+  final blacks = cards.where((c) => !_isRedSuit(c.suit)).toList();
+  if (reds.length == 1 && blacks.length >= 2) {
+    return [...blacks, reds.single];
+  }
+  if (blacks.length == 1 && reds.length >= 2) {
+    return [...reds, blacks.single];
+  }
+  return cards;
+}
+
 List<RamiCard> arrangeMeld(List<RamiCard> cards) =>
-    _isSet(cards) ? cards : (_runOrder(cards) ?? cards);
+    _isSet(cards) ? _uniqueColourLast(cards) : (_runOrder(cards) ?? cards);
 
 /// Liste à passer à [arrangeMeld] quand on ajoute [card] à [cards] : un joker resté à droite
 /// garde sa place la plus haute, la nouvelle carte se glisse avant lui (#838).
