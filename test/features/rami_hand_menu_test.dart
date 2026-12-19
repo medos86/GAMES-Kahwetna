@@ -47,9 +47,13 @@ void main() {
     'le fond ne couvre pas l\'avatar : pas de fond sur l\'anneau',
     (tester) async {
       await tester.pumpWidget(_host(_menu()));
+      // L'anneau est le seul IgnorePointer du menu (les boutons n'en ont pas).
       final ring = tester.widget<Container>(
         find.descendant(
-          of: find.byType(IgnorePointer).first,
+          of: find.descendant(
+            of: find.byType(RamiHandMenu),
+            matching: find.byType(IgnorePointer),
+          ),
           matching: find.byType(Container),
         ),
       );

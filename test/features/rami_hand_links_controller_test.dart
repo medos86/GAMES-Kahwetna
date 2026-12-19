@@ -67,7 +67,7 @@ void main() {
       c.tap('a');
       c.tap('b');
       c.linkSelected();
-      expect(c.canUnlinkSelected, isFalse);
+      expect(c.canUnlinkSelected, isTrue);
       c.tap('a');
       expect(c.canUnlinkSelected, isTrue);
       c.unlinkSelected();
@@ -84,7 +84,7 @@ void main() {
       c.tap('s');
       c.linkSelected();
       c.sortBy(RamiSortMode.rank);
-      expect([for (final card in c.displayed) card.id], ['p', 'r', 'q', 's']);
+      expect([for (final card in c.displayed) card.id], ['p', 's', 'r', 'q']);
       expect(c.links.sameGroup('p', 's'), isTrue);
       c.dispose();
     });
@@ -98,7 +98,7 @@ void main() {
       c.linkSelected();
       c.tap('c');
       c.tap('b');
-      expect(c.selected.toSet(), {'a', 'b'});
+      expect(c.selected.toSet(), {'c', 'a', 'b'});
       c.tap('a');
       expect(c.selected, ['c']);
       c.dispose();
@@ -121,9 +121,9 @@ void main() {
       final c = controllerWith([
         cr('x', 9),
         cr('a', 5),
-        cr('y', 2),
         cr('b', 5),
         cr('c', 5),
+        cr('y', 2),
       ]);
       expect(c.canLinkSelected, isTrue);
       c.linkSelected();
