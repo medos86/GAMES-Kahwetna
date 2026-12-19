@@ -35,7 +35,8 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
 void main() {
   group('RamiHandLinks', () {
     test('lier deux cartes les met dans le même paquet', () {
-      final links = RamiHandLinks()..link(['a', 'b']);
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
       expect(links.groups, [
         ['a', 'b'],
       ]);
@@ -44,53 +45,55 @@ void main() {
     });
 
     test('une seule carte ne forme pas de paquet', () {
-      final links = RamiHandLinks()..link(['a']);
+      final links = RamiHandLinks();
+      links.link(['a']);
       expect(links.isEmpty, isTrue);
     });
 
     test('rattacher une carte libre à un paquet lié le rejoint', () {
-      final links = RamiHandLinks()
-        ..link(['a', 'b'])
-        ..link(['c', 'a']);
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
+      links.link(['c', 'a']);
       expect(links.groups.length, 1);
       expect(links.sameGroup('b', 'c'), isTrue);
     });
 
     test('lier deux paquets les fusionne', () {
-      final links = RamiHandLinks()
-        ..link(['a', 'b'])
-        ..link(['c', 'd'])
-        ..link(['b', 'c']);
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
+      links.link(['c', 'd']);
+      links.link(['b', 'c']);
       expect(links.groups.length, 1);
       expect(links.groups.first.toSet(), {'a', 'b', 'c', 'd'});
     });
 
     test('délier retire tout le paquet de la carte', () {
-      final links = RamiHandLinks()
-        ..link(['a', 'b', 'c'])
-        ..link(['x', 'y'])
-        ..unlink('b');
+      final links = RamiHandLinks();
+      links.link(['a', 'b', 'c']);
+      links.link(['x', 'y']);
+      links.unlink('b');
       expect(links.groupIndexOf('a'), isNull);
       expect(links.groupIndexOf('c'), isNull);
       expect(links.sameGroup('x', 'y'), isTrue);
     });
 
     test('délier une carte libre ne change rien', () {
-      final links = RamiHandLinks()
-        ..link(['a', 'b'])
-        ..unlink('z');
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
+      links.unlink('z');
       expect(links.groups.length, 1);
     });
 
     test('clear retire tous les liens', () {
-      final links = RamiHandLinks()
-        ..link(['a', 'b'])
-        ..clear();
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
+      links.clear();
       expect(links.isEmpty, isTrue);
     });
 
     test('les groupes exposés ne sont pas modifiables de l\'extérieur', () {
-      final links = RamiHandLinks()..link(['a', 'b']);
+      final links = RamiHandLinks();
+      links.link(['a', 'b']);
       expect(() => links.groups.first.add('z'), throwsUnsupportedError);
     });
   });

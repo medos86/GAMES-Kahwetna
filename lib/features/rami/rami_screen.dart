@@ -364,7 +364,8 @@ class _RamiScreenState extends State<RamiScreen>
     final press = _press;
     if (press == null) return;
     // Un déplacement franc annule l'appui long : c'est un glisser, pas un menu.
-    if ((event.position - press.start).distance >= _dragThreshold) _cancelHold();
+    final moved = (event.position - press.start).distance;
+    if (moved >= _dragThreshold) _cancelHold();
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
     // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
@@ -1556,16 +1557,21 @@ class _RamiScreenState extends State<RamiScreen>
         final dragAt = shown.indexWhere((card) => card.id == dragId);
         final order = ramiDrawOrder(m, dragAt >= 0 ? dragAt : null);
 
-        // Paquets liés (#2018) : pas serré dans un paquet, écarté entre deux paquets.
-        final linkedLefts = c.links.isEmpty || gapAt >= 0 || m == 0
-            ? null
-            : ramiHandLinkedLefts([
-                for (var j = 0; j < m - 1; j++)
-                  c.links.sameGroup(shown[j].id, shown[j + 1].id),
-              ], width, avail);
-        final linkedPad = linkedLefts == null
-            ? pad
-            : ramiHandCenterPad(inset, avail, linkedLefts.last + width);
+        // Paquets liés (#2018) : positions absolues, sinon pas uniforme (voir leftOf).
+        final linkedLefts = _linkedHandLefts(
+          c,
+          shown,
+          gapAt,
+          width,
+          avail,
+          inset,
+        );
+        double leftOf(int j) {
+          if (linkedLefts != null) return linkedLefts[j];
+          final origin = gapAt >= 0 ? spreadPad : pad;
+          final stride = gapAt >= 0 ? spreadStep : step;
+          return origin + j * stride + ramiGapOffset(j, gapAt, width);
+        }
 
         // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
         double arcAngle(int j) => ramiHandArcAngle(j, m);
@@ -1582,11 +1588,7 @@ class _RamiScreenState extends State<RamiScreen>
               for (final j in order)
                 RamiHandSlot(
                   id: shown[j].id,
-                  left: linkedLefts != null
-                      ? linkedPad + linkedLefts[j]
-                      : (gapAt >= 0 ? spreadPad : pad) +
-                          j * (gapAt >= 0 ? spreadStep : step) +
-                          ramiGapOffset(j, gapAt, width),
+                  left: leftOf(j),
                   top: lift + ramiHandArcDrop(arcAngle(j), width),
                   angle: arcAngle(j),
                   child: Transform.rotate(
@@ -1604,6 +1606,26 @@ class _RamiScreenState extends State<RamiScreen>
         );
       },
     );
+  }
+
+  /// Positions absolues des cartes de la main quand des paquets sont liés (#2018), ou null.
+  /// Pas de dépôt en cours (gapAt >= 0) : la main garde son écartement habituel.
+  List<double>? _linkedHandLefts(
+    RamiController c,
+    List<rules.RamiCard> shown,
+    int gapAt,
+    double width,
+    double avail,
+    double inset,
+  ) {
+    if (c.links.isEmpty || gapAt >= 0 || shown.isEmpty) return null;
+    final joined = [
+      for (var j = 0; j < shown.length - 1; j++)
+        c.links.sameGroup(shown[j].id, shown[j + 1].id),
+    ];
+    final relative = ramiHandLinkedLefts(joined, width, avail);
+    final origin = ramiHandCenterPad(inset, avail, relative.last + width);
+    return [for (final left in relative) origin + left];
   }
 
   Widget _handCard(
