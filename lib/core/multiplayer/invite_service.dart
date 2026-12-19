@@ -162,12 +162,20 @@ class InviteService {
     );
   }
 
-  /// L'expéditeur annule sa propre invitation, avant qu'elle ne soit acceptée.
+  /// L'expéditeur annule sa propre invitation, avant qu'elle ne soit acceptée (#1978).
+  /// La salle d'abord : c'est la fonction serveur qui lève la réservation de pièces.
+  /// Si elle échoue, l'invitation reste (le destinataire ne peut plus rejoindre une
+  /// salle dont l'annulation n'est pas confirmée) et l'erreur remonte à l'appelant.
+  /// Un seul nouvel essai : l'annulation côté serveur est idempotente.
   Future<void> cancel({
     required String targetUid,
     required FriendInvite invite,
   }) async {
+    try {
+      await rooms.cancelRoom(invite.roomId);
+    } catch (_) {
+      await rooms.cancelRoom(invite.roomId);
+    }
     await invites.delete(targetUid, invite.id);
-    await rooms.cancelRoom(invite.roomId);
   }
 }
