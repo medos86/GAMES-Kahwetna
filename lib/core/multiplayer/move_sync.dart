@@ -5,6 +5,8 @@ import '../../game/chkobba.dart';
 import '../../game/chkobba_online.dart';
 import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
+import 'chkobba_online_rules.dart';
+import 'online_game_rules.dart';
 import 'reveal_sync.dart';
 import 'round_ack_sync.dart';
 
@@ -169,7 +171,11 @@ class OnlineMatch {
     this.roundSeed = 0,
     this.reveals,
     this.acks,
+    this.rules = chkobbaOnlineRules,
   });
+
+  /// Règles de validation des coups (#2045). Défaut : la Chkobba.
+  final OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection> rules;
 
   /// Graine de la partie (donne agréée) : fixe la donne de chaque manche suivante (#1614).
   final int roundSeed;
@@ -220,7 +226,10 @@ class OnlineMatch {
   Future<MoveRejection?> play(String cardId, List<String> tableIds) async {
     final me = seats[myUid];
     if (me == null) throw StateError('joueur $myUid absent de la partie');
-    final rejection = checkMove(state, me, cardId, tableIds);
+    final rejection = rules.validate(
+      state,
+      ChkobbaMove(who: me, cardId: cardId, tableIds: tableIds),
+    );
     if (rejection != null) return rejection;
     return _commit(me, cardId, tableIds, auto: false);
   }
@@ -327,7 +336,11 @@ class OnlineMatch {
       final who = seats[move.playerId];
       final rejection = who == null
           ? MoveRejection.cardNotInHand
-          : checkMove(state, who, move.cardId, move.tableIds);
+          : rules.validate(
+              state,
+              ChkobbaMove(
+                  who: who, cardId: move.cardId, tableIds: move.tableIds),
+            );
       if (rejection != null || who == null) {
         final error = StateError(
           'coup illégal reçu de ${move.playerId} : ${rejection?.name}',
