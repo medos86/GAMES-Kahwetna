@@ -41,6 +41,12 @@ abstract interface class RoomGateway {
   Future<void> deleteRoom(String code);
 }
 
+/// Refus d'un défi par le destinataire (#1975) : la salle reste, marquée `declined`,
+/// pour que l'expéditeur voie un refus explicite.
+abstract interface class RoomDecliner {
+  Future<void> decline(String code);
+}
+
 /// Solde de pièces insuffisant pour entrer dans une salle (#1905).
 /// Une invitation est déjà en attente : la réservation de 10 pièces est active (#1965).
 class InvitePendingException implements Exception {

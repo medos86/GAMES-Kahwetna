@@ -107,6 +107,7 @@ Future<_RoomGateway> _pumpFriends(WidgetTester tester, int balance) async {
           invites: _InviteGateway(),
           rooms: RoomService(gateway: rooms),
           presence: const AlwaysOnlinePresence(),
+          decliner: const NoopRoomDecliner(),
         ),
         loadName: () async => 'Moi',
         loadOnlineId: () async => 'pid',

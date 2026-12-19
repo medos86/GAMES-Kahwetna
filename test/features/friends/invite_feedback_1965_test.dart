@@ -105,6 +105,7 @@ Future<void> _pump(
           invites: inviteGateway,
           rooms: RoomService(gateway: rooms),
           presence: const AlwaysOnlinePresence(),
+          decliner: const NoopRoomDecliner(),
         ),
         loadName: () async => 'Moi',
         loadOnlineId: () async => 'pid',

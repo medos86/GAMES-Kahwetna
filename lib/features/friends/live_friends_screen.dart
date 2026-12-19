@@ -244,13 +244,23 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final watch = widget.watchRoom;
     if (watch == null) return;
     _roomSub = watch(code).listen((snapshot) {
-      // Salle supprimée : l'ami a refusé (ou la salle a expiré). On arrête d'attendre.
+      // Salle supprimée (expirée ou nettoyée) : on arrête d'attendre, sans parler de refus (#1975).
       if (snapshot == null) {
         _roomSub?.cancel();
         _roomSub = null;
         if (!mounted) return;
         setState(() => _waitingRoom = null);
+        _notify(Strings.inviteGone);
+        return;
+      }
+      // Refus explicite par l'ami (#1975) : on libère la salle côté expéditeur.
+      if (snapshot.declined) {
+        _roomSub?.cancel();
+        _roomSub = null;
+        if (!mounted) return;
+        setState(() => _waitingRoom = null);
         _notify(Strings.inviteDeclined);
+        unawaited(widget.invites?.rooms.cancelRoom(code));
         return;
       }
       if (!snapshot.started) return;
@@ -381,6 +391,7 @@ Future<Widget> _buildLiveFriendsScreen(
     invites: FirestoreInviteGateway(db: db),
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
     presence: RtdbPresenceReader(db: FirebaseDatabase.instance),
+    decliner: FirestoreRoomDecliner(),
   );
   final names = FirestorePublicNames(db: db);
   // Le pseudo local est publié pour que les amis le voient (issue #1802).

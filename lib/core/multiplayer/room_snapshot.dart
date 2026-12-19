@@ -9,6 +9,7 @@ class RoomSnapshot {
     required this.status,
     this.names = const [],
     this.forfeitWinnerUid,
+    this.declined = false,
   });
 
   final List<String> players;
@@ -19,6 +20,9 @@ class RoomSnapshot {
 
   /// Gagnant par forfait, écrit par la Cloud Function (#1688), ou null.
   final String? forfeitWinnerUid;
+
+  /// Vrai quand le destinataire a refusé le défi (#1975). Distinct de la salle supprimée.
+  final bool declined;
 
   /// Vrai quand les deux places sont prises et la salle est passée en `playing`.
   bool get started => players.length >= kRoomPlayerCount && status == 'playing';
@@ -34,6 +38,7 @@ RoomSnapshot? roomSnapshotFromData(Map<String, dynamic>? data) {
     status: data['status'] as String? ?? 'waiting',
     names: (data['names'] as List<dynamic>? ?? const []).cast<String>(),
     forfeitWinnerUid: forfeit is Map ? forfeit['winnerUid'] as String? : null,
+    declined: data['declined'] == true,
   );
 }
 
