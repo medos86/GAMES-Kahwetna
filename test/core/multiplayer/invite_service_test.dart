@@ -34,6 +34,7 @@ class _FakePresence implements PresenceReader {
 class _FakeInvites implements InviteGateway {
   bool friends = true;
   InviteWrite result = InviteWrite.written;
+
   /// Écriture sans confirmation serveur (délai dépassé, #1983).
   bool unconfirmed = false;
   final Map<String, FriendInvite> stored = {};
