@@ -176,6 +176,9 @@ const Map<String, String> enTexts = {
   'ramiCannotLayOff': 'This card cannot be added here',
   'ramiSelectCardThenMeld': 'Select a card, then the group',
   'ramiSelectDiscard': 'Select the card to discard',
+  'ramiMenuSort': 'Sort',
+  'ramiMenuLink': 'Link',
+  'ramiMenuUnlink': 'Unlink',
   'ramiCannotDiscardTaken':
       'You cannot discard the card you took from the discard pile',
   'ramiDiscardRefused': 'Cannot discard',

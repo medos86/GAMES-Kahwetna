@@ -6,6 +6,7 @@ import 'dart:async';
 import '../../game/common.dart';
 import '../../game/rami.dart' as rules;
 import '../../core/audio/sounds.dart';
+import 'rami_hand_links.dart';
 import 'rami_sounds.dart';
 import '../../core/strings.dart';
 
@@ -427,8 +428,38 @@ class RamiController extends PersistentGameController {
     discardOne(_selected.first);
   }
 
+  /// Paquets liés de la main (#2018) : visuels, sans effet sur les règles.
+  final RamiHandLinks links = RamiHandLinks();
+
+  /// Vrai si la sélection contient au moins deux cartes à lier.
+  bool get canLinkSelected => _selected.length >= 2;
+
+  /// Vrai si une carte sélectionnée fait partie d'un paquet lié.
+  bool get canUnlinkSelected =>
+      _selected.any((id) => links.groupIndexOf(id) != null);
+
+  /// Lie la sélection en un paquet serré, puis vide la sélection.
+  void linkSelected() {
+    if (!canLinkSelected) return;
+    links.link(_selected);
+    _selected.clear();
+    notifyListeners();
+  }
+
+  /// Défait le paquet lié de chaque carte sélectionnée, puis vide la sélection.
+  void unlinkSelected() {
+    if (!canUnlinkSelected) return;
+    for (final id in List.of(_selected)) {
+      links.unlink(id);
+    }
+    _selected.clear();
+    notifyListeners();
+  }
+
+  /// Trie la main ; le tri remet la main à plat, donc les liens sont défaits.
   void sortBy(RamiSortMode mode) {
     _order = [for (final card in sortRamiHand(hand, mode)) card.id];
+    links.clear();
     notifyListeners();
   }
 
@@ -516,6 +547,7 @@ class RamiController extends PersistentGameController {
     _game = rules.nextRound(_game, _random);
     _selected.clear();
     _order = [];
+    links.clear();
     _reschedule();
     notifyListeners();
   }
@@ -524,6 +556,7 @@ class RamiController extends PersistentGameController {
     _game = rules.newMatch(targetScore, _random);
     _selected.clear();
     _order = [];
+    links.clear();
     _reschedule();
     notifyListeners();
   }

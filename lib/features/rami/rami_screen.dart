@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
@@ -20,6 +21,8 @@ import 'rami_discard_shown.dart';
 import 'rami_meld_owner_tag.dart';
 import 'rami_pose_slot.dart';
 import 'rami_direct_plate.dart';
+import 'rami_hand_links.dart';
+import 'rami_hand_menu.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_hand_spread.dart';
@@ -88,6 +91,9 @@ class _RamiScreenState extends State<RamiScreen>
   final Map<String, GlobalKey> _keys = {};
   final GlobalKey _bodyKey = GlobalKey();
   _Press? _press;
+  // Anneau de menu ouvert par un tap sur mon avatar (#2018) : son centre.
+  bool _handMenuOpen = false;
+  Offset? _menuAnchor;
   // Glisser en cours : notifié seulement si la carte ou la cible change (#1622).
   // La position est séparée, lue par l'overlay seul.
   final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
@@ -309,6 +315,32 @@ class _RamiScreenState extends State<RamiScreen>
     _setDrag(null);
   }
 
+  /// Ouvre l'anneau de menu centré sur mon avatar (#2018), ou le ferme s'il est déjà ouvert.
+  void _openHandMenu() {
+    final rect = _rectOf(_key('dest:0'));
+    if (rect == null) return;
+    final size = MediaQuery.sizeOf(context);
+    // L'anneau entier doit rester dans l'écran : on borne son centre.
+    final ring = RamiHandMenu.radius + 8;
+    final centre = _toLocal(rect.center);
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _handMenuOpen = true;
+      _menuAnchor = Offset(
+        centre.dx.clamp(ring, math.max(ring, size.width - ring)).toDouble(),
+        centre.dy.clamp(ring, math.max(ring, size.height - ring)).toDouble(),
+      );
+    });
+  }
+
+  void _closeHandMenu() {
+    if (!_handMenuOpen) return;
+    setState(() {
+      _handMenuOpen = false;
+      _menuAnchor = null;
+    });
+  }
+
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
@@ -436,11 +468,30 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
                 _dragOverlay(handWidth),
+                if (_handMenuOpen && _menuAnchor != null)
+                  Positioned.fill(child: _handMenu()),
               ],
             ),
           );
         },
       ),
+    );
+  }
+
+  /// Menu de la main ouvert par appui long (#2018) : trier, lier ou délier la sélection.
+  Widget _handMenu() {
+    final c = _c;
+    return RamiHandMenu(
+      anchor: _menuAnchor!,
+      onDismiss: _closeHandMenu,
+      onSort: () => c.sortBy(RamiSortMode.rank),
+      onLink: c.linkSelected,
+      onUnlink: c.unlinkSelected,
+      sortLabel: Strings.ramiMenuSort,
+      linkLabel: Strings.ramiMenuLink,
+      unlinkLabel: Strings.ramiMenuUnlink,
+      canLink: c.canLinkSelected,
+      canUnlink: c.canUnlinkSelected,
     );
   }
 
@@ -761,7 +812,7 @@ class _RamiScreenState extends State<RamiScreen>
                   active: _c.myTurn,
                   replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                   pointsChip: _stagedPointsChip(),
-                  onTap: () => _showSeatInfo(0),
+                  onTap: _openHandMenu,
                 ),
               ),
             ),
@@ -1482,6 +1533,22 @@ class _RamiScreenState extends State<RamiScreen>
         final dragAt = shown.indexWhere((card) => card.id == dragId);
         final order = ramiDrawOrder(m, dragAt >= 0 ? dragAt : null);
 
+        // Paquets liés (#2018) : positions absolues, sinon pas uniforme (voir leftOf).
+        final linkedLefts = _linkedHandLefts(
+          c,
+          shown,
+          gapAt,
+          width,
+          avail,
+          inset,
+        );
+        double leftOf(int j) {
+          if (linkedLefts != null) return linkedLefts[j];
+          final origin = gapAt >= 0 ? spreadPad : pad;
+          final stride = gapAt >= 0 ? spreadStep : step;
+          return origin + j * stride + ramiGapOffset(j, gapAt, width);
+        }
+
         // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
         double arcAngle(int j) => ramiHandArcAngle(j, m);
 
@@ -1497,9 +1564,7 @@ class _RamiScreenState extends State<RamiScreen>
               for (final j in order)
                 RamiHandSlot(
                   id: shown[j].id,
-                  left: (gapAt >= 0 ? spreadPad : pad) +
-                      j * (gapAt >= 0 ? spreadStep : step) +
-                      ramiGapOffset(j, gapAt, width),
+                  left: leftOf(j),
                   top: lift + ramiHandArcDrop(arcAngle(j), width),
                   angle: arcAngle(j),
                   child: Transform.rotate(
@@ -1517,6 +1582,26 @@ class _RamiScreenState extends State<RamiScreen>
         );
       },
     );
+  }
+
+  /// Positions absolues des cartes de la main quand des paquets sont liés (#2018), ou null.
+  /// Pas de dépôt en cours (gapAt >= 0) : la main garde son écartement habituel.
+  List<double>? _linkedHandLefts(
+    RamiController c,
+    List<rules.RamiCard> shown,
+    int gapAt,
+    double width,
+    double avail,
+    double inset,
+  ) {
+    if (c.links.isEmpty || gapAt >= 0 || shown.isEmpty) return null;
+    final joined = [
+      for (var j = 0; j < shown.length - 1; j++)
+        c.links.sameGroup(shown[j].id, shown[j + 1].id),
+    ];
+    final relative = ramiHandLinkedLefts(joined, width, avail);
+    final origin = ramiHandCenterPad(inset, avail, relative.last + width);
+    return [for (final left in relative) origin + left];
   }
 
   Widget _handCard(

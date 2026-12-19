@@ -170,6 +170,9 @@ abstract final class Strings {
   static String get ramiCannotLayOff => t('ramiCannotLayOff');
   static String get ramiSelectCardThenMeld => t('ramiSelectCardThenMeld');
   static String get ramiSelectDiscard => t('ramiSelectDiscard');
+  static String get ramiMenuSort => t('ramiMenuSort');
+  static String get ramiMenuLink => t('ramiMenuLink');
+  static String get ramiMenuUnlink => t('ramiMenuUnlink');
   static String get ramiCannotDiscardTaken => t('ramiCannotDiscardTaken');
   static String get ramiDiscardRefused => t('ramiDiscardRefused');
   static String get ramiDiscardNeedsLay => t('ramiDiscardNeedsLay');

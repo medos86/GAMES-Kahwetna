@@ -176,6 +176,9 @@ const Map<String, String> frTexts = {
   'ramiCannotLayOff': 'Cette carte ne peut pas être ajoutée ici',
   'ramiSelectCardThenMeld': 'Sélectionne une carte, puis la combinaison',
   'ramiSelectDiscard': 'Sélectionne la carte à défausser',
+  'ramiMenuSort': 'Trier',
+  'ramiMenuLink': 'Lier',
+  'ramiMenuUnlink': 'Délier',
   'ramiCannotDiscardTaken':
       'Tu ne peux pas défausser la carte prise à la défausse',
   'ramiDiscardRefused': 'Défausse impossible',
