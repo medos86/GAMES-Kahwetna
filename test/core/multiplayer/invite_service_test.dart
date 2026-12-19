@@ -211,11 +211,12 @@ void main() {
     expect(invites.deleted, isEmpty);
   });
 
-  test('refuser supprime l\'invitation et libère la salle', () async {
+  test('refuser marque la salle refusée et supprime l\'invitation', () async {
     final invite = await sendOne();
     await service.decline(uid: 'bob', invite: invite);
     expect(invites.deleted, [invite.id]);
-    expect(rooms.cancelled, [invite.roomId]);
+    expect(decliner.declined, [invite.roomId]);
+    expect(rooms.cancelled, isEmpty, reason: 'salle conservée');
   });
 
   test('dismiss retire l\'invitation sans toucher à la salle', () async {
