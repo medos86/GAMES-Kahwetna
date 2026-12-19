@@ -31,6 +31,10 @@ jobs:
       - name: Dépendances
         run: flutter pub get
 
+      - name: DIAG format show
+        continue-on-error: true
+        run: dart format --output=show test/core/multiplayer/invite_service_test.dart
+
       - name: Formatage (dart format)
         # Le pipeline échoue si un fichier Dart n'est pas formaté.
         run: dart format --output=none --set-exit-if-changed .
