@@ -456,10 +456,25 @@ class RamiController extends PersistentGameController {
     notifyListeners();
   }
 
-  /// Trie la main ; le tri remet la main à plat, donc les liens sont défaits.
+  /// Trie les cartes libres de la main ; les paquets liés gardent leur place (#2020).
   void sortBy(RamiSortMode mode) {
-    _order = [for (final card in sortRamiHand(hand, mode)) card.id];
-    links.clear();
+    final shown = displayed;
+    final free = [
+      for (final card in shown)
+        if (links.groupIndexOf(card.id) == null) card,
+    ];
+    final sorted = sortRamiHand(free, mode);
+    final ids = <String>[];
+    var next = 0;
+    for (final card in shown) {
+      if (links.groupIndexOf(card.id) != null) {
+        ids.add(card.id);
+      } else {
+        ids.add(sorted[next].id);
+        next++;
+      }
+    }
+    _order = ids;
     notifyListeners();
   }
 
