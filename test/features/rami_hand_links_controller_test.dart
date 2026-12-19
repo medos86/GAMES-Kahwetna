@@ -120,9 +120,9 @@ void main() {
       final c = controllerWith([
         cr('x', 9),
         cr('a', 5),
-        cr('y', 2),
         cr('b', 6),
         cr('c', 7),
+        cr('y', 2),
       ]);
       expect(c.canLinkSelected, isTrue);
       c.linkSelected();
