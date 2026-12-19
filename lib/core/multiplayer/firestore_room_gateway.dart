@@ -44,10 +44,12 @@ JoinOutcome joinOutcomeFromWire(String? wire) {
 const String kNoCoinsNoticeType = 'noCoins';
 
 /// Contenu de la notice : `at` est l'horodatage serveur, que les règles comparent à request.time.
-Map<String, Object> buildNoCoinsNotice() => {
-      'type': kNoCoinsNoticeType,
-      'at': FieldValue.serverTimestamp(),
-    };
+Map<String, Object> buildNoCoinsNotice() {
+  return {
+    'type': kNoCoinsNoticeType,
+    'at': FieldValue.serverTimestamp(),
+  };
+}
 
 /// Traduit l'erreur serveur : solde insuffisant devient une exception dédiée.
 Never throwCallableError(FirebaseFunctionsException error) {
@@ -130,7 +132,9 @@ class FirestoreRoomGateway implements RoomGateway {
   /// l'exception « pas assez de pièces » reste la seule remontée à l'ami.
   Future<void> _postNoCoinsNotice(String code) async {
     try {
-      await db.collection('rooms').doc(code).update({'notice': buildNoCoinsNotice()});
+      await db.collection('rooms').doc(code).update({
+        'notice': buildNoCoinsNotice(),
+      });
     } catch (_) {
       return;
     }
