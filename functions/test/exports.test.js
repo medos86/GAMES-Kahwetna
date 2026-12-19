@@ -14,6 +14,7 @@ const EXPECTED = [
   'deleteAccount',
   'forfeitOnDisconnect',
   'joinRoomPaid',
+  'notifyInviteClosed',
   'notifyInviteCreated',
 ];
 

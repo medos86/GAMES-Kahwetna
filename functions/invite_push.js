@@ -1,5 +1,6 @@
-// Notification push d'une invitation (issue #1985, partie envoi).
-// Texte générique : ni pseudo ni données de jeu, pour rester lisible sur l'écran verrouillé.
+// Notifications push d'une invitation (issue #1985, partie envoi).
+// - Invitation créée : notification visible, texte générique (ni pseudo ni données de jeu).
+// - Invitation supprimée (acceptée, refusée, expirée, annulée) : message silencieux qui retire la notification.
 // Les jetons sont lus dans users/{uid}/devices/{jeton} ; un jeton invalide est supprimé.
 
 const INVITE_PUSH_TEXT = {
@@ -27,7 +28,7 @@ function usableTokens(tokens) {
   return [...seen];
 }
 
-/** Charge utile d'une invitation pour un groupe de jetons de même langue. */
+/** Charge utile visible : une invitation vient d'arriver. */
 function buildInvitePush({ tokens, inviteId, locale }) {
   const text = textFor(locale);
   return {
@@ -35,6 +36,19 @@ function buildInvitePush({ tokens, inviteId, locale }) {
     notification: { title: text.title, body: text.body },
     data: { type: 'invite', inviteId },
     android: { collapseKey: inviteId },
+  };
+}
+
+/** Charge utile silencieuse : l'invitation n'existe plus, la notification doit disparaître. */
+function buildInviteClosePush({ tokens, inviteId }) {
+  return {
+    tokens: usableTokens(tokens),
+    data: { type: 'invite_closed', inviteId },
+    android: { priority: 'high', collapseKey: inviteId },
+    apns: {
+      headers: { 'apns-priority': '5' },
+      payload: { aps: { 'content-available': 1 } },
+    },
   };
 }
 
@@ -47,11 +61,8 @@ function invalidTokensFrom(tokens, responses) {
   return invalid;
 }
 
-/**
- * Envoie la notification au destinataire [uid] de l'invitation [inviteId].
- * Retourne { sent, pruned }. Sans jeton, ne touche pas à FCM.
- */
-async function notifyInvitee({ db, messaging, uid, inviteId }) {
+/** Envoie [build] à chaque appareil de [uid], un envoi par langue. Retourne { sent, pruned }. */
+async function pushToDevices({ db, messaging, uid, build }) {
   const snap = await db.collection(`users/${uid}/devices`).get();
   const byLocale = new Map();
   for (const doc of snap.docs) {
@@ -63,7 +74,7 @@ async function notifyInvitee({ db, messaging, uid, inviteId }) {
   let sent = 0;
   let pruned = 0;
   for (const [locale, rawTokens] of byLocale) {
-    const message = buildInvitePush({ tokens: rawTokens, inviteId, locale });
+    const message = build({ tokens: rawTokens, locale });
     if (message.tokens.length === 0) continue;
     const res = await messaging.sendEachForMulticast(message);
     sent += res.successCount;
@@ -75,4 +86,32 @@ async function notifyInvitee({ db, messaging, uid, inviteId }) {
   return { sent, pruned };
 }
 
-module.exports = { INVITE_PUSH_TEXT, buildInvitePush, invalidTokensFrom, notifyInvitee, usableTokens };
+/** Notifie le destinataire [uid] qu'une invitation [inviteId] vient d'être créée. */
+function notifyInvitee({ db, messaging, uid, inviteId }) {
+  return pushToDevices({
+    db,
+    messaging,
+    uid,
+    build: ({ tokens, locale }) => buildInvitePush({ tokens, inviteId, locale }),
+  });
+}
+
+/** Retire la notification de [inviteId] chez le destinataire [uid]. */
+function notifyInviteClosed({ db, messaging, uid, inviteId }) {
+  return pushToDevices({
+    db,
+    messaging,
+    uid,
+    build: ({ tokens }) => buildInviteClosePush({ tokens, inviteId }),
+  });
+}
+
+module.exports = {
+  INVITE_PUSH_TEXT,
+  buildInvitePush,
+  buildInviteClosePush,
+  invalidTokensFrom,
+  notifyInvitee,
+  notifyInviteClosed,
+  usableTokens,
+};
