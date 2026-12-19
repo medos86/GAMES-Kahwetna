@@ -114,6 +114,17 @@ class JokerSlot {
   Map<String, dynamic> toJson() => {'card': card.toJson(), 'index': index};
 }
 
+/// Jokers cachés lus dans une sauvegarde : liste (format actuel) ou objet unique (ancien format).
+List<JokerSlot> _hiddenSlotsFromJson(Object? value) {
+  if (value is List) {
+    return [
+      for (final slot in value)
+        JokerSlot.fromJson(slot as Map<String, dynamic>),
+    ];
+  }
+  return [JokerSlot.fromJson(value as Map<String, dynamic>)];
+}
+
 class RamiState {
   const RamiState({
     required this.targetScore,
@@ -185,17 +196,8 @@ class RamiState {
         hiddenJokers: json['hiddenJokers'] == null
             ? const {}
             : {
-                // Ancien format : un seul joker caché par paquet (objet). Nouveau : une liste.
                 for (final e in (json['hiddenJokers'] as Map).entries)
-                  e.key as String: e.value is List
-                      ? [
-                          for (final s in e.value as List)
-                            JokerSlot.fromJson(s as Map<String, dynamic>),
-                        ]
-                      : [
-                          JokerSlot.fromJson(
-                              e.value as Map<String, dynamic>),
-                        ],
+                  e.key as String: _hiddenSlotsFromJson(e.value),
               },
         layOffs: json['layOffs'] == null
             ? const {}
