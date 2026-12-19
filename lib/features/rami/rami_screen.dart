@@ -1373,7 +1373,7 @@ class _RamiScreenState extends State<RamiScreen>
                   !rules.meldIsSet(meld.cards)
               ? ramiJokerSides(g, c.selectedCardId!, meld.id)
               : null,
-          hiddenJoker: g.hiddenJokers[meld.id],
+          hiddenJokers: g.hiddenJokers[meld.id] ?? const [],
           arriving: landing,
           draggingId: _drag?.id,
           onTap: c.layEligible

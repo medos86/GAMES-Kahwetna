@@ -13,7 +13,7 @@ RamiState base({
   required List<bool> opened,
   required List<Meld> table,
   required List<List<RamiCard>> staged,
-  required Map<String, JokerSlot> hidden,
+  required Map<String, List<JokerSlot>> hidden,
 }) =>
     dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0).copyWith(
       phase: RamiPhase.play,
@@ -52,7 +52,7 @@ void main() {
           opened: [true, false, false, false],
           table: [stagedMeld],
           staged: [stagedMeld.cards],
-          hidden: {'m1': hiddenSlot},
+          hidden: {'m1': [hiddenSlot]},
         );
         expect(canDiscard(state), isTrue);
         final next = discardCard(state, 'last');
@@ -69,7 +69,7 @@ void main() {
           opened: [true, false, false, false],
           table: [stagedMeld],
           staged: [stagedMeld.cards],
-          hidden: {'m1': hiddenSlot},
+          hidden: {'m1': [hiddenSlot]},
         );
         expect(canDiscard(state), isFalse);
         final next = discardCard(state, 'last');
@@ -91,7 +91,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld, other],
         staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
+        hidden: {'m1': [hiddenSlot]},
       );
       final next = layOff(state, 'c6', 'm2');
       expect(identical(next, state), isFalse);
@@ -113,7 +113,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld, other],
         staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
+        hidden: {'m1': [hiddenSlot]},
       );
       // Le 2 de carreau ne forme pas de suite avec 3-4-5 de trèfle : refusé.
       final next = layOff(state, 'd2', 'm2');
@@ -129,7 +129,7 @@ void main() {
         opened: [false, false, false, false],
         table: [stagedMeld],
         staged: [stagedMeld.cards],
-        hidden: {'m1': hiddenSlot},
+        hidden: {'m1': [hiddenSlot]},
       );
       final next = cancelStaged(state);
       expect(next.table, isEmpty);

@@ -13,7 +13,7 @@ RamiState base({
   required List<bool> opened,
   required List<Meld> table,
   required List<List<RamiCard>> staged,
-  Map<String, JokerSlot> hidden = const {},
+  Map<String, List<JokerSlot>> hidden = const {},
 }) =>
     dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0).copyWith(
       phase: RamiPhase.play,

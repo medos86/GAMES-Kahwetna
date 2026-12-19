@@ -185,9 +185,17 @@ class RamiState {
         hiddenJokers: json['hiddenJokers'] == null
             ? const {}
             : {
+                // Ancien format : un seul joker caché par paquet (objet). Nouveau : une liste.
                 for (final e in (json['hiddenJokers'] as Map).entries)
-                  e.key as String:
-                      JokerSlot.fromJson(e.value as Map<String, dynamic>),
+                  e.key as String: e.value is List
+                      ? [
+                          for (final s in e.value as List)
+                            JokerSlot.fromJson(s as Map<String, dynamic>),
+                        ]
+                      : [
+                          JokerSlot.fromJson(
+                              e.value as Map<String, dynamic>),
+                        ],
               },
         layOffs: json['layOffs'] == null
             ? const {}
@@ -237,9 +245,10 @@ class RamiState {
   /// Les poses suivantes ne comptent plus dans la mise min du tour.
   final int turnFrozen;
 
-  /// Jokers cachés pendant le tour, par id de paquet (rami directe, #1392).
-  /// Tant qu'il y en a, on ne peut ni défausser ni poser ailleurs : il faut annuler.
-  final Map<String, JokerSlot> hiddenJokers;
+  /// Jokers cachés pendant le tour, par id de paquet (rami directe, #1392). Un paquet peut en
+  /// avoir plusieurs (#2036). Tant qu'il y en a, on ne peut ni défausser ni poser ailleurs : il
+  /// faut annuler.
+  final Map<String, List<JokerSlot>> hiddenJokers;
 
   /// Cartes posées avant ouverture sur un paquet qui n'a pas été posé ce tour (rami directe),
   /// par id de paquet. Annuler la remise les reprend en main et retire le paquet de ces cartes.
@@ -269,7 +278,7 @@ class RamiState {
     List<String>? turnMeldIds,
     int? turnOpenMin,
     int? turnFrozen,
-    Map<String, JokerSlot>? hiddenJokers,
+    Map<String, List<JokerSlot>>? hiddenJokers,
     Map<String, List<RamiCard>>? layOffs,
     List<List<int>>? roundHistory,
   }) {
@@ -335,7 +344,8 @@ class RamiState {
         'turnFrozen': turnFrozen,
         'roundHistory': roundHistory,
         'hiddenJokers': {
-          for (final e in hiddenJokers.entries) e.key: e.value.toJson(),
+          for (final e in hiddenJokers.entries)
+            e.key: [for (final s in e.value) s.toJson()],
         },
         'layOffs': {
           for (final e in layOffs.entries)
@@ -596,11 +606,14 @@ RamiState cancelStaged(RamiState state) {
   final returnedJokers = <RamiCard>[];
   final table = <Meld>[];
   for (final meld in state.table) {
-    final slot = state.hiddenJokers[meld.id];
-    if (slot != null && _stagedGroupIndex(state, meld.id) >= 0) {
-      returnedJokers.add(slot.card);
-    } else if (slot != null) {
-      final cards = [...meld.cards]..[slot.index] = slot.card;
+    final slots = state.hiddenJokers[meld.id] ?? const <JokerSlot>[];
+    if (slots.isNotEmpty && _stagedGroupIndex(state, meld.id) >= 0) {
+      returnedJokers.addAll(slots.map((slot) => slot.card));
+    } else if (slots.isNotEmpty) {
+      final cards = [...meld.cards];
+      for (final slot in slots) {
+        cards[slot.index] = slot.card;
+      }
       restoredIds.addAll(cards.map((card) => card.id));
       table.add(Meld(id: meld.id, cards: cards, owner: meld.owner));
     } else if (!meld.cards.every((card) => posed.contains(card.id))) {
@@ -690,7 +703,6 @@ RamiState? _replaceStagedJoker(
     RamiState state, RamiCard card, String meldId, int stagedIndex) {
   final seat = state.turn;
   if (state.opened[seat] || card.isJoker) return null;
-  if (state.hiddenJokers.containsKey(meldId)) return null;
   final meldIndex = state.table.indexWhere((item) => item.id == meldId);
   if (meldIndex < 0) return null;
   final meld = state.table[meldIndex];
@@ -726,7 +738,11 @@ RamiState? _replaceStagedJoker(
       layOffs: layOffs,
       hiddenJokers: {
         ...state.hiddenJokers,
-        meldId: JokerSlot(card: joker, index: jokerIndex),
+        // Plusieurs jokers peuvent être cachés sur un même paquet (#2036).
+        meldId: [
+          ...?state.hiddenJokers[meldId],
+          JokerSlot(card: joker, index: jokerIndex),
+        ],
       },
     ),
     seat,
