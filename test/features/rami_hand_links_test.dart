@@ -89,7 +89,7 @@ void main() {
       expect(links.isEmpty, isTrue);
     });
 
-    test('les groupes exposés ne sont pas modifiables de l\'extérieur', () {
+    test("les groupes exposés ne sont pas modifiables de l'extérieur", () {
       final links = RamiHandLinks();
       links.link(['a', 'b']);
       expect(() => links.groups.first.add('z'), throwsUnsupportedError);
@@ -97,7 +97,7 @@ void main() {
   });
 
   group('ramiHandLinkedLefts', () {
-    test('une main vide ou d\'une carte a son coin à zéro', () {
+    test("une main vide ou d'une carte a son coin à zéro", () {
       expect(ramiHandLinkedLefts([], 100, 800), [0]);
     });
 
