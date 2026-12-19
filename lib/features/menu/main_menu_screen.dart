@@ -44,6 +44,7 @@ import 'online/chkobba_table_cards.dart';
 import 'online/online_room_panel.dart';
 import '../stats/game_stats_entry.dart';
 import '../../core/i18n/app_language.dart';
+import '../../widgets/background_load_error.dart';
 
 part 'main_menu/menu_background.dart';
 part 'main_menu/menu_header.dart';
