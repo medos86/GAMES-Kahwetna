@@ -382,7 +382,7 @@ void main() {
     expect(rooms.joinCalls, 1);
   });
 
-  test('sans confirmation serveur : pas d\'envoi affiché, salle libérée', () async {
+  test('sans confirmation : rien d\'affiché, salle libérée', () async {
     invites.unconfirmed = true;
     var sent = 0;
     await expectLater(
