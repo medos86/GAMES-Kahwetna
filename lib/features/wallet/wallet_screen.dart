@@ -8,18 +8,21 @@ import '../../core/wallet/wallet_source.dart';
 import '../../core/wallet/wallet_state.dart';
 import '../../widgets/comic/comic_gradient_backdrop.dart';
 import '../../widgets/pressable.dart';
-import 'earn_coins_screen.dart';
+import 'watch_ad_for_coins.dart';
 
 /// Écran Portefeuille (issue #1934) : solde animé, pubs du jour, historique des pièces,
 /// et un bouton pour gagner des pièces. Ouvert par un tap sur le bloc profil du menu.
 class WalletScreen extends StatelessWidget {
-  const WalletScreen({super.key, this.wallet, this.ledger});
+  const WalletScreen({super.key, this.wallet, this.ledger, this.watchAd});
 
   /// Solde en direct. Null : joueur hors ligne, l'écran invite à se connecter.
   final WalletSource? wallet;
 
   /// Historique en direct. Par défaut : le réel (Firestore).
   final WalletLedgerSource? ledger;
+
+  /// Pub récompensée (tests). Par défaut : le service partagé.
+  final Future<bool> Function()? watchAd;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +53,7 @@ class WalletScreen extends StatelessWidget {
                     : _WalletBody(
                         wallet: source,
                         ledger: ledger ?? liveWalletLedgerSource(),
+                        watchAd: watchAd,
                       ),
               ),
             ],
@@ -104,10 +108,15 @@ class _WalletHeader extends StatelessWidget {
 }
 
 class _WalletBody extends StatelessWidget {
-  const _WalletBody({required this.wallet, required this.ledger});
+  const _WalletBody({
+    required this.wallet,
+    required this.ledger,
+    this.watchAd,
+  });
 
   final WalletSource wallet;
   final WalletLedgerSource ledger;
+  final Future<bool> Function()? watchAd;
 
   @override
   Widget build(BuildContext context) {
@@ -118,11 +127,15 @@ class _WalletBody extends StatelessWidget {
           stream: wallet.watch(),
           builder: (context, snapshot) {
             final state = snapshot.data ?? WalletState.empty;
-            return _BalanceCard(state: state);
+            return Column(
+              children: [
+                _BalanceCard(state: state),
+                const SizedBox(height: 16),
+                _EarnButton(state: state, watchAd: watchAd),
+              ],
+            );
           },
         ),
-        const SizedBox(height: 16),
-        _EarnButton(wallet: wallet),
         const SizedBox(height: 24),
         Text(
           Strings.walletHistoryTitle,
@@ -231,19 +244,22 @@ class _BalanceCard extends StatelessWidget {
 
 /// Bouton jaune BD qui ouvre « Gagner des pièces » (vidéos récompensées).
 class _EarnButton extends StatelessWidget {
-  const _EarnButton({required this.wallet});
+  const _EarnButton({required this.state, this.watchAd});
 
-  final WalletSource wallet;
+  final WalletState state;
+  final Future<bool> Function()? watchAd;
 
   @override
   Widget build(BuildContext context) {
+    final limitReached =
+        state.adsTodayOn(parisDayKey(DateTime.now())) >= kDailyAdLimit;
     return Pressable(
       key: const ValueKey('wallet-earn-button'),
       semanticLabel: Strings.walletEarnTitle,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EarnCoinsScreen(wallet: wallet),
-        ),
+      onTap: () => watchAdForCoins(
+        context,
+        limitReached: limitReached,
+        watchAd: watchAd,
       ),
       child: Container(
         height: 56,

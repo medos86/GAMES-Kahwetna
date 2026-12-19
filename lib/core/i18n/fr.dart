@@ -386,8 +386,7 @@ const Map<String, String> frTexts = {
   'walletHistoryOther': 'Opération',
   'walletWatchAd': 'Regarder une pub',
   'walletToday': 'aujourd’hui',
-  'walletNoAd':
-      'Pas de pub disponible pour l’instant. Réessaie dans un instant.',
+  'walletNoAd': 'Pas de pub disponible maintenant. Reviens plus tard.',
   'walletLimitReached': 'Limite atteinte pour aujourd’hui. Reviens demain.',
   'walletCostLabel': 'Coût :',
   'walletYourBalance': 'Ton solde :',
