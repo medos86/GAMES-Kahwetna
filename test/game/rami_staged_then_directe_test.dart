@@ -63,7 +63,7 @@ void main() {
     final cards = ids(meldOf(after, 'E1').cards);
 
     expect(cards, ['d10', 'dj', 'dq', 'dk']);
-    expect(after.hiddenJokers['E1']!.card.id, 'jk');
+    expect(after.hiddenJokers['E1']!.single.card.id, 'jk');
     expect(ids(after.hands[0]).contains('dq'), isFalse);
     expect(after.opened[0], isFalse);
   });
