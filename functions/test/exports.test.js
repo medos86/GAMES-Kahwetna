@@ -14,6 +14,7 @@ const EXPECTED = [
   'deleteAccount',
   'forfeitOnDisconnect',
   'joinRoomPaid',
+  'notifyInviteCreated',
 ];
 
 test('index.js exporte toutes les Cloud Functions attendues', () => {
