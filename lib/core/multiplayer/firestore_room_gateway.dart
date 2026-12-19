@@ -23,10 +23,11 @@ Future<Map<dynamic, dynamic>> _callFunction(
   FirebaseFunctions functions,
   String name,
   Map<String, dynamic> data,
-) {
-  return withNetworkTimeout(
+) async {
+  final result = await withNetworkTimeout(
     functions.httpsCallable(name).call<Map<dynamic, dynamic>>(data),
   );
+  return result.data;
 }
 
 /// Résultat de joinRoomPaid (functions/rooms.js) en valeur de l'application.
