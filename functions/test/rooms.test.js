@@ -1,7 +1,7 @@
 // Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
+const { createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, releaseHoldsForRooms, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
 
@@ -20,16 +20,16 @@ function fakeDb() {
   const data = new Map();
   let queue = Promise.resolve();
   // Requêtes where (une seule, sur un champ égal), pour les sous-collections.
-  const whereOn = (base) => (field, _op, value) => ({
-    limit: () => ({
-      get: async () => {
-        const docs = [...data.entries()]
-          .filter(([key, v]) => key.startsWith(`${base}/`) && !key.slice(base.length + 1).includes('/') && v[field] === value)
-          .map(([key, v]) => ({ id: key.slice(base.length + 1), data: () => v }));
-        return { empty: docs.length === 0, docs };
-      },
-    }),
-  });
+  const fieldOf = (v, field) => field.split('.').reduce((o, k) => o?.[k], v);
+  const whereOn = (base) => (field, _op, value) => {
+    const run = async () => {
+      const docs = [...data.entries()]
+        .filter(([key, v]) => key.startsWith(`${base}/`) && !key.slice(base.length + 1).includes('/') && fieldOf(v, field) === value)
+        .map(([key, v]) => ({ id: key.slice(base.length + 1), ref: { id: key.slice(base.length + 1) }, data: () => v }));
+      return { empty: docs.length === 0, docs };
+    };
+    return { get: run, limit: () => ({ get: run }) };
+  };
   const docWithWhere = (base) => {
     const ref = docPath(base);
     return (id) => {
@@ -39,7 +39,7 @@ function fakeDb() {
   };
   return {
     data,
-    collection: (name) => ({ doc: docWithWhere(name) }),
+    collection: (name) => ({ doc: docWithWhere(name), where: whereOn(name) }),
     runTransaction: (fn) => {
       const run = queue.then(() => {
         const writes = [];
@@ -346,4 +346,21 @@ test('refus : salle absente', async () => {
   const db = fakeDb();
   db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'NOPE' });
   assert.equal((await declineRoomPaid(db, { code: 'NOPE', uid: 'bob' })).outcome, 'notFound');
+});
+
+// Nettoyage des salles supprimées (#1979) : les réservations qui y pointent sont levées.
+test('nettoyage : lève la réservation pointant vers une salle supprimée seulement', async () => {
+  const db = fakeDb();
+  db.data.set('wallets/alice', { balance: 30, hold: { amount: 10, roomId: 'OLD1', until: NOW + 60_000 } });
+  db.data.set('wallets/bob', { balance: 30, hold: { amount: 10, roomId: 'KEEP', until: NOW + 60_000 } });
+  const n = await releaseHoldsForRooms(db, ['OLD1']);
+  assert.equal(n, 1);
+  assert.equal(db.data.get('wallets/alice').hold, null);
+  assert.equal(db.data.get('wallets/bob').hold.roomId, 'KEEP');
+});
+
+test('nettoyage : sans réservation liée, rien à faire', async () => {
+  const db = fakeDb();
+  db.data.set('wallets/alice', { balance: 30, hold: null });
+  assert.equal(await releaseHoldsForRooms(db, ['OLD1']), 0);
 });

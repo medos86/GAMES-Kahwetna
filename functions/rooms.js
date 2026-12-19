@@ -156,7 +156,30 @@ async function declineRoomPaid(db, { code, uid }) {
   });
 }
 
+/// Lève les réservations qui pointent vers des salles supprimées (#1979).
+/// Appelée par le nettoyage planifié : sans cela, une salle supprimée laisse
+/// une réservation jusqu'à son expiration. Chaque écriture est une transaction
+/// qui ne touche que les réservations encore liées à cette salle.
+async function releaseHoldsForRooms(db, roomIds) {
+  let released = 0;
+  for (const roomId of roomIds) {
+    const snap = await db.collection('wallets').where('hold.roomId', '==', roomId).get();
+    for (const doc of snap.docs) {
+      const walletRef = db.collection('wallets').doc(doc.id);
+      await db.runTransaction(async (tx) => {
+        const wallet = await tx.get(walletRef);
+        if (wallet.exists && wallet.data().hold?.roomId === roomId) {
+          tx.set(walletRef, { ...wallet.data(), hold: null });
+          released++;
+        }
+      });
+    }
+  }
+  return released;
+}
+
 module.exports = {
+  releaseHoldsForRooms,
   cancelRoomPaid,
   declineRoomPaid,
   ROOM_PLAYER_COUNT,

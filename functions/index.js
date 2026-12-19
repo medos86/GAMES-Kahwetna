@@ -120,6 +120,8 @@ exports.cleanupStaleRooms = onSchedule(
       ids.slice(i, i + 400).forEach((id) => batch.delete(db.collection('rooms').doc(id)));
       await batch.commit();
     }
+    // Les réservations pointant vers ces salles sont levées aussi (#1979).
+    await rooms.releaseHoldsForRooms(db, ids);
   },
 );
 
