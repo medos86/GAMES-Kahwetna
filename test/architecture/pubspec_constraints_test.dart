@@ -27,29 +27,26 @@ void main() {
       final match = RegExp(r'^  ([a-z_]+): any\s*$').firstMatch(line);
       if (match != null) anyDeps.add(match.group(1)!);
     }
-    final unexpected = anyDeps.where((d) => !_remainingAny.contains(d)).toList();
+    final unexpected = anyDeps.where((d) => !_remainingAny.contains(d));
+    const hint = 'Donner une contrainte ^x.y.z.';
     expect(
       unexpected,
       isEmpty,
-      reason:
-          'Dépendances en any non listées : $unexpected. '
-          'Donner une contrainte ^x.y.z.',
+      reason: 'Dépendances en any non listées : $unexpected. $hint',
     );
   });
 
   test('les dépendances déjà verrouillées ont une contrainte ^', () {
     final content = File('pubspec.yaml').readAsStringSync();
-    for (final name in [
+    const names = [
       'flutter_soloud',
       'flutter_svg',
       'shared_preferences',
       'flutter_lints',
-    ]) {
-      expect(
-        content,
-        contains(RegExp('^  $name: \\^', multiLine: true)),
-        reason: name,
-      );
+    ];
+    for (final name in names) {
+      final pattern = RegExp('^  $name: \\^', multiLine: true);
+      expect(content, contains(pattern), reason: name);
     }
   });
 }
