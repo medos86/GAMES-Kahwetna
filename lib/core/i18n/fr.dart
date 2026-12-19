@@ -398,6 +398,10 @@ const Map<String, String> frTexts = {
   'targetOffline': 'Joueur pas en ligne',
   'inviteNotFriends': 'Vous n\'êtes plus amis.',
   'connectionLost': 'Connexion perdue. Réessaie.',
+  'challengeTitle': 'Défi envoyé !',
+  'challengeWaitingFor': 'En attente de {name}…',
+  'challengeWaitingAny': 'En attente de ton ami…',
+  'challengeCancel': 'Annuler le défi',
   'inviteGone': 'Le défi n\'est plus disponible.',
   'invitePending':
       'Une invitation est déjà en attente. Réessaie dans un instant.',

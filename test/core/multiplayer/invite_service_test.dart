@@ -289,4 +289,21 @@ void main() {
     expect(invites.deleted, [invite.id]);
     expect(rooms.cancelled, isEmpty, reason: 'salle conservée');
   });
+
+  test('annulation d\'un défi envoyé supprime tout', () async {
+    final invite = await sendOne();
+    await service.cancelSent(
+      fromUid: 'alice',
+      targetUid: 'bob',
+      game: 'rami',
+      roomId: invite.roomId,
+    );
+    expect(invites.deleted, [invite.id]);
+    expect(rooms.cancelled, [invite.roomId]);
+    expect(
+      decliner.declined,
+      isEmpty,
+      reason: 'une annulation n\'est pas un refus',
+    );
+  });
 }

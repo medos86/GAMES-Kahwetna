@@ -142,6 +142,26 @@ class InviteService {
     return invites.delete(uid, invite.id);
   }
 
+  /// L'expéditeur annule un défi qu'il a envoyé (#1977). L'invitation et la salle
+  /// disparaissent et la réservation est levée.
+  Future<void> cancelSent({
+    required String fromUid,
+    required String targetUid,
+    required String game,
+    required String roomId,
+  }) {
+    return cancel(
+      targetUid: targetUid,
+      invite: FriendInvite(
+        id: inviteId(fromUid: fromUid, game: game),
+        fromUid: fromUid,
+        game: game,
+        roomId: roomId,
+        expiresAt: clock(),
+      ),
+    );
+  }
+
   /// L'expéditeur annule sa propre invitation, avant qu'elle ne soit acceptée.
   Future<void> cancel({
     required String targetUid,

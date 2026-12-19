@@ -17,10 +17,10 @@ import '../../core/multiplayer/room_snapshot.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/strings.dart';
 import '../../core/wallet/wallet_source.dart';
-import '../chkobba/online/waiting_countdown.dart';
 import '../wallet/entry_cost_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
+import 'challenge_waiting_card.dart';
 import 'invite_messages.dart';
 import 'invite_feed.dart';
 
@@ -89,6 +89,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   late final Stream<List<String>> _incoming;
   StreamSubscription<RoomSnapshot?>? _roomSub;
   String? _waitingRoom;
+
+  /// Ami défié et son pseudo, pour l'écran d'attente (#1977).
+  String? _waitingFriend;
+  String? _waitingName;
 
   @override
   void initState() {
@@ -234,7 +238,40 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   Future<void> _inviteAndWait(String friend) async {
     final code = await _invite(friend);
     if (!mounted || code == null) return;
+    final name = await widget.publicNames?.nameOf(friend);
+    if (!mounted) return;
+    _waitingFriend = friend;
+    _waitingName = name;
     _watchForAcceptance(code);
+  }
+
+  /// Annule le défi envoyé (#1977). Si l'annulation échoue, on reste en attente et on le dit.
+  Future<void> _cancelWaiting() async {
+    final code = _waitingRoom;
+    final friend = _waitingFriend;
+    final invites = widget.invites;
+    if (code == null || friend == null || invites == null) return;
+    _roomSub?.cancel();
+    _roomSub = null;
+    try {
+      await invites.cancelSent(
+        fromUid: widget.uid,
+        targetUid: friend,
+        game: kInviteGameChkobba,
+        roomId: code,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _notify(Strings.connectionLost);
+      _watchForAcceptance(code);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _waitingRoom = null;
+      _waitingFriend = null;
+      _waitingName = null;
+    });
   }
 
   void _watchForAcceptance(String code) {
@@ -310,12 +347,11 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       if (waiting == null) return list;
       return Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: WaitingCountdown(
-              key: ValueKey(waiting),
-              onExpired: _onWaitExpired,
-            ),
+          ChallengeWaitingCard(
+            key: ValueKey(waiting),
+            friendName: _waitingName,
+            onCancel: () => unawaited(_cancelWaiting()),
+            onExpired: _onWaitExpired,
           ),
           Expanded(child: list),
         ],
