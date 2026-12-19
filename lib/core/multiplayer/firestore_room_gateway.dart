@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'network_guard.dart';
 import 'room_service.dart';
 
 /// Région des fonctions Cloud, comme les autres appels (deleteAccount).
@@ -16,6 +17,17 @@ const String kInvitePendingCode = 'already-exists';
 bool isNotEnoughCoinsCode(String code) => code == kNotEnoughCoinsCode;
 
 bool isInvitePendingCode(String code) => code == kInvitePendingCode;
+
+/// Appel d'une fonction Cloud bornée dans le temps (#1982).
+Future<Map<dynamic, dynamic>> _callFunction(
+  FirebaseFunctions functions,
+  String name,
+  Map<String, dynamic> data,
+) {
+  return withNetworkTimeout(
+    functions.httpsCallable(name).call<Map<dynamic, dynamic>>(data),
+  );
+}
 
 /// Résultat de joinRoomPaid (functions/rooms.js) en valeur de l'application.
 JoinOutcome joinOutcomeFromWire(String? wire) {
@@ -45,9 +57,7 @@ class FirestoreRoomDecliner implements RoomDecliner {
   @override
   Future<void> decline(String code) async {
     try {
-      await _functions
-          .httpsCallable('declineRoomPaid')
-          .call<Map<dynamic, dynamic>>({'code': code});
+      await _callFunction(_functions, 'declineRoomPaid', {'code': code});
     } on FirebaseFunctionsException catch (error) {
       throwCallableError(error);
     }
@@ -75,14 +85,12 @@ class FirestoreRoomGateway implements RoomGateway {
     String name,
   ) async {
     try {
-      final res = await _functions
-          .httpsCallable('createRoomPaid')
-          .call<Map<dynamic, dynamic>>({
+      final res = await _callFunction(_functions, 'createRoomPaid', {
         'code': code,
         'playerId': playerId,
         'name': name,
       });
-      return res.data['outcome'] == 'created';
+      return res['outcome'] == 'created';
     } on FirebaseFunctionsException catch (error) {
       throwCallableError(error);
     }
@@ -96,14 +104,12 @@ class FirestoreRoomGateway implements RoomGateway {
     String name,
   ) async {
     try {
-      final res = await _functions
-          .httpsCallable('joinRoomPaid')
-          .call<Map<dynamic, dynamic>>({
+      final res = await _callFunction(_functions, 'joinRoomPaid', {
         'code': code,
         'playerId': playerId,
         'name': name,
       });
-      return joinOutcomeFromWire(res.data['outcome'] as String?);
+      return joinOutcomeFromWire(res['outcome'] as String?);
     } on FirebaseFunctionsException catch (error) {
       throwCallableError(error);
     }
@@ -112,9 +118,7 @@ class FirestoreRoomGateway implements RoomGateway {
   @override
   Future<void> deleteRoom(String code) async {
     try {
-      await _functions
-          .httpsCallable('cancelRoomPaid')
-          .call<Map<dynamic, dynamic>>({'code': code});
+      await _callFunction(_functions, 'cancelRoomPaid', {'code': code});
     } on FirebaseFunctionsException catch (error) {
       throwCallableError(error);
     }

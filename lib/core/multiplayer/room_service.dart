@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'network_guard.dart';
 import 'room_code.dart';
 
 /// Nombre de joueurs par salle en ligne (Chkobba : 2 joueurs).
@@ -81,7 +82,14 @@ class RoomService {
   }) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
-      if (await gateway.createRoom(code, uid, playerId, name)) return code;
+      try {
+        if (await gateway.createRoom(code, uid, playerId, name)) return code;
+      } on ConnectionLostException {
+        // Le serveur a pu créer la salle avant la coupure : on la supprime, ce qui
+        // libère la réservation de pièces (#1982).
+        await _releaseQuietly(code);
+        rethrow;
+      }
     }
     throw const RoomCodeUnavailableException();
   }
@@ -96,6 +104,15 @@ class RoomService {
   }) async {
     if (!isValidRoomCode(rawCode)) return JoinOutcome.invalidCode;
     return gateway.joinRoom(normalizeRoomCode(rawCode), uid, playerId, name);
+  }
+
+  /// Supprime une salle sans lever d'erreur : sert à rattraper une création interrompue.
+  Future<void> _releaseQuietly(String code) async {
+    try {
+      await gateway.deleteRoom(code);
+    } catch (_) {
+      return;
+    }
   }
 
   /// Annule une table en attente : la salle disparaît.
