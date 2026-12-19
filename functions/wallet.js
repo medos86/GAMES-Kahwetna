@@ -11,6 +11,7 @@ const AD_REWARD = 30;
 const DAILY_AD_LIMIT = 15;
 const ENTRY_COST = 10;
 /// Durée d'une réservation (hold) pendant l'attente d'une invitation (issue #1915).
+// Égal à kInviteTtlSeconds (lib/core/multiplayer/friend_invites.dart) : test de parité (#1980).
 const HOLD_DURATION_MS = 60 * 1000;
 
 /// Jour calendaire (YYYY-MM-DD) à Paris : le compteur de pubs repart à minuit, heure de Paris.

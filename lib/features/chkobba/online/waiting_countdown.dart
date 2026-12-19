@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/multiplayer/friend_invites.dart';
+
 /// Durée d'attente de l'adversaire, en secondes.
-const int waitingCountdownSeconds = 60;
+const int waitingCountdownSeconds = kInviteTtlSeconds;
 
 /// Spinner avec compte à rebours pendant l'attente de l'adversaire.
 ///
