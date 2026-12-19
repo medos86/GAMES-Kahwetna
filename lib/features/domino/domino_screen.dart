@@ -15,6 +15,7 @@ import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
 import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/card_flight.dart';
+import '../../widgets/player_ring.dart';
 import '../../widgets/card_motion.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';

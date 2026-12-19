@@ -61,27 +61,7 @@ class _SidePanel extends StatelessWidget {
       activeSize: _sideAvatarActiveSize,
     );
     // Anneau 3D couleur du joueur (bleu, rouge pour l'adversaire).
-    final ring = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            Color.lerp(color, Colors.white, 0.45)!,
-            color,
-            Color.lerp(color, Colors.black, 0.35)!,
-          ],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black54,
-            offset: Offset(0, 3),
-            blurRadius: 2,
-          ),
-        ],
-      ),
-      child: avatar,
-    );
+    final ring = PlayerRing(color: color, child: avatar);
     // Avatar et gains tournent ensemble (#988). Emplacement de taille fixe (#954).
     // Appui sur l'avatar : popup avec les cartes gagnées et les Chkobbas (#984).
     final avatarSlot = GestureDetector(
