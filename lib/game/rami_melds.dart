@@ -98,7 +98,7 @@ bool isValidMeld(List<RamiCard> cards) {
 bool _isRedSuit(Suit? suit) => suit == Suit.deniers || suit == Suit.coupes;
 
 /// Brelan : si une seule carte a la couleur unique (rouge ou noire, les autres étant de l'autre couleur),
-/// elle passe en tête pour rester lisible.
+/// elle passe à droite (dernière position), là où elle est vue en entier.
 List<RamiCard> _uniqueColourFirst(List<RamiCard> cards) {
   final naturals = cards.where((c) => !c.isJoker).toList();
   final reds = naturals.where((c) => _isRedSuit(c.suit)).toList();
@@ -112,7 +112,7 @@ List<RamiCard> _uniqueColourFirst(List<RamiCard> cards) {
     unique = null;
   }
   if (unique == null) return cards;
-  return [unique, ...cards.where((c) => c.id != unique!.id)];
+  return [...cards.where((c) => c.id != unique!.id), unique];
 }
 
 List<RamiCard> arrangeMeld(List<RamiCard> cards) => _isSet(cards)

@@ -5,25 +5,25 @@ RamiCard _c(Suit suit, int rank) =>
     RamiCard(id: '${suit.name}-$rank', suit: suit, rank: rank);
 
 void main() {
-  test('brelan : la carte rouge unique passe en tête', () {
+  test('brelan : la carte rouge unique passe à droite', () {
     final cards = [
       _c(Suit.epees, 9),
       _c(Suit.batons, 9),
       _c(Suit.deniers, 9),
     ];
     final arranged = arrangeMeld(cards);
-    expect(arranged.first.suit, Suit.deniers);
+    expect(arranged.last.suit, Suit.deniers);
     expect(arranged.length, 3);
   });
 
-  test('brelan : la carte noire unique passe en tête', () {
+  test('brelan : la carte noire unique passe à droite', () {
     final cards = [
       _c(Suit.deniers, 4),
       _c(Suit.coupes, 4),
       _c(Suit.epees, 4),
     ];
     final arranged = arrangeMeld(cards);
-    expect(arranged.first.suit, Suit.epees);
+    expect(arranged.last.suit, Suit.epees);
   });
 
   test('brelan sans couleur unique : ordre inchangé', () {
