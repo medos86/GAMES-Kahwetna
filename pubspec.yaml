@@ -22,6 +22,7 @@ dependencies:
   firebase_core: any
   firebase_auth: any
   firebase_database: any
+  firebase_messaging: any
   cloud_firestore: any
   cloud_functions: any
   firebase_remote_config: any

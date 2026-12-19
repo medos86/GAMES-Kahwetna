@@ -10,7 +10,11 @@ import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/multiplayer/connection_watcher.dart';
+import '../../core/multiplayer/device_token_service.dart';
+import '../../core/multiplayer/device_tokens.dart';
+import '../../core/multiplayer/push_gateway.dart';
 import '../../core/multiplayer/presence_reader.dart';
 import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
@@ -41,6 +45,7 @@ class LiveFriendsScreen extends StatefulWidget {
     this.invites,
     this.inviteFeed,
     this.connection,
+    this.pushTokens,
     this.loadName,
     this.loadOnlineId,
     this.publicNames,
@@ -73,6 +78,9 @@ class LiveFriendsScreen extends StatefulWidget {
 
   /// Service d'envoi d'invitation. Null : le bouton « Inviter » est masqué.
   final InviteService? invites;
+
+  /// Enregistrement du jeton push après envoi d'invitation (#1985). Null : pas de push.
+  final DeviceTokenService? pushTokens;
 
   /// Suivi de la connexion temps réel (#1982). Null : pas d'alerte de coupure.
   final ConnectionWatcher? connection;
@@ -253,11 +261,28 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   Future<void> _inviteAndWait(String friend) async {
     final code = await _invite(friend);
     if (!mounted || code == null) return;
+    unawaited(_registerPush());
     final name = await widget.publicNames?.nameOf(friend);
     if (!mounted) return;
     _waitingFriend = friend;
     _waitingName = name;
     _watchForAcceptance(code);
+  }
+
+  /// Enregistre le jeton push après une action du joueur. Les erreurs sont ignorées :
+  /// l'invitation est déjà envoyée, la notification est un bonus (#1985).
+  Future<void> _registerPush() async {
+    final push = widget.pushTokens;
+    if (push == null) return;
+    try {
+      await push.ensureRegistered(
+        uid: widget.uid,
+        locale: appLanguage.value.name,
+        userActed: true,
+      );
+    } catch (_) {
+      // Ignoré : l'invitation est déjà envoyée.
+    }
   }
 
   /// Annule le défi envoyé (#1977). Si l'annulation échoue, on reste en attente et on le dit.
@@ -462,6 +487,12 @@ Future<Widget> _buildLiveFriendsScreen(
     watchRoom: (room) => watchRoomInFirestore(db, room),
     invites: invites,
     connection: RtdbConnectionWatcher(db: FirebaseDatabase.instance),
+    pushTokens: DeviceTokenService(
+      gateway: FirebaseMessagingGateway(),
+      registry: DeviceTokenRegistry(
+        store: FirestoreDeviceTokenStore(db: db),
+      ),
+    ),
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,
   );
