@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/strings.dart';
 import '../../core/theme/comic_palette.dart';
-import '../../core/theme/game_style.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/comic_button.dart';
 import '../../widgets/result_dialog.dart';
