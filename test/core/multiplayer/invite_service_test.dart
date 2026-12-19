@@ -337,4 +337,44 @@ void main() {
     expect(invites.deleted, isEmpty);
     expect(invites.stored, contains(invite.id));
   });
+
+  test('double tap sur Défier : un seul envoi, le second est refusé', () async {
+    final first = service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    final second = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(second, InviteRefusal.alreadyPending);
+    expect(await first, isNull);
+    expect(rooms.players, hasLength(1));
+    expect(invites.stored, hasLength(1));
+  });
+
+  test('double tap sur Accepter : une seule adhésion', () async {
+    final invite = await sendOne();
+    final first = service.accept(
+      uid: 'bob',
+      playerId: 'p2',
+      name: 'Bob',
+      invite: invite,
+    );
+    final second = await service.accept(
+      uid: 'bob',
+      playerId: 'p2',
+      name: 'Bob',
+      invite: invite,
+    );
+    expect(second, isNull);
+    expect(await first, JoinOutcome.joined);
+    expect(rooms.joinCalls, 1);
+  });
 }
