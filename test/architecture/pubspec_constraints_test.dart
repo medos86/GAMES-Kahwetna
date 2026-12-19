@@ -31,14 +31,25 @@ void main() {
     expect(
       unexpected,
       isEmpty,
-      reason: 'Dépendances en any non listées : $unexpected. Donner une contrainte ^x.y.z.',
+      reason:
+          'Dépendances en any non listées : $unexpected. '
+          'Donner une contrainte ^x.y.z.',
     );
   });
 
   test('les dépendances déjà verrouillées ont une contrainte ^', () {
     final content = File('pubspec.yaml').readAsStringSync();
-    for (final name in ['flutter_soloud', 'flutter_svg', 'shared_preferences', 'flutter_lints']) {
-      expect(content, contains(RegExp('^  $name: \\^', multiLine: true)), reason: name);
+    for (final name in [
+      'flutter_soloud',
+      'flutter_svg',
+      'shared_preferences',
+      'flutter_lints',
+    ]) {
+      expect(
+        content,
+        contains(RegExp('^  $name: \\^', multiLine: true)),
+        reason: name,
+      );
     }
   });
 }
