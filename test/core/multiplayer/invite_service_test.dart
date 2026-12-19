@@ -60,7 +60,7 @@ class _FakeRooms implements RoomGateway {
   final Map<String, List<String>> players = {};
   final List<String> cancelled = [];
   final List<String> declinedCodes = [];
-  /// Nombre d'annulations qui échouent avant de réussir (panne réseau simulée).
+  // Nombre d'annulations qui échouent avant de réussir (panne réseau simulée).
   int failingCancels = 0;
   JoinOutcome joinResult = JoinOutcome.joined;
   int joinCalls = 0;
@@ -331,10 +331,8 @@ void main() {
   test('annulation : deux échecs remontent, l\'invitation reste', () async {
     final invite = await sendOne();
     rooms.failingCancels = 2;
-    await expectLater(
-      service.cancel(targetUid: 'bob', invite: invite),
-      throwsA(isA<StateError>()),
-    );
+    final failed = service.cancel(targetUid: 'bob', invite: invite);
+    await expectLater(failed, throwsA(isA<StateError>()));
     expect(rooms.cancelled, isEmpty);
     expect(invites.deleted, isEmpty);
     expect(invites.stored, contains(invite.id));
