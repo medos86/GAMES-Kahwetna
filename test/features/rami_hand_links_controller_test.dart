@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
 
-rules.RamiCard c0(String id) => rules.RamiCard(id: id, suit: rules.Suit.epees, rank: 5);
+rules.RamiCard c0(String id) =>
+    rules.RamiCard(id: id, suit: rules.Suit.epees, rank: 5);
 
 RamiController controllerWith(List<rules.RamiCard> hand) {
   final base = rules.dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
