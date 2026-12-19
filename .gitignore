@@ -48,3 +48,7 @@ ios/Flutter/flutter_export_environment.sh
 
 # Dépendances npm des Cloud Functions
 functions/node_modules/
+
+# Bytecode Python (#2001)
+__pycache__/
+*.pyc
