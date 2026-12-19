@@ -8,7 +8,7 @@ Widget _host(Widget child) => MaterialApp(
     );
 
 void main() {
-  testWidgets('affiche le total de chaque joueur, nom et score', (tester) async {
+  testWidgets('affiche le total de chaque joueur', (tester) async {
     tester.view.physicalSize = const Size(390, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

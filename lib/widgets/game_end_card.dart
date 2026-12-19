@@ -171,7 +171,8 @@ class _StandingsList extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: ComicPalette.ink,
-                        fontWeight: s.winner ? FontWeight.w900 : FontWeight.w600,
+                        fontWeight:
+                            s.winner ? FontWeight.w900 : FontWeight.w600,
                       ),
                     ),
                   ),
