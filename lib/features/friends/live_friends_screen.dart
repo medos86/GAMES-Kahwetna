@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/multiplayer/firebase_anonymous.dart';
+import '../../core/multiplayer/friend_invites.dart';
 import '../../core/multiplayer/firestore_invite_gateway.dart';
 import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/friend_code_store.dart';
 import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/presence_reader.dart';
 import '../../core/multiplayer/public_names.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/multiplayer/room_snapshot.dart';
@@ -147,6 +150,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       );
       // Un refus (ami bloqué, invitation déjà en attente) doit être visible :
       // sinon l'expéditeur attend une partie qui n'arrivera jamais (#1965).
+      if (refusal == InviteRefusal.targetOffline) {
+        _notify(Strings.targetOffline);
+        return null;
+      }
       if (refusal != null) {
         _notify(Strings.inviteNotSent);
         return null;
@@ -373,6 +380,7 @@ Future<Widget> _buildLiveFriendsScreen(
   final invites = InviteService(
     invites: FirestoreInviteGateway(db: db),
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
+    presence: RtdbPresenceReader(db: FirebaseDatabase.instance),
   );
   final names = FirestorePublicNames(db: db);
   // Le pseudo local est publié pour que les amis le voient (issue #1802).

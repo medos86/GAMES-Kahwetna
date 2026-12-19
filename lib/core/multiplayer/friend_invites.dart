@@ -19,6 +19,9 @@ enum InviteRefusal {
   /// Le destinataire a bloqué l'expéditeur.
   blockedByTarget,
 
+  /// Le destinataire n'est pas connecté : rien n'est créé (#1973).
+  targetOffline,
+
   /// Une invitation pour ce jeu est déjà en attente.
   alreadyPending,
 }
@@ -30,10 +33,12 @@ InviteRefusal? inviteRefusal({
   required bool areFriends,
   required bool targetBlockedSender,
   required bool pendingForSameGame,
+  bool targetOnline = true,
 }) {
   if (senderUid == targetUid) return InviteRefusal.self;
   if (!areFriends) return InviteRefusal.notFriends;
   if (targetBlockedSender) return InviteRefusal.blockedByTarget;
+  if (!targetOnline) return InviteRefusal.targetOffline;
   if (pendingForSameGame) return InviteRefusal.alreadyPending;
   return null;
 }

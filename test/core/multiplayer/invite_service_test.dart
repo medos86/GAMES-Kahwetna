@@ -1,7 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/friend_invites.dart';
 import 'package:kahwetne/core/multiplayer/invite_service.dart';
+import 'package:kahwetne/core/multiplayer/presence_reader.dart';
 import 'package:kahwetne/core/multiplayer/room_service.dart';
+
+/// Présence simulée : [online] décide si l'ami est connecté.
+class _FakePresence implements PresenceReader {
+  bool online = true;
+  int calls = 0;
+
+  @override
+  Future<bool> isOnline(String uid) async {
+    calls++;
+    return online;
+  }
+}
 
 /// Invitations en mémoire. [result] simule la réponse de la base à l'écriture.
 class _FakeInvites implements InviteGateway {
@@ -68,6 +81,7 @@ class _FakeRooms implements RoomGateway {
 void main() {
   late _FakeInvites invites;
   late _FakeRooms rooms;
+  late _FakePresence presence;
   late InviteService service;
   final now = DateTime(2026, 12, 14, 10);
   DateTime clock() => now;
@@ -75,9 +89,11 @@ void main() {
   setUp(() {
     invites = _FakeInvites();
     rooms = _FakeRooms();
+    presence = _FakePresence();
     service = InviteService(
       invites: invites,
       rooms: RoomService(gateway: rooms),
+      presence: presence,
       clock: clock,
     );
   });
@@ -213,5 +229,38 @@ void main() {
     final invite = invites.stored.values.single;
     expect(sentRoom, isNotNull);
     expect(sentRoom, invite.roomId);
+  });
+
+  test('ami hors ligne : refus, aucune salle ni invitation', () async {
+    presence.online = false;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(refusal, InviteRefusal.targetOffline);
+    expect(rooms.players, isEmpty);
+    expect(invites.stored, isEmpty);
+  });
+
+  test('ami en ligne : l\'envoi passe et la présence est lue', () async {
+    presence.online = true;
+    final invite = await sendOne();
+    expect(invite.roomId, isNotEmpty);
+    expect(presence.calls, 1);
+  });
+
+  test('non-ami : la présence n\'est pas interrogée', () async {
+    invites.friends = false;
+    await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(presence.calls, 0);
   });
 }

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 import '../../core/multiplayer/firebase_anonymous.dart';
 import '../../core/multiplayer/firestore_invite_gateway.dart';
 import '../../core/multiplayer/firestore_room_gateway.dart';
 import '../../core/multiplayer/invite_service.dart';
+import '../../core/multiplayer/presence_reader.dart';
 import '../../core/multiplayer/room_service.dart';
 import '../../core/services/profile_store.dart';
 
@@ -82,6 +84,7 @@ InviteFeed _buildLiveFeed() {
   final service = InviteService(
     invites: gateway,
     rooms: RoomService(gateway: FirestoreRoomGateway(db: db)),
+    presence: RtdbPresenceReader(db: FirebaseDatabase.instance),
   );
   final uid = firebaseAnonymousSignIn();
   final stream = inviteStreamFor(uid, gateway);

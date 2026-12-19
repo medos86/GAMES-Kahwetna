@@ -7,6 +7,7 @@ InviteRefusal? check({
   bool friends = true,
   bool blocked = false,
   bool pending = false,
+  bool online = true,
 }) {
   return inviteRefusal(
     senderUid: sender,
@@ -14,6 +15,7 @@ InviteRefusal? check({
     areFriends: friends,
     targetBlockedSender: blocked,
     pendingForSameGame: pending,
+    targetOnline: online,
   );
 }
 
@@ -32,6 +34,10 @@ void main() {
 
   test('un joueur qui a bloqué l\'expéditeur ne reçoit rien', () {
     expect(check(blocked: true), InviteRefusal.blockedByTarget);
+  });
+
+  test('ami hors ligne : refus targetOffline', () {
+    expect(check(online: false), InviteRefusal.targetOffline);
   });
 
   test('une seule invitation en attente par jeu', () {
