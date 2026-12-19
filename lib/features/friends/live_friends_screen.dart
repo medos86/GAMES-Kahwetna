@@ -105,6 +105,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   @override
   void dispose() {
     _roomSub?.cancel();
+    // Écran fermé pendant l'attente : la salle est libérée, donc la réservation aussi (#1979).
+    unawaited(releaseWaitingRoom(_waitingRoom, widget.invites?.rooms));
     super.dispose();
   }
 

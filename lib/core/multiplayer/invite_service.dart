@@ -19,6 +19,18 @@ class FriendInvite {
   final DateTime expiresAt;
 }
 
+/// Libère la salle d'un défi resté en attente quand son écran disparaît (#1979).
+/// Sans salle ou sans service, ne fait rien. Un échec est ignoré : le nettoyage
+/// serveur lève la réservation de toute façon.
+Future<void> releaseWaitingRoom(String? code, RoomService? rooms) async {
+  if (code == null || rooms == null) return;
+  try {
+    await rooms.cancelRoom(code);
+  } catch (_) {
+    return;
+  }
+}
+
 /// Résultat d'une écriture d'invitation côté base. Firestore renvoie la même
 /// erreur (permission refusée) pour un blocage et pour une invitation déjà en
 /// attente : le client ne peut pas les distinguer, donc un seul échec.
