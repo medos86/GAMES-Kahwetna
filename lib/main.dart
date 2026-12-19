@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_database/firebase_database.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -13,6 +14,9 @@ import 'core/services/age_gate_service.dart';
 import 'features/age_gate/age_gate_screen.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/card_animations.dart';
+import 'core/multiplayer/firebase_anonymous.dart';
+import 'core/multiplayer/global_presence_boot.dart';
+import 'core/multiplayer/presence_rtdb.dart';
 import 'core/services/firebase_bootstrap.dart';
 import 'core/services/profile_store.dart';
 import 'core/services/reaction_stickers.dart';
@@ -63,7 +67,16 @@ Future<void> main() async {
   // Ancien pseudo en ligne repris par le profil, une seule fois (#1634).
   await migrateLegacyOnlinePseudo();
   // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
-  await initFirebaseIfConfigured();
+  final firebaseReady = await initFirebaseIfConfigured();
+  // Présence globale (#1974) : publiée en arrière-plan, jamais bloquante.
+  if (firebaseReady) {
+    unawaited(
+      startGlobalPresence(
+        signIn: firebaseAnonymousSignIn,
+        store: RtdbPresenceStore(db: FirebaseDatabase.instance),
+      ),
+    );
+  }
   // Consentement (UMP puis ATT) et SDK publicitaire lancés seulement après la première frame :
   // iOS n'affiche ni le formulaire UMP ni l'alerte ATT tant que l'interface n'est pas visible.
   // Une erreur d'init ne doit jamais empêcher de jouer.

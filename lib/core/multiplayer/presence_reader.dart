@@ -11,9 +11,6 @@ abstract interface class PresenceReader {
   Future<bool> isOnline(String uid);
 }
 
-/// Chemin de la présence globale d'un utilisateur.
-String globalPresencePath(String uid) => 'status/$uid';
-
 /// Implémentation Realtime Database. Une erreur réseau remonte à l'appelant :
 /// on ne suppose jamais « hors ligne » sans preuve.
 class RtdbPresenceReader implements PresenceReader {
