@@ -20,6 +20,12 @@ class RamiHandLinks {
     return null;
   }
 
+  /// Cartes du paquet lié de [id] (dans l'ordre du lien), ou [id] seule si elle est libre.
+  List<String> membersOf(String id) {
+    final g = groupIndexOf(id);
+    return g == null ? [id] : List.of(_groups[g]);
+  }
+
   /// Vrai si [a] et [b] sont dans le même paquet lié.
   bool sameGroup(String a, String b) {
     final group = groupIndexOf(a);
@@ -54,6 +60,15 @@ class RamiHandLinks {
   /// Retire tout lien.
   void clear() => _groups.clear();
 }
+
+/// Couleurs des paquets liés, une par paquet (dans l'ordre de création).
+const List<int> ramiLinkColorValues = [
+  0xFFE53935,
+  0xFF1E88E5,
+  0xFF43A047,
+  0xFF8E24AA,
+  0xFFFB8C00,
+];
 
 /// Pas entre deux cartes voisines d'un même paquet lié, en fraction de la largeur d'une carte.
 const double ramiLinkTightRatio = 0.35;

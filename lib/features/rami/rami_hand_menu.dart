@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/comic_palette.dart';
 
-/// Anneau ouvert par un tap sur mon avatar (#2018) : un grand cercle posé sur mon avatar,
-/// avec trois boutons BD sur sa circonférence, même style que le bouton Annuler.
+/// Anneau ouvert par un tap sur mon avatar (#2018) : un simple cercle doré autour de mon
+/// avatar, qui reste visible (aucun fond ne le couvre). Les trois boutons BD bleus sont posés
+/// à l'extérieur de l'anneau, sur un arc séparé.
 class RamiHandMenu extends StatelessWidget {
   const RamiHandMenu({
     super.key,
@@ -39,20 +40,28 @@ class RamiHandMenu extends StatelessWidget {
   /// Largeur d'un bouton, étiquette comprise.
   static const double buttonWidth = 84;
 
-  /// Rayon de l'anneau : les boutons sont posés sur sa circonférence.
+  /// Rayon de l'anneau qui entoure l'avatar (simple contour, sans fond).
   static const double radius = 96;
 
-  /// Angles des trois boutons (en degrés, 0 = droite, -90 = haut), répartis sur l'anneau.
+  /// Rayon de l'arc des boutons : hors de l'anneau, pour qu'ils soient détachés.
+  static const double orbitRadius = radius + 60;
+
+  /// Distance max d'un bouton (étiquette comprise) au centre : sert à borner l'ancre à l'écran.
+  static const double reach = orbitRadius + 56;
+
+  /// Angles des trois boutons (en degrés, 0 = droite, -90 = haut), répartis sur l'arc.
   static const List<double> angles = [-150, -90, -30];
 
   /// Centre d'un disque d'indice [index] autour de [anchor].
   static Offset discCenter(Offset anchor, int index) {
     final rad = angles[index] * math.pi / 180;
-    return anchor + Offset(math.cos(rad) * radius, math.sin(rad) * radius);
+    return anchor +
+        Offset(math.cos(rad) * orbitRadius, math.sin(rad) * orbitRadius);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Contour seul : pas de fond ni d'ombre, pour que mon avatar reste visible dessous.
     final ring = Positioned(
       left: anchor.dx - radius,
       top: anchor.dy - radius,
@@ -62,15 +71,7 @@ class RamiHandMenu extends StatelessWidget {
           height: radius * 2,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: ComicPalette.ink.withValues(alpha: 0.55),
             border: Border.all(color: ComicPalette.gold, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: ComicPalette.ink,
-                offset: Offset(0, 4),
-                blurRadius: 0,
-              ),
-            ],
           ),
         ),
       ),
@@ -112,12 +113,13 @@ class RamiHandMenu extends StatelessWidget {
     ];
     return Stack(
       children: [
+        // Fond transparent : seul le tap compte, l'écran reste visible.
         Positioned.fill(
           child: GestureDetector(
             key: const Key('ramiHandMenuScrim'),
             behavior: HitTestBehavior.opaque,
             onTap: onDismiss,
-            child: ColoredBox(color: ComicPalette.ink.withValues(alpha: 0.35)),
+            child: const SizedBox.expand(),
           ),
         ),
         ring,
@@ -152,12 +154,11 @@ class _MenuButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDone;
 
-  // Couleurs des boutons ComicButton (variantes primary et neutral).
-  static const _primary = [Color(0xFFFFE16B), Color(0xFFFFB43C)];
-  static const _primaryShadow = Color(0xFFAE7131);
-  static const _primaryText = Color(0xFF3D351F);
-  static const _neutral = [Color(0xFFFFFFFF), Color(0xFFF1F5F9)];
-  static const _neutralShadow = Color(0xFF15264D);
+  // Bouton BD bleu : dégradé clair vers foncé, bord et ombre bleu nuit, texte blanc.
+  static const _blue = [Color(0xFF4FA3FF), Color(0xFF1565D0)];
+  static const _blueShadow = Color(0xFF0B3C8C);
+  static const _white = Color(0xFFFFFFFF);
+  static const _disabled = [Color(0xFFB8C2CC), Color(0xFF8A96A3)];
 
   void _press() {
     onTap();
@@ -176,7 +177,7 @@ class _MenuButton extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? _press : null,
           child: Opacity(
-            opacity: enabled ? 1 : 0.45,
+            opacity: enabled ? 1 : 0.5,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -188,36 +189,33 @@ class _MenuButton extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: enabled ? _primary : _neutral,
+                      colors: enabled ? _blue : _disabled,
                     ),
-                    border: Border.all(
-                      color: enabled ? _primaryShadow : _neutralShadow,
-                      width: 3,
-                    ),
-                    boxShadow: [
+                    border: Border.all(color: _blueShadow, width: 3),
+                    boxShadow: const [
                       BoxShadow(
-                        color: enabled ? _primaryShadow : _neutralShadow,
-                        offset: const Offset(0, 4),
+                        color: _blueShadow,
+                        offset: Offset(0, 4),
+                        blurRadius: 0,
                       ),
                     ],
                   ),
-                  child: Icon(
-                    icon,
-                    color: enabled ? _primaryText : _neutralShadow,
-                    size: 24,
-                  ),
+                  child: Icon(icon, color: _white, size: 24),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    // Titre BD (Bangers), comme les boutons ComicButton.
+                  style: const TextStyle(
+                    // Titre BD (Bangers), écriture blanche sur le bleu.
                     fontFamily: 'Bangers',
                     fontSize: 16,
                     letterSpacing: 0.8,
                     fontWeight: FontWeight.w800,
-                    color: enabled ? _primaryText : ComicPalette.white,
+                    color: _white,
+                    shadows: [
+                      Shadow(color: _blueShadow, offset: Offset(1, 1)),
+                    ],
                   ),
                 ),
               ],
