@@ -156,6 +156,13 @@ class _MenuButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDone;
 
+  // Couleurs des boutons ComicButton (variantes primary et neutral).
+  static const _primary = [Color(0xFFFFE16B), Color(0xFFFFB43C)];
+  static const _primaryShadow = Color(0xFFAE7131);
+  static const _primaryText = Color(0xFF3D351F);
+  static const _neutral = [Color(0xFFFFFFFF), Color(0xFFF1F5F9)];
+  static const _neutralShadow = Color(0xFF15264D);
+
   void _press() {
     onTap();
     onDone();
@@ -182,19 +189,25 @@ class _MenuButton extends StatelessWidget {
                   height: RamiHandMenu.discSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: enabled ? ComicPalette.gold : ComicPalette.ink,
-                    border: Border.all(color: ComicPalette.ink, width: 2),
-                    boxShadow: const [
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: enabled ? _primary : _neutral,
+                    ),
+                    border: Border.all(
+                      color: enabled ? _primaryShadow : _neutralShadow,
+                      width: 3,
+                    ),
+                    boxShadow: [
                       BoxShadow(
-                        color: ComicPalette.ink,
-                        offset: Offset(0, 3),
-                        blurRadius: 0,
+                        color: enabled ? _primaryShadow : _neutralShadow,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
                   child: Icon(
                     icon,
-                    color: enabled ? ComicPalette.ink : ComicPalette.white,
+                    color: enabled ? _primaryText : _neutralShadow,
                     size: 24,
                   ),
                 ),
@@ -202,13 +215,13 @@ class _MenuButton extends StatelessWidget {
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: ComicPalette.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(color: ComicPalette.ink, offset: Offset(0, 1.5)),
-                    ],
+                  style: TextStyle(
+                    // Titre BD (Bangers), comme les boutons ComicButton.
+                    fontFamily: 'Bangers',
+                    fontSize: 16,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                    color: enabled ? _primaryText : ComicPalette.white,
                   ),
                 ),
               ],
