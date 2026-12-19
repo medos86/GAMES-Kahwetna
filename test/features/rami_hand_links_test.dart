@@ -37,9 +37,7 @@ void main() {
     test('lier deux cartes les met dans le même paquet', () {
       final links = RamiHandLinks();
       links.link(['a', 'b']);
-      expect(links.groups, [
-        ['a', 'b'],
-      ]);
+      expect(links.groups, [['a', 'b']]);
       expect(links.sameGroup('a', 'b'), isTrue);
       expect(links.groupIndexOf('c'), isNull);
     });
@@ -106,10 +104,7 @@ void main() {
     test('pas serré dans un paquet, large entre deux paquets', () {
       final lefts = ramiHandLinkedLefts([true, false], 100, 800);
       expect(lefts[1], closeTo(100 * ramiLinkTightRatio, 1e-9));
-      expect(
-        lefts[2] - lefts[1],
-        closeTo(100 * ramiLinkLooseRatio, 1e-9),
-      );
+      expect(lefts[2] - lefts[1], closeTo(100 * ramiLinkLooseRatio, 1e-9));
     });
 
     test('un paquet serré est plus étroit que des cartes libres', () {
@@ -119,11 +114,7 @@ void main() {
     });
 
     test('la main reste dans la largeur disponible', () {
-      final lefts = ramiHandLinkedLefts(
-        List.filled(19, false),
-        100,
-        500,
-      );
+      final lefts = ramiHandLinkedLefts(List.filled(19, false), 100, 500);
       expect(lefts.last + 100, closeTo(500, 1e-6));
       for (var i = 1; i < lefts.length; i++) {
         expect(lefts[i], greaterThan(lefts[i - 1]));
@@ -136,12 +127,8 @@ void main() {
 
     test('lier la sélection la regroupe et vide la sélection', () {
       fakeAsync((async) {
-        final c = controllerWith([
-          c0('a'),
-          c0('b'),
-          c0('c'),
-          c0('d'),
-        ]);
+        final hand = [c0('a'), c0('b'), c0('c'), c0('d')];
+        final c = controllerWith(hand);
         expect(c.canLinkSelected, isFalse);
         c.tap('a');
         expect(c.canLinkSelected, isFalse);
@@ -156,11 +143,8 @@ void main() {
 
     test('rattacher une nouvelle carte au paquet lié', () {
       fakeAsync((async) {
-        final c = controllerWith([
-          c0('a'),
-          c0('b'),
-          c0('c'),
-        ]);
+        final hand = [c0('a'), c0('b'), c0('c')];
+        final c = controllerWith(hand);
         c.tap('a');
         c.tap('b');
         c.linkSelected();
@@ -175,11 +159,8 @@ void main() {
 
     test('délier défait le paquet de la carte sélectionnée', () {
       fakeAsync((async) {
-        final c = controllerWith([
-          c0('a'),
-          c0('b'),
-          c0('c'),
-        ]);
+        final hand = [c0('a'), c0('b'), c0('c')];
+        final c = controllerWith(hand);
         c.tap('a');
         c.tap('b');
         c.linkSelected();
@@ -194,11 +175,8 @@ void main() {
 
     test('trier la main défait les liens', () {
       fakeAsync((async) {
-        final c = controllerWith([
-          c0('a'),
-          c0('b'),
-          c0('c'),
-        ]);
+        final hand = [c0('a'), c0('b'), c0('c')];
+        final c = controllerWith(hand);
         c.tap('a');
         c.tap('b');
         c.linkSelected();
