@@ -26,10 +26,10 @@ service cloud.firestore {
       // elles débitent les pièces. Le client ne crée ni ne rejoint une salle directement.
       allow create: if false;
 
-      // Un joueur de la salle fait avancer la partie, sans changer la liste des joueurs.
-      allow update: if signedIn()
-        && isMember(resource.data)
-        && request.resource.data.players == resource.data.players;
+      // Le document de salle n'est jamais écrit par le client : l'état (tour, résultat, refus)
+      // est écrit par les fonctions serveur (Admin SDK, hors règles). Un joueur ne peut donc
+      // ni modifier l'état de la partie ni changer la liste des joueurs (#1993).
+      allow update: if false;
 
       allow delete: if isMember(resource.data);
 
@@ -37,8 +37,19 @@ service cloud.firestore {
       match /moves/{moveId} {
         allow read: if signedIn()
           && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        // Forme stricte d'un coup (#1993) : seuls les champs attendus, de bons types, des bornes.
+        // La validité (carte en main, tour du joueur) reste à contrôler côté serveur.
         allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['index', 'playerId', 'cardId', 'tableIds', 'auto'])
+          && request.resource.data.index is int
+          && request.resource.data.index >= 0
           && request.resource.data.playerId == request.auth.uid
+          && request.resource.data.cardId is string
+          && request.resource.data.cardId.size() > 0
+          && request.resource.data.cardId.size() <= 20
+          && request.resource.data.tableIds is list
+          && request.resource.data.tableIds.size() <= 8
+          && (!('auto' in request.resource.data) || request.resource.data.auto is bool)
           && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
         allow update, delete: if false;
       }
