@@ -10,7 +10,7 @@ void main() {
     expect(ramiLoupeScale, greaterThan(1));
   });
 
-  test('délai d\'appui court mais non nul', () {
+  test("délai d'appui court mais non nul", () {
     expect(ramiLoupeDelay.inMilliseconds, inInclusiveRange(200, 600));
   });
 
@@ -27,7 +27,7 @@ void main() {
     expect(topLeft.dy, closeTo(700 - 70 - ramiLoupeGap - 224, 1e-9));
   });
 
-  test('loupe ramenée dans l\'écran à gauche et à droite', () {
+  test("loupe ramenée dans l'écran à gauche et à droite", () {
     const screen = Size(400, 800);
     final left = ramiLoupeTopLeft(
       cardCentre: const Offset(10, 700),
@@ -43,10 +43,13 @@ void main() {
       loupeWidth: 160,
       screen: screen,
     );
-    expect(right.dx + 160, lessThanOrEqualTo(screen.width - ramiLoupeGap + 1e-9));
+    expect(
+      right.dx + 160,
+      lessThanOrEqualTo(screen.width - ramiLoupeGap + 1e-9),
+    );
   });
 
-  test('loupe ramenée dans l\'écran en haut', () {
+  test("loupe ramenée dans l'écran en haut", () {
     const screen = Size(400, 800);
     final top = ramiLoupeTopLeft(
       cardCentre: const Offset(200, 50),
