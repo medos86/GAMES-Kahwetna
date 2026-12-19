@@ -21,5 +21,8 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Dépendances des fonctions (firebase-admin, firebase-functions)
+        run: npm install --prefix functions --ignore-scripts --no-audit --no-fund
+
       - name: Tests de la logique serveur
         run: node --test functions/test/*.test.js
