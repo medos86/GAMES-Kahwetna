@@ -5,7 +5,6 @@ import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/features/rami/rami_hand_links.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
 
-
 rules.RamiCard card(rules.Suit suit, int rank, String id) =>
     rules.RamiCard(id: id, suit: suit, rank: rank);
 
