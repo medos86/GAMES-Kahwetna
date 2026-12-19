@@ -22,6 +22,7 @@ import '../chkobba/online/waiting_countdown.dart';
 import '../wallet/entry_cost_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
+import 'invite_messages.dart';
 import 'invite_feed.dart';
 
 /// Jeu proposé par le bouton « Inviter » de l'écran Amis (#1741). Premier jeu
@@ -150,12 +151,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       );
       // Un refus (ami bloqué, invitation déjà en attente) doit être visible :
       // sinon l'expéditeur attend une partie qui n'arrivera jamais (#1965).
-      if (refusal == InviteRefusal.targetOffline) {
-        _notify(Strings.targetOffline);
-        return null;
-      }
       if (refusal != null) {
-        _notify(Strings.inviteNotSent);
+        _notify(inviteRefusalText(refusal));
         return null;
       }
     } on NotEnoughCoinsException {
@@ -163,6 +160,10 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       return null;
     } on InvitePendingException {
       _notify(Strings.invitePending);
+      return null;
+    } catch (_) {
+      // Réseau ou serveur injoignable : rien n'est envoyé, on le dit (#1976).
+      _notify(Strings.connectionLost);
       return null;
     }
     return roomId;
