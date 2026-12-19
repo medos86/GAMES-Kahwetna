@@ -6,7 +6,6 @@ import 'package:kahwetne/core/wallet/wallet_ledger.dart';
 import 'package:kahwetne/core/wallet/wallet_ledger_source.dart';
 import 'package:kahwetne/core/wallet/wallet_source.dart';
 import 'package:kahwetne/core/wallet/wallet_state.dart';
-import 'package:kahwetne/features/wallet/earn_coins_screen.dart';
 import 'package:kahwetne/features/wallet/wallet_screen.dart';
 
 class _Wallet implements WalletSource {
@@ -48,9 +47,10 @@ Future<void> _pump(
   WalletSource? wallet,
   WalletLedgerSource? ledger,
   bool settle = true,
+  Future<bool> Function()? watchAd,
 }) async {
   await tester.pumpWidget(MaterialApp(
-    home: WalletScreen(wallet: wallet, ledger: ledger),
+    home: WalletScreen(wallet: wallet, ledger: ledger, watchAd: watchAd),
   ));
   // Un indicateur de chargement animé ne se stabilise jamais : on pompe une fois.
   if (settle) {
@@ -101,15 +101,35 @@ void main() {
     expect(find.byKey(const ValueKey('wallet-ledger-row')), findsNothing);
   });
 
-  testWidgets('Gagner des pièces ouvre l\'écran de vidéos', (tester) async {
+  testWidgets('Gagner des pièces lance la pub sans changer d\'écran',
+      (tester) async {
+    var watched = 0;
     await _pump(
       tester,
       wallet: _Wallet(WalletState.empty),
       ledger: _Ledger(const []),
+      watchAd: () async {
+        watched++;
+        return true;
+      },
     );
     await tester.tap(find.byKey(const ValueKey('wallet-earn-button')));
     await tester.pumpAndSettle();
-    expect(find.byType(EarnCoinsScreen), findsOneWidget);
+    expect(watched, 1);
+    expect(find.byType(WalletScreen), findsOneWidget);
+  });
+
+  testWidgets('Gagner des pièces : pas de pub prête, message simple',
+      (tester) async {
+    await _pump(
+      tester,
+      wallet: _Wallet(WalletState.empty),
+      ledger: _Ledger(const []),
+      watchAd: () async => false,
+    );
+    await tester.tap(find.byKey(const ValueKey('wallet-earn-button')));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.walletNoAd), findsOneWidget);
   });
 
   testWidgets('hors ligne : message de connexion seul', (tester) async {

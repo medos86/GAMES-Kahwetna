@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/strings.dart';
 import '../../core/wallet/wallet_source.dart';
 import '../../core/wallet/wallet_state.dart';
-import 'earn_coins_screen.dart';
+import 'watch_ad_for_coins.dart';
 
 /// Avant une partie en ligne (issue #1895) : coût, solde, puis « Jouer ».
 /// Si le solde ne suffit pas, le bouton propose de regarder une pub à la place.
@@ -18,7 +18,7 @@ class EntryCostPanel extends StatefulWidget {
   final WalletSource wallet;
   final VoidCallback onPlay;
 
-  /// Pub récompensée (par défaut : le service partagé). Voir EarnCoinsScreen.
+  /// Pub récompensée (par défaut : le service partagé). Voir watchAdForCoins.
   final Future<bool> Function()? watchAd;
 
   @override
@@ -28,14 +28,13 @@ class EntryCostPanel extends StatefulWidget {
 class _EntryCostPanelState extends State<EntryCostPanel> {
   late final Stream<WalletState> _stream = widget.wallet.watch();
 
-  void _openEarnScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EarnCoinsScreen(
-          wallet: widget.wallet,
-          watchAd: widget.watchAd,
-        ),
-      ),
+  void _watchAd(WalletState state) {
+    final limitReached =
+        state.adsTodayOn(parisDayKey(DateTime.now())) >= kDailyAdLimit;
+    watchAdForCoins(
+      context,
+      limitReached: limitReached,
+      watchAd: widget.watchAd,
     );
   }
 
@@ -44,7 +43,8 @@ class _EntryCostPanelState extends State<EntryCostPanel> {
     return StreamBuilder<WalletState>(
       stream: _stream,
       builder: (context, snapshot) {
-        final balance = snapshot.data?.balance ?? 0;
+        final state = snapshot.data ?? WalletState.empty;
+        final balance = state.balance;
         final enough = balance >= kEntryCostCoins;
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -68,7 +68,7 @@ class _EntryCostPanelState extends State<EntryCostPanel> {
             else
               ElevatedButton(
                 key: const ValueKey('watch-for-coins'),
-                onPressed: _openEarnScreen,
+                onPressed: () => _watchAd(state),
                 child: Text(Strings.walletWatchAd),
               ),
           ],

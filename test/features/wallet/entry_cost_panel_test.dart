@@ -48,4 +48,29 @@ void main() {
     expect(find.byKey(const ValueKey('watch-for-coins')), findsOneWidget);
     expect(find.textContaining('$kEntryCostCoins'), findsOneWidget);
   });
+
+  testWidgets('pub lancée directement depuis le panneau, sans écran',
+      (tester) async {
+    final wallet = _FakeWallet();
+    var watched = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: EntryCostPanel(
+          wallet: wallet,
+          onPlay: () {},
+          watchAd: () async {
+            watched++;
+            return true;
+          },
+        ),
+      ),
+    ));
+    wallet.push(5);
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('watch-for-coins')));
+    await tester.pump();
+    expect(watched, 1);
+    expect(find.byType(EntryCostPanel), findsOneWidget);
+  });
 }
