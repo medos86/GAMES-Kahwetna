@@ -118,11 +118,12 @@ void main() {
 
   test('lier sans sélection lie les combinaisons, à gauche de la main', () {
     fakeAsync((async) {
+      // Un brelan exige trois couleurs différentes : a, b, c sont les 5 de trois couleurs.
       final c = controllerWith([
         cr('x', 9),
-        cr('a', 5),
-        cr('b', 5),
-        cr('c', 5),
+        rules.RamiCard(id: 'a', suit: rules.Suit.epees, rank: 5),
+        rules.RamiCard(id: 'b', suit: rules.Suit.coupes, rank: 5),
+        rules.RamiCard(id: 'c', suit: rules.Suit.deniers, rank: 5),
         cr('y', 2),
       ]);
       expect(c.canLinkSelected, isTrue);
