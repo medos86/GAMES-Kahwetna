@@ -260,9 +260,12 @@ class RamiController extends PersistentGameController {
   /// Défausse visible et active : masquée tant qu'un paquet posé avant ouverture reste en attente.
   bool get canDiscard => canPlay && rules.canDiscard(_game);
 
+  /// Remettre la carte prise : possible seulement tant qu'aucun paquet n'a été déposé ce tour.
   bool get canReturnTaken {
     final taken = _game.takenId;
-    return canPlay && taken != null && hand.any((card) => card.id == taken);
+    if (!canPlay || taken == null) return false;
+    if (!rules.canReturnTakenCard(_game)) return false;
+    return hand.any((card) => card.id == taken);
   }
 
   /// Paquet à poser pour une carte glissée : la sélection si elle est valide, sinon le paquet voisin.
