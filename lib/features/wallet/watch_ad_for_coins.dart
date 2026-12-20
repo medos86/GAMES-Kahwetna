@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/services/rewarded_video_service.dart';
 import '../../core/strings.dart';
+import 'ad_notice_toast.dart';
 
 /// Lance directement la pub récompensée « Gagner des pièces », sans écran intermédiaire.
 ///
@@ -17,7 +18,7 @@ Future<void> watchAdForCoins(
   Future<bool> Function()? watchAd,
 }) async {
   if (limitReached) {
-    _showMessage(context, Strings.walletLimitReached);
+    _showMessage(context, Strings.walletLimitReached, isError: false);
     return;
   }
   final watch = watchAd ??
@@ -26,11 +27,14 @@ Future<void> watchAdForCoins(
           );
   final earned = await watch();
   if (!context.mounted || earned) return;
-  _showMessage(context, Strings.walletNoAd);
+  _showMessage(context, Strings.walletNoAd, isError: true);
 }
 
-void _showMessage(BuildContext context, String text) {
-  // maybeOf évite le crash sans ScaffoldMessenger (#1948).
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  messenger?.showSnackBar(SnackBar(content: Text(text)));
+void _showMessage(
+  BuildContext context,
+  String text, {
+  required bool isError,
+}) {
+  // Overlay.maybeOf évite le crash si l'écran n'a pas d'Overlay (#1948).
+  showAdNotice(context, text, isError: isError);
 }
