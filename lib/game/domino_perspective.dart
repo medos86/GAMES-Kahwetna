@@ -39,14 +39,13 @@ DominoState flipDominoState(DominoState s) {
 DominoState maskDominoStateFor(DominoState s, Player viewer) {
   final over = s.roundWinner != null || s.matchWinner != null;
   final opponent = other(viewer);
+  final opponentHand = s.hands[opponent]!;
+  final hiddenHand = [for (final _ in opponentHand) dominoHiddenTile];
+  final hiddenBoneyard = [for (final _ in s.boneyard) dominoHiddenTile];
   final hands = {
     viewer: s.hands[viewer]!,
-    opponent: over
-        ? s.hands[opponent]!
-        : [for (final _ in s.hands[opponent]!) dominoHiddenTile],
+    opponent: over ? opponentHand : hiddenHand,
   };
-  final boneyard = over
-      ? s.boneyard
-      : [for (final _ in s.boneyard) dominoHiddenTile];
+  final boneyard = over ? s.boneyard : hiddenBoneyard;
   return s.copyWith(hands: hands, boneyard: boneyard);
 }
