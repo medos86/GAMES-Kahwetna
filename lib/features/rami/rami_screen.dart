@@ -555,9 +555,13 @@ class _RamiScreenState extends State<RamiScreen>
                         color: ComicPalette.paper,
                         border: Border.all(color: ComicPalette.ink, width: 3),
                       ),
-                    child: ClipOval(
-                      child: Center(
-                        child: RamiCardView(card: card, width: diameter * 0.8),
+                      child: ClipOval(
+                        child: Center(
+                          child: RamiCardView(
+                            card: card,
+                            width: diameter * 0.8,
+                          ),
+                        ),
                       ),
                     ),
                   ),
