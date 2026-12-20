@@ -325,7 +325,7 @@ class _RamiScreenState extends State<RamiScreen>
         press.loupe = true;
         HapticFeedback.selectionClick();
         // La carte maintenue est sélectionnée ; la loupe la suit ensuite au doigt.
-        _c.selectOnly(id);
+        _c.addToSelection(id);
         _loupeNotifier.value = (id: id, finger: press.start);
       });
     }
@@ -377,7 +377,7 @@ class _RamiScreenState extends State<RamiScreen>
     // Hors de la main, la loupe garde la dernière carte survolée.
     final id = ramiLoupeCardAt(finger, rects) ?? previous;
     if (id == null) return;
-    if (id != previous) _c.selectOnly(id);
+    if (id != previous) _c.addToSelection(id);
     _loupeNotifier.value = (id: id, finger: finger);
   }
 
@@ -529,17 +529,29 @@ class _RamiScreenState extends State<RamiScreen>
                   child: Container(
                     width: diameter,
                     height: diameter,
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.all(6),
+                    // Bordure 3D : anneau dégradé blanc, or, brun, avec ombre portée dure.
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFFFFFFFF),
-                      border: Border.all(
-                        color: const Color(0xFF14101C),
-                        width: 4,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          ComicPalette.white,
+                          ComicPalette.gold,
+                          ComicPalette.goldInk,
+                        ],
                       ),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x66000000), blurRadius: 12),
+                      boxShadow: [
+                        BoxShadow(color: ComicPalette.ink, offset: Offset(0, 6)),
                       ],
                     ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: ComicPalette.paper,
+                        border: Border.all(color: ComicPalette.ink, width: 3),
+                      ),
                     child: ClipOval(
                       child: Center(
                         child: RamiCardView(card: card, width: diameter * 0.8),

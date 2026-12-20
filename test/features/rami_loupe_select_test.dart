@@ -1,4 +1,4 @@
-// Loupe au toucher (#loupe) : la carte survolée est seule sélectionnée.
+// Loupe au toucher (#loupe) : la carte survolée s'ajoute à la sélection sans effacer les autres.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
@@ -27,20 +27,30 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
 }
 
 void main() {
-  test('selectOnly garde seule la carte choisie', () {
+  test('addToSelection garde les cartes déjà sélectionnées', () {
     final c = controllerWith([card('a'), card('b'), card('c')]);
-    c.selectOnly('a');
-    expect(c.selected, ['a']);
-    c.selectOnly('b');
-    expect(c.selected, ['b']);
+    c.tap('a');
+    c.addToSelection('b');
+    expect(c.selected, containsAll(['a', 'b']));
+    expect(c.selected.length, 2);
     c.dispose();
   });
 
-  test('selectOnly sur une carte déjà sélectionnée ne change rien', () {
+  test('addToSelection sur une carte déjà sélectionnée ne change rien', () {
     final c = controllerWith([card('a'), card('b')]);
     c.tap('a');
-    c.selectOnly('a');
+    c.addToSelection('a');
     expect(c.selected, ['a']);
+    c.dispose();
+  });
+
+  test('la loupe ajoute chaque carte survolée', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.tap('a');
+    c.addToSelection('b');
+    c.addToSelection('c');
+    expect(c.selected, containsAll(['a', 'b', 'c']));
+    expect(c.selected.length, 3);
     c.dispose();
   });
 }
