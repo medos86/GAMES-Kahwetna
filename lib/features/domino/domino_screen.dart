@@ -56,6 +56,11 @@ part 'domino_parts/domino_overlay.dart';
 part 'domino_parts/domino_motion.dart';
 
 /// Écran de jeu Domino (DominoGameScreen.tsx).
+/// Sauvegarde locale de la partie contre l'IA ; aucune en ligne (#2079).
+SavedGameStore? _localStoreFor(DominoOnlineMatch? match) {
+  return match == null ? const SharedPreferencesSavedGameStore() : null;
+}
+
 class DominoScreen extends StatefulWidget {
   const DominoScreen({
     super.key,
@@ -83,9 +88,7 @@ class _DominoScreenState extends State<DominoScreen>
 
   late final DominoController _controller = DominoController(
     // Une partie en ligne ne touche pas à la sauvegarde de la partie locale.
-    store: widget.online == null
-        ? const SharedPreferencesSavedGameStore()
-        : null,
+    store: _localStoreFor(widget.online),
     online: widget.online,
     targetScore: widget.targetScore,
     difficulty: widget.difficulty,
