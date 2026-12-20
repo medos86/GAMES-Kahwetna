@@ -68,10 +68,17 @@ class _Table extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Pendant l'annonce, ouest et est passent dans la bande haute (#2099) :
+                // le panneau d'enchères du bas ne recouvre plus leur avatar.
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: controller.isBiddingTurn
+                      ? Alignment.topLeft
+                      : Alignment.centerLeft,
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
+                    padding: EdgeInsets.only(
+                      left: 6,
+                      top: controller.isBiddingTurn ? 8 : 0,
+                    ),
                     child: KeyedSubtree(
                       key: keyOf('seat:west'),
                       child: _SeatInfo(
@@ -84,9 +91,14 @@ class _Table extends StatelessWidget {
                   ),
                 ),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: controller.isBiddingTurn
+                      ? Alignment.topRight
+                      : Alignment.centerRight,
                   child: Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: EdgeInsets.only(
+                      right: 6,
+                      top: controller.isBiddingTurn ? 8 : 0,
+                    ),
                     child: KeyedSubtree(
                       key: keyOf('seat:east'),
                       child: _SeatInfo(
@@ -129,7 +141,8 @@ class _Table extends StatelessWidget {
                 if (controller.isBiddingTurn)
                   Positioned.fill(
                     child: Padding(
-                      padding: const EdgeInsets.all(8),
+                      // Marge basse : le panneau laisse la place à l'avatar sud (#2099).
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 64),
                       child: Align(
                         alignment: Alignment.bottomCenter,
                         child: SingleChildScrollView(
