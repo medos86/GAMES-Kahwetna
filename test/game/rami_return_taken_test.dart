@@ -60,7 +60,9 @@ void main() {
 
     test('refusée si un paquet est en attente de validation', () {
       final state = afterTaking().copyWith(
-        staged: [Meld(id: 's1', cards: [c(Suit.epees, 7, 'x7')])],
+        staged: [
+          [c(Suit.epees, 7, 'x7')],
+        ],
       );
       expect(canReturnTakenCard(state), isFalse);
     });
