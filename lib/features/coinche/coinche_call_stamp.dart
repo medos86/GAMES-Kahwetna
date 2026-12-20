@@ -29,6 +29,12 @@ Alignment coincheCallStampAlignment(Seat seat) => switch (seat) {
       Seat.south => const Alignment(0.55, 0.7),
     };
 
+/// Opacité du tampon à la fraction [t] de l'animation : pleine, puis effacée.
+double _fadeAt(double t) {
+  if (t < 0.8) return 1.0;
+  return math.min(1.0, math.max(0.0, (1 - t) / 0.2));
+}
+
 /// Tampon BD d'une annonce : surgit avec un léger rebond, puis s'efface (#2102).
 class CoincheCallStamp extends StatelessWidget {
   const CoincheCallStamp({super.key, required this.action});
@@ -47,9 +53,7 @@ class CoincheCallStamp extends StatelessWidget {
       duration: CoincheController.callFxDuration,
       builder: (context, t, child) {
         final pop = Curves.elasticOut.transform(math.min(t / 0.3, 1.0));
-        final fade = t < 0.8
-            ? 1.0
-            : math.min(1.0, math.max(0.0, (1 - t) / 0.2));
+        final fade = _fadeAt(t);
         return Opacity(
           opacity: fade,
           child: Transform.rotate(

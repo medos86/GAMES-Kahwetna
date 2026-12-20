@@ -205,12 +205,7 @@ class CoincheController extends PersistentGameController {
   void _endCallFx() {
     _fxTimer = null;
     _activeFx = null;
-    if (_callFxQueue.isNotEmpty) {
-      _pumpCallFx();
-    } else if (!_disposed) {
-      // Plus aucune annonce à montrer : le tour suivant peut enfin commencer.
-      _reschedule();
-    }
+    _pumpCallFx();
     if (!_disposed) notifyListeners();
   }
 
@@ -231,8 +226,6 @@ class CoincheController extends PersistentGameController {
 
     switch (round.phase) {
       case CoinchePhase.bidding:
-        // Le bot attend la fin de l'animation de l'annonce précédente (#2102).
-        if (callsBusy) return;
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
