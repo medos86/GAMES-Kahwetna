@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/domino_move_sync.dart';
+import 'package:kahwetne/core/multiplayer/room_service.dart';
+import 'package:kahwetne/core/multiplayer/room_snapshot.dart';
+import 'package:kahwetne/features/domino/online/online_domino_room.dart';
+import 'package:kahwetne/game/common.dart';
+import 'package:kahwetne/game/domino.dart';
+
+class _FakeGateway implements RoomGateway {
+  String? createdGameId;
+  JoinOutcome joinOutcome = JoinOutcome.joined;
+
+  @override
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name, {
+    String gameId = 'chkobba',
+  }) async {
+    createdGameId = gameId;
+    return true;
+  }
+
+  @override
+  Future<JoinOutcome> joinRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name,
+  ) async {
+    return joinOutcome;
+  }
+
+  @override
+  Future<void> deleteRoom(String code) async {}
+}
+
+class _FakeMoveStore implements DominoMoveStore {
+  @override
+  Future<void> append(DominoMoveRecord move) async {}
+
+  @override
+  Stream<List<DominoMoveRecord>> watchMovesFrom(int index) {
+    return const Stream<List<DominoMoveRecord>>.empty();
+  }
+}
+
+DominoOnlineMatch _match() {
+  return DominoOnlineMatch(
+    store: _FakeMoveStore(),
+    myUid: 'alice',
+    players: const ['alice', 'bob'],
+    state: dominoRoundFromDeck(dominoOrderedDeck(), targetScore: 50),
+  );
+}
+
+OnlineDominoDeps _deps(
+  _FakeGateway gateway,
+  StreamController<RoomSnapshot?> room,
+  DominoOnlineMatch Function() start,
+) {
+  return OnlineDominoDeps(
+    roomService: RoomService(gateway: gateway),
+    signIn: () async => 'alice',
+    onlineId: () async => 'pid-alice',
+    playerName: () async => 'Alice',
+    watchRoom: (code) => room.stream,
+    start: (code, uid, players) async => start(),
+  );
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  OnlineDominoDeps deps,
+  void Function(DominoOnlineMatch) onStarted,
+) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: OnlineDominoRoom(deps: deps, onStarted: onStarted),
+      ),
+    ),
+  );
+}
+
+void main() {
+  group('salle Domino en ligne (#2079)', () {
+    testWidgets('créer une salle Domino affiche son code', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      await _pump(tester, _deps(gateway, room, _match), (_) {});
+
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await tester.pumpAndSettle();
+
+      expect(gateway.createdGameId, 'domino');
+      expect(find.byKey(const Key('domino-room-code-shown')), findsOneWidget);
+    });
+
+    testWidgets('code invalide refusé sans réseau', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      await _pump(tester, _deps(gateway, room, _match), (_) {});
+
+      await tester.enterText(find.byKey(const Key('domino-room-code')), 'AB');
+      await tester.tap(find.byKey(const Key('domino-room-join')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Code invalide'), findsOneWidget);
+    });
+
+    testWidgets('la partie démarre quand la salle est pleine', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      DominoOnlineMatch? started;
+      await _pump(
+        tester,
+        _deps(gateway, room, _match),
+        (match) => started = match,
+      );
+
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await tester.pumpAndSettle();
+      room.add(
+        const RoomSnapshot(
+          players: ['alice', 'bob'],
+          status: 'playing',
+          gameId: 'domino',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(started, isNotNull);
+    });
+  });
+}
