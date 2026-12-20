@@ -309,7 +309,12 @@ class RamiController extends PersistentGameController {
   void drawFromDiscard() {
     if (!canDraw) return;
     _keepOrder();
-    _apply(rules.drawDiscard(_game), Strings.ramiDiscardNeedsLay);
+    _apply(
+      rules.drawDiscard(_game),
+      _game.firstTour
+          ? Strings.ramiFirstTourNoDiscard
+          : Strings.ramiDiscardNeedsLay,
+    );
   }
 
   /// Remet la carte prise à la défausse, si elle n'a pas encore été posée.
@@ -321,6 +326,10 @@ class RamiController extends PersistentGameController {
     if (_order.isEmpty) _order = [for (final card in displayed) card.id];
   }
 
+  /// Message d'un refus de pose : première tournée, ou simple combinaison invalide.
+  String get _poseFailure =>
+      _game.firstTour ? Strings.ramiFirstTourNoLay : Strings.notAMeld;
+
   /// Pose la sélection comme combinaison. L'ordre est celui de la main affichée : un joker
   /// placé à droite prend la carte la plus haute (#838).
   void pose() {
@@ -330,7 +339,7 @@ class RamiController extends PersistentGameController {
     }
     _apply(
       rules.poseMeld(_game, [for (final card in selectedCards) card.id]),
-      Strings.notAMeld,
+      _poseFailure,
     );
   }
 
@@ -363,7 +372,7 @@ class RamiController extends PersistentGameController {
       // Ordre de la main affiché, pas l'ordre de glisser : sinon le joker change de côté selon le geste (#1687).
       _apply(
         rules.poseMeld(_game, sortIdsByHand(_draft, displayed)),
-        Strings.notAMeld,
+        _poseFailure,
       );
       return;
     }
@@ -397,6 +406,11 @@ class RamiController extends PersistentGameController {
   }
 
   void layOffCard(String cardId, String meldId, {bool left = false}) {
+    // Première tournée : aucune pose possible, quel que soit le paquet visé.
+    if (_game.firstTour) {
+      onMessage?.call(Strings.ramiFirstTourNoLay);
+      return;
+    }
     // Avant ouverture, il faut avoir posé au moins un paquet ce tour (rami directe).
     if (!opened && _game.staged.isEmpty) {
       onMessage?.call(
