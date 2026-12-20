@@ -23,16 +23,17 @@ class _FakeMoveStore implements DominoMoveStore {
 
   @override
   Stream<List<DominoMoveRecord>> watchMovesFrom(int index) {
-    return _changes.stream.map(
-      (all) => [for (final m in all) if (m.index >= index) m],
-    );
+    Iterable<DominoMoveRecord> later(List<DominoMoveRecord> all) =>
+        all.where((m) => m.index >= index);
+    return _changes.stream.map((all) => later(all).toList());
   }
 }
 
 const List<String> _players = ['alice', 'bob'];
 
-DominoState _start() =>
-    dominoRoundFromDeck(dominoOrderedDeck(), targetScore: 50);
+DominoState _start() {
+  return dominoRoundFromDeck(dominoOrderedDeck(), targetScore: 50);
+}
 
 void main() {
   group('Domino en ligne : contrôleur (#2079)', () {
