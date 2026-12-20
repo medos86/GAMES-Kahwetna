@@ -191,7 +191,8 @@ const Map<String, String> frTexts = {
   'drawFirst': 'Pioche d\'abord',
   'waitTurn': 'Attends ton tour',
   'ramiFirstTourNoDiscard': 'Première tournée : pioche dans la pioche',
-  'ramiFirstTourNoLay': 'Première tournée : pas de pose avant le tour du donneur',
+  'ramiFirstTourNoLay':
+      'Première tournée : pas de pose avant le tour du donneur',
   'ramiFormFirst': 'Forme d\'abord un paquet : 3 cartes ou plus côte à côte',
   'rulesTitleChkobba': 'Règles de la Chkobba',
   'backToMenuChkobba': 'Retour au Menu',
