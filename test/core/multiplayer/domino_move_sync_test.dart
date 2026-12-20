@@ -51,7 +51,7 @@ void main() {
       expect(back.side, 'right');
     });
 
-    test('une pioche n\'a ni pierre ni côté', () {
+    test("une pioche n'a ni pierre ni côté", () {
       const move = DominoMoveRecord(index: 0, playerId: 'alice', kind: 'draw');
 
       expect(move.toJson().containsKey('tileId'), isFalse);
@@ -66,7 +66,7 @@ void main() {
   });
 
   group('partie en ligne', () {
-    test('jouer écrit le coup et met l\'état à jour', () async {
+    test("jouer écrit le coup et met l'état à jour", () async {
       final store = _FakeMoveStore();
       addTearDown(store.close);
       final match = DominoOnlineMatch(
@@ -184,7 +184,7 @@ void main() {
       expect(reasons, ["Ce n'est pas ton tour"]);
     });
 
-    test('la vue masque la main et la pioche de l\'adversaire', () {
+    test("la vue masque la main et la pioche de l'adversaire", () {
       final store = _FakeMoveStore();
       addTearDown(store.close);
       final bob = DominoOnlineMatch(

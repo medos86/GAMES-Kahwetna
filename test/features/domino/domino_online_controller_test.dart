@@ -36,7 +36,7 @@ DominoState _start() =>
 
 void main() {
   group('Domino en ligne : contrôleur (#2079)', () {
-    test('poser une pierre l\'envoie à la salle', () async {
+    test("poser une pierre l'envoie à la salle", () async {
       final store = _FakeMoveStore();
       addTearDown(store.close);
       final match = DominoOnlineMatch(
@@ -60,7 +60,7 @@ void main() {
       expect(controller.game.chain.single.id, tile.id);
     });
 
-    test('un coup adverse reçu s\'affiche du point de vue du joueur', () {
+    test("un coup adverse reçu s'affiche du point de vue du joueur", () {
       final store = _FakeMoveStore();
       addTearDown(store.close);
       final bob = DominoOnlineMatch(
@@ -92,7 +92,7 @@ void main() {
       expect(controller.isAiTurn, isFalse);
     });
 
-    test('sans salle, le contrôleur reste une partie contre l\'IA', () {
+    test("sans salle, le contrôleur reste une partie contre l'IA", () {
       final controller = DominoController(
         targetScore: 50,
         difficulty: Difficulty.moyen,
