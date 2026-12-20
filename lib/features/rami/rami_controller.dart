@@ -293,11 +293,14 @@ class RamiController extends PersistentGameController {
     notifyListeners();
   }
 
-  /// Loupe : garde seule la carte [id] sélectionnée. Sans effet si elle l'est déjà.
-  void selectOnly(String id) {
+  /// Loupe : ajoute la carte [id] à la sélection, sans désélectionner les autres.
+  /// Sans effet si elle l'est déjà. Un paquet lié s'ajoute d'un bloc, comme au tap.
+  void addToSelection(String id) {
     if (!canPlay || _selected.contains(id)) return;
-    _selected.clear();
-    tap(id);
+    for (final member in links.membersOf(id)) {
+      if (!_selected.contains(member)) _selected.add(member);
+    }
+    notifyListeners();
   }
 
   void drawFromStock() {
