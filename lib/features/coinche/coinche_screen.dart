@@ -340,7 +340,6 @@ class _CoincheScreenState extends State<CoincheScreen>
                         cardWidth: metrics.coincheCardWidth * coincheHandScale,
                         keyOf: _key,
                         landing: landing,
-                        name: _myName,
                       ),
                     ),
                   ),
