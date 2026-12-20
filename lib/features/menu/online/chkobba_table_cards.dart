@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/comic_palette.dart';
+import '../../../widgets/comic_button.dart';
 
 /// Choix du type de partie Chkobba : deux segments « Solo » et « En ligne »
 /// (#1636, #1714, #1827, #1869), de largeur et hauteur fixes.
 ///
-/// Le segment actif est rempli d'encre (texte papier) ; l'inactif reste papier.
-/// Aucune coche ni couleur de bouton d'action : le jaune reste réservé à « Lancer ».
+/// Le segment actif est en variante « neutral » (texte et ombre encre) ; l'inactif
+/// est « white ». Aucune coche, et le jaune reste réservé au bouton « Lancer ».
 /// [online] indique le mode courant.
 class ChkobbaTableCards extends StatelessWidget {
   const ChkobbaTableCards({
@@ -69,38 +69,15 @@ class _TableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active ? ComicPalette.paper : ComicPalette.ink;
     return Semantics(
       key: chipKey,
       button: true,
       selected: active,
-      child: Material(
-        color: active ? ComicPalette.ink : ComicPalette.paper,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: ComicPalette.ink, width: 3),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: fg, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: ComicButton(
+        label: title,
+        icon: icon,
+        variant: active ? ComicButtonVariant.neutral : ComicButtonVariant.white,
+        onPressed: onTap,
       ),
     );
   }
