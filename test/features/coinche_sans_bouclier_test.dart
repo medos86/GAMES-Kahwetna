@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kahwetne/features/coinche/coinche_screen.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
+import 'package:kahwetne/widgets/trophy_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Issue #2097 : le bouclier d'atout n'est plus affiché à côté de la coupe en haut.
