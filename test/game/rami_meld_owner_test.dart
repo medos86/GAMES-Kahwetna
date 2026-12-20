@@ -91,11 +91,11 @@ void main() {
       expect(meld.owner, -1);
     });
 
-    test('nom affiché : Toi, Ali, Karim, Sami ; rien si siège inconnu', () {
+    test('noms IA des sièges ; rien si siège inconnu', () {
       expect(ramiOwnerName(0), 'Toi');
-      expect(ramiOwnerName(1), 'Ali');
-      expect(ramiOwnerName(2), 'Karim');
-      expect(ramiOwnerName(3), 'Sami');
+      expect(ramiOwnerName(1), 'Mystico');
+      expect(ramiOwnerName(2), 'Shinobi');
+      expect(ramiOwnerName(3), 'Dunkeur');
       expect(ramiOwnerName(-1), isNull);
       expect(ramiOwnerName(4), isNull);
     });

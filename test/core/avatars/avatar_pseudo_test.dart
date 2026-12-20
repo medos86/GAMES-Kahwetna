@@ -15,8 +15,39 @@ void main() {
   });
 
   test('pseudoForAvatar renvoie le pseudo de l\'avatar', () {
-    expect(pseudoForAvatar('lion'), 'Karim');
+    expect(pseudoForAvatar('lion'), 'Mystico');
     expect(pseudoForAvatar('cat'), 'Toi');
+  });
+
+  test('pseudos inspirés du look et du métier (#2101)', () {
+    const expected = {
+      'boy_tn': 'Tropi',
+      'girl_scarf': 'Yasmine',
+      'young_man': 'Prof Atome',
+      'girl_hat': 'Punky',
+      'boy_glasses': 'Surfy',
+      'redhead': 'Don Cigare',
+      'man_keffiyeh': 'Shérif',
+      'woman_hijab': 'Astro Lina',
+      'lion': 'Mystico',
+      'horse': 'Chef Tajine',
+      'camel': 'Rocco',
+      'dolphin': 'Hannibal',
+      'panda': 'Dunkeur',
+      'penguin': 'Latte',
+      'tiger': 'Shinobi',
+      'cat': 'Toi',
+    };
+    for (final entry in expected.entries) {
+      expect(pseudoForAvatar(entry.key), entry.value, reason: entry.key);
+    }
+  });
+
+  test('pseudos courts : 11 caractères maximum', () {
+    for (final avatar in avatarCatalog) {
+      final longueur = avatar.pseudo.length;
+      expect(longueur, lessThanOrEqualTo(11), reason: avatar.pseudo);
+    }
   });
 
   test('un identifiant inconnu prend le pseudo par défaut', () {
