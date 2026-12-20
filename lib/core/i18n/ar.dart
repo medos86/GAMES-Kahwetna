@@ -175,6 +175,7 @@ const Map<String, String> arTexts = {
   'ramiSelectCardThenMeld': 'حدد ورقة ثم المجموعة',
   'ramiSelectDiscard': 'حدد الورقة للرمي',
   'ramiMenuSort': 'ترتيب',
+  'ramiMenuActions': 'إجراءات اليد',
   'ramiMenuLink': 'ربط',
   'ramiMenuUnlink': 'فك الربط',
   'ramiCannotDiscardTaken': 'لا يمكنك رمي الورقة التي أخذتها من الرمي',
