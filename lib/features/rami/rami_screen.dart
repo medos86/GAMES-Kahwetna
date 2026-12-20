@@ -556,10 +556,13 @@ class _RamiScreenState extends State<RamiScreen>
                         border: Border.all(color: ComicPalette.ink, width: 3),
                       ),
                       child: ClipOval(
-                        child: Center(
+                        // Partie haute de la carte sous le doigt, agrandie.
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          heightFactor: 0.6,
                           child: RamiCardView(
                             card: card,
-                            width: diameter * 0.8,
+                            width: ramiLoupeCardWidth(diameter),
                           ),
                         ),
                       ),

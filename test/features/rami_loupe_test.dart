@@ -103,4 +103,9 @@ void main() {
     expect(ramiLoupeCardAt(const Offset(50, 100), hand), isNull);
     expect(ramiLoupeCardAt(const Offset(50, 560), const {}), isNull);
   });
+
+  test('carte de la loupe plus grande que la loupe (partie haute visible)', () {
+    expect(ramiLoupeCardWidth(160), closeTo(176, 1e-9));
+    expect(ramiLoupeCardWidth(160), greaterThan(160));
+  });
 }
