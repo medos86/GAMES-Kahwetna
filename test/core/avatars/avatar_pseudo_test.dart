@@ -50,6 +50,15 @@ void main() {
     }
   });
 
+  test('les 3 adversaires IA des tables sont dans le catalogue (#2106)', () {
+    expect(tableAiAvatarIds, hasLength(3));
+    for (final id in tableAiAvatarIds) {
+      expect(avatarCatalog.map((a) => a.id), contains(id));
+    }
+    expect(tableAiAvatarIds.map(pseudoForAvatar).toList(),
+        ['Mystico', 'Shinobi', 'Dunkeur']);
+  });
+
   test('un identifiant inconnu prend le pseudo par défaut', () {
     expect(pseudoForAvatar('inconnu'), defaultAvatar.pseudo);
     expect(pseudoForAvatar(null), defaultAvatar.pseudo);
