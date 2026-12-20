@@ -93,32 +93,31 @@ Future<void> _pump(
   );
 }
 
+/// Monte le panneau sans Scaffold ni Material parent, comme dans le menu (#2094).
+Future<void> _sansMaterial(WidgetTester tester) async {
+  final room = StreamController<RoomSnapshot?>.broadcast();
+  addTearDown(room.close);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Column(
+        children: [
+          OnlineDominoRoom(
+            deps: _deps(_FakeGateway(), room, _match),
+            onStarted: (_) {},
+          ),
+        ],
+      ),
+    ),
+  );
+  await _settle(tester);
+
+  expect(tester.takeException(), isNull);
+  expect(find.byKey(const Key('domino-room-code')), findsOneWidget);
+}
+
 void main() {
   group('salle Domino : chemins d\'erreur (#2079)', () {
-    testWidgets(
-      'le champ code fonctionne sans Scaffold ni Material parent (#2094)',
-      (tester) async {
-        final gateway = _FakeGateway();
-        final room = StreamController<RoomSnapshot?>.broadcast();
-        addTearDown(room.close);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Column(
-              children: [
-                OnlineDominoRoom(
-                  deps: _deps(gateway, room, _match),
-                  onStarted: (_) {},
-                ),
-              ],
-            ),
-          ),
-        );
-        await _settle(tester);
-
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('domino-room-code')), findsOneWidget);
-      },
-    );
+    testWidgets('sans Material parent, le champ code marche (#2094)', _sansMaterial);
 
     testWidgets('rejoindre une salle pleine le signale', (tester) async {
       final gateway = _FakeGateway()..joinOutcome = JoinOutcome.full;
