@@ -129,6 +129,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('wallet-earn-button')));
     await tester.pump();
+    await tester.pump();
     expect(find.text(Strings.walletNoAd), findsOneWidget);
     await tester.pumpAndSettle();
   });
