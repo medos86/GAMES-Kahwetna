@@ -64,6 +64,22 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // Coups de Domino en ligne (#2079) : même règle que les coups de la Chkobba.
+      match /domino_moves/{moveId} {
+        allow read: if signedIn()
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['index', 'playerId', 'kind', 'tileId', 'side'])
+          && request.resource.data.index is int
+          && request.resource.data.index >= 0
+          && request.resource.data.playerId == request.auth.uid
+          && request.resource.data.kind in ['play', 'draw', 'pass']
+          && (!('tileId' in request.resource.data) || (request.resource.data.tileId is string && request.resource.data.tileId.size() <= 8))
+          && (!('side' in request.resource.data) || request.resource.data.side in ['left', 'right'])
+          && isMember(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+        allow update, delete: if false;
+      }
+
       // Donne équitable (#1345) : chaque joueur écrit son engagement et sa graine.
       match /deal/{uid} {
         allow read: if signedIn()

@@ -11,6 +11,11 @@ void main() {
       expect(chkobbaGame.playerCount, 2);
     });
 
+    test('Domino est en ligne, à 2 joueurs (#2079)', () {
+      expect(onlineGameById('domino'), dominoGame);
+      expect(dominoGame.playerCount, 2);
+    });
+
     test('un jeu inconnu renvoie null', () {
       expect(onlineGameById('inconnu'), isNull);
     });

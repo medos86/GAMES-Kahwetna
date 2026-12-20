@@ -656,3 +656,43 @@ describe('Notice « pas assez de pièces » (#1919)', () => {
     }));
   });
 });
+
+describe('Coups de Domino en ligne (#2079)', () => {
+  const play = (playerId) => ({ index: 0, playerId, kind: 'play', tileId: '3-4', side: 'left' });
+
+  it('un joueur lit les coups de Domino de sa salle', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'rooms/ROOM1/domino_moves/000000'), play('alice'));
+    });
+    await assertSucceeds(getDoc(doc(as('bob'), 'rooms/ROOM1/domino_moves/000000')));
+  });
+
+  it('un étranger ne lit pas les coups de Domino', async () => {
+    await assertFails(getDoc(doc(as('carol'), 'rooms/ROOM1/domino_moves/000000')));
+  });
+
+  it('un joueur envoie son propre coup de Domino', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), play('alice')));
+  });
+
+  it('un joueur ne joue pas au nom de l\'autre', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), play('bob')));
+  });
+
+  it('un coup refusé si la nature du coup est inconnue', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), { ...play('alice'), kind: 'triche' }));
+  });
+
+  it('un champ inconnu fait échouer l\'écriture', async () => {
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), { ...play('alice'), score: 99 }));
+  });
+
+  it('un coup de Domino déjà écrit ne peut pas être remplacé', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), play('alice')));
+    await assertFails(setDoc(doc(as('alice'), 'rooms/ROOM1/domino_moves/000000'), { ...play('alice'), kind: 'pass' }));
+  });
+
+  it('un étranger n\'écrit aucun coup de Domino', async () => {
+    await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/domino_moves/000000'), play('carol')));
+  });
+});
