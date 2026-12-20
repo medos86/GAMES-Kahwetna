@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/online/chkobba_table_cards.dart';
+import 'package:kahwetne/widgets/comic_button.dart';
 
 const _solo = ValueKey('table-card-solo');
 const _online = ValueKey('table-card-online');
@@ -41,25 +42,28 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pastille active = coche (#1827)', (tester) async {
-    await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
+  testWidgets(
+    'segment actif sans coche, variante neutre (#1827)',
+    (tester) async {
+      await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
 
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(_online),
-        matching: find.byIcon(Icons.check_circle),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(_solo),
-        matching: find.byIcon(Icons.check_circle),
-      ),
-      findsNothing,
-    );
-  });
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      final onlineBtn = tester.widget<ComicButton>(
+        find.descendant(
+          of: find.byKey(_online),
+          matching: find.byType(ComicButton),
+        ),
+      );
+      final soloBtn = tester.widget<ComicButton>(
+        find.descendant(
+          of: find.byKey(_solo),
+          matching: find.byType(ComicButton),
+        ),
+      );
+      expect(onlineBtn.variant, ComicButtonVariant.neutral);
+      expect(soloBtn.variant, ComicButtonVariant.white);
+    },
+  );
 
   testWidgets('taper En ligne notifie true', (tester) async {
     bool? picked;
