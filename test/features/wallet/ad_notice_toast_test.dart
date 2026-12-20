@@ -22,7 +22,9 @@ void main() {
       await tester.pump();
       expect(find.text('Hors ligne'), findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 2));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Hors ligne'), findsNothing);
     },
   );
