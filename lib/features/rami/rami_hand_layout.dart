@@ -511,6 +511,10 @@ const double ramiLoupeGap = 12;
 /// Largeur de la loupe pour une carte de la main de largeur [cardWidth].
 double ramiLoupeWidth(double cardWidth) => cardWidth * ramiLoupeScale;
 
+/// Largeur de la carte dessinée dans la loupe de diamètre [diameter] : plus grande que la loupe,
+/// pour que seule sa partie haute (indices, bord supérieur) soit visible.
+double ramiLoupeCardWidth(double diameter) => diameter * 1.1;
+
 /// Coin haut-gauche de la loupe : centrée sur la carte, au-dessus d'elle, et ramenée dans
 /// l'écran si elle en sort. [cardCentre] est le centre de la carte à l'écran, [cardHeight]
 /// sa hauteur affichée.
