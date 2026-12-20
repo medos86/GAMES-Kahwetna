@@ -1,4 +1,40 @@
+import 'dart:async';
+
 import 'deal_sync.dart';
+
+/// Délai max pour que la donne soit complète. Pas d'interrogation : on écoute la salle (#1690).
+const Duration kDealTimeout = Duration(seconds: 30);
+
+/// Attend la donne complète. Chaque changement de la salle relance [DealFlow.advance],
+/// une seule fois à la fois, pour qu'un engagement ne soit jamais écrit deux fois.
+/// Partagé par le Chkobba et le Domino en ligne (#2078).
+Future<List<T>> awaitDeck<T>(
+  DealFlow<T> flow,
+  Stream<void> changes,
+  Duration timeout,
+) async {
+  final first = await flow.advance();
+  if (first != null) return first;
+  final ready = Completer<List<T>>();
+  var queue = Future<void>.value();
+  // L'abonnement reçoit l'état courant d'emblée : aucune écriture ne peut être manquée.
+  final sub = changes.listen((_) {
+    queue = queue.then((_) async {
+      if (ready.isCompleted) return;
+      try {
+        final deck = await flow.advance();
+        if (deck != null && !ready.isCompleted) ready.complete(deck);
+      } catch (error, stack) {
+        if (!ready.isCompleted) ready.completeError(error, stack);
+      }
+    });
+  });
+  try {
+    return await ready.future.timeout(timeout);
+  } finally {
+    await sub.cancel();
+  }
+}
 
 /// Étapes de la donne d'un joueur (issue #1558) : engagement, attente, révélation.
 ///

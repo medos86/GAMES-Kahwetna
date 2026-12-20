@@ -197,13 +197,19 @@ class DominoState {
       };
 }
 
-List<DominoTile> _shuffledTiles(RandomDouble random) {
+/// Les 28 pierres dans l'ordre, avant mélange (#2078).
+List<DominoTile> dominoOrderedDeck() {
   final tiles = <DominoTile>[];
   for (var a = 0; a <= 6; a += 1) {
     for (var b = a; b <= 6; b += 1) {
       tiles.add(DominoTile(id: '$a-$b', a: a, b: b));
     }
   }
+  return tiles;
+}
+
+List<DominoTile> _shuffledTiles(RandomDouble random) {
+  final tiles = dominoOrderedDeck();
   for (var index = tiles.length - 1; index > 0; index -= 1) {
     final swap = (random() * (index + 1)).floor();
     final tmp = tiles[index];
@@ -221,7 +227,27 @@ DominoState newDominoRound({
   RandomDouble? random,
   List<Map<Player, int>> roundHistory = const [],
 }) {
-  final tiles = _shuffledTiles(random ?? math.Random().nextDouble);
+  return dominoRoundFromDeck(
+    _shuffledTiles(random ?? math.Random().nextDouble),
+    targetScore: targetScore,
+    scores: scores,
+    round: round,
+    starter: starter,
+    roundHistory: roundHistory,
+  );
+}
+
+/// Manche à partir d'une pioche déjà mélangée de 28 pierres (#2078) :
+/// 7 pierres à chaque joueur, le reste forme la pioche.
+DominoState dominoRoundFromDeck(
+  List<DominoTile> tiles, {
+  required int targetScore,
+  Map<Player, int>? scores,
+  int round = 1,
+  Player starter = Player.player,
+  List<Map<Player, int>> roundHistory = const [],
+}) {
+  assert(tiles.length == 28, 'une pioche de dominos compte 28 pierres');
   return DominoState(
     hands: {
       Player.player: tiles.sublist(0, 7),
