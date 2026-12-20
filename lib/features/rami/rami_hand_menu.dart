@@ -67,6 +67,7 @@ class RamiHandMenu extends StatelessWidget {
       top: anchor.dy - radius,
       child: IgnorePointer(
         child: Container(
+          key: const Key('ramiHandMenuRing'),
           width: radius * 2,
           height: radius * 2,
           decoration: BoxDecoration(
