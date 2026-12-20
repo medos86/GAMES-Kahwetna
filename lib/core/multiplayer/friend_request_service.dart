@@ -221,24 +221,27 @@ class FirestoreFriendGraph implements FriendGraph {
   }
 }
 
-/// Flux diffusable qui rejoue la dernière valeur à chaque nouvel abonné (#2110).
+/// Flux rejouable : chaque nouvel abonné reçoit d'abord la dernière valeur (#2110).
 /// Un flux Firestore n'accepte qu'un abonnement : le second échouait et l'écran restait en attente.
 Stream<T> replayLast<T>(Stream<T> source) {
   final controller = StreamController<T>.broadcast();
   var hasLast = false;
   T? last;
-  StreamSubscription<T>? sub;
-  controller.onListen = () {
-    if (hasLast) controller.add(last as T);
-    sub ??= source.listen(
-      (value) {
-        hasLast = true;
-        last = value;
-        controller.add(value);
-      },
-      onError: controller.addError,
-      onDone: () {},
+  source.listen(
+    (value) {
+      hasLast = true;
+      last = value;
+      controller.add(value);
+    },
+    onError: controller.addError,
+  );
+  return Stream<T>.multi((out) {
+    if (hasLast) out.add(last as T);
+    final sub = controller.stream.listen(
+      out.add,
+      onError: out.addError,
+      onDone: out.close,
     );
-  };
-  return controller.stream;
+    out.onCancel = () => sub.cancel();
+  });
 }
