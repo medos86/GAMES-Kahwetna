@@ -86,7 +86,7 @@ void main() {
     final launched = await _pumpMenuWithSave(tester);
 
     await tester.tap(_comic('Nouvelle partie'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     tester.takeException();
 
     expect(launched, hasLength(1));
