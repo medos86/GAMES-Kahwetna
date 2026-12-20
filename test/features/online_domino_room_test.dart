@@ -97,7 +97,7 @@ void main() {
   group('salle Domino : chemins d\'erreur (#2079)', () {
     testWidgets('rejoindre une salle pleine le signale', (tester) async {
       final gateway = _FakeGateway()..joinOutcome = JoinOutcome.full;
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
@@ -111,7 +111,7 @@ void main() {
 
     testWidgets('rejoindre une salle affiche son code', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
@@ -125,7 +125,7 @@ void main() {
 
     testWidgets('une salle d\'un autre jeu est refusée', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
@@ -153,7 +153,7 @@ void main() {
 
     testWidgets('un échec au lancement le signale', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       final deps = OnlineDominoDeps(
         roomService: RoomService(gateway: gateway),
@@ -179,7 +179,7 @@ void main() {
 
     testWidgets('sans connexion, rien ne part', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       final deps = OnlineDominoDeps(
         roomService: RoomService(gateway: gateway),
@@ -202,7 +202,7 @@ void main() {
   group('salle Domino en ligne (#2079)', () {
     testWidgets('créer une salle Domino affiche son code', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
@@ -215,7 +215,7 @@ void main() {
 
     testWidgets('code invalide refusé sans réseau', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
@@ -228,7 +228,7 @@ void main() {
 
     testWidgets('la partie démarre quand la salle est pleine', (tester) async {
       final gateway = _FakeGateway();
-      final room = StreamController<RoomSnapshot?>();
+      final room = StreamController<RoomSnapshot?>.broadcast();
       addTearDown(room.close);
       DominoOnlineMatch? started;
       await _pump(
