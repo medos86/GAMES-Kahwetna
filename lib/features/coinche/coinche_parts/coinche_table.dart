@@ -110,11 +110,20 @@ class _Table extends StatelessWidget {
                 Positioned(
                   bottom: 4,
                   right: 4,
-                  child: _CornerAvatar(
-                    seat: Seat.south,
-                    round: round,
-                    avatarId: avatarIds[Seat.south.index],
-                    name: coincheSeatName(seatNames, Seat.south, me),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CoincheBidderTag(
+                        seat: Seat.south,
+                        contract: round.contract,
+                      ),
+                      _CornerAvatar(
+                        seat: Seat.south,
+                        round: round,
+                        avatarId: avatarIds[Seat.south.index],
+                        name: coincheSeatName(seatNames, Seat.south, me),
+                      ),
+                    ],
                   ),
                 ),
                 if (controller.isBiddingTurn)
@@ -173,6 +182,10 @@ class _SeatInfo extends StatelessWidget {
             round: round,
             avatarId: avatarId,
             name: name,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: CoincheBidderTag(seat: seat, contract: round.contract),
           ),
           if (round.dealer == seat)
             const Padding(
