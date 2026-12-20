@@ -5,6 +5,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../game/coinche.dart';
 import '../../widgets/avatar_view.dart';
 import 'coinche_contract_label.dart';
+import 'coinche_layout.dart';
 
 /// Avatar de l'annonceur dans un anneau 3D vert (coéquipier) ou rouge (adversaire) (#1186).
 class CoincheBidderBadge extends StatelessWidget {
@@ -52,6 +53,42 @@ class CoincheBidderBadge extends StatelessWidget {
           state: AvatarState.neutral,
           size: avatarSize,
           semanticLabel: name,
+        ),
+      ),
+    );
+  }
+}
+
+/// Contrat (valeur + couleur) à côté de l'annonceur, affiché pendant toute la manche (#2098).
+/// Vide pour les autres sièges et tant qu'il n'y a pas d'annonce.
+class CoincheBidderTag extends StatelessWidget {
+  const CoincheBidderTag({
+    super.key,
+    required this.seat,
+    required this.contract,
+  });
+
+  final Seat seat;
+  final Contract? contract;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = contract;
+    if (c == null || c.seat != seat) return const SizedBox.shrink();
+    return Container(
+      key: const Key('coincheBidderTag'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF152646), width: 2),
+      ),
+      child: Text(
+        coincheCornerTitle(c),
+        style: const TextStyle(
+          color: Color(0xFF152646),
+          fontWeight: FontWeight.w900,
+          fontSize: 12,
         ),
       ),
     );
