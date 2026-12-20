@@ -146,6 +146,7 @@ class _LudoScreenState extends State<LudoScreen> {
       recordGameEnd(ludoRecord(
         rankings: _controller.game.rankings,
         humans: _controller.humans,
+        difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
       _endSeq.start(InterstitialService.instance.onGameFinished);

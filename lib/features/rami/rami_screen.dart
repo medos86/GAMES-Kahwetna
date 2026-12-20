@@ -116,6 +116,7 @@ class _RamiScreenState extends State<RamiScreen>
       recordGameEnd(ramiRecord(
         matchWinner: _c.game.matchWinner,
         scores: _c.game.scores,
+        difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
       _endSeq.start(InterstitialService.instance.onGameFinished);

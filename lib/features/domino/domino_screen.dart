@@ -95,6 +95,7 @@ class _DominoScreenState extends State<DominoScreen>
       recordGameEnd(dominoRecord(
         matchWinner: _controller.game.matchWinner,
         scores: _controller.game.scores,
+        difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
       _endSeq.start(InterstitialService.instance.onGameFinished);
