@@ -530,3 +530,41 @@ Offset ramiLoupeTopLeft({
     math.min(math.max(top, ramiLoupeGap), math.max(ramiLoupeGap, maxTop)),
   );
 }
+
+/// Hauteur de la loupe ronde au-dessus du doigt, pour que le doigt ne la cache pas.
+const double ramiLoupeLift = 56;
+
+/// Coin haut-gauche de la loupe ronde de [diameter] : centrée sur le doigt, au-dessus de lui,
+/// et ramenée dans l'écran.
+Offset ramiLoupeCircleTopLeft({
+  required Offset finger,
+  required double diameter,
+  required Size screen,
+}) {
+  final left = finger.dx - diameter / 2;
+  final top = finger.dy - ramiLoupeLift - diameter;
+  final maxLeft = screen.width - diameter - ramiLoupeGap;
+  final maxTop = screen.height - diameter - ramiLoupeGap;
+  return Offset(
+    math.min(math.max(left, ramiLoupeGap), math.max(ramiLoupeGap, maxLeft)),
+    math.min(math.max(top, ramiLoupeGap), math.max(ramiLoupeGap, maxTop)),
+  );
+}
+
+/// Carte de la main sous le doigt : la plus proche en horizontal, si le doigt est dans la main
+/// (à [ramiLoupeGap] près). Null hors de la main.
+String? ramiLoupeCardAt(Offset finger, Map<String, Rect> hand) {
+  if (hand.isEmpty) return null;
+  final area = hand.values.reduce((a, b) => a.expandToInclude(b));
+  if (!area.inflate(ramiLoupeGap).contains(finger)) return null;
+  String? best;
+  var bestDistance = double.infinity;
+  hand.forEach((id, rect) {
+    final distance = (rect.center.dx - finger.dx).abs();
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = id;
+    }
+  });
+  return best;
+}

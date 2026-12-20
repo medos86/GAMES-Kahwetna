@@ -59,4 +59,48 @@ void main() {
     );
     expect(top.dy, ramiLoupeGap);
   });
+
+  test('loupe ronde centrée au-dessus du doigt', () {
+    const screen = Size(400, 800);
+    final topLeft = ramiLoupeCircleTopLeft(
+      finger: const Offset(200, 600),
+      diameter: 160,
+      screen: screen,
+    );
+    expect(topLeft.dx, closeTo(120, 1e-9));
+    expect(topLeft.dy, closeTo(600 - ramiLoupeLift - 160, 1e-9));
+  });
+
+  test("loupe ronde ramenée dans l'écran", () {
+    const screen = Size(400, 800);
+    final top = ramiLoupeCircleTopLeft(
+      finger: const Offset(200, 20),
+      diameter: 160,
+      screen: screen,
+    );
+    expect(top.dy, ramiLoupeGap);
+    final right = ramiLoupeCircleTopLeft(
+      finger: const Offset(398, 600),
+      diameter: 160,
+      screen: screen,
+    );
+    expect(right.dx + 160, lessThanOrEqualTo(400 - ramiLoupeGap + 1e-9));
+  });
+
+  test('carte sous le doigt : la plus proche en horizontal', () {
+    final hand = {
+      'a': const Rect.fromLTWH(0, 500, 100, 140),
+      'b': const Rect.fromLTWH(60, 500, 100, 140),
+      'c': const Rect.fromLTWH(200, 500, 100, 140),
+    };
+    expect(ramiLoupeCardAt(const Offset(20, 560), hand), 'a');
+    expect(ramiLoupeCardAt(const Offset(130, 560), hand), 'b');
+    expect(ramiLoupeCardAt(const Offset(250, 560), hand), 'c');
+  });
+
+  test('doigt hors de la main : aucune carte', () {
+    final hand = {'a': const Rect.fromLTWH(0, 500, 100, 140)};
+    expect(ramiLoupeCardAt(const Offset(50, 100), hand), isNull);
+    expect(ramiLoupeCardAt(const Offset(50, 560), const {}), isNull);
+  });
 }
