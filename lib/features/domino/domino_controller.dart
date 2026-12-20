@@ -1,7 +1,7 @@
-import '../../core/services/persistent_game_controller.dart';
-
 import 'dart:async';
 
+import '../../core/multiplayer/domino_move_sync.dart';
+import '../../core/services/persistent_game_controller.dart';
 import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
@@ -23,9 +23,17 @@ class DominoController extends PersistentGameController {
     this.mode = DominoMode.aide,
     RandomDouble? random,
     super.store,
+    this.online,
   })  : _random = random,
-        _game = newDominoRound(targetScore: targetScore, random: random),
-        super(gameKey: 'domino');
+        _game = online?.viewState ??
+            newDominoRound(targetScore: targetScore, random: random),
+        super(gameKey: 'domino') {
+    // Partie en ligne : les coups passent par la salle, l'IA reste muette (#2079).
+    online?.onChanged = _onOnlineChanged;
+  }
+
+  /// Partie en ligne (#2079). Null : partie locale contre l'IA.
+  final DominoOnlineMatch? online;
 
   final int targetScore;
   final Difficulty difficulty;
@@ -77,6 +85,7 @@ class DominoController extends PersistentGameController {
       playable.isEmpty;
 
   bool get isAiTurn =>
+      online == null &&
       _game.turn == Player.opponent &&
       _game.roundWinner == null &&
       _game.matchWinner == null;
@@ -118,14 +127,7 @@ class DominoController extends PersistentGameController {
       return;
     }
     _selectedTileId = null;
-    _update(
-      playDomino(
-        _game,
-        Player.player,
-        tile.id,
-        fitsRight ? DominoSide.right : DominoSide.left,
-      ),
-    );
+    _play(tile.id, fitsRight ? DominoSide.right : DominoSide.left);
   }
 
   /// Pose la tuile sélectionnée à l'extrémité choisie.
@@ -133,12 +135,44 @@ class DominoController extends PersistentGameController {
     final id = _selectedTileId;
     if (id == null) return;
     _selectedTileId = null;
-    _update(playDomino(_game, Player.player, id, side));
+    _play(id, side);
+  }
+
+  /// Pose une pierre : localement, ou par la salle en ligne (refus signalé par la pierre).
+  void _play(String tileId, DominoSide side) {
+    final match = online;
+    if (match == null) {
+      _update(playDomino(_game, Player.player, tileId, side));
+      return;
+    }
+    unawaited(
+      match.play(tileId, side).then((reason) {
+        if (reason != null) flagInvalid(tileId);
+      }),
+    );
+  }
+
+  void _onOnlineChanged() {
+    final prev = _game;
+    _game = online!.viewState;
+    if (_game.roundWinner != null) _selectedTileId = null;
+    _playSoundFor(prev, _game);
+    notifyListeners();
   }
 
   /// Pioche si aucun coup n'est possible, sinon ne fait rien ; sans pioche disponible, passe.
   void drawOrPass() {
     if (!canDrawOrPass) return;
+    final match = online;
+    if (match != null) {
+      final pending = _game.boneyard.isNotEmpty ? match.draw() : match.pass();
+      unawaited(
+        pending.then((reason) {
+          if (reason != null) flagDrawInvalid();
+        }),
+      );
+      return;
+    }
     _update(
       _game.boneyard.isNotEmpty
           ? drawDomino(_game, Player.player)
@@ -147,6 +181,8 @@ class DominoController extends PersistentGameController {
   }
 
   void startNextRound() {
+    // La manche suivante en ligne est distribuée par la salle (#2080).
+    if (online != null) return;
     _selectedTileId = null;
     _update(
       newDominoRound(
@@ -161,6 +197,7 @@ class DominoController extends PersistentGameController {
   }
 
   void restart() {
+    if (online != null) return;
     _selectedTileId = null;
     _update(newDominoRound(targetScore: targetScore, random: _random));
   }
@@ -278,6 +315,11 @@ class DominoController extends PersistentGameController {
   void dispose() {
     _aiTimer?.cancel();
     _hintTimer?.cancel();
+    final match = online;
+    if (match != null) {
+      match.onChanged = null;
+      unawaited(match.stop());
+    }
     super.dispose();
   }
 }

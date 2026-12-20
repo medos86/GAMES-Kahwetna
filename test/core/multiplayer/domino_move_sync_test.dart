@@ -60,7 +60,11 @@ void main() {
 
     test('un coup mal formé lève FormatException', () {
       expect(
-        () => DominoMoveRecord.fromJson({'index': 'zéro', 'playerId': 'a', 'kind': 'draw'}),
+        () => DominoMoveRecord.fromJson({
+          'index': 'zéro',
+          'playerId': 'a',
+          'kind': 'draw',
+        }),
         throwsFormatException,
       );
     });
@@ -158,7 +162,9 @@ void main() {
         state: _start(),
       );
 
-      match.receive(const [DominoMoveRecord(index: 1, playerId: 'alice', kind: 'pass')]);
+      match.receive(const [
+        DominoMoveRecord(index: 1, playerId: 'alice', kind: 'pass'),
+      ]);
 
       expect(match.applied, 0);
     });
@@ -175,7 +181,9 @@ void main() {
         onIllegal: reasons.add,
       );
 
-      match.receive(const [DominoMoveRecord(index: 0, playerId: 'bob', kind: 'pass')]);
+      match.receive(const [
+        DominoMoveRecord(index: 0, playerId: 'bob', kind: 'pass'),
+      ]);
 
       expect(match.applied, 0);
       expect(reasons, ["Ce n'est pas ton tour"]);
@@ -195,7 +203,10 @@ void main() {
 
       expect(view.hands[Player.player]!.length, 7);
       expect(view.hands[Player.player]!.every((t) => t.id != 'hidden'), isTrue);
-      expect(view.hands[Player.opponent]!.every((t) => t.id == 'hidden'), isTrue);
+      expect(
+        view.hands[Player.opponent]!.every((t) => t.id == 'hidden'),
+        isTrue,
+      );
       expect(view.boneyard.every((t) => t.id == 'hidden'), isTrue);
     });
   });
