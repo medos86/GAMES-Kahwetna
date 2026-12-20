@@ -59,6 +59,15 @@ void main() {
     expect(tapis.bottom - fab.bottom, lessThan(16));
   });
 
+  testWidgets('le bouton reste discret : petit et sans bloc plein', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(_dial()));
+    final size = tester.getSize(find.byKey(const Key('ramiSpeedDialFab')));
+    expect(size.width, lessThanOrEqualTo(40));
+    expect(size.height, lessThanOrEqualTo(40));
+  });
+
   testWidgets('toucher le bouton déroule les trois actions', (tester) async {
     await tester.pumpWidget(_host(_dial()));
     await _open(tester);
