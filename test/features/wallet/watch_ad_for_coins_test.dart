@@ -43,6 +43,7 @@ void main() {
   testWidgets('pas de pub : message « revenir plus tard »', (tester) async {
     await _tapWith(tester, limitReached: false, watchAd: () async => false);
     expect(find.text(Strings.walletNoAd), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('limite du jour : aucune pub lancée', (tester) async {
@@ -53,6 +54,7 @@ void main() {
     });
     expect(watched, 0);
     expect(find.text(Strings.walletLimitReached), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   test('la limite se calcule à partir des pubs du jour', () {

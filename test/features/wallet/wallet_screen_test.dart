@@ -128,8 +128,9 @@ void main() {
       watchAd: () async => false,
     );
     await tester.tap(find.byKey(const ValueKey('wallet-earn-button')));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.text(Strings.walletNoAd), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('hors ligne : message de connexion seul', (tester) async {
