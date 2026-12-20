@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'friend_code.dart';
@@ -197,9 +198,12 @@ class FirestoreFriendGraph implements FriendGraph {
 
   @override
   Stream<List<String>> friendsOf(String uid) {
-    return _friends(uid)
-        .snapshots()
-        .map((snap) => snap.docs.map((d) => d.id).toList());
+    // Rejouable : l'écran amis peut se réabonner (#2110), sans bloquer sur un spinner.
+    return replayLast(
+      _friends(uid)
+          .snapshots()
+          .map((snap) => snap.docs.map((d) => d.id).toList()),
+    );
   }
 
   @override
@@ -215,4 +219,29 @@ class FirestoreFriendGraph implements FriendGraph {
   CollectionReference<Map<String, dynamic>> _friends(String uid) {
     return db.collection('friends').doc(uid).collection('list');
   }
+}
+
+/// Flux rejouable : chaque nouvel abonné reçoit d'abord la dernière valeur (#2110).
+/// Un flux Firestore n'accepte qu'un abonnement : le second échouait et l'écran restait en attente.
+Stream<T> replayLast<T>(Stream<T> source) {
+  final controller = StreamController<T>.broadcast();
+  var hasLast = false;
+  T? last;
+  source.listen(
+    (value) {
+      hasLast = true;
+      last = value;
+      controller.add(value);
+    },
+    onError: controller.addError,
+  );
+  return Stream<T>.multi((out) {
+    if (hasLast) out.add(last as T);
+    final sub = controller.stream.listen(
+      out.add,
+      onError: out.addError,
+      onDone: out.close,
+    );
+    out.onCancel = () => sub.cancel();
+  });
 }
