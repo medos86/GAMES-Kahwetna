@@ -52,7 +52,9 @@ void main() {
 
   testWidgets('le bouton est en bas à droite du tapis', (tester) async {
     await tester.pumpWidget(_host(_dial()));
-    final corner = tester.getBottomRight(find.byKey(const Key('ramiSpeedDialFab')));
+    final corner = tester.getBottomRight(
+      find.byKey(const Key('ramiSpeedDialFab')),
+    );
     expect(corner.dx, greaterThan(380));
     expect(corner.dy, greaterThan(760));
   });
@@ -114,7 +116,7 @@ void main() {
     expect(unlinked, 0);
   });
 
-  testWidgets('toucher le tapis hors du menu le referme sans agir', (tester) async {
+  testWidgets('le tapis referme le menu sans agir', (tester) async {
     var sorted = 0;
     await tester.pumpWidget(_host(_dial(onSort: () => sorted++)));
     await _open(tester);
