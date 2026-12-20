@@ -369,6 +369,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         friends: _friends,
         onInvite: canInvite ? _inviteFriend : null,
         nameOf: widget.publicNames?.nameOf,
+        wallet: widget.wallet,
       );
       final waiting = _waitingRoom;
       if (waiting == null) return list;

@@ -245,6 +245,7 @@ const Map<String, String> arTexts = {
   'friendAccept': 'قبول',
   'friendDefaultName': 'لاعب',
   'friendChallenge': 'تحدٍّ',
+  'friendNeedCoins': 'لا توجد عملات كافية: شاهد فيديو',
   'friendRemove': 'إزالة',
   'friendCopy': 'نسخ',
   'friendRegenerate': 'تجديد',
