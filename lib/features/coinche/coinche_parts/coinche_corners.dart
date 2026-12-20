@@ -36,29 +36,3 @@ class _CornerAvatar extends StatelessWidget {
 }
 
 /// Coin de l'annonce : atout et contrat. L'avatar de l'annonceur est affiché dans le panneau (#1186).
-class _ContractCorner extends StatelessWidget {
-  const _ContractCorner({required this.controller});
-
-  final CoincheController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final contract = controller.round.contract;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: contract == null ? Colors.white : _goldColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _frameColor, width: 2),
-      ),
-      child: Text(
-        coincheCornerTitle(contract),
-        style: const TextStyle(
-          color: _inkColor,
-          fontWeight: FontWeight.w900,
-          fontSize: 14,
-        ),
-      ),
-    );
-  }
-}

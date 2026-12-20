@@ -32,9 +32,6 @@ class _Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final round = controller.round;
-    final status =
-        controller.isBiddingTurn ? null : _statusText(round, seatNames);
-    final yourTurnToPlay = controller.isHumanPlayTurn;
 
     return Container(
       key: keyOf('table'),
@@ -112,11 +109,6 @@ class _Table extends StatelessWidget {
                 ),
                 Positioned(
                   bottom: 4,
-                  left: 4,
-                  child: _ContractCorner(controller: controller),
-                ),
-                Positioned(
-                  bottom: 4,
                   right: 4,
                   child: _CornerAvatar(
                     seat: Seat.south,
@@ -125,40 +117,6 @@ class _Table extends StatelessWidget {
                     name: coincheSeatName(seatNames, Seat.south, me),
                   ),
                 ),
-                if (status != null)
-                  Positioned(
-                    left: 8,
-                    right: 8,
-                    bottom: 8,
-                    child: Center(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: yourTurnToPlay
-                                ? _goldColor
-                                : const Color(0xFFF97316),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.black, width: 2),
-                          ),
-                          child: Text(
-                            status,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: yourTurnToPlay
-                                  ? const Color(0xFF3D351F)
-                                  : Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 if (controller.isBiddingTurn)
                   Positioned.fill(
                     child: Padding(
@@ -183,21 +141,6 @@ class _Table extends StatelessWidget {
       ),
     );
   }
-}
-
-String? _statusText(RoundState round, Map<Seat, String> seatNames) {
-  if (round.phase == CoinchePhase.redeal)
-    return 'Tout le monde passe, nouvelle donne…';
-  if (round.phase == CoinchePhase.done) return 'Manche terminée';
-  if (round.trick.length == 4) return 'Pli ramassé…';
-  final turn = round.turn;
-  if (turn == null) return null;
-  if (turn == Seat.south) {
-    return round.phase == CoinchePhase.bidding
-        ? 'À toi d’annoncer'
-        : 'À toi de jouer';
-  }
-  return '${coincheSeatName(seatNames, turn)} réfléchit…';
 }
 
 class _SeatInfo extends StatelessWidget {
