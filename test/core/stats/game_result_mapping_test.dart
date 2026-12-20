@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/stats/game_result_mapping.dart';
 import 'package:kahwetne/game/coinche.dart';
 import 'package:kahwetne/game/common.dart';
@@ -8,6 +9,7 @@ final _at = DateTime.utc(2026, 12, 1);
 
 void main() {
   chkobbaOnlineTests();
+  difficultyNamesTest();
   test('Rami : victoire si l humain (place 0) gagne la partie', () {
     final r = ramiRecord(matchWinner: 0, scores: [120, 80], at: _at);
     expect(r.game, 'rami');
@@ -109,5 +111,21 @@ void chkobbaOnlineTests() {
     );
     expect(r.won, isFalse);
     expect(r.score, 7);
+  });
+}
+
+void difficultyNamesTest() {
+  test('niveaux enregistrés = noms de Difficulty (filtre KPI)', () {
+    expect(
+      Difficulty.values.map((d) => d.name).toList(),
+      ['facile', 'moyen', 'difficile'],
+    );
+    final r = ramiRecord(
+      matchWinner: null,
+      scores: const {},
+      at: _at,
+      difficulty: Difficulty.moyen.name,
+    );
+    expect(r.difficulty, 'moyen');
   });
 }

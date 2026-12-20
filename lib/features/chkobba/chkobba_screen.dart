@@ -325,6 +325,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       recordGameEnd(chkobbaRecord(
         winner: game.winner,
         scores: game.scores,
+        difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
       _endSeq.start(InterstitialService.instance.onGameFinished);

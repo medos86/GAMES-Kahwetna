@@ -99,6 +99,7 @@ class _CoincheScreenState extends State<CoincheScreen>
       recordGameEnd(coincheRecord(
         winner: _controller.match.winner,
         scores: _controller.match.scores,
+        difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
       _endSeq.start(InterstitialService.instance.onGameFinished);
