@@ -32,8 +32,9 @@ abstract interface class RoomGateway {
     String code,
     String uid,
     String playerId,
-    String name,
-  );
+    String name, {
+    String gameId = 'chkobba',
+  });
 
   /// Fait rejoindre la salle si elle a une place libre.
   Future<JoinOutcome> joinRoom(
@@ -84,11 +85,15 @@ class RoomService {
     String uid,
     String playerId, {
     String name = '',
+    String gameId = 'chkobba',
   }) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
       try {
-        if (await gateway.createRoom(code, uid, playerId, name)) return code;
+        if (await gateway.createRoom(code, uid, playerId, name,
+            gameId: gameId)) {
+          return code;
+        }
       } on ConnectionLostException {
         // Le serveur a pu créer la salle avant la coupure : on la supprime, ce qui
         // libère la réservation de pièces (#1982).

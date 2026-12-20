@@ -10,6 +10,7 @@ class RoomSnapshot {
     this.names = const [],
     this.forfeitWinnerUid,
     this.declined = false,
+    this.gameId = 'chkobba',
   });
 
   final List<String> players;
@@ -20,6 +21,9 @@ class RoomSnapshot {
 
   /// Gagnant par forfait, écrit par la Cloud Function (#1688), ou null.
   final String? forfeitWinnerUid;
+
+  /// Jeu de la salle (#2060). Les salles sans champ sont des Chkobba.
+  final String gameId;
 
   /// Vrai quand le destinataire a refusé le défi (#1975). Distinct de la salle supprimée.
   final bool declined;
@@ -39,6 +43,7 @@ RoomSnapshot? roomSnapshotFromData(Map<String, dynamic>? data) {
     names: (data['names'] as List<dynamic>? ?? const []).cast<String>(),
     forfeitWinnerUid: forfeit is Map ? forfeit['winnerUid'] as String? : null,
     declined: data['declined'] == true,
+    gameId: data['gameId'] as String? ?? 'chkobba',
   );
 }
 

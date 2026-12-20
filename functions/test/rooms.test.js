@@ -1,7 +1,7 @@
 // Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, releaseHoldsForRooms, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
+const { isOnlineGameId, createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, releaseHoldsForRooms, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
 
@@ -98,6 +98,7 @@ test('créer une salle réserve 10 pièces sans débiter et écrit la salle', as
     names: ['alice'],
     status: 'waiting',
     createdAt: 'TS',
+    gameId: 'chkobba',
   });
   assert.equal(db.data.has('entries/ROOM1_alice'), false);
 });
@@ -371,4 +372,17 @@ test('nettoyage : sans réservation liée, rien à faire', async () => {
   const db = fakeDb();
   db.data.set('wallets/alice', { balance: 30, hold: null });
   assert.equal(await releaseHoldsForRooms(db, ['OLD1']), 0);
+});
+
+test('createRoomPaid écrit le jeu demandé dans la salle (#2057)', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM1', 'alice', { gameId: 'domino' });
+  assert.equal(db.data.get('rooms/ROOM1').gameId, 'domino');
+});
+
+test('isOnlineGameId accepte seulement les jeux en ligne (#2057)', () => {
+  assert.equal(isOnlineGameId('chkobba'), true);
+  assert.equal(isOnlineGameId('domino'), false);
+  assert.equal(isOnlineGameId(undefined), false);
 });

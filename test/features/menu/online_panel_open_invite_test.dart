@@ -7,12 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeRoomGateway implements RoomGateway {
   @override
-  Future<bool> createRoom(
-    String code,
-    String uid,
-    String playerId,
-    String name,
-  ) {
+  Future<bool> createRoom(String code, String uid, String playerId, String name,
+      {String gameId = 'chkobba'}) {
     return Future.value(true);
   }
 

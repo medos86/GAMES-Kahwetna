@@ -65,12 +65,8 @@ class _RoomGateway implements RoomGateway {
   final List<String> cancelled = [];
 
   @override
-  Future<bool> createRoom(
-    String code,
-    String uid,
-    String playerId,
-    String name,
-  ) async {
+  Future<bool> createRoom(String code, String uid, String playerId, String name,
+      {String gameId = 'chkobba'}) async {
     if (throwNotEnough) throw const NotEnoughCoinsException();
     return true;
   }
