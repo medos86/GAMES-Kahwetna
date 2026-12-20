@@ -63,12 +63,8 @@ class _RoomGateway implements RoomGateway {
   final List<String> deleted = [];
 
   @override
-  Future<bool> createRoom(
-    String code,
-    String uid,
-    String playerId,
-    String name,
-  ) async {
+  Future<bool> createRoom(String code, String uid, String playerId, String name,
+      {String gameId = 'chkobba'}) async {
     created.add(code);
     return true;
   }

@@ -196,9 +196,12 @@ function asHttpsError(err) {
 
 exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
+  const gameId = request.data?.gameId ?? 'chkobba';
+  if (!rooms.isOnlineGameId(gameId)) throw new HttpsError('invalid-argument', 'Jeu inconnu');
   try {
     return await rooms.createRoomPaid(getFirestore(), {
       ...args,
+      gameId,
       now: Date.now(),
       createdAt: FieldValue.serverTimestamp(),
     });

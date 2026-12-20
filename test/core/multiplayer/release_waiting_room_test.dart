@@ -8,7 +8,9 @@ class _Rooms implements RoomGateway {
   bool failing = false;
 
   @override
-  Future<bool> createRoom(String c, String u, String p, String n) async => true;
+  Future<bool> createRoom(String c, String u, String p, String n,
+          {String gameId = 'chkobba'}) async =>
+      true;
 
   @override
   Future<JoinOutcome> joinRoom(String c, String u, String p, String n) async =>

@@ -10,7 +10,8 @@ class _Rooms implements RoomGateway {
   bool failDelete = false;
 
   @override
-  Future<bool> createRoom(String c, String u, String p, String n) async {
+  Future<bool> createRoom(String c, String u, String p, String n,
+      {String gameId = 'chkobba'}) async {
     created.add(c);
     if (dropDuringCreate) throw const ConnectionLostException();
     return true;

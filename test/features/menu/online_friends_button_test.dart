@@ -10,12 +10,8 @@ class _FakeGateway implements RoomGateway {
   Future<void> deleteRoom(String code) async {}
 
   @override
-  Future<bool> createRoom(
-    String code,
-    String uid,
-    String playerId,
-    String name,
-  ) async {
+  Future<bool> createRoom(String code, String uid, String playerId, String name,
+      {String gameId = 'chkobba'}) async {
     return true;
   }
 

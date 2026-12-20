@@ -61,12 +61,8 @@ class _RoomGateway implements RoomGateway {
   int created = 0;
 
   @override
-  Future<bool> createRoom(
-    String code,
-    String uid,
-    String playerId,
-    String name,
-  ) async {
+  Future<bool> createRoom(String code, String uid, String playerId, String name,
+      {String gameId = 'chkobba'}) async {
     created++;
     return true;
   }

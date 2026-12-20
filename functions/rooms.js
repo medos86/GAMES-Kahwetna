@@ -34,7 +34,11 @@ function decideJoin(players, uid) {
 /// Crée la salle si le code est libre, après réservation de 10 pièces (issue #1915).
 /// Rien n'est débité à l'envoi : le solde est seulement réservé pendant l'attente.
 /// Renvoie { outcome: 'created', balance } ou { outcome: 'taken' }.
-async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt }) {
+/// Jeux jouables en ligne (#2057). Ajouter un jeu = ajouter son identifiant ici.
+const ONLINE_GAME_IDS = ['chkobba'];
+const isOnlineGameId = (id) => ONLINE_GAME_IDS.includes(id);
+
+async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba' }) {
   const roomRef = db.collection('rooms').doc(code);
   const walletRef = db.collection('wallets').doc(uid);
   return db.runTransaction(async (tx) => {
@@ -48,6 +52,7 @@ async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt })
       names: [name],
       status: 'waiting',
       createdAt,
+      gameId,
     });
     return { outcome: 'created', balance };
   });
@@ -190,5 +195,7 @@ module.exports = {
   decideJoin,
   createRoomPaid,
   joinRoomPaid,
+  ONLINE_GAME_IDS,
+  isOnlineGameId,
   WalletError,
 };
