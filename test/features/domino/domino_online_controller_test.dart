@@ -93,6 +93,53 @@ void main() {
       expect(controller.isAiTurn, isFalse);
     });
 
+    test("piocher en ligne envoie la pioche à la salle", () async {
+      final store = _FakeMoveStore();
+      addTearDown(store.close);
+      final match = DominoOnlineMatch(
+        store: store,
+        myUid: 'alice',
+        players: _players,
+        state: _start(),
+      );
+      final controller = DominoController(
+        targetScore: 50,
+        difficulty: Difficulty.moyen,
+        mode: DominoMode.defi,
+        online: match,
+      );
+      addTearDown(controller.dispose);
+
+      controller.drawOrPass();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(store.moves.single.kind, 'draw');
+      expect(controller.game.hands[Player.player]!.length, 8);
+    });
+
+    test("la manche suivante en ligne est donnée par la salle", () {
+      final store = _FakeMoveStore();
+      addTearDown(store.close);
+      final match = DominoOnlineMatch(
+        store: store,
+        myUid: 'alice',
+        players: _players,
+        state: _start(),
+      );
+      final controller = DominoController(
+        targetScore: 50,
+        difficulty: Difficulty.moyen,
+        online: match,
+      );
+      addTearDown(controller.dispose);
+
+      controller.startNextRound();
+      controller.restart();
+
+      expect(store.moves, isEmpty);
+      expect(controller.game.round, 1);
+    });
+
     test("sans salle, le contrôleur reste une partie contre l'IA", () {
       final controller = DominoController(
         targetScore: 50,

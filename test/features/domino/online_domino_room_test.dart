@@ -87,6 +87,111 @@ Future<void> _pump(
 }
 
 void main() {
+  group('salle Domino : chemins d\'erreur (#2079)', () {
+    testWidgets('rejoindre une salle pleine le signale', (tester) async {
+      final gateway = _FakeGateway()..joinOutcome = JoinOutcome.full;
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      await _pump(tester, _deps(gateway, room, _match), (_) {});
+
+      final field = find.byKey(const Key('domino-room-code'));
+      await tester.enterText(field, 'ABC23');
+      await tester.tap(find.byKey(const Key('domino-room-join')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Salle pleine'), findsOneWidget);
+    });
+
+    testWidgets('rejoindre une salle affiche son code', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      await _pump(tester, _deps(gateway, room, _match), (_) {});
+
+      final field = find.byKey(const Key('domino-room-code'));
+      await tester.enterText(field, 'ABC23');
+      await tester.tap(find.byKey(const Key('domino-room-join')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('domino-room-code-shown')), findsOneWidget);
+    });
+
+    testWidgets('une salle d\'un autre jeu est refusée', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      await _pump(tester, _deps(gateway, room, _match), (_) {});
+
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await tester.pumpAndSettle();
+      room.add(
+        const RoomSnapshot(
+          players: ['alice'],
+          status: 'waiting',
+          gameId: 'domino',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('domino-room-error')), findsNothing);
+      room.add(const RoomSnapshot(
+        players: ['alice', 'bob'],
+        status: 'playing',
+        gameId: 'chkobba',
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
+    });
+
+    testWidgets('un échec au lancement le signale', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      final deps = OnlineDominoDeps(
+        roomService: RoomService(gateway: gateway),
+        signIn: () async => 'alice',
+        onlineId: () async => 'pid-alice',
+        playerName: () async => 'Alice',
+        watchRoom: (code) => room.stream,
+        start: (code, uid, players) async => throw StateError('réseau'),
+      );
+      await _pump(tester, deps, (_) {});
+
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await tester.pumpAndSettle();
+      room.add(const RoomSnapshot(
+        players: ['alice', 'bob'],
+        status: 'playing',
+        gameId: 'domino',
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
+    });
+
+    testWidgets('sans connexion, rien ne part', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>();
+      addTearDown(room.close);
+      final deps = OnlineDominoDeps(
+        roomService: RoomService(gateway: gateway),
+        signIn: () async => null,
+        onlineId: () async => 'pid-alice',
+        playerName: () async => 'Alice',
+        watchRoom: (code) => room.stream,
+        start: (code, uid, players) async => _match(),
+      );
+      await _pump(tester, deps, (_) {});
+
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await tester.pumpAndSettle();
+
+      expect(gateway.createdGameId, isNull);
+      expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
+    });
+  });
+
   group('salle Domino en ligne (#2079)', () {
     testWidgets('créer une salle Domino affiche son code', (tester) async {
       final gateway = _FakeGateway();
