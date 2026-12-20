@@ -88,7 +88,40 @@ GameRecord ludoRecord({
   );
 }
 
+/// Chkobba en ligne (#2055) : mode « online » et un résultat par joueur.
+/// [seats] associe chaque identifiant à sa place ; [myUid] est le joueur de cet appareil.
+GameRecord chkobbaOnlineRecord({
+  required String myUid,
+  required Map<String, Player> seats,
+  required Player? winner,
+  required Map<Player, int> scores,
+  required DateTime at,
+  String? difficulty,
+}) {
+  final mySeat = seats[myUid];
+  return GameRecord(
+    game: 'chkobba',
+    playedAt: at,
+    won: winner != null && winner == mySeat,
+    score: mySeat == null ? 0 : scores[mySeat] ?? 0,
+    difficulty: difficulty,
+    mode: kStatsModeOnline,
+    players: [
+      for (final e in seats.entries)
+        PlayerResult(
+          player: e.key,
+          score: scores[e.value] ?? 0,
+          won: winner == e.value,
+          rank: winner == null ? null : (winner == e.value ? 1 : 2),
+        ),
+    ],
+  );
+}
+
 /// Enregistre une partie terminée sans bloquer l'écran.
+/// Une erreur de stockage ne doit jamais bloquer le jeu.
 void recordGameEnd(GameRecord record) {
-  unawaited(const SharedPreferencesGameStatsStore().append(record));
+  unawaited(
+    const SharedPreferencesGameStatsStore().append(record).catchError((_) {}),
+  );
 }

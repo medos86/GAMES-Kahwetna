@@ -7,6 +7,7 @@ import 'package:kahwetne/game/ludo.dart';
 final _at = DateTime.utc(2026, 12, 1);
 
 void main() {
+  chkobbaOnlineTests();
   test('Rami : victoire si l humain (place 0) gagne la partie', () {
     final r = ramiRecord(matchWinner: 0, scores: [120, 80], at: _at);
     expect(r.game, 'rami');
@@ -75,5 +76,38 @@ void main() {
     );
     expect(lose.won, isFalse);
     expect(lose.score, 1);
+  });
+}
+
+void chkobbaOnlineTests() {
+  test('Chkobba en ligne : mode online et un résultat par joueur', () {
+    final r = chkobbaOnlineRecord(
+      myUid: 'moi',
+      seats: {'moi': Player.player, 'toi': Player.opponent},
+      winner: Player.player,
+      scores: {Player.player: 21, Player.opponent: 14},
+      at: _at,
+    );
+    expect(r.mode, 'online');
+    expect(r.isOnline, isTrue);
+    expect(r.won, isTrue);
+    expect(r.score, 21);
+    final byId = {for (final p in r.players) p.player: p};
+    expect(byId['toi']!.score, 14);
+    expect(byId['toi']!.won, isFalse);
+    expect(byId['toi']!.rank, 2);
+    expect(byId['moi']!.rank, 1);
+  });
+
+  test('Chkobba en ligne : défaite de cet appareil', () {
+    final r = chkobbaOnlineRecord(
+      myUid: 'moi',
+      seats: {'moi': Player.player, 'toi': Player.opponent},
+      winner: Player.opponent,
+      scores: {Player.player: 7, Player.opponent: 11},
+      at: _at,
+    );
+    expect(r.won, isFalse);
+    expect(r.score, 7);
   });
 }
