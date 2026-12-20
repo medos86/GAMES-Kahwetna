@@ -12,14 +12,20 @@ const _dragThreshold = 8.0;
 
 /// Pseudos des sièges : « Toi » pour le joueur, puis le pseudo fixe de l'avatar de chaque adversaire.
 /// Mis à jour quand les avatars de la partie sont connus (voir rami_screen.dart).
-List<String> _seatNames = const ['Toi', 'Mystico', 'Shinobi', 'Dunkeur'];
+List<String> _seatNames =
+    seatNamesFromAvatars([defaultAvatar.id, ...tableAiAvatarIds]);
 
-/// Remplace les pseudos des sièges à partir de leurs identifiants d'avatar.
-void setRamiSeatNames(List<String> avatarIds) {
-  _seatNames = [
+/// Pseudos des sièges à partir des identifiants d'avatar : « Toi » puis le pseudo de chaque adversaire (#2106).
+List<String> seatNamesFromAvatars(List<String> avatarIds) {
+  return [
     'Toi',
     for (var seat = 1; seat < 4; seat++) pseudoForAvatar(avatarIds[seat]),
   ];
+}
+
+/// Remplace les pseudos des sièges à partir de leurs identifiants d'avatar.
+void setRamiSeatNames(List<String> avatarIds) {
+  _seatNames = seatNamesFromAvatars(avatarIds);
 }
 
 /// Couleur de chaque siège : bordure du paquet et étiquette du joueur qui l'a posé (#537).

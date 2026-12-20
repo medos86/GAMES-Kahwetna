@@ -1,5 +1,6 @@
 // Issue #537 : chaque paquet garde le siège de son créateur (pour l'afficher sur le tapis).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/avatars/avatar_catalog.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart' show ramiOwnerName;
 import 'package:kahwetne/game/rami.dart';
 
@@ -98,6 +99,8 @@ void main() {
       expect(ramiOwnerName(3), 'Dunkeur');
       expect(ramiOwnerName(-1), isNull);
       expect(ramiOwnerName(4), isNull);
+      final ids = [defaultAvatar.id, ...tableAiAvatarIds];
+      expect(ramiOwnerName(1), pseudoForAvatar(ids[1]));
     });
   });
 }

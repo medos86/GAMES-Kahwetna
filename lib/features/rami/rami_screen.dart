@@ -106,7 +106,7 @@ class _RamiScreenState extends State<RamiScreen>
   String _myName = 'Toi';
 
   // Avatars des 4 sièges, siège 0 = joueur (issue #552).
-  List<String> _avatarIds = [defaultAvatar.id, 'lion', 'tiger', 'panda'];
+  List<String> _avatarIds = [defaultAvatar.id, ...tableAiAvatarIds];
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(

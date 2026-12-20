@@ -76,7 +76,7 @@ class CoincheScreen extends StatefulWidget {
 class _CoincheScreenState extends State<CoincheScreen>
     with CardMotionMixin<CoincheScreen> {
   // Avatars des 4 sièges, indexés par Seat (issue #554) ; 0 = joueur.
-  List<String> _avatarIds = [defaultAvatar.id, 'lion', 'tiger', 'panda'];
+  List<String> _avatarIds = [defaultAvatar.id, ...tableAiAvatarIds];
 
   // Prénoms des adversaires : pseudo fixe de l'avatar de chaque siège (#770).
   Map<Seat, String> _seatNames = pickCoincheOpponentNames(math.Random());

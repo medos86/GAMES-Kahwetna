@@ -42,6 +42,9 @@ const List<Avatar> avatarCatalog = [
 /// Repli quand l'identifiant demandé est absent ou inconnu (ex. ancienne sauvegarde).
 const Avatar defaultAvatar = Avatar('cat', 'Toi');
 
+/// Avatars des trois adversaires IA des tables Rami et Coinche (#2106) : source unique.
+const List<String> tableAiAvatarIds = ['lion', 'tiger', 'panda'];
+
 /// Pseudo fixe de l'avatar d'identifiant [id] (repli : pseudo de [defaultAvatar]).
 String pseudoForAvatar(String? id) {
   final pseudo = avatarById(id).pseudo;
