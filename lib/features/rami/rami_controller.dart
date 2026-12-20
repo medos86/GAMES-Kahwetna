@@ -263,7 +263,8 @@ class RamiController extends PersistentGameController {
   /// Remettre la carte prise : possible seulement tant qu'aucun paquet n'a été déposé ce tour.
   bool get canReturnTaken {
     final taken = _game.takenId;
-    if (!canPlay || taken == null || !rules.canReturnTakenCard(_game)) return false;
+    if (!canPlay || taken == null) return false;
+    if (!rules.canReturnTakenCard(_game)) return false;
     return hand.any((card) => card.id == taken);
   }
 
