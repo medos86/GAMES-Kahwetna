@@ -122,7 +122,7 @@ void difficultyNamesTest() {
     );
     final r = ramiRecord(
       matchWinner: null,
-      scores: const {},
+      scores: const [0, 0],
       at: _at,
       difficulty: Difficulty.moyen.name,
     );
