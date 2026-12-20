@@ -64,8 +64,13 @@ void main() {
       expect(c.activeCallFx?.seat, Seat.south);
       expect(c.activeCallFx?.action, const PassBid());
       expect(c.callsBusy, isTrue);
-      async.elapse(CoincheController.callFxDuration);
-      expect(c.callsBusy, isFalse);
+      final humanId = c.activeCallFx!.id;
+      async.elapse(
+        CoincheController.callFxDuration - const Duration(milliseconds: 1),
+      );
+      expect(c.activeCallFx!.id, humanId);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(c.activeCallFx?.id, isNot(humanId));
     });
   });
 }
