@@ -9,6 +9,7 @@ import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
 import '../../game/coinche.dart';
 import 'coinche_bidder_badge.dart';
+import 'coinche_call_stamp.dart';
 import 'coinche_contract_label.dart';
 import 'coinche_layout.dart';
 import '../../core/i18n/app_language.dart';
