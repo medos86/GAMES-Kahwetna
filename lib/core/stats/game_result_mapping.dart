@@ -88,9 +88,10 @@ GameRecord ludoRecord({
   );
 }
 
-/// Chkobba en ligne (#2055) : mode « online » et un résultat par joueur.
+/// Partie en ligne, tous jeux (#2055, #2066) : mode « online », un résultat par joueur.
 /// [seats] associe chaque identifiant à sa place ; [myUid] est le joueur de cet appareil.
-GameRecord chkobbaOnlineRecord({
+GameRecord onlineRecord({
+  required String game,
   required String myUid,
   required Map<String, Player> seats,
   required Player? winner,
@@ -100,7 +101,7 @@ GameRecord chkobbaOnlineRecord({
 }) {
   final mySeat = seats[myUid];
   return GameRecord(
-    game: 'chkobba',
+    game: game,
     playedAt: at,
     won: winner != null && winner == mySeat,
     score: mySeat == null ? 0 : scores[mySeat] ?? 0,
@@ -117,6 +118,44 @@ GameRecord chkobbaOnlineRecord({
     ],
   );
 }
+
+/// Chkobba en ligne (#2055).
+GameRecord chkobbaOnlineRecord({
+  required String myUid,
+  required Map<String, Player> seats,
+  required Player? winner,
+  required Map<Player, int> scores,
+  required DateTime at,
+  String? difficulty,
+}) =>
+    onlineRecord(
+      game: 'chkobba',
+      myUid: myUid,
+      seats: seats,
+      winner: winner,
+      scores: scores,
+      at: at,
+      difficulty: difficulty,
+    );
+
+/// Domino en ligne (#2066) : préparé, le mode en ligne Domino n'existe pas encore.
+GameRecord dominoOnlineRecord({
+  required String myUid,
+  required Map<String, Player> seats,
+  required Player? winner,
+  required Map<Player, int> scores,
+  required DateTime at,
+  String? difficulty,
+}) =>
+    onlineRecord(
+      game: 'domino',
+      myUid: myUid,
+      seats: seats,
+      winner: winner,
+      scores: scores,
+      at: at,
+      difficulty: difficulty,
+    );
 
 /// Enregistre une partie terminée sans bloquer l'écran.
 /// Une erreur de stockage ne doit jamais bloquer le jeu.
