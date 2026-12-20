@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'domino_move_sync.dart';
-import 'move_sync.dart';
+import 'firestore_move_store.dart' show moveDocId;
 
 /// Coups de Domino stockés dans rooms/{code}/domino_moves/{index} (#2079).
 /// Même principe que les coups de la Chkobba : le numéro du coup est l'identifiant
