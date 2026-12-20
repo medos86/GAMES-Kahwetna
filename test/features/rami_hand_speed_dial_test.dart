@@ -8,6 +8,7 @@ Widget _host(RamiHandSpeedDial dial) {
   return MaterialApp(
     home: Scaffold(
       body: SizedBox(
+        key: const Key('tapis'),
         width: 400,
         height: 800,
         child: Stack(children: [Positioned.fill(child: dial)]),
@@ -52,11 +53,10 @@ void main() {
 
   testWidgets('le bouton est en bas à droite du tapis', (tester) async {
     await tester.pumpWidget(_host(_dial()));
-    final corner = tester.getBottomRight(
-      find.byKey(const Key('ramiSpeedDialFab')),
-    );
-    expect(corner.dx, greaterThan(380));
-    expect(corner.dy, greaterThan(760));
+    final tapis = tester.getRect(find.byKey(const Key('tapis')));
+    final fab = tester.getRect(find.byKey(const Key('ramiSpeedDialFab')));
+    expect(tapis.right - fab.right, lessThan(16));
+    expect(tapis.bottom - fab.bottom, lessThan(16));
   });
 
   testWidgets('toucher le bouton déroule les trois actions', (tester) async {
