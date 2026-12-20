@@ -1,0 +1,29 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../../core/multiplayer/firebase_anonymous.dart';
+import '../../../core/multiplayer/firestore_deal_store.dart';
+import '../../../core/multiplayer/firestore_room_gateway.dart';
+import '../../../core/multiplayer/room_service.dart';
+import '../../../core/multiplayer/room_snapshot.dart';
+import '../../../core/services/profile_store.dart';
+import 'domino_online_session.dart';
+import 'online_domino_room.dart';
+import '../../../core/multiplayer/firestore_domino_move_store.dart';
+
+/// Dépendances réelles de la salle Domino en ligne (#2079).
+OnlineDominoDeps liveOnlineDominoDeps() {
+  final db = FirebaseFirestore.instance;
+  return OnlineDominoDeps(
+    roomService: RoomService(gateway: FirestoreRoomGateway(db: db)),
+    signIn: firebaseAnonymousSignIn,
+    onlineId: () => ensureOnlineId(),
+    playerName: () async => (await loadProfile()).name.trim(),
+    watchRoom: (code) => watchRoomInFirestore(db, code),
+    start: (code, uid, players) => startOnlineDomino(
+      dealStore: FirestoreDealStore(db: db, roomCode: code),
+      moveStore: FirestoreDominoMoveStore(db: db, roomCode: code),
+      myUid: uid,
+      players: players,
+    ),
+  );
+}

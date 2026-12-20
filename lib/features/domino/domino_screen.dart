@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/audio/sounds.dart';
+import '../../core/multiplayer/domino_move_sync.dart';
 import 'domino_end_gif.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -55,17 +56,26 @@ part 'domino_parts/domino_overlay.dart';
 part 'domino_parts/domino_motion.dart';
 
 /// Écran de jeu Domino (DominoGameScreen.tsx).
+/// Sauvegarde locale de la partie contre l'IA ; aucune en ligne (#2079).
+SavedGameStore? _localStoreFor(DominoOnlineMatch? match) {
+  return match == null ? const SharedPreferencesSavedGameStore() : null;
+}
+
 class DominoScreen extends StatefulWidget {
   const DominoScreen({
     super.key,
     required this.difficulty,
     required this.targetScore,
     this.mode = DominoMode.aide,
+    this.online,
   });
 
   final Difficulty difficulty;
   final int targetScore;
   final DominoMode mode;
+
+  /// Partie en ligne (#2079) : null pour une partie contre l'IA.
+  final DominoOnlineMatch? online;
 
   @override
   State<DominoScreen> createState() => _DominoScreenState();
@@ -77,7 +87,9 @@ class _DominoScreenState extends State<DominoScreen>
   List<String> _avatarIds = [defaultAvatar.id, 'lion'];
 
   late final DominoController _controller = DominoController(
-    store: const SharedPreferencesSavedGameStore(),
+    // Une partie en ligne ne touche pas à la sauvegarde de la partie locale.
+    store: _localStoreFor(widget.online),
+    online: widget.online,
     targetScore: widget.targetScore,
     difficulty: widget.difficulty,
     mode: widget.mode,
@@ -112,10 +124,14 @@ class _DominoScreenState extends State<DominoScreen>
     _motionGame = _controller.game;
     _controller.addListener(_endWatcher.check);
     _controller.addListener(_onGameChanged);
-    _controller.restore().then((_) {
-      _motionGame = _controller.game;
-      if (mounted) offerResume(context, _controller);
-    });
+    if (widget.online != null) {
+      widget.online!.start();
+    } else {
+      _controller.restore().then((_) {
+        _motionGame = _controller.game;
+        if (mounted) offerResume(context, _controller);
+      });
+    }
     Sounds.preload().then((_) => Sounds.play(Sfx.draw));
     _adFree.addListener(_onAdFreeChanged);
   }

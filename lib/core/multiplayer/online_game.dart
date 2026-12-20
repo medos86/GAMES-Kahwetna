@@ -32,8 +32,16 @@ const OnlineGame chkobbaGame = OnlineGame(
   playerCount: 2,
 );
 
+const OnlineGame dominoGame = OnlineGame(
+  id: 'domino',
+  name: 'Domino',
+  frenchLabel: 'le Domino',
+  arabicLabel: 'الدومينو',
+  playerCount: 2,
+);
+
 /// Registre des jeux en ligne.
-const List<OnlineGame> onlineGames = [chkobbaGame];
+const List<OnlineGame> onlineGames = [chkobbaGame, dominoGame];
 
 /// Renvoie le jeu d'identifiant [id], ou null s'il n'est pas en ligne.
 OnlineGame? onlineGameById(String id) {

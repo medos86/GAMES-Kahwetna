@@ -1,0 +1,217 @@
+import 'dart:async';
+
+import '../../game/common.dart';
+import '../../game/domino.dart';
+import '../../game/domino_perspective.dart';
+import 'domino_online_rules.dart';
+
+/// Synchronisation des coups de Domino en ligne (#2079).
+///
+/// Chaque coup est validé par [DominoOnlineRules] avant d'être écrit, puis
+/// revalidé à la réception, dans l'ordre de son index. La salle garde l'état
+/// dans son repère : la première place est [Player.player].
+
+/// Coup écrit dans la salle. [kind] vaut `play`, `draw` ou `pass`.
+class DominoMoveRecord {
+  const DominoMoveRecord({
+    required this.index,
+    required this.playerId,
+    required this.kind,
+    this.tileId,
+    this.side,
+  });
+
+  final int index;
+  final String playerId;
+  final String kind;
+  final String? tileId;
+
+  /// `left` ou `right` pour un coup `play`, sinon null.
+  final String? side;
+
+  Map<String, dynamic> toJson() => {
+        'index': index,
+        'playerId': playerId,
+        'kind': kind,
+        if (tileId != null) 'tileId': tileId,
+        if (side != null) 'side': side,
+      };
+
+  /// Lève [FormatException] si la donnée reçue n'est pas un coup valide.
+  factory DominoMoveRecord.fromJson(Map<String, dynamic> json) {
+    final index = json['index'];
+    final playerId = json['playerId'];
+    final kind = json['kind'];
+    final tileId = json['tileId'];
+    final side = json['side'];
+    if (index is! int ||
+        playerId is! String ||
+        kind is! String ||
+        (tileId != null && tileId is! String) ||
+        (side != null && side is! String)) {
+      throw FormatException('coup de domino mal formé : $json');
+    }
+    return DominoMoveRecord(
+      index: index,
+      playerId: playerId,
+      kind: kind,
+      tileId: tileId as String?,
+      side: side as String?,
+    );
+  }
+}
+
+/// Où les coups de Domino sont écrits et lus (implémentation : firestore_domino_move_store.dart).
+abstract interface class DominoMoveStore {
+  Future<void> append(DominoMoveRecord move);
+
+  /// Coups d'index supérieur ou égal à [index].
+  Stream<List<DominoMoveRecord>> watchMovesFrom(int index);
+}
+
+/// Une partie de Domino en ligne vue depuis un appareil.
+class DominoOnlineMatch {
+  DominoOnlineMatch({
+    required this.store,
+    required this.myUid,
+    required this.players,
+    required DominoState state,
+    this.onIllegal,
+  }) : _state = state {
+    if (!players.contains(myUid)) {
+      throw ArgumentError.value(myUid, 'myUid', 'joueur absent de la partie');
+    }
+  }
+
+  final DominoMoveStore store;
+  final String myUid;
+
+  /// Identifiants dans l'ordre de la salle : le premier a la place [Player.player].
+  final List<String> players;
+
+  /// Appelé quand un coup reçu est refusé par les règles (le coup n'est pas appliqué).
+  final void Function(String reason)? onIllegal;
+
+  /// Appelé après chaque changement d'état, local ou reçu.
+  void Function()? onChanged;
+
+  DominoState _state;
+  int _applied = 0;
+  StreamSubscription<List<DominoMoveRecord>>? _sub;
+
+  /// État dans le repère de la salle.
+  DominoState get roomState => _state;
+
+  /// Nombre de coups déjà appliqués.
+  int get applied => _applied;
+
+  /// Place de ce joueur dans le repère de la salle.
+  Player get mySeat => seatOf(myUid);
+
+  /// Place d'un identifiant dans le repère de la salle.
+  Player seatOf(String uid) =>
+      players.indexOf(uid) == 0 ? Player.player : Player.opponent;
+
+  /// Vue de ce joueur : sa main visible, la main adverse et la pioche masquées.
+  DominoState get viewState {
+    final seated = mySeat == Player.player ? _state : flipDominoState(_state);
+    return maskDominoStateFor(seated, Player.player);
+  }
+
+  /// Écoute la salle : chaque écriture relance la réception des coups manquants.
+  void start() {
+    _sub ??= store.watchMovesFrom(_applied).listen(receive);
+  }
+
+  Future<void> stop() async {
+    await _sub?.cancel();
+    _sub = null;
+  }
+
+  /// Joue une pierre. Renvoie la raison du refus, ou null si le coup est parti.
+  Future<String?> play(String tileId, DominoSide side) {
+    return _submit(
+      DominoPlay(mySeat, tileId, side),
+      DominoMoveRecord(
+        index: 0,
+        playerId: myUid,
+        kind: 'play',
+        tileId: tileId,
+        side: side.name,
+      ),
+    );
+  }
+
+  /// Pioche une pierre. Renvoie la raison du refus, ou null si le coup est parti.
+  Future<String?> draw() => _submit(
+        DominoDraw(mySeat),
+        DominoMoveRecord(index: 0, playerId: myUid, kind: 'draw'),
+      );
+
+  /// Passe son tour. Renvoie la raison du refus, ou null si le coup est parti.
+  Future<String?> pass() => _submit(
+        DominoPass(mySeat),
+        DominoMoveRecord(index: 0, playerId: myUid, kind: 'pass'),
+      );
+
+  Future<String?> _submit(DominoMove move, DominoMoveRecord record) async {
+    final reason = dominoOnlineRules.validate(_state, move);
+    if (reason != null) return reason;
+    final index = _applied;
+    _state = dominoOnlineRules.apply(_state, move);
+    _applied++;
+    onChanged?.call();
+    await store.append(
+      DominoMoveRecord(
+        index: index,
+        playerId: record.playerId,
+        kind: record.kind,
+        tileId: record.tileId,
+        side: record.side,
+      ),
+    );
+    return null;
+  }
+
+  /// Applique les coups reçus dans l'ordre. Un coup déjà vu est ignoré ; un trou
+  /// dans les index attend le coup manquant.
+  void receive(List<DominoMoveRecord> moves) {
+    final ordered = [...moves]..sort((a, b) => a.index.compareTo(b.index));
+    var changed = false;
+    for (final record in ordered) {
+      if (record.index < _applied) continue;
+      if (record.index != _applied) break;
+      final move = _moveOf(record);
+      final reason = move == null
+          ? 'coup de domino inconnu'
+          : dominoOnlineRules.validate(_state, move);
+      if (move == null || reason != null) {
+        onIllegal?.call(reason ?? 'coup de domino inconnu');
+        break;
+      }
+      _state = dominoOnlineRules.apply(_state, move);
+      _applied++;
+      changed = true;
+    }
+    if (changed) onChanged?.call();
+  }
+
+  DominoMove? _moveOf(DominoMoveRecord record) {
+    if (!players.contains(record.playerId)) return null;
+    final who = seatOf(record.playerId);
+    switch (record.kind) {
+      case 'play':
+        final tileId = record.tileId;
+        final side = record.side;
+        if (tileId == null || side == null) return null;
+        final sideValue = DominoSide.values.where((s) => s.name == side);
+        if (sideValue.isEmpty) return null;
+        return DominoPlay(who, tileId, sideValue.first);
+      case 'draw':
+        return DominoDraw(who);
+      case 'pass':
+        return DominoPass(who);
+    }
+    return null;
+  }
+}

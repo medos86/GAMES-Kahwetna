@@ -41,6 +41,11 @@ import '../../core/services/toast.dart';
 import '../../widgets/game_safe_area.dart';
 import 'main_menu/game_carousel.dart';
 import 'online/chkobba_table_cards.dart';
+import '../domino/domino_controller.dart';
+import '../domino/domino_screen.dart';
+import '../domino/online/online_domino_deps.dart';
+import '../domino/online/online_domino_room.dart';
+import '../../core/multiplayer/domino_move_sync.dart';
 import 'online/online_room_panel.dart';
 import '../stats/game_stats_entry.dart';
 import '../../core/i18n/app_language.dart';
@@ -94,6 +99,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Chkobba : « En ligne » sélectionné (panneau salle) ou « Solo » (réglages).
   bool _chkobbaOnline = false;
+
+  /// Domino : « En ligne » sélectionné (salle par code, #2079) ou « Solo ».
+  bool _dominoOnline = false;
 
   /// Chkobba Solo : une sauvegarde solo attend (bouton Reprendre dans le menu).
   bool _chkobbaSaved = false;
@@ -416,6 +424,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
+  /// Domino en ligne : la partie est lancée en Défi, à 50 points (#2079).
+  void _startOnlineDomino(DominoOnlineMatch match) {
+    if (!mounted) return;
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DominoScreen(
+            difficulty: Difficulty.moyen,
+            targetScore: 50,
+            mode: DominoMode.defi,
+            online: match,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
@@ -643,6 +668,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
+                        if (isDomino) ...[
+                          _sectionLabel('Type de partie'),
+                          const SizedBox(height: 8),
+                          ChkobbaTableCards(
+                            online: _dominoOnline,
+                            onChanged: (online) =>
+                                setState(() => _dominoOnline = online),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (isDomino && _dominoOnline)
+                          OnlineDominoRoom(
+                            deps: liveOnlineDominoDeps(),
+                            onStarted: _startOnlineDomino,
+                          ),
                         // Panneau en ligne gardé monté (masqué hors « En ligne ») :
                         // bascule Solo/En ligne sans rechargement ni flash du panneau.
                         if (isChkobba)
@@ -653,7 +693,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               onRoomOpened: _clearOpenInvite,
                             ),
                           ),
-                        if (!(isChkobba && _chkobbaOnline)) ...[
+                        if (!((isChkobba && _chkobbaOnline) ||
+                            (isDomino && _dominoOnline))) ...[
                           _sectionLabel(Strings.menuDifficultyTitle),
                           const SizedBox(height: 8),
                           _difficultyRow(wide: wide),
