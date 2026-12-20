@@ -44,9 +44,10 @@ void main() {
   });
 
   test('la partie est finie quand un joueur atteint le score cible', () {
-    final state = _fresh().copyWith(
-      scores: {Player.player: 49, Player.opponent: 0},
+    final state = newDominoRound(
       targetScore: 50,
+      scores: {Player.player: 49, Player.opponent: 0},
+      random: () => 0.5,
     );
     expect(rules.isOver(state), isFalse);
     expect(rules.isOver(state.copyWith(matchWinner: Player.player)), isTrue);
