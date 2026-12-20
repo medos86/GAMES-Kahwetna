@@ -12,7 +12,7 @@ const _dragThreshold = 8.0;
 
 /// Pseudos des sièges : « Toi » pour le joueur, puis le pseudo fixe de l'avatar de chaque adversaire.
 /// Mis à jour quand les avatars de la partie sont connus (voir rami_screen.dart).
-List<String> _seatNames = const ['Toi', 'Ali', 'Karim', 'Sami'];
+List<String> _seatNames = const ['Toi', 'Mystico', 'Shinobi', 'Dunkeur'];
 
 /// Remplace les pseudos des sièges à partir de leurs identifiants d'avatar.
 void setRamiSeatNames(List<String> avatarIds) {
