@@ -22,7 +22,7 @@ import 'rami_meld_owner_tag.dart';
 import 'rami_pose_slot.dart';
 import 'rami_direct_plate.dart';
 import 'rami_hand_links.dart';
-import 'rami_hand_menu.dart';
+import 'rami_hand_speed_dial.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_hand_spread.dart';
@@ -92,8 +92,6 @@ class _RamiScreenState extends State<RamiScreen>
   final GlobalKey _bodyKey = GlobalKey();
   _Press? _press;
   // Anneau de menu ouvert par un tap sur mon avatar (#2018) : son centre.
-  bool _handMenuOpen = false;
-  Offset? _menuAnchor;
   // Glisser en cours : notifié seulement si la carte ou la cible change (#1622).
   // La position est séparée, lue par l'overlay seul.
   final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
@@ -337,32 +335,6 @@ class _RamiScreenState extends State<RamiScreen>
     if (_loupeNotifier.value != null) _loupeNotifier.value = null;
   }
 
-  /// Ouvre l'anneau de menu centré sur mon avatar (#2018), ou le ferme s'il est déjà ouvert.
-  void _openHandMenu() {
-    final rect = _rectOf(_key('dest:0'));
-    if (rect == null) return;
-    final size = MediaQuery.sizeOf(context);
-    // L'anneau entier doit rester dans l'écran : on borne son centre.
-    final ring = RamiHandMenu.reach;
-    final centre = _toLocal(rect.center);
-    HapticFeedback.mediumImpact();
-    setState(() {
-      _handMenuOpen = true;
-      _menuAnchor = Offset(
-        centre.dx.clamp(ring, math.max(ring, size.width - ring)).toDouble(),
-        centre.dy.clamp(ring, math.max(ring, size.height - ring)).toDouble(),
-      );
-    });
-  }
-
-  void _closeHandMenu() {
-    if (!_handMenuOpen) return;
-    setState(() {
-      _handMenuOpen = false;
-      _menuAnchor = null;
-    });
-  }
-
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
@@ -496,8 +468,6 @@ class _RamiScreenState extends State<RamiScreen>
                 ),
                 _dragOverlay(handWidth),
                 _loupeOverlay(),
-                if (_handMenuOpen && _menuAnchor != null)
-                  Positioned.fill(child: _handMenu()),
               ],
             ),
           );
@@ -541,23 +511,6 @@ class _RamiScreenState extends State<RamiScreen>
           );
         },
       ),
-    );
-  }
-
-  /// Menu de la main ouvert par appui long (#2018) : trier, lier ou délier la sélection.
-  Widget _handMenu() {
-    final c = _c;
-    return RamiHandMenu(
-      anchor: _menuAnchor!,
-      onDismiss: _closeHandMenu,
-      onSort: () => c.sortBy(RamiSortMode.rank),
-      onLink: c.linkSelected,
-      onUnlink: c.unlinkSelected,
-      sortLabel: Strings.ramiMenuSort,
-      linkLabel: Strings.ramiMenuLink,
-      unlinkLabel: Strings.ramiMenuUnlink,
-      canLink: c.canLinkSelected,
-      canUnlink: c.canUnlinkSelected,
     );
   }
 
@@ -684,6 +637,20 @@ class _RamiScreenState extends State<RamiScreen>
             frameColor: _frameColor,
             difficulty: widget.difficulty,
             child: _scores(g),
+          ),
+        ),
+        // Menu d'actions de la main (#2070) : petit bouton bas-droit du tapis.
+        Positioned.fill(
+          child: RamiHandSpeedDial(
+            tooltip: Strings.ramiMenuActions,
+            onSort: () => _c.sortBy(RamiSortMode.rank),
+            onLink: _c.linkSelected,
+            onUnlink: _c.unlinkSelected,
+            sortLabel: Strings.ramiMenuSort,
+            linkLabel: Strings.ramiMenuLink,
+            unlinkLabel: Strings.ramiMenuUnlink,
+            canLink: _c.canLinkSelected,
+            canUnlink: _c.canUnlinkSelected,
           ),
         ),
       ],
@@ -878,7 +845,6 @@ class _RamiScreenState extends State<RamiScreen>
                   active: _c.myTurn,
                   replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                   pointsChip: _stagedPointsChip(),
-                  onTap: _openHandMenu,
                 ),
               ),
             ),

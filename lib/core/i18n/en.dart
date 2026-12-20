@@ -177,6 +177,7 @@ const Map<String, String> enTexts = {
   'ramiSelectCardThenMeld': 'Select a card, then the group',
   'ramiSelectDiscard': 'Select the card to discard',
   'ramiMenuSort': 'Sort',
+  'ramiMenuActions': 'Hand actions',
   'ramiMenuLink': 'Link',
   'ramiMenuUnlink': 'Unlink',
   'ramiCannotDiscardTaken':

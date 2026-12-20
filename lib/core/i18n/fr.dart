@@ -177,6 +177,7 @@ const Map<String, String> frTexts = {
   'ramiSelectCardThenMeld': 'Sélectionne une carte, puis la combinaison',
   'ramiSelectDiscard': 'Sélectionne la carte à défausser',
   'ramiMenuSort': 'Trier',
+  'ramiMenuActions': 'Actions de la main',
   'ramiMenuLink': 'Lier',
   'ramiMenuUnlink': 'Délier',
   'ramiCannotDiscardTaken':
