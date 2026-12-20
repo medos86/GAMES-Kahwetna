@@ -12,6 +12,7 @@ import '../../../game/chkobba.dart';
 import '../../../game/chkobba_perspective.dart';
 import '../../../game/chkobba_turn_clock.dart';
 import '../../../game/common.dart';
+import '../../../core/stats/game_result_mapping.dart';
 import '../chkobba_board_logic.dart';
 import '../../../core/i18n/app_language.dart';
 
@@ -213,6 +214,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     _ticker?.cancel();
     _turnEndsAt = null;
     match.state = match.state.copyWith(winner: winner);
+    _recordOnlineEnd();
     initBoard(_viewOf(match.state));
     final ended = ChkobbaRoundScore(
       state: match.state,
@@ -261,11 +263,27 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   /// Un coup vient d'être appliqué à la salle : le nôtre (après envoi) ou celui de l'autre.
   /// Le coup adverse attend son temps de lecture ; le nôtre suit la file sans délai (#1677).
+  bool _onlineRecorded = false;
+
+  /// Enregistre la partie en ligne une seule fois, à la fin (#2055).
+  void _recordOnlineEnd() {
+    if (_onlineRecorded || match.state.winner == null) return;
+    _onlineRecorded = true;
+    recordGameEnd(chkobbaOnlineRecord(
+      myUid: match.myUid,
+      seats: match.seats,
+      winner: match.state.winner,
+      scores: match.state.scores,
+      at: DateTime.now(),
+    ));
+  }
+
   void _onMatchMove(
     Player roomWho,
     String cardId,
     ChkobbaMoveResult roomResult,
   ) {
+    _recordOnlineEnd();
     // Lu tout de suite : le coup suivant de la salle peut changer ces indicateurs.
     final dealt = match.lastDealt;
     final round = match.lastRound;
