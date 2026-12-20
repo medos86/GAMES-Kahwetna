@@ -247,6 +247,7 @@ const Map<String, String> enTexts = {
   'friendAccept': 'Accept',
   'friendDefaultName': 'Player',
   'friendChallenge': 'Challenge',
+  'friendNeedCoins': 'Not enough coins: watch a video',
   'friendRemove': 'Remove',
   'friendCopy': 'Copy',
   'friendRegenerate': 'Regenerate',

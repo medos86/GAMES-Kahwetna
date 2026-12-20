@@ -249,6 +249,7 @@ const Map<String, String> frTexts = {
   'friendAccept': 'Accepter',
   'friendDefaultName': 'Joueur',
   'friendChallenge': 'Défier',
+  'friendNeedCoins': 'Pas assez de pièces : regardez une vidéo',
   'friendRemove': 'Retirer',
   'friendCopy': 'Copier',
   'friendRegenerate': 'Régénérer',

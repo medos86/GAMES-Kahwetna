@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/app_language.dart';
-
 import '../../core/theme/comic_palette.dart';
+import '../../core/wallet/wallet_source.dart';
+import '../../core/wallet/wallet_state.dart';
+import '../wallet/watch_ad_for_coins.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
 
@@ -16,7 +18,12 @@ class FriendsTab extends StatelessWidget {
     this.onRemove,
     this.onInvite,
     this.nameOf,
+    this.wallet,
   });
+
+  /// Solde (#2089) : affiche le prix d'une partie à côté de Défier, et un
+  /// message « regardez une vidéo » si le solde ne suffit pas. Null : rien.
+  final WalletSource? wallet;
 
   /// Pseudo d'un ami (issue #1802). Null ou pseudo inconnu : « Joueur ».
   final Future<String?> Function(String uid)? nameOf;
@@ -61,6 +68,7 @@ class FriendsTab extends StatelessWidget {
               nameOf: nameOf,
               onRemove: onRemove == null ? null : () => onRemove!(uid),
               onInvite: onInvite == null ? null : () => onInvite!(uid),
+              wallet: wallet,
             );
           },
         );
@@ -75,8 +83,10 @@ class _FriendRow extends StatefulWidget {
     required this.onRemove,
     this.nameOf,
     this.onInvite,
+    this.wallet,
   });
 
+  final WalletSource? wallet;
   final String uid;
   final Future<String?> Function(String uid)? nameOf;
   final VoidCallback? onRemove;
@@ -128,10 +138,9 @@ class _FriendRowState extends State<_FriendRow> {
             ),
           ),
           if (widget.onInvite != null)
-            _ChallengeIconButton(
-              key: const Key('friend-invite'),
-              semanticLabel: t('friendChallenge'),
-              onTap: widget.onInvite!,
+            _ChallengeAction(
+              wallet: widget.wallet,
+              onInvite: widget.onInvite!,
             ),
           if (widget.onRemove != null) ...[
             const SizedBox(width: 12),
@@ -144,6 +153,72 @@ class _FriendRowState extends State<_FriendRow> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Bouton Défier + prix (#2089). Sans solde connu : bouton seul.
+/// Solde insuffisant : message « regardez une vidéo » qui ouvre la pub.
+class _ChallengeAction extends StatelessWidget {
+  const _ChallengeAction({required this.onInvite, this.wallet});
+
+  final VoidCallback onInvite;
+  final WalletSource? wallet;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = _ChallengeIconButton(
+      key: const Key('friend-invite'),
+      semanticLabel: t('friendChallenge'),
+      onTap: onInvite,
+    );
+    final source = wallet;
+    if (source == null) return button;
+    return StreamBuilder<WalletState>(
+      stream: source.watch(),
+      builder: (context, snapshot) {
+        final state = snapshot.data ?? WalletState.empty;
+        final enough = state.balance >= kEntryCostCoins;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            button,
+            const SizedBox(height: 4),
+            Text(
+              '$kEntryCostCoins ${t('walletCoins')}',
+              key: const Key('friend-cost'),
+              style: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 14,
+                color: ComicPalette.ink,
+              ),
+            ),
+            if (!enough)
+              GestureDetector(
+                key: const Key('friend-watch-ad'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => watchAdForCoins(
+                  context,
+                  limitReached: state.adsTodayOn(parisDayKey(DateTime.now())) >=
+                      kDailyAdLimit,
+                ),
+                child: SizedBox(
+                  width: 120,
+                  child: Text(
+                    t('friendNeedCoins'),
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: ComicPalette.ink,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
