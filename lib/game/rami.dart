@@ -503,12 +503,11 @@ RamiState drawDiscard(RamiState state) {
 /// Vrai si la carte prise à la défausse peut encore être remise : aucun paquet déposé ce tour
 /// (ni en attente, ni sur la table, ni mise min d'ouverture). Une fois un paquet déposé, la prise
 /// est définitive.
-bool canReturnTakenCard(RamiState state) =>
-    state.phase == RamiPhase.play &&
-    state.takenId != null &&
-    state.staged.isEmpty &&
-    state.turnMeldIds.isEmpty &&
-    state.turnOpenMin == 0;
+bool canReturnTakenCard(RamiState state) {
+  if (state.phase != RamiPhase.play || state.takenId == null) return false;
+  final nothingLaid = state.staged.isEmpty && state.turnMeldIds.isEmpty;
+  return nothingLaid && state.turnOpenMin == 0;
+}
 
 /// Remet sur la défausse la carte prise, tant qu'aucun paquet n'a été déposé ce tour.
 RamiState returnTaken(RamiState state) {
