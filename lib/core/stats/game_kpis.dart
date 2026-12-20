@@ -31,17 +31,20 @@ class GameKpis {
   /// Taux de victoire entre 0 et 1 ; null si aucune partie.
   double? get winRate => played == 0 ? null : wins / played;
 
-  /// Calcule les indicateurs. [since] et [difficulty] filtrent l'historique.
+  /// Calcule les indicateurs. [since], [difficulty] et [mode] filtrent
+  /// l'historique (mode : « solo » ou « online », #2055).
   /// Les parties sont supposées triées du plus ancien au plus récent.
   static GameKpis compute(
     List<GameRecord> records, {
     DateTime? since,
     String? difficulty,
+    String? mode,
   }) {
     final filtered = [
       for (final r in records)
         if ((since == null || !r.playedAt.isBefore(since)) &&
-            (difficulty == null || r.difficulty == difficulty))
+            (difficulty == null || r.difficulty == difficulty) &&
+            (mode == null || r.mode == mode))
           r,
     ];
 
