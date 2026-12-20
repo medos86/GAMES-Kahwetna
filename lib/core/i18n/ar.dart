@@ -187,6 +187,8 @@ const Map<String, String> arTexts = {
   'notAMeld': 'هذه ليست مجموعة صالحة',
   'drawFirst': 'اسحب أولا',
   'waitTurn': 'انتظر دورك',
+  'ramiFirstTourNoDiscard': 'الجولة الأولى: اسحب من الكومة',
+  'ramiFirstTourNoLay': 'الجولة الأولى: لا توضع مجموعات قبل دور الموزع',
   'ramiFormFirst': 'كوّن مجموعة أولا: 3 أوراق أو أكثر متتالية',
   'rulesTitleChkobba': 'قواعد الشكبة',
   'backToMenuChkobba': 'العودة إلى القائمة',

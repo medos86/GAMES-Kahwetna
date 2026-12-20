@@ -190,6 +190,8 @@ const Map<String, String> enTexts = {
   'notAMeld': 'This is not a valid group',
   'drawFirst': 'Draw first',
   'waitTurn': 'Wait for your turn',
+  'ramiFirstTourNoDiscard': 'First round: draw from the stock pile',
+  'ramiFirstTourNoLay': 'First round: no melds until the dealer has played',
   'ramiFormFirst': 'Form a group first: 3 or more cards side by side',
   'rulesTitleChkobba': 'Chkobba rules',
   'backToMenuChkobba': 'Back to Menu',

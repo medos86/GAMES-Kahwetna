@@ -183,6 +183,8 @@ abstract final class Strings {
   static String get notAMeld => t('notAMeld');
   static String get drawFirst => t('drawFirst');
   static String get waitTurn => t('waitTurn');
+  static String get ramiFirstTourNoDiscard => t('ramiFirstTourNoDiscard');
+  static String get ramiFirstTourNoLay => t('ramiFirstTourNoLay');
   static String get ramiFormFirst => t('ramiFormFirst');
   static String get rulesTitleChkobba => t('rulesTitleChkobba');
   static String get backToMenuChkobba => t('backToMenuChkobba');

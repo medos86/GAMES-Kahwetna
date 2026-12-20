@@ -1,6 +1,7 @@
 // Tests du contrôleur du Rami : tri de la main, tour de l'IA après son délai, coups refusés, dispose().
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
 
@@ -135,6 +136,33 @@ void main() {
     c.pose(); // aucune carte sélectionnée : la pose est refusée
     expect(identical(c.game, before), isTrue);
     expect(messages.length, 1);
+    c.dispose();
+  });
+
+  test('première tournée : la pose refusée explique pourquoi', () {
+    final messages = <String>[];
+    final c = RamiController(
+      targetScore: 100,
+      difficulty: rules.AiLevel.facile,
+      random: () => 0.0,
+      onMessage: messages.add,
+    );
+    expect(c.game.firstTour, isTrue);
+    c.pose();
+    expect(messages.single, Strings.ramiFirstTourNoLay);
+    c.dispose();
+  });
+
+  test('première tournée : poser sur la table est refusé', () {
+    final messages = <String>[];
+    final c = RamiController(
+      targetScore: 100,
+      difficulty: rules.AiLevel.facile,
+      random: () => 0.0,
+      onMessage: messages.add,
+    );
+    c.layOffCard('x', 'y');
+    expect(messages.single, Strings.ramiFirstTourNoLay);
     c.dispose();
   });
 
