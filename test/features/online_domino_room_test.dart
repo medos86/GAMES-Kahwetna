@@ -72,6 +72,13 @@ OnlineDominoDeps _deps(
   );
 }
 
+/// Laisse passer les microtâches sans attendre une animation qui ne finit jamais.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump();
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester,
   OnlineDominoDeps deps,
@@ -97,7 +104,7 @@ void main() {
       final field = find.byKey(const Key('domino-room-code'));
       await tester.enterText(field, 'ABC23');
       await tester.tap(find.byKey(const Key('domino-room-join')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.text('Salle pleine'), findsOneWidget);
     });
@@ -111,7 +118,7 @@ void main() {
       final field = find.byKey(const Key('domino-room-code'));
       await tester.enterText(field, 'ABC23');
       await tester.tap(find.byKey(const Key('domino-room-join')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.byKey(const Key('domino-room-code-shown')), findsOneWidget);
     });
@@ -123,7 +130,7 @@ void main() {
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
       await tester.tap(find.byKey(const Key('domino-room-create')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       room.add(
         const RoomSnapshot(
           players: ['alice'],
@@ -131,7 +138,7 @@ void main() {
           gameId: 'domino',
         ),
       );
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.byKey(const Key('domino-room-error')), findsNothing);
       room.add(const RoomSnapshot(
@@ -139,7 +146,7 @@ void main() {
         status: 'playing',
         gameId: 'chkobba',
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
     });
@@ -159,13 +166,13 @@ void main() {
       await _pump(tester, deps, (_) {});
 
       await tester.tap(find.byKey(const Key('domino-room-create')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       room.add(const RoomSnapshot(
         players: ['alice', 'bob'],
         status: 'playing',
         gameId: 'domino',
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
     });
@@ -185,7 +192,7 @@ void main() {
       await _pump(tester, deps, (_) {});
 
       await tester.tap(find.byKey(const Key('domino-room-create')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(gateway.createdGameId, isNull);
       expect(find.byKey(const Key('domino-room-error')), findsOneWidget);
@@ -200,7 +207,7 @@ void main() {
       await _pump(tester, _deps(gateway, room, _match), (_) {});
 
       await tester.tap(find.byKey(const Key('domino-room-create')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(gateway.createdGameId, 'domino');
       expect(find.byKey(const Key('domino-room-code-shown')), findsOneWidget);
@@ -214,7 +221,7 @@ void main() {
 
       await tester.enterText(find.byKey(const Key('domino-room-code')), 'AB');
       await tester.tap(find.byKey(const Key('domino-room-join')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.text('Code invalide'), findsOneWidget);
     });
@@ -231,7 +238,7 @@ void main() {
       );
 
       await tester.tap(find.byKey(const Key('domino-room-create')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       room.add(
         const RoomSnapshot(
           players: ['alice', 'bob'],
@@ -239,7 +246,7 @@ void main() {
           gameId: 'domino',
         ),
       );
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(started, isNotNull);
     });
