@@ -46,14 +46,16 @@ void main() {
     await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
 
     expect(find.byIcon(Icons.check_circle), findsNothing);
-    final online = tester.widget<Material>(
-      find.descendant(of: find.byKey(_online), matching: find.byType(Material)).first,
+    final onlineBox = find.descendant(
+      of: find.byKey(_online),
+      matching: find.byType(Material),
     );
-    final solo = tester.widget<Material>(
-      find.descendant(of: find.byKey(_solo), matching: find.byType(Material)).first,
+    final soloBox = find.descendant(
+      of: find.byKey(_solo),
+      matching: find.byType(Material),
     );
-    expect(online.color, ComicPalette.ink);
-    expect(solo.color, ComicPalette.paper);
+    expect(tester.widget<Material>(onlineBox.first).color, ComicPalette.ink);
+    expect(tester.widget<Material>(soloBox.first).color, ComicPalette.paper);
   });
 
   testWidgets('taper En ligne notifie true', (tester) async {

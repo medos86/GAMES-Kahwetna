@@ -58,7 +58,7 @@ void main() {
   );
 
   testWidgets(
-    'Solo et En ligne gardent la même position à l\'écran (pas de recentrage)',
+    'Solo et En ligne gardent la même position à l\'écran',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'kahwetne.profile.name': 'Sfaxi_Lion',
@@ -76,20 +76,22 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       tester.takeException();
 
-      final soloBefore = tester.getTopLeft(find.byKey(const ValueKey('table-card-solo')));
-      final onlineBefore = tester.getTopLeft(find.byKey(const ValueKey('table-card-online')));
+      const soloKey = ValueKey('table-card-solo');
+      const onlineKey = ValueKey('table-card-online');
+      final soloBefore = tester.getTopLeft(find.byKey(soloKey));
+      final onlineBefore = tester.getTopLeft(find.byKey(onlineKey));
 
-      await tester.tap(find.byKey(const ValueKey('table-card-online')));
+      await tester.tap(find.byKey(onlineKey));
       await tester.pump(const Duration(milliseconds: 300));
       tester.takeException();
-      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-solo'))), soloBefore);
-      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-online'))), onlineBefore);
+      expect(tester.getTopLeft(find.byKey(soloKey)), soloBefore);
+      expect(tester.getTopLeft(find.byKey(onlineKey)), onlineBefore);
 
-      await tester.tap(find.byKey(const ValueKey('table-card-solo')));
+      await tester.tap(find.byKey(soloKey));
       await tester.pump(const Duration(milliseconds: 300));
       tester.takeException();
-      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-solo'))), soloBefore);
-      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-online'))), onlineBefore);
+      expect(tester.getTopLeft(find.byKey(soloKey)), soloBefore);
+      expect(tester.getTopLeft(find.byKey(onlineKey)), onlineBefore);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 2));
