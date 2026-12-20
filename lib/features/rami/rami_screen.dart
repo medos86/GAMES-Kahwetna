@@ -543,7 +543,10 @@ class _RamiScreenState extends State<RamiScreen>
                         ],
                       ),
                       boxShadow: [
-                        BoxShadow(color: ComicPalette.ink, offset: Offset(0, 6)),
+                        BoxShadow(
+                          color: ComicPalette.ink,
+                          offset: Offset(0, 6),
+                        ),
                       ],
                     ),
                     child: Container(
