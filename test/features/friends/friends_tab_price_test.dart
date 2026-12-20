@@ -35,14 +35,14 @@ Future<void> _pump(WidgetTester tester, WalletSource wallet) async {
 }
 
 void main() {
-  testWidgets('affiche le prix d une partie à côté de Défier', (tester) async {
+  testWidgets('prix affiché à côté de Défier', (tester) async {
     await _pump(tester, _Wallet(50));
     expect(find.byKey(const Key('friend-invite')), findsOneWidget);
     expect(find.byKey(const Key('friend-cost')), findsOneWidget);
     expect(find.byKey(const Key('friend-watch-ad')), findsNothing);
   });
 
-  testWidgets('solde insuffisant : propose de regarder une vidéo', (tester) async {
+  testWidgets('solde insuffisant : propose une vidéo', (tester) async {
     await _pump(tester, _Wallet(3));
     expect(find.byKey(const Key('friend-cost')), findsOneWidget);
     expect(find.byKey(const Key('friend-watch-ad')), findsOneWidget);
