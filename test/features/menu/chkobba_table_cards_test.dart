@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/features/menu/online/chkobba_table_cards.dart';
 
 const _solo = ValueKey('table-card-solo');
@@ -41,24 +42,18 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('pastille active = coche (#1827)', (tester) async {
+  testWidgets('segment actif sans coche, style encre (#1827)', (tester) async {
     await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
 
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(_online),
-        matching: find.byIcon(Icons.check_circle),
-      ),
-      findsOneWidget,
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    final online = tester.widget<Material>(
+      find.descendant(of: find.byKey(_online), matching: find.byType(Material)).first,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(_solo),
-        matching: find.byIcon(Icons.check_circle),
-      ),
-      findsNothing,
+    final solo = tester.widget<Material>(
+      find.descendant(of: find.byKey(_solo), matching: find.byType(Material)).first,
     );
+    expect(online.color, ComicPalette.ink);
+    expect(solo.color, ComicPalette.paper);
   });
 
   testWidgets('taper En ligne notifie true', (tester) async {

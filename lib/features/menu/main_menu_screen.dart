@@ -95,6 +95,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Chkobba : « En ligne » sélectionné (panneau salle) ou « Solo » (réglages).
   bool _chkobbaOnline = false;
 
+  /// Chkobba Solo : une sauvegarde solo attend (bouton Reprendre dans le menu).
+  bool _chkobbaSaved = false;
+
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
 
@@ -293,7 +296,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       return;
     }
     final key = savedGameKeys[game.route];
-    if (key != null) {
+    final isChkobba = game.name == 'Chkobba';
+    // Chkobba : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la reprise
+    // ne concerne que le Solo (bouton dans le menu, voir _buildDifficulty).
+    var chkobbaSaved = false;
+    if (key != null && !isChkobba) {
       const store = SharedPreferencesSavedGameStore();
       final saved = await store.load(key);
       if (!mounted) return;
@@ -325,10 +332,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         await store.clear(key);
       }
     }
+    if (isChkobba && key != null) {
+      chkobbaSaved =
+          await const SharedPreferencesSavedGameStore().load(key) != null;
+      if (!mounted) return;
+    }
     // Difficulté et score cible mémorisés par jeu (#113), proposés à la prochaine ouverture.
     final prefs = key == null ? null : await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
+      _chkobbaSaved = chkobbaSaved;
       _selected = game;
       _difficulty = difficultyFromPrefs(
         prefs?.getString(_difficultyPrefKey(key!)),
@@ -351,6 +364,24 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       game: statsGameIdFor(_selected.route) ?? 'rami',
       title: _selected.name,
     );
+  }
+
+  /// Chkobba Solo avec sauvegarde : « Reprendre » relance la partie sauvegardée.
+  void _resumeChkobba() {
+    final key = savedGameKeys[_selected.route];
+    if (key != null) markResumeConfirmed(key);
+    _launch();
+  }
+
+  /// « Nouvelle partie » : efface la sauvegarde solo Chkobba, puis lance.
+  Future<void> _newChkobba() async {
+    final key = savedGameKeys[_selected.route];
+    if (key != null) {
+      await const SharedPreferencesSavedGameStore().clear(key);
+    }
+    if (!mounted) return;
+    setState(() => _chkobbaSaved = false);
+    _launch();
   }
 
   void _launch() {
@@ -591,7 +622,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           constraints: BoxConstraints(minHeight: c.maxHeight),
           child: IntrinsicHeight(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              // En haut (pas centré) : les boutons Solo/En ligne gardent la même place.
+              mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 SizedBox(height: sm ? 28 : 20),
                 ConstrainedBox(
@@ -653,7 +685,20 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                           ],
                           const SizedBox(height: 16),
-                          _LaunchButton(label: label, sm: sm, onTap: _launch),
+                          if (isChkobba && _chkobbaSaved) ...[
+                            ComicButton(
+                              label: Strings.resumeContinue,
+                              variant: ComicButtonVariant.primary,
+                              onPressed: _resumeChkobba,
+                            ),
+                            const SizedBox(height: 12),
+                            ComicButton(
+                              label: Strings.resumeNew,
+                              variant: ComicButtonVariant.white,
+                              onPressed: _newChkobba,
+                            ),
+                          ] else
+                            _LaunchButton(label: label, sm: sm, onTap: _launch),
                         ],
                       ],
                     ),

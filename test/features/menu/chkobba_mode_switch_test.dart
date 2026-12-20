@@ -56,4 +56,43 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     },
   );
+
+  testWidgets(
+    'Solo et En ligne gardent la même position à l\'écran (pas de recentrage)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'kahwetne.profile.name': 'Sfaxi_Lion',
+        'kahwetne.profile.avatarId': 'lion',
+      });
+      tester.view.physicalSize = const Size(390, 844) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(home: MainMenuScreen(onPlay: (_) {})),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Chkobba').first);
+      await tester.pump(const Duration(milliseconds: 500));
+      tester.takeException();
+
+      final soloBefore = tester.getTopLeft(find.byKey(const ValueKey('table-card-solo')));
+      final onlineBefore = tester.getTopLeft(find.byKey(const ValueKey('table-card-online')));
+
+      await tester.tap(find.byKey(const ValueKey('table-card-online')));
+      await tester.pump(const Duration(milliseconds: 300));
+      tester.takeException();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-solo'))), soloBefore);
+      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-online'))), onlineBefore);
+
+      await tester.tap(find.byKey(const ValueKey('table-card-solo')));
+      await tester.pump(const Duration(milliseconds: 300));
+      tester.takeException();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-solo'))), soloBefore);
+      expect(tester.getTopLeft(find.byKey(const ValueKey('table-card-online'))), onlineBefore);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
 }

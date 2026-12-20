@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../widgets/comic_button.dart';
+import '../../../core/theme/comic_palette.dart';
 
-/// Choix du type de partie : deux boutons BD « Solo » et « En ligne »
-/// (#1636, #1714, #1827, #1869).
+/// Choix du type de partie Chkobba : deux segments « Solo » et « En ligne »
+/// (#1636, #1714, #1827, #1869), de largeur et hauteur fixes.
 ///
-/// Le bouton actif est jaune et porte une coche ; l'autre reste en papier.
+/// Le segment actif est rempli d'encre (texte papier) ; l'inactif reste papier.
+/// Aucune coche ni couleur de bouton d'action : le jaune reste réservé à « Lancer ».
 /// [online] indique le mode courant.
 class ChkobbaTableCards extends StatelessWidget {
   const ChkobbaTableCards({
@@ -22,29 +23,31 @@ class ChkobbaTableCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Expanded(
-          child: _TableChip(
-            chipKey: const ValueKey('table-card-solo'),
-            title: 'Solo',
-            icon: Icons.person,
-            active: !online,
-            onTap: () => onChanged(false),
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          Expanded(
+            child: _TableChip(
+              chipKey: const ValueKey('table-card-solo'),
+              title: 'Solo',
+              icon: Icons.person,
+              active: !online,
+              onTap: () => onChanged(false),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _TableChip(
-            chipKey: const ValueKey('table-card-online'),
-            title: 'En ligne',
-            icon: Icons.wifi,
-            active: online,
-            onTap: () => onChanged(true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _TableChip(
+              chipKey: const ValueKey('table-card-online'),
+              title: 'En ligne',
+              icon: Icons.wifi,
+              active: online,
+              onTap: () => onChanged(true),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -64,20 +67,40 @@ class _TableChip extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
-  ComicButtonVariant get _variant {
-    return active ? ComicButtonVariant.primary : ComicButtonVariant.white;
-  }
-
   @override
   Widget build(BuildContext context) {
+    final fg = active ? ComicPalette.paper : ComicPalette.ink;
     return Semantics(
       key: chipKey,
+      button: true,
       selected: active,
-      child: ComicButton(
-        label: title,
-        icon: active ? Icons.check_circle : icon,
-        variant: _variant,
-        onPressed: onTap,
+      child: Material(
+        color: active ? ComicPalette.ink : ComicPalette.paper,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: ComicPalette.ink, width: 3),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: fg, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
