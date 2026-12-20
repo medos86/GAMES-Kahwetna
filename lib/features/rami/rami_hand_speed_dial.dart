@@ -32,10 +32,10 @@ class RamiHandSpeedDial extends StatefulWidget {
   final bool canUnlink;
 
   /// Diamètre du bouton principal.
-  static const double fabSize = 52;
+  static const double fabSize = 36;
 
   /// Marge entre le bouton et le bord bas-droit du tapis.
-  static const double margin = 10;
+  static const double margin = 8;
 
   @override
   State<RamiHandSpeedDial> createState() => _RamiHandSpeedDialState();
@@ -92,7 +92,7 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
                   true,
                   () => _run(widget.onSort),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _item(
                   const Key('ramiSpeedDialLink'),
                   Icons.link,
@@ -100,7 +100,7 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
                   widget.canLink,
                   () => _run(widget.onLink),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _item(
                   const Key('ramiSpeedDialUnlink'),
                   Icons.link_off,
@@ -108,7 +108,7 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
                   widget.canUnlink,
                   () => _run(widget.onUnlink),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
               ],
               _fab(),
             ],
@@ -133,24 +133,23 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
             height: RamiHandSpeedDial.fabSize,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: _blue,
+              color: _open ? _blue[1] : const Color(0xE6FFF8E7),
+              border: Border.all(
+                color: _open ? _blueShadow : ComicPalette.ink,
+                width: 1.5,
               ),
-              border: Border.all(color: _blueShadow, width: 3),
               boxShadow: const [
                 BoxShadow(
-                  color: _blueShadow,
-                  offset: Offset(0, 4),
-                  blurRadius: 0,
+                  color: Color(0x44000000),
+                  offset: Offset(0, 2),
+                  blurRadius: 4,
                 ),
               ],
             ),
             child: Icon(
               _open ? Icons.close : Icons.more_horiz,
-              color: _white,
-              size: 26,
+              color: _open ? _white : ComicPalette.ink,
+              size: 20,
             ),
           ),
         ),
@@ -176,18 +175,18 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
         child: Material(
           color: ComicPalette.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(18),
             onTap: enabled ? onTap : null,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+              padding: const EdgeInsets.fromLTRB(10, 3, 3, 3),
               decoration: BoxDecoration(
                 color: ComicPalette.paper,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: ComicPalette.ink, width: 2),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: ComicPalette.ink, width: 1.5),
                 boxShadow: const [
                   BoxShadow(
                     color: ComicPalette.ink,
-                    offset: Offset(0, 3),
+                    offset: Offset(0, 2),
                     blurRadius: 0,
                   ),
                 ],
@@ -200,16 +199,16 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
                       label,
                       style: const TextStyle(
                         fontFamily: 'Bangers',
-                        fontSize: 16,
-                        letterSpacing: 0.8,
+                        fontSize: 14,
+                        letterSpacing: 0.6,
                         color: ComicPalette.ink,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 30,
+                    height: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -218,12 +217,12 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
                         end: Alignment.bottomCenter,
                         colors: _blue,
                       ),
-                      border: Border.all(color: _blueShadow, width: 2),
+                      border: Border.all(color: _blueShadow, width: 1.5),
                     ),
                     child: Icon(
                       icon,
                       color: enabled ? _white : const Color(0xFFB8C2CC),
-                      size: 18,
+                      size: 15,
                     ),
                   ),
                 ],
