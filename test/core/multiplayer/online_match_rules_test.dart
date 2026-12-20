@@ -20,7 +20,9 @@ class _SilentStore implements MoveStore {
 
 /// Règles qui refusent tout et comptent leurs appels.
 class _RefuseAllRules
-    implements OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection> {
+    implements
+        OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection,
+            ChkobbaMoveResult> {
   int calls = 0;
 
   @override
@@ -30,14 +32,20 @@ class _RefuseAllRules
   }
 
   @override
-  ChkobbaState apply(ChkobbaState state, ChkobbaMove move) => state;
+  ChkobbaMoveResult apply(ChkobbaState state, ChkobbaMove move) =>
+      throw UnimplementedError('refusé : jamais appliqué');
+
+  @override
+  ChkobbaState stateOf(ChkobbaMoveResult result) => result.state;
 
   @override
   bool isOver(ChkobbaState state) => false;
 }
 
 OnlineMatch _match(
-    OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection>? rules) {
+    OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection,
+            ChkobbaMoveResult>?
+        rules) {
   final state = newMatch();
   return OnlineMatch(
     store: _SilentStore(),

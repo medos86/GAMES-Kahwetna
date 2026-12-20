@@ -175,7 +175,8 @@ class OnlineMatch {
   });
 
   /// Règles de validation des coups (#2045). Défaut : la Chkobba.
-  final OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection> rules;
+  final OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection,
+      ChkobbaMoveResult> rules;
 
   /// Graine de la partie (donne agréée) : fixe la donne de chaque manche suivante (#1614).
   final int roundSeed;
@@ -253,7 +254,10 @@ class OnlineMatch {
   }) async {
     final previous = state;
     final index = applied;
-    final resolved = resolveMove(state, me, cardId, tableIds, auto: auto);
+    final resolved = rules.apply(
+      state,
+      ChkobbaMove(who: me, cardId: cardId, tableIds: tableIds, auto: auto),
+    );
     final result = _settle(resolved);
     state = result.state;
     applied++;
@@ -351,12 +355,14 @@ class OnlineMatch {
         }
         throw error;
       }
-      final resolved = resolveMove(
+      final resolved = rules.apply(
         state,
-        who,
-        move.cardId,
-        move.tableIds,
-        auto: move.auto,
+        ChkobbaMove(
+          who: who,
+          cardId: move.cardId,
+          tableIds: move.tableIds,
+          auto: move.auto,
+        ),
       );
       final result = _settle(resolved);
       state = result.state;

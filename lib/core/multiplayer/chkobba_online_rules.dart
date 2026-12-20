@@ -20,9 +20,11 @@ class ChkobbaMove {
   final bool auto;
 }
 
-/// Règles de la Chkobba branchées sur l'interface générique (#2045).
+/// Règles de la Chkobba branchées sur l'interface générique (#2045, #2051).
 class ChkobbaOnlineRules
-    implements OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection> {
+    implements
+        OnlineGameRules<ChkobbaState, ChkobbaMove, MoveRejection,
+            ChkobbaMoveResult> {
   const ChkobbaOnlineRules();
 
   @override
@@ -30,13 +32,16 @@ class ChkobbaOnlineRules
       checkMove(state, move.who, move.cardId, move.tableIds);
 
   @override
-  ChkobbaState apply(ChkobbaState state, ChkobbaMove move) => resolveMove(
+  ChkobbaMoveResult apply(ChkobbaState state, ChkobbaMove move) => resolveMove(
         state,
         move.who,
         move.cardId,
         move.tableIds,
         auto: move.auto,
-      ).state;
+      );
+
+  @override
+  ChkobbaState stateOf(ChkobbaMoveResult result) => result.state;
 
   @override
   bool isOver(ChkobbaState state) => state.winner != null;

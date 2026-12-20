@@ -7,12 +7,15 @@ import 'package:kahwetne/game/chkobba.dart';
 import 'package:kahwetne/game/common.dart';
 
 /// Jeu factice : un compteur qui ne doit jamais devenir négatif et se termine à 3.
-class _CounterRules implements OnlineGameRules<int, int, String> {
+class _CounterRules implements OnlineGameRules<int, int, String, int> {
   @override
   String? validate(int state, int move) => state + move < 0 ? 'négatif' : null;
 
   @override
   int apply(int state, int move) => state + move;
+
+  @override
+  int stateOf(int result) => result;
 
   @override
   bool isOver(int state) => state >= 3;
@@ -64,7 +67,7 @@ void main() {
       final move = ChkobbaMove(who: who, cardId: card, tableIds: const []);
 
       expect(rules.validate(state, move), isNull);
-      final next = rules.apply(state, move);
+      final next = rules.apply(state, move).state;
       expect(next.hands[who]!.length, state.hands[who]!.length - 1);
       expect(next.hands[who]!.any((c) => c.id == card), isFalse);
     });
