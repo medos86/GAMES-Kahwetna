@@ -95,6 +95,28 @@ Future<void> _pump(
 
 void main() {
   group('salle Domino : chemins d\'erreur (#2079)', () {
+    testWidgets('le champ code fonctionne sans Scaffold ni Material parent (#2094)', (tester) async {
+      final gateway = _FakeGateway();
+      final room = StreamController<RoomSnapshot?>.broadcast();
+      addTearDown(room.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Column(
+            children: [
+              OnlineDominoRoom(
+                deps: _deps(gateway, room, _match),
+                onStarted: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('domino-room-code')), findsOneWidget);
+    });
+
     testWidgets('rejoindre une salle pleine le signale', (tester) async {
       final gateway = _FakeGateway()..joinOutcome = JoinOutcome.full;
       final room = StreamController<RoomSnapshot?>.broadcast();
@@ -252,3 +274,4 @@ void main() {
     });
   });
 }
+

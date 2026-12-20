@@ -168,7 +168,11 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
   Widget build(BuildContext context) {
     final code = _code;
     final error = _error;
-    return Column(
+    // Material transparent : le TextField exige un ancêtre Material (#2094),
+    // absent quand ce panneau est monté directement dans le menu.
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -206,6 +210,7 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
             ),
           ),
       ],
+      ),
     );
   }
 }
