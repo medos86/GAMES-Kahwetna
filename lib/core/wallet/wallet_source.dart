@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../multiplayer/firebase_anonymous.dart';
+import 'replay_share.dart';
 import 'wallet_offline.dart';
 import 'wallet_state.dart';
 
@@ -13,13 +14,21 @@ abstract interface class WalletSource {
 /// [uid] vient de la connexion anonyme ; sans uid, le solde reste à zéro.
 class FirestoreWalletSource implements WalletSource {
   FirestoreWalletSource({required this.uid, FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+      : _db = db ?? FirebaseFirestore.instance {
+    _shared = ReplayShare<WalletState>(_open);
+  }
 
   final Future<String?> uid;
   final FirebaseFirestore _db;
 
+  /// Un seul écouteur Firestore, partagé par la barre de solde, le
+  /// portefeuille et le panneau de coût (#2068).
+  late final ReplayShare<WalletState> _shared;
+
   @override
-  Stream<WalletState> watch() async* {
+  Stream<WalletState> watch() => _shared.stream();
+
+  Stream<WalletState> _open() async* {
     final id = await uid;
     if (id == null) {
       yield WalletState.empty;
