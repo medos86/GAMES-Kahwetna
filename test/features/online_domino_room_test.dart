@@ -117,7 +117,7 @@ Future<void> _sansMaterial(WidgetTester tester) async {
 
 void main() {
   group('salle Domino : chemins d\'erreur (#2079)', () {
-    testWidgets('sans Material parent, le champ code marche (#2094)', _sansMaterial);
+    testWidgets('sans Material parent (#2094)', _sansMaterial);
 
     testWidgets('rejoindre une salle pleine le signale', (tester) async {
       final gateway = _FakeGateway()..joinOutcome = JoinOutcome.full;
