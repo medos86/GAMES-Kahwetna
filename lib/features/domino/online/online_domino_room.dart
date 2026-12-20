@@ -168,44 +168,49 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
   Widget build(BuildContext context) {
     final code = _code;
     final error = _error;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (code == null) ...[
-          ElevatedButton(
-            key: const Key('domino-room-create'),
-            onPressed: _create,
-            child: const Text('Créer une salle'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('domino-room-code'),
-            controller: _codeField,
-            decoration: const InputDecoration(labelText: 'Code de la salle'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            key: const Key('domino-room-join'),
-            onPressed: _join,
-            child: const Text('Rejoindre'),
-          ),
-        ] else
-          Text(
-            "Code de la salle : $code\nEn attente de l'adversaire…",
-            key: const Key('domino-room-code-shown'),
-            textAlign: TextAlign.center,
-          ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              error,
-              key: const Key('domino-room-error'),
+    // Material transparent : le TextField exige un ancêtre Material (#2094),
+    // absent quand ce panneau est monté directement dans le menu.
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (code == null) ...[
+            ElevatedButton(
+              key: const Key('domino-room-create'),
+              onPressed: _create,
+              child: const Text('Créer une salle'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('domino-room-code'),
+              controller: _codeField,
+              decoration: const InputDecoration(labelText: 'Code de la salle'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('domino-room-join'),
+              onPressed: _join,
+              child: const Text('Rejoindre'),
+            ),
+          ] else
+            Text(
+              "Code de la salle : $code\nEn attente de l'adversaire…",
+              key: const Key('domino-room-code-shown'),
               textAlign: TextAlign.center,
             ),
-          ),
-      ],
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                error,
+                key: const Key('domino-room-error'),
+                textAlign: TextAlign.center,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
