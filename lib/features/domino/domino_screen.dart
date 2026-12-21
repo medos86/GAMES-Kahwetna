@@ -38,7 +38,9 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
+import '../../core/wallet/wallet_source.dart';
 import '../../widgets/turn_avatar.dart';
+import '../wallet/own_coins_badge.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
@@ -68,7 +70,11 @@ class DominoScreen extends StatefulWidget {
     required this.targetScore,
     this.mode = DominoMode.aide,
     this.online,
+    this.wallet,
   });
+
+  /// Portefeuille en ligne : mes pièces sous mon score (#2149). Null : rien.
+  final WalletSource? wallet;
 
   final Difficulty difficulty;
   final int targetScore;
@@ -421,6 +427,9 @@ class _DominoScreenState extends State<DominoScreen>
                                     game,
                                     Player.player,
                                   ),
+                                  footer: widget.wallet == null
+                                      ? null
+                                      : OwnCoinsBadge(wallet: widget.wallet!),
                                 ),
                               ),
                             ],

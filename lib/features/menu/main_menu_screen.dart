@@ -416,6 +416,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             targetScore: 50,
             mode: DominoMode.defi,
             online: match,
+            wallet: widget.wallet,
           ),
         ),
       ),
