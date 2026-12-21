@@ -175,41 +175,94 @@ class _DominoScreenState extends State<DominoScreen>
   }
 
   /// Pierre piochée : un dos part de la pioche vers la main du joueur, ou vers la zone adverse.
+  /// Le dos garde ses proportions (échelle uniforme). Le dos adverse reste compté hors de la
+  /// main jusqu'à l'arrivée : sinon deux pierres s'affichent en même temps.
   CardFlight? _drawFlight(DominoDraw motion) {
     final from = rectOfKey(_key('pile'));
     if (from == null) return null;
     final isPlayer = motion.player == Player.player;
     final id = motion.tileId;
+    final to = () => isPlayer ? _handRect(id) : _oppTileRect();
     return CardFlight(
       from: from,
-      to: () => isPlayer ? _handRect(id) : _oppTileRect(),
-      child: KeyedSubtree(
-        key: ValueKey('fly-$id'),
-        child: const _FlyingBack(),
-      ),
+      to: to,
+      frameChild: (rect, t) {
+        final target = to() ?? rect;
+        return dominoFlightFrame(
+          fromSize: from.size,
+          t: t,
+          endScale: dominoFlightEndScale(
+            from: from.size,
+            to: target,
+            turned: false,
+          ),
+          turn: 0,
+          face: (_) => KeyedSubtree(
+            key: ValueKey('fly-$id'),
+            child: const _FlyingBack(),
+          ),
+        );
+      },
       curve: Curves.easeOutCubic,
-      // La pierre du joueur reste invisible dans la main jusqu'à l'arrivée.
-      landingId: isPlayer ? id : null,
+      // La pierre du joueur reste invisible dans la main ; le dos adverse est retiré du compte.
+      landingId: isPlayer ? id : '$dominoOpponentLandingPrefix$id',
     );
   }
 
   /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
+  /// Elle garde sa taille debout et tourne de 90° si la case de la chaîne est à plat,
+  /// au lieu de s'étirer (#1379 : la pierre se déformait pour prendre la place finale).
   CardFlight? _placeFlight(DominoPlace motion) {
     final id = motion.tileId;
+    final tile = motion.tile;
     final from =
         motion.player == Player.player ? _handRect(id) : _oppTileRect();
     if (from == null) return null;
+    Rect? target() => rectOfKey(_key('chain:$id'));
     return CardFlight(
       from: from,
-      to: () => rectOfKey(_key('chain:$id')),
-      sizedChild: (size) => KeyedSubtree(
-        key: ValueKey('fly-$id'),
-        child: _FlyingTile(tile: motion.tile, size: size),
-      ),
+      to: target,
+      frameChild: (rect, t) {
+        final dest = target() ?? rect;
+        final flat = dest.width > dest.height;
+        return dominoFlightFrame(
+          fromSize: from.size,
+          t: t,
+          endScale: dominoFlightEndScale(
+            from: from.size,
+            to: dest,
+            turned: flat,
+          ),
+          turn: dominoPlaceTurn(
+            flatTarget: flat,
+            onLeft: _isOnChainLeft(dest, id),
+          ),
+          face: (size) => KeyedSubtree(
+            key: ValueKey('fly-$id'),
+            child: _FlyingTile(tile: tile, size: size),
+          ),
+        );
+      },
       curve: Curves.easeOutCubic,
       // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.
       landingId: id,
     );
+  }
+
+  /// Vrai si la case [dest] est à gauche de la tête de chaîne (sans la pierre qui arrive).
+  /// Les pierres posées à gauche sont inversées dans la chaîne : leur moitié de tête va à droite.
+  bool _isOnChainLeft(Rect dest, String placedId) {
+    final chain = _controller.game.chain;
+    PlacedTile? head;
+    for (final tile in chain) {
+      if (tile.id != placedId) {
+        head = tile;
+        break;
+      }
+    }
+    if (head == null) return false;
+    final headRect = rectOfKey(_key('chain:${head.id}'));
+    return headRect != null && dest.center.dx < headRect.center.dx;
   }
 
   /// Case de la pierre dans la main ; à défaut (hors écran, pas encore construite) la main entière.
@@ -309,7 +362,11 @@ class _DominoScreenState extends State<DominoScreen>
                               _OpponentHand(
                                 key: _key('opp'),
                                 unit: unit,
-                                count: game.hands[Player.opponent]!.length,
+                                // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
+                                count: dominoOpponentShownCount(
+                                  game.hands[Player.opponent]!.length,
+                                  landing,
+                                ),
                                 seat: _ScoreBox(
                                   label: t('opponentShort'),
                                   value: game.scores[Player.opponent]!,

@@ -27,6 +27,7 @@ Future<void> flyCard({
   required Rect? Function() to,
   Widget? child,
   Widget Function(Size size)? sizedChild,
+  Widget Function(Rect rect, double t)? frameChild,
   Duration duration = const Duration(milliseconds: 300),
   Duration delay = Duration.zero,
   bool hold = false,
@@ -36,7 +37,7 @@ Future<void> flyCard({
 }) {
   final start = to();
   if (from == null || start == null) return Future<void>.value();
-  assert(child != null || sizedChild != null);
+  assert(child != null || sizedChild != null || frameChild != null);
   if (!cardAnimations.value || MediaQuery.disableAnimationsOf(context)) {
     return Future<void>.value();
   }
@@ -73,6 +74,13 @@ Future<void> flyCard({
           final target = to() ?? lastTo;
           lastTo = target;
           final r = Rect.lerp(from, target, t)!;
+          if (frameChild != null) {
+            // Cadre piloté par l'appelant (ex. pierre qui tourne sans être étirée) : il reçoit le rect et t.
+            return Positioned.fromRect(
+              rect: r,
+              child: IgnorePointer(child: frameChild(r, t)),
+            );
+          }
           if (sizedChild != null) {
             // Carte redessinée à son rectangle du moment (ex. pierre qui passe de verticale à
             // horizontale) : jamais étirée par une mise à l'échelle non uniforme.
@@ -114,7 +122,9 @@ Future<void> flyCard({
     // Pendant le délai : aucun tween (#1598). hold garde la carte posée à [from].
     final held = Positioned.fromRect(
       rect: from,
-      child: IgnorePointer(child: child ?? sizedChild!(from.size)),
+      child: IgnorePointer(
+        child: child ?? sizedChild?.call(from.size) ?? frameChild!(from, 0),
+      ),
     );
     waiting = OverlayEntry(
       builder: (_) => _FlyDelay(

@@ -23,7 +23,8 @@ class DominoPlace extends DominoMotion {
     required this.tile,
   });
 
-  final DominoTile tile;
+  /// Pierre telle qu'elle est posée dans la chaîne (moitiés dans l'ordre de la chaîne).
+  final PlacedTile tile;
 }
 
 /// Mouvements entre deux états consécutifs d'une même manche (pioches et poses).
@@ -69,6 +70,67 @@ List<DominoMotion> _placeMotions(DominoState prev, DominoState next) {
   return const [];
 }
 
+/// Quart de tour d'une pierre posée, en radians (sens horaire positif, comme Flutter).
+/// Une pierre debout en main, posée à plat, tourne de 90° : sa moitié de tête doit finir
+/// à gauche sur une case de gauche de la chaîne (-90°) ou à droite à l'autre bout (+90°).
+/// Une case debout garde la pierre debout : aucun tour.
+double dominoPlaceTurn({required bool flatTarget, required bool onLeft}) {
+  if (!flatTarget) return 0;
+  return onLeft ? math.pi / 2 : -math.pi / 2;
+}
+
+/// Échelle finale d'une pierre en vol pour qu'elle tienne dans [to] une fois tournée de [turned].
+/// Échelle uniforme : la pierre garde ses proportions, elle n'est jamais étirée.
+double dominoFlightEndScale({
+  required Size from,
+  required Rect to,
+  required bool turned,
+}) {
+  final w = turned ? from.height : from.width;
+  final h = turned ? from.width : from.height;
+  if (w <= 0 || h <= 0) return 1;
+  return math.min(to.width / w, to.height / h);
+}
+
+/// Cadre d'une pierre en vol à la progression [t] (0 à 1), centré sur le rect du moment.
+/// La taille native ([fromSize]) grandit ou rétrécit d'une échelle uniforme vers [endScale],
+/// et la pierre tourne de [turn] × t. [face] reçoit la taille native du moment.
+Widget dominoFlightFrame({
+  required Size fromSize,
+  required double t,
+  required double endScale,
+  required double turn,
+  required Widget Function(Size size) face,
+}) {
+  final scale = 1 + (endScale - 1) * t;
+  final size = Size(fromSize.width * scale, fromSize.height * scale);
+  return Center(
+    child: OverflowBox(
+      maxWidth: double.infinity,
+      maxHeight: double.infinity,
+      child: Transform.rotate(
+        angle: turn * t,
+        child: SizedBox(
+          width: size.width,
+          height: size.height,
+          child: face(size),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Nombre de pierres adverses à afficher : les dos en vol (clé « opp:… » dans [landing])
+/// ne sont pas encore arrivés, donc ils ne comptent pas dans la main adverse.
+int dominoOpponentShownCount(int count, Set<String> landing) {
+  final flying =
+      landing.where((id) => id.startsWith(dominoOpponentLandingPrefix)).length;
+  return math.max(0, count - flying);
+}
+
+/// Préfixe des identifiants de vol d'une pierre adverse piochée.
+const dominoOpponentLandingPrefix = 'opp:';
+
 /// Rect d'une pierre adverse en vol : une pierre centrée dans la zone adverse.
 /// La zone entière (bande avec le score) n'est pas une pierre : la pierre y serait étirée.
 /// [tileRect] (la pioche, de la taille d'une pierre) donne la taille ; à défaut, une
@@ -80,19 +142,19 @@ Rect dominoOpponentFlightRect(Rect zone, Rect? tileRect) {
 }
 
 /// Pierre posée en vol : sa face reste visible pendant le trajet vers la chaîne.
-/// [size] est le rectangle de vol du moment : la face est redessinée à cette taille
-/// (horizontale dès que la case est plus large que haute), jamais étirée.
+/// [size] est la taille native du moment (debout, comme en main) : la face est
+/// redessinée à cette taille, jamais étirée ; le quart de tour se fait dans le cadre.
 class _FlyingTile extends StatelessWidget {
   const _FlyingTile({required this.tile, required this.size});
 
-  final DominoTile tile;
+  final PlacedTile tile;
   final Size size;
 
   @override
   Widget build(BuildContext context) {
     return DominoFace(
-      first: tile.a,
-      second: tile.b,
+      first: tile.left,
+      second: tile.right,
       width: size.width,
       height: size.height,
       horizontal: size.width > size.height,
