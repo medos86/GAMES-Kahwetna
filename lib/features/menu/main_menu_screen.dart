@@ -963,5 +963,3 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 // Composants visuels
 // =====================================================================
 
-/// Fond sombre des cases BD du menu (encre semi-transparente).
-Color get _comicInk => ComicPalette.ink.withAlpha(0xE6);
