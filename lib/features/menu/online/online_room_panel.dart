@@ -13,7 +13,10 @@ import '../../../core/multiplayer/firestore_round_ack_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
 import '../../../core/multiplayer/own_hold.dart';
 import '../../../core/multiplayer/presence_rtdb.dart';
+import '../../../core/multiplayer/move_sync.dart';
+import '../../../core/multiplayer/reveal_sync.dart';
 import '../../../core/multiplayer/room_service.dart';
+import '../../../core/multiplayer/rtdb_move_store.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/services/active_room_store.dart';
 import '../../../core/strings.dart';
@@ -68,24 +71,21 @@ OnlineDeps liveOnlineDeps() {
       );
       presences[code] = presence;
       unawaited(presence.start().catchError((_) {}));
-      final moves = FirestoreMoveStore(
-        db: FirebaseFirestore.instance,
-        roomCode: code,
-      );
+      final moves = _chkobbaMoves(code);
       return startOnlineChkobba(
         dealStore: FirestoreDealStore(
           db: FirebaseFirestore.instance,
           roomCode: code,
         ),
-        moveStore: moves,
-        revealStore: moves,
+        moveStore: moves.moves,
+        revealStore: moves.reveals,
         ackStore: FirestoreRoundAckStore(
           db: FirebaseFirestore.instance,
           roomCode: code,
         ),
         myUid: uid,
         players: players,
-        onlineStatus: moves.watchOnline(),
+        onlineStatus: moves.online,
       );
     },
     leaveChkobba: (code) async {
@@ -422,4 +422,27 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
       ],
     );
   }
+}
+
+/// Coups, révélation et état de connexion d'une partie de Chkobba (#2123).
+/// Realtime Database si le flag kRtdbChkobbaMoves est activé, sinon Firestore (comportement actuel).
+({MoveStore moves, RevealStore reveals, Stream<bool> online}) _chkobbaMoves(
+  String code,
+) {
+  if (kRtdbChkobbaMoves) {
+    final rtdb = RtdbMoveStore(
+      db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
+      roomCode: code,
+    );
+    return (moves: rtdb, reveals: rtdb, online: rtdb.watchOnline());
+  }
+  final firestore = FirestoreMoveStore(
+    db: FirebaseFirestore.instance,
+    roomCode: code,
+  );
+  return (
+    moves: firestore,
+    reveals: firestore,
+    online: firestore.watchOnline(),
+  );
 }
