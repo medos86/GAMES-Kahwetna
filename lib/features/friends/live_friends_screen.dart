@@ -26,6 +26,7 @@ import '../../core/wallet/wallet_source.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_message.dart';
 import '../../widgets/comic/comic_panel.dart';
+import '../../core/wallet/entry_pricing.dart';
 import '../wallet/entry_choice_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
@@ -167,6 +168,9 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     return name.isEmpty ? 'Joueur' : name;
   }
 
+  /// Coût du dernier choix de partie (null : 10 pièces).
+  int? _entryCost;
+
   /// Envoie l'invitation Chkobba à [friendUid]. Le refus éventuel (blocage,
   /// invitation déjà en attente) n'est pas révélé à l'expéditeur.
   /// Défie un ami : envoie l'invitation et renvoie le code de la salle créée
@@ -183,6 +187,13 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     if (widget.wallet != null) {
       choice = await _confirmEntry();
       if (choice == null) return null;
+      final picked = choice;
+      // Le coût affiché sur la liste Amis suit le dernier choix.
+      setState(() => _entryCost = entryPayerAmount(
+            widget.game.id,
+            picked.target,
+            payAll: picked.payAll,
+          ));
     }
     String? roomId;
     try {
@@ -388,6 +399,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         onInvite: canInvite ? _inviteFriend : null,
         nameOf: widget.publicNames?.nameOf,
         wallet: widget.wallet,
+        entryCost: _entryCost,
       );
       final waiting = _waitingRoom;
       if (waiting == null) return list;

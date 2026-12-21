@@ -19,7 +19,11 @@ class FriendsTab extends StatelessWidget {
     this.onInvite,
     this.nameOf,
     this.wallet,
+    this.entryCost,
   });
+
+  /// Coût affiché à côté de Défier : celui du dernier choix (objectif, payeur). Null : 10 pièces.
+  final int? entryCost;
 
   /// Solde (#2089) : affiche le prix d'une partie à côté de Défier, et un
   /// message « regardez une vidéo » si le solde ne suffit pas. Null : rien.
@@ -69,6 +73,7 @@ class FriendsTab extends StatelessWidget {
               onRemove: onRemove == null ? null : () => onRemove!(uid),
               onInvite: onInvite == null ? null : () => onInvite!(uid),
               wallet: wallet,
+              entryCost: entryCost,
             );
           },
         );
@@ -84,9 +89,11 @@ class _FriendRow extends StatefulWidget {
     this.nameOf,
     this.onInvite,
     this.wallet,
+    this.entryCost,
   });
 
   final WalletSource? wallet;
+  final int? entryCost;
   final String uid;
   final Future<String?> Function(String uid)? nameOf;
   final VoidCallback? onRemove;
@@ -141,6 +148,7 @@ class _FriendRowState extends State<_FriendRow> {
             _ChallengeAction(
               wallet: widget.wallet,
               onInvite: widget.onInvite!,
+              cost: widget.entryCost,
             ),
           if (widget.onRemove != null) ...[
             const SizedBox(width: 12),
@@ -160,10 +168,11 @@ class _FriendRowState extends State<_FriendRow> {
 /// Bouton Défier + prix (#2089). Sans solde connu : bouton seul.
 /// Solde insuffisant : message « regardez une vidéo » qui ouvre la pub.
 class _ChallengeAction extends StatelessWidget {
-  const _ChallengeAction({required this.onInvite, this.wallet});
+  const _ChallengeAction({required this.onInvite, this.wallet, this.cost});
 
   final VoidCallback onInvite;
   final WalletSource? wallet;
+  final int? cost;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +187,8 @@ class _ChallengeAction extends StatelessWidget {
       stream: source.watch(),
       builder: (context, snapshot) {
         final state = snapshot.data ?? WalletState.empty;
-        final enough = state.balance >= kEntryCostCoins;
+        final price = cost ?? kEntryCostCoins;
+        final enough = state.balance >= price;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -186,7 +196,7 @@ class _ChallengeAction extends StatelessWidget {
             button,
             const SizedBox(height: 4),
             Text(
-              '$kEntryCostCoins ${t('walletCoins')}',
+              '$price ${t('walletCoins')}',
               key: const Key('friend-cost'),
               style: const TextStyle(
                 fontFamily: 'Bangers',
