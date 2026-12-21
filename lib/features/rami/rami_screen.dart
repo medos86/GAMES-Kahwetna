@@ -96,9 +96,6 @@ class _RamiScreenState extends State<RamiScreen>
   // La position est séparée, lue par l'overlay seul.
   final ValueNotifier<_Drag?> _dragNotifier = ValueNotifier<_Drag?>(null);
   final ValueNotifier<Offset> _dragPointer = ValueNotifier<Offset>(Offset.zero);
-  // Loupe ronde (appui maintenu sur la main) : carte survolée et position du doigt, ou null.
-  final ValueNotifier<({String id, Offset finger})?> _loupeNotifier =
-      ValueNotifier<({String id, Offset finger})?>(null);
   _Drag? get _drag => _dragNotifier.value;
   // Largeur réelle des cartes de la main (la carte glissée garde cette taille).
   double _handCardWidth = 0;
@@ -168,7 +165,6 @@ class _RamiScreenState extends State<RamiScreen>
     _c.dispose();
     _dragNotifier.dispose();
     _dragPointer.dispose();
-    _loupeNotifier.dispose();
     super.dispose();
   }
 
@@ -314,38 +310,32 @@ class _RamiScreenState extends State<RamiScreen>
     _closeScores();
     // Un appui précédent resté sans relâchement (tap sur un paquet posé) ne doit pas
     // garder la carte du paquet : chaque nouvel appui remplace l'ancien (fantôme dans la main).
-    _press?.loupeTimer?.cancel();
+    _press?.holdTimer?.cancel();
     final press = _Press(id, event.position, fromMeld: fromMeld, card: card);
     _press = press;
     _setDrag(null);
-    // Loupe : seulement pour les cartes de la main, après un appui maintenu sans glisser.
+    // Appui maintenu : seulement pour les cartes de la main, sans glisser.
     if (fromMeld == null) {
-      press.loupeTimer = Timer(ramiLoupeDelay, () {
+      press.holdTimer = Timer(ramiHoldDelay, () {
         if (_press != press || press.active) return;
-        press.loupe = true;
+        press.held = true;
         HapticFeedback.selectionClick();
-        // La carte maintenue est sélectionnée ; la loupe la suit ensuite au doigt.
-        _c.selectOnly(id);
-        _loupeNotifier.value = (id: id, finger: press.start);
+        // Sélection à l'appui long : une carte déjà sélectionnée le reste.
+        _c.selectHeld(id);
       });
     }
   }
 
-  /// Ferme la loupe et annule son délai pour l'appui [press].
-  void _endLoupe(_Press? press) {
-    press?.loupeTimer?.cancel();
-    if (press != null) press.loupe = false;
-    if (_loupeNotifier.value != null) _loupeNotifier.value = null;
+  /// Annule le délai d'appui maintenu pour l'appui [press].
+  void _cancelHold(_Press? press) {
+    press?.holdTimer?.cancel();
   }
 
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
-    // Loupe active : le doigt la déplace sur la main, sans glisser la carte.
-    if (press.loupe) {
-      _moveLoupe(event.position);
-      return;
-    }
+    // Appui maintenu : la carte reste sélectionnée, sans glisser.
+    if (press.held) return;
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
     // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
@@ -353,8 +343,8 @@ class _RamiScreenState extends State<RamiScreen>
     if (!press.active) {
       if ((event.position - press.start).distance < _dragThreshold) return;
       press.active = true;
-      // Un glisser annule la loupe : la carte suit le doigt, comme avant.
-      _endLoupe(press);
+      // Un glisser annule l'appui maintenu : la carte suit le doigt.
+      _cancelHold(press);
     }
     _setDrag(
       _Drag(
@@ -364,21 +354,6 @@ class _RamiScreenState extends State<RamiScreen>
         card: press.card,
       ),
     );
-  }
-
-  /// Loupe : la carte sous le doigt devient seule sélectionnée (sans effet si elle l'est déjà).
-  void _moveLoupe(Offset finger) {
-    final rects = <String, Rect>{};
-    for (final card in _c.hand) {
-      final rect = _rectOf(_key('hand:${card.id}'));
-      if (rect != null) rects[card.id] = rect;
-    }
-    final previous = _loupeNotifier.value?.id;
-    // Hors de la main, la loupe garde la dernière carte survolée.
-    final id = ramiLoupeCardAt(finger, rects) ?? previous;
-    if (id == null) return;
-    _c.selectOnly(id);
-    _loupeNotifier.value = (id: id, finger: finger);
   }
 
   /// Cible montrée pendant le glisser. Pour une carte prise dans un paquet, seule une cible
@@ -394,9 +369,9 @@ class _RamiScreenState extends State<RamiScreen>
     final press = _press;
     _press = null;
     _setDrag(null);
-    // À lire avant de fermer la loupe, qui remet `loupe` à faux.
-    final wasLoupe = press?.loupe ?? false;
-    _endLoupe(press);
+    // À lire avant d'annuler l'appui maintenu, qui remet `held` à faux.
+    final wasHeld = press?.held ?? false;
+    _cancelHold(press);
     if (press == null) return;
     final from = press.fromMeld;
     if (press.active) {
@@ -415,8 +390,8 @@ class _RamiScreenState extends State<RamiScreen>
       } finally {
         _silentDrop = false;
       }
-    } else if (from == null && !wasLoupe) {
-      // Après une loupe, la carte sélectionnée est déjà celle choisie par le doigt.
+    } else if (from == null && !wasHeld) {
+      // Après un appui maintenu, la carte est déjà sélectionnée : pas de tap.
       _c.tap(press.id);
     }
   }
@@ -425,7 +400,7 @@ class _RamiScreenState extends State<RamiScreen>
   bool _silentDrop = false;
 
   void _onPointerCancel() {
-    _endLoupe(_press);
+    _cancelHold(_press);
     _press = null;
     _setDrag(null);
   }
@@ -492,77 +467,8 @@ class _RamiScreenState extends State<RamiScreen>
                   ),
                 ),
                 _dragOverlay(handWidth),
-                _loupeOverlay(),
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  /// Loupe ronde au toucher : la bande de la main agrandie autour du doigt. La carte sous le
-  /// doigt (sélectionnée) est mise en évidence. Non interactive.
-  Widget _loupeOverlay() {
-    return Positioned.fill(
-      child: ValueListenableBuilder<({String id, Offset finger})?>(
-        valueListenable: _loupeNotifier,
-        builder: (context, loupe, _) {
-          if (loupe == null) return const SizedBox.shrink();
-          final cardWidth = _handCardWidth;
-          final diameter = ramiLoupeDiameter(cardWidth);
-          final magnified = ramiLoupeWidth(cardWidth);
-          final finger = _toLocal(loupe.finger);
-          final topLeft = ramiLoupeCircleTopLeft(
-            finger: finger,
-            diameter: diameter,
-            screen: MediaQuery.sizeOf(context),
-          );
-          final circleCentreX = topLeft.dx + diameter / 2;
-          final strip = <Widget>[];
-          for (final card in _c.hand) {
-            final rect = _rectOf(_key('hand:${card.id}'));
-            if (rect == null) continue;
-            strip.add(
-              Positioned(
-                left: ramiLoupeStripLeft(
-                  cardCentreX: _toLocal(rect.center).dx,
-                  fingerX: finger.dx,
-                  circleCentreX: circleCentreX,
-                  cardWidth: cardWidth,
-                  diameter: diameter,
-                ),
-                top: (diameter - magnified * 1.4) / 2,
-                child: RamiCardView(
-                  card: card,
-                  width: magnified,
-                  selected: card.id == loupe.id,
-                ),
-              ),
-            );
-          }
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: topLeft.dx,
-                top: topLeft.dy,
-                child: IgnorePointer(
-                  child: Container(
-                    width: diameter,
-                    height: diameter,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: ComicPalette.ink, width: 4),
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black38, blurRadius: 12),
-                      ],
-                    ),
-                    child: ClipOval(child: Stack(children: strip)),
-                  ),
-                ),
-              ),
-            ],
           );
         },
       ),

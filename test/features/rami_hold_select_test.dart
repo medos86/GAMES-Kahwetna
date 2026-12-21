@@ -1,4 +1,4 @@
-// Loupe au toucher : la carte sous le doigt est la seule sélectionnée.
+// Appui maintenu : la carte est sélectionnée sans désélectionner la sélection déjà faite.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
@@ -71,6 +71,24 @@ void main() {
     expect(c.selected.length, 2);
     c.selectOnly('a');
     expect(c.selected, ['a']);
+    c.dispose();
+  });
+
+  test('appui maintenu sur carte déjà sélectionnée : sélection conservée', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.tap('a');
+    c.tap('b');
+    c.selectHeld('a');
+    expect(c.selected, ['a', 'b']);
+    c.dispose();
+  });
+
+  test('appui maintenu sur carte non sélectionnée : elle seule reste', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.tap('a');
+    c.tap('b');
+    c.selectHeld('c');
+    expect(c.selected, ['c']);
     c.dispose();
   });
 }
