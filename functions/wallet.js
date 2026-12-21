@@ -104,12 +104,12 @@ async function processAdReward(db, params, now = Date.now()) {
 }
 
 /// Débite le coût d'entrée d'une partie. Refuse si le solde est insuffisant.
-function debitEntry(current, now, message) {
+function debitEntry(current, now, message, amount = ENTRY_COST) {
   const wallet = current ?? emptyWallet();
-  if (wallet.balance < ENTRY_COST) {
-    throw new WalletError('failed-precondition', message ?? `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
+  if (wallet.balance < amount) {
+    throw new WalletError('failed-precondition', message ?? `Il te faut ${amount} pièces pour jouer. Regarde une pub pour en gagner.`);
   }
-  const next = { ...wallet, balance: wallet.balance - ENTRY_COST };
+  const next = { ...wallet, balance: wallet.balance - amount };
   return { next, balance: next.balance };
 }
 
@@ -121,15 +121,15 @@ function activeHold(wallet, now) {
 
 /// Réserve le coût d'entrée pour une invitation sans débiter. Une seule réservation à la fois.
 /// Refuse si une réservation active existe, ou si le solde est insuffisant.
-function reserveEntry(current, roomId, now) {
+function reserveEntry(current, roomId, now, amount = ENTRY_COST) {
   const wallet = current ?? emptyWallet();
   if (activeHold(wallet, now)) {
     throw new WalletError('already-exists', 'Une invitation est déjà en attente. Attends sa réponse ou 60 secondes.');
   }
-  if (wallet.balance < ENTRY_COST) {
-    throw new WalletError('failed-precondition', `Il te faut ${ENTRY_COST} pièces pour jouer. Regarde une pub pour en gagner.`);
+  if (wallet.balance < amount) {
+    throw new WalletError('failed-precondition', `Il te faut ${amount} pièces pour jouer. Regarde une pub pour en gagner.`);
   }
-  const next = { ...wallet, hold: { amount: ENTRY_COST, roomId, until: now + HOLD_DURATION_MS } };
+  const next = { ...wallet, hold: { amount, roomId, until: now + HOLD_DURATION_MS } };
   return { next, balance: wallet.balance };
 }
 
