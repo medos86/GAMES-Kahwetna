@@ -82,6 +82,10 @@ abstract final class Strings {
   static String get walletNoAd => t('walletNoAd');
   static String get walletLimitReached => t('walletLimitReached');
   static String get walletCostLabel => t('walletCostLabel');
+  static String get entryTargetLabel => t('entryTargetLabel');
+  static String get entryPoints => t('entryPoints');
+  static String get entryPayAll => t('entryPayAll');
+  static String get entryPayShare => t('entryPayShare');
   static String get walletYourBalance => t('walletYourBalance');
   static String get walletPlayOnline => t('walletPlayOnline');
   static String get walletOffline => t('walletOffline');

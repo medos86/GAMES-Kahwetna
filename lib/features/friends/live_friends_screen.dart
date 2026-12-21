@@ -26,7 +26,7 @@ import '../../core/wallet/wallet_source.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_message.dart';
 import '../../widgets/comic/comic_panel.dart';
-import '../wallet/entry_cost_panel.dart';
+import '../wallet/entry_choice_panel.dart';
 import 'friends_screen.dart';
 import 'friends_tab.dart';
 import 'challenge_waiting_card.dart';
@@ -178,7 +178,12 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     final playerId = widget.loadOnlineId == null
         ? await ensureOnlineId()
         : await widget.loadOnlineId!();
-    if (widget.wallet != null && !await _confirmEntry()) return null;
+    // Choix de l'objectif et du payeur avant l'envoi (sans portefeuille : défaut serveur).
+    EntryChoice? choice;
+    if (widget.wallet != null) {
+      choice = await _confirmEntry();
+      if (choice == null) return null;
+    }
     String? roomId;
     try {
       final refusal = await invites.send(
@@ -188,6 +193,8 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         targetUid: friendUid,
         game: widget.game.id,
         onSent: (id) => roomId = id,
+        target: choice?.target,
+        payAll: choice?.payAll ?? false,
       );
       // Un refus (ami bloqué, invitation déjà en attente) doit être visible :
       // sinon l'expéditeur attend une partie qui n'arrivera jamais (#1965).
@@ -215,23 +222,23 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     unawaited(showComicMessage(context, text));
   }
 
-  /// Confirmation avant de défier (#1906) : coût, solde, puis « Jouer » ou « Regarder une pub ».
-  Future<bool> _confirmEntry() async {
-    final confirmed = await showDialog<bool>(
+  /// Confirmation avant de défier (#1906) : objectif, payeur, coût, puis « Jouer » ou « Regarder une pub ».
+  Future<EntryChoice?> _confirmEntry() async {
+    return showDialog<EntryChoice>(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: ComicPalette.transparent,
         insetPadding: const EdgeInsets.all(16),
         child: ComicPanel(
           padding: const EdgeInsets.all(16),
-          child: EntryCostPanel(
+          child: EntryChoicePanel(
+            gameId: widget.game.id,
             wallet: widget.wallet!,
-            onPlay: () => Navigator.of(dialogContext).pop(true),
+            onConfirm: (choice) => Navigator.of(dialogContext).pop(choice),
           ),
         ),
       ),
     );
-    return confirmed ?? false;
   }
 
   /// Rejoint la salle de l'invitation reçue.

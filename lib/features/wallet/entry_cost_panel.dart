@@ -15,10 +15,14 @@ class EntryCostPanel extends StatefulWidget {
     required this.wallet,
     required this.onPlay,
     this.watchAd,
+    this.cost = kEntryCostCoins,
   });
 
   final WalletSource wallet;
   final VoidCallback onPlay;
+
+  /// Montant à payer (une part, ou deux si l'invitant paie tout). Défaut : 10 pièces.
+  final int cost;
 
   /// Pub récompensée (par défaut : le service partagé). Voir watchAdForCoins.
   final Future<bool> Function()? watchAd;
@@ -54,14 +58,14 @@ class _EntryCostPanelState extends State<EntryCostPanel> {
       builder: (context, snapshot) {
         final state = snapshot.data ?? WalletState.empty;
         final balance = state.balance;
-        final enough = balance >= kEntryCostCoins;
+        final enough = balance >= widget.cost;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               '${Strings.walletCostLabel} '
-              '$kEntryCostCoins ${Strings.walletCoins}',
+              '${widget.cost} ${Strings.walletCoins}',
               key: const ValueKey('entry-cost'),
               textAlign: TextAlign.center,
               style: _textStyle,
