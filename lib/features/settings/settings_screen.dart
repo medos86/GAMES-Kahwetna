@@ -4,8 +4,9 @@ import '../../core/i18n/app_language.dart';
 import '../../core/services/card_animations.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
-import '../../widgets/comic/comic_backdrop.dart';
+import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_panel.dart';
+import '../../widgets/comic/halftone_overlay.dart';
 import 'account_deletion.dart';
 import 'age_section.dart';
 import 'profile_section.dart';
@@ -25,115 +26,129 @@ class SettingsScreen extends StatelessWidget {
       valueListenable: appLanguage,
       builder: (context, language, _) => Directionality(
         textDirection: TextDirection.ltr,
-        child: Scaffold(
-          backgroundColor: ComicPalette.paper,
-          appBar: AppBar(
-            backgroundColor: ComicPalette.paper,
-            foregroundColor: ComicPalette.ink,
-            elevation: 0,
-            title: Text(
-              t('settingsTitle'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: ComicPalette.ink,
-              ),
+        // Style BD aligné sur l'écran Amis (#2139) : dégradé bleu tunisien vers cyan,
+        // trame de points et titre Bangers.
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: GameStyle.current.levelGradient,
             ),
           ),
-          body: ComicBackdrop(
-            child: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // Profil en tête des réglages (#547) : pseudo et avatar.
-                  const ProfileSection(),
-                  const SizedBox(height: 24),
-                  // Réponse à la question d'âge, modifiable (issue #568).
-                  const AgeSection(),
-                  const SizedBox(height: 24),
-                  _SettingsGroup(
-                    title: 'Compte',
-                    children: [
-                      _SettingRow(
-                        label: 'Supprimer mon compte',
-                        trailing: TextButton(
-                          key: const Key('delete-account'),
-                          onPressed: () => confirmAndDeleteAccount(context),
-                          child: const Text(
-                            'Supprimer',
-                            style: TextStyle(
-                              color: ComicPalette.dangerRed,
-                              fontWeight: FontWeight.w900,
+          child: Scaffold(
+            backgroundColor: ComicPalette.transparent,
+            appBar: AppBar(
+              backgroundColor: ComicPalette.transparent,
+              foregroundColor: ComicPalette.ink,
+              elevation: 0,
+              title: Text(
+                t('settingsTitle'),
+                key: const Key('settings-title'),
+                style: const TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: 30,
+                  letterSpacing: 1,
+                  color: ComicPalette.ink,
+                ),
+              ),
+            ),
+            body: HalftoneBackground(
+              child: SafeArea(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Profil en tête des réglages (#547) : pseudo et avatar.
+                    const ProfileSection(),
+                    const SizedBox(height: 24),
+                    // Réponse à la question d'âge, modifiable (issue #568).
+                    const AgeSection(),
+                    const SizedBox(height: 24),
+                    _SettingsGroup(
+                      title: 'Compte',
+                      children: [
+                        _SettingRow(
+                          label: 'Supprimer mon compte',
+                          trailing: TextButton(
+                            key: const Key('delete-account'),
+                            onPressed: () => confirmAndDeleteAccount(context),
+                            child: const Text(
+                              'Supprimer',
+                              style: TextStyle(
+                                color: ComicPalette.dangerRed,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  _SettingsGroup(
-                    title: t('settingsDisplay'),
-                    children: [
-                      _SettingRow(
-                        label: t('settingsLanguage'),
-                        trailing: SegmentedButton<AppLanguage>(
-                          showSelectedIcon: false,
-                          style: SegmentedButton.styleFrom(
-                            backgroundColor: ComicPalette.paper,
-                            foregroundColor: ComicPalette.ink,
-                            selectedBackgroundColor: ComicPalette.yellow,
-                            selectedForegroundColor: ComicPalette.ink,
-                            side: const BorderSide(
-                              color: ComicPalette.ink,
-                              width: 2,
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _SettingsGroup(
+                      title: t('settingsDisplay'),
+                      children: [
+                        _SettingRow(
+                          label: t('settingsLanguage'),
+                          trailing: SegmentedButton<AppLanguage>(
+                            showSelectedIcon: false,
+                            style: SegmentedButton.styleFrom(
+                              backgroundColor: ComicPalette.paper,
+                              foregroundColor: ComicPalette.ink,
+                              selectedBackgroundColor: ComicPalette.yellow,
+                              selectedForegroundColor: ComicPalette.ink,
+                              side: const BorderSide(
+                                color: ComicPalette.ink,
+                                width: 2,
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                            textStyle: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          segments: [
-                            ButtonSegment(
-                              value: AppLanguage.fr,
-                              label: Text(t('langFrench')),
-                            ),
-                            ButtonSegment(
-                              value: AppLanguage.en,
-                              label: Text(t('langEnglish')),
-                            ),
-                            ButtonSegment(
-                              value: AppLanguage.ar,
-                              label: Text(t('langArabic')),
-                            ),
-                          ],
-                          selected: {language},
-                          onSelectionChanged: (selection) =>
-                              setLanguage(selection.first),
-                        ),
-                      ),
-                      // Animations de cartes (#224) : activées par défaut (#900).
-                      _SettingRow(
-                        label: t('settingsCardAnimations'),
-                        trailing: ValueListenableBuilder<bool>(
-                          valueListenable: cardAnimations,
-                          builder: (context, on, _) => Switch(
-                            value: on,
-                            onChanged: setCardAnimations,
+                            segments: [
+                              ButtonSegment(
+                                value: AppLanguage.fr,
+                                label: Text(t('langFrench')),
+                              ),
+                              ButtonSegment(
+                                value: AppLanguage.en,
+                                label: Text(t('langEnglish')),
+                              ),
+                              ButtonSegment(
+                                value: AppLanguage.ar,
+                                label: Text(t('langArabic')),
+                              ),
+                            ],
+                            selected: {language},
+                            onSelectionChanged: (selection) =>
+                                setLanguage(selection.first),
                           ),
                         ),
-                      ),
-                      // Réactions BD à côté des avatars (#762) : activées par défaut.
-                      _SettingRow(
-                        label: t('settingsReactionStickers'),
-                        trailing: ValueListenableBuilder<bool>(
-                          valueListenable: reactionStickers,
-                          builder: (context, on, _) => Switch(
-                            value: on,
-                            onChanged: setReactionStickers,
+                        // Animations de cartes (#224) : activées par défaut (#900).
+                        _SettingRow(
+                          label: t('settingsCardAnimations'),
+                          trailing: ValueListenableBuilder<bool>(
+                            valueListenable: cardAnimations,
+                            builder: (context, on, _) => Switch(
+                              value: on,
+                              onChanged: setCardAnimations,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        // Réactions BD à côté des avatars (#762) : activées par défaut.
+                        _SettingRow(
+                          label: t('settingsReactionStickers'),
+                          trailing: ValueListenableBuilder<bool>(
+                            valueListenable: reactionStickers,
+                            builder: (context, on, _) => Switch(
+                              value: on,
+                              onChanged: setReactionStickers,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -158,7 +173,8 @@ class _SettingsGroup extends StatelessWidget {
         Text(
           title.toUpperCase(),
           style: const TextStyle(
-            fontWeight: FontWeight.w900,
+            fontFamily: 'Bangers',
+            fontSize: 22,
             letterSpacing: 1,
             color: ComicPalette.ink,
           ),
