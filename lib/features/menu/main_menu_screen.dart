@@ -652,6 +652,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             child: OnlineRoomPanel(
                               openRoomCode: _openInviteCode,
                               onRoomOpened: _clearOpenInvite,
+                              wallet: widget.wallet,
                             ),
                           ),
                         if (!((isChkobba && _chkobbaOnline) ||

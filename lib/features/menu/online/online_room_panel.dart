@@ -32,6 +32,7 @@ import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
 import '../../domino/online/online_domino_deps.dart';
 import '../../domino/online/online_domino_room.dart';
+import '../../../core/wallet/wallet_source.dart';
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
@@ -103,7 +104,11 @@ class OnlineRoomPanel extends StatefulWidget {
     this.friendsScreen = buildLiveFriendsList,
     this.game = chkobbaGame,
     this.onDominoStarted,
+    this.wallet,
   });
+
+  /// Portefeuille du joueur : ses pièces s'affichent pendant une partie Chkobba (#2149).
+  final WalletSource? wallet;
 
   /// Jeu du panneau : Chkobba (salle en plateau) ou Domino (même écran, partie Domino).
   final OnlineGame game;
@@ -274,6 +279,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
           builder: (_) => OnlineChkobbaView(
             roomCode: code,
             phase: phase,
+            wallet: widget.wallet,
             myUid: uid,
             room: uid == null ? room : _rememberOpponent(room, uid),
             autoShare: autoShare,
