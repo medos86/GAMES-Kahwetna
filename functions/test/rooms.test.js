@@ -1,6 +1,7 @@
 // Tests de création et adhésion payées (issue #1905). Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { PricingError: _PE } = require('../pricing');
 const { isOnlineGameId, createRoomPaid, joinRoomPaid, cancelRoomPaid, declineRoomPaid, releaseHoldsForRooms, decideJoin, isValidRoomCode, WalletError } = require('../rooms');
 
 const NOW = Date.parse('2026-12-17T08:00:00+01:00');
@@ -99,6 +100,8 @@ test('créer une salle réserve 10 pièces sans débiter et écrit la salle', as
     status: 'waiting',
     createdAt: 'TS',
     gameId: 'chkobba',
+    target: 11,
+    cost: 10,
   });
   assert.equal(db.data.has('entries/ROOM1_alice'), false);
 });
@@ -377,7 +380,7 @@ test('nettoyage : sans réservation liée, rien à faire', async () => {
 test('createRoomPaid écrit le jeu demandé dans la salle (#2057)', async () => {
   const db = fakeDb();
   withCoins(db, 'alice', 30);
-  await create(db, 'ROOM1', 'alice', { gameId: 'domino' });
+  await create(db, 'ROOM1', 'alice', { gameId: 'domino', target: 50 });
   assert.equal(db.data.get('rooms/ROOM1').gameId, 'domino');
 });
 
@@ -385,4 +388,50 @@ test('isOnlineGameId accepte seulement les jeux en ligne (#2057)', () => {
   assert.equal(isOnlineGameId('chkobba'), true);
   assert.equal(isOnlineGameId('domino'), false);
   assert.equal(isOnlineGameId(undefined), false);
+});
+
+test('objectif 21 Chkobba : réserve 20 pièces et écrit le coût dans la salle', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  const res = await create(db, 'ROOM2', 'alice', { target: 21 });
+  assert.equal(res.outcome, 'created');
+  assert.equal(db.data.get('wallets/alice').hold.amount, 20);
+  assert.equal(db.data.get('rooms/ROOM2').cost, 20);
+  assert.equal(db.data.get('rooms/ROOM2').target, 21);
+});
+
+test('objectif 21 : solde de 15 insuffisant, rien n\'est écrit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 15);
+  await assert.rejects(create(db, 'ROOM2', 'alice', { target: 21 }), (err) => err instanceof WalletError);
+  assert.equal(db.data.has('rooms/ROOM2'), false);
+});
+
+test('objectif inconnu : refusé avant toute écriture', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await assert.rejects(create(db, 'ROOM3', 'alice', { target: 15 }), (err) => err instanceof _PE);
+  assert.equal(db.data.has('rooms/ROOM3'), false);
+  assert.equal(db.data.get('wallets/alice').hold, undefined);
+});
+
+test('domino 100 points : réserve 20, et l adversaire paie 20 à l entrée', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 50);
+  withCoins(db, 'bob', 25);
+  await create(db, 'ROOM4', 'alice', { gameId: 'domino', target: 100 });
+  const res = await join(db, 'ROOM4', 'bob');
+  assert.equal(res.outcome, 'joined');
+  assert.equal(db.data.get('wallets/alice').balance, 30);
+  assert.equal(db.data.get('wallets/bob').balance, 5);
+});
+
+test('objectif 21 : l adversaire paie 20 et pas 10 à l entrée', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM5', 'alice', { target: 21 });
+  await join(db, 'ROOM5', 'bob');
+  assert.equal(db.data.get('wallets/alice').balance, 10);
+  assert.equal(db.data.get('wallets/bob').balance, 10);
 });

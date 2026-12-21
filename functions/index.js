@@ -192,6 +192,7 @@ function requireRoomArgs(request) {
 
 function asHttpsError(err) {
   if (err instanceof wallet.WalletError) return new HttpsError(err.code, err.message);
+  if (err instanceof require('./pricing').PricingError) return new HttpsError('invalid-argument', err.message);
   return err;
 }
 
@@ -199,10 +200,12 @@ exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
   const gameId = request.data?.gameId ?? 'chkobba';
   if (!rooms.isOnlineGameId(gameId)) throw new HttpsError('invalid-argument', 'Jeu inconnu');
+  const target = request.data?.target ?? 11;
   try {
     return await rooms.createRoomPaid(getFirestore(), {
       ...args,
       gameId,
+      target,
       now: Date.now(),
       createdAt: FieldValue.serverTimestamp(),
     });
