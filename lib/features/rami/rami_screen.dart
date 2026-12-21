@@ -325,7 +325,7 @@ class _RamiScreenState extends State<RamiScreen>
         press.loupe = true;
         HapticFeedback.selectionClick();
         // La carte maintenue est sélectionnée ; la loupe la suit ensuite au doigt.
-        _c.addToSelection(id);
+        _c.selectOnly(id);
         _loupeNotifier.value = (id: id, finger: press.start);
       });
     }
@@ -377,7 +377,7 @@ class _RamiScreenState extends State<RamiScreen>
     // Hors de la main, la loupe garde la dernière carte survolée.
     final id = ramiLoupeCardAt(finger, rects) ?? previous;
     if (id == null) return;
-    if (id != previous) _c.addToSelection(id);
+    _c.selectOnly(id);
     _loupeNotifier.value = (id: id, finger: finger);
   }
 
@@ -501,24 +501,46 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Loupe ronde au toucher : la carte survolée, agrandie au-dessus du doigt. Non interactive.
+  /// Loupe ronde au toucher : la bande de la main agrandie autour du doigt. La carte sous le
+  /// doigt (sélectionnée) est mise en évidence. Non interactive.
   Widget _loupeOverlay() {
     return Positioned.fill(
       child: ValueListenableBuilder<({String id, Offset finger})?>(
         valueListenable: _loupeNotifier,
         builder: (context, loupe, _) {
           if (loupe == null) return const SizedBox.shrink();
-          rules.RamiCard? card;
-          for (final item in _c.hand) {
-            if (item.id == loupe.id) card = item;
-          }
-          if (card == null) return const SizedBox.shrink();
-          final diameter = ramiLoupeWidth(_handCardWidth);
+          final cardWidth = _handCardWidth;
+          final diameter = ramiLoupeDiameter(cardWidth);
+          final magnified = ramiLoupeWidth(cardWidth);
+          final finger = _toLocal(loupe.finger);
           final topLeft = ramiLoupeCircleTopLeft(
-            finger: _toLocal(loupe.finger),
+            finger: finger,
             diameter: diameter,
             screen: MediaQuery.sizeOf(context),
           );
+          final circleCentreX = topLeft.dx + diameter / 2;
+          final strip = <Widget>[];
+          for (final card in _c.hand) {
+            final rect = _rectOf(_key('hand:${card.id}'));
+            if (rect == null) continue;
+            strip.add(
+              Positioned(
+                left: ramiLoupeStripLeft(
+                  cardCentreX: _toLocal(rect.center).dx,
+                  fingerX: finger.dx,
+                  circleCentreX: circleCentreX,
+                  cardWidth: cardWidth,
+                  diameter: diameter,
+                ),
+                top: (diameter - magnified * 1.4) / 2,
+                child: RamiCardView(
+                  card: card,
+                  width: magnified,
+                  selected: card.id == loupe.id,
+                ),
+              ),
+            );
+          }
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -529,44 +551,14 @@ class _RamiScreenState extends State<RamiScreen>
                   child: Container(
                     width: diameter,
                     height: diameter,
-                    padding: const EdgeInsets.all(6),
-                    // Bordure 3D : anneau dégradé blanc, or, brun, avec ombre portée dure.
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          ComicPalette.white,
-                          ComicPalette.gold,
-                          ComicPalette.goldInk,
-                        ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ComicPalette.ink,
-                          offset: Offset(0, 6),
-                        ),
+                      border: Border.all(color: ComicPalette.ink, width: 4),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black38, blurRadius: 12),
                       ],
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ComicPalette.paper,
-                        border: Border.all(color: ComicPalette.ink, width: 3),
-                      ),
-                      child: ClipOval(
-                        // Partie haute de la carte sous le doigt, agrandie.
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          heightFactor: 0.6,
-                          child: RamiCardView(
-                            card: card,
-                            width: ramiLoupeCardWidth(diameter),
-                          ),
-                        ),
-                      ),
-                    ),
+                    child: ClipOval(child: Stack(children: strip)),
                   ),
                 ),
               ),
