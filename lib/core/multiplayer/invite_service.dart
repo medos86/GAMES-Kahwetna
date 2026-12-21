@@ -83,6 +83,8 @@ class InviteService {
     required String targetUid,
     required String game,
     void Function(String roomId)? onSent,
+    int? target,
+    bool payAll = false,
   }) async {
     // Double tap : un seul envoi à la fois pour ce couple (#1981).
     final key = '${fromUid}_${targetUid}_$game';
@@ -108,6 +110,8 @@ class InviteService {
         playerId,
         name: name,
         gameId: game,
+        target: target,
+        payAll: payAll,
       );
       final invite = FriendInvite(
         id: inviteId(fromUid: fromUid, game: game),
