@@ -25,7 +25,10 @@ void main() {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => Scaffold(
-                    appBar: AppBar(leading: const ComicBackLeading()),
+                    appBar: AppBar(
+                      leading: const ComicBackLeading(),
+                      leadingWidth: 140,
+                    ),
                     body: const Text('detail'),
                   ),
                 ),
