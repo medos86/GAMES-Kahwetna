@@ -36,4 +36,4 @@ jobs:
         run: npm install --prefix firestore
 
       - name: Tests des règles sur l'émulateur
-        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore --project kahwetne-test "npm test --prefix firestore"
+        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore,database --project kahwetne-test "npm test --prefix firestore"

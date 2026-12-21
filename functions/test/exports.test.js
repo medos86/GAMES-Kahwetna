@@ -16,6 +16,7 @@ const EXPECTED = [
   'joinRoomPaid',
   'notifyInviteClosed',
   'notifyInviteCreated',
+  'syncRtdbRoomAccess',
 ];
 
 test('index.js exporte toutes les Cloud Functions attendues', () => {
