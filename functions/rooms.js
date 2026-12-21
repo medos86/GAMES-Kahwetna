@@ -36,7 +36,7 @@ function decideJoin(players, uid) {
 /// Rien n'est débité à l'envoi : le solde est seulement réservé pendant l'attente.
 /// Renvoie { outcome: 'created', balance } ou { outcome: 'taken' }.
 /// Jeux jouables en ligne (#2057). Ajouter un jeu = ajouter son identifiant ici.
-const ONLINE_GAME_IDS = ['chkobba'];
+const ONLINE_GAME_IDS = ['chkobba', 'domino'];
 const isOnlineGameId = (id) => ONLINE_GAME_IDS.includes(id);
 
 async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = defaultTargetFor(gameId), payAll = false }) {
