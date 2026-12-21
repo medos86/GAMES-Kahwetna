@@ -39,15 +39,17 @@ function decideJoin(players, uid) {
 const ONLINE_GAME_IDS = ['chkobba'];
 const isOnlineGameId = (id) => ONLINE_GAME_IDS.includes(id);
 
-async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = 11 }) {
+async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = 11, payAll = false }) {
   // Coût selon l'objectif (11/21 Chkobba, 50/100 Domino). Objectif inconnu : PricingError.
   const cost = entryCostFor(gameId, target);
+  // payAll : l'invitant paie les deux parts (issue « invitant paie tout »). Réservé dès l'envoi.
+  const reserved = payAll ? cost * ROOM_PLAYER_COUNT : cost;
   const roomRef = db.collection('rooms').doc(code);
   const walletRef = db.collection('wallets').doc(uid);
   return db.runTransaction(async (tx) => {
     const [room, wallet] = await Promise.all([tx.get(roomRef), tx.get(walletRef)]);
     if (room.exists) return { outcome: 'taken' };
-    const { next, balance } = reserveEntry(wallet.exists ? wallet.data() : null, code, now, cost);
+    const { next, balance } = reserveEntry(wallet.exists ? wallet.data() : null, code, now, reserved);
     tx.set(walletRef, next);
     tx.set(roomRef, {
       players: [uid],
@@ -58,6 +60,7 @@ async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, g
       gameId,
       target: Number(target),
       cost,
+      payAll: payAll === true,
     });
     return { outcome: 'created', balance };
   });
@@ -80,12 +83,16 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
     const senderRef = db.collection('wallets').doc(players[0]);
     const [friendSnap, senderSnap] = await Promise.all([tx.get(friendRef), tx.get(senderRef)]);
     const cost = data.cost ?? ENTRY_COST;
-    const friend = debitEntry(friendSnap.exists ? friendSnap.data() : null, now, undefined, cost);
+    // Invitant qui paie tout : l'invité ne débite rien, l'expéditeur paie les deux parts.
+    const payAll = data.payAll === true;
+    const friendCost = payAll ? 0 : cost;
+    const senderCost = payAll ? cost * ROOM_PLAYER_COUNT : cost;
+    const friend = debitEntry(friendSnap.exists ? friendSnap.data() : null, now, undefined, friendCost);
     const sender = debitEntry(
       senderSnap.exists ? senderSnap.data() : null,
       now,
       "Ton ami n'a plus assez de pièces.",
-      cost,
+      senderCost,
     );
     const senderHold = senderSnap.exists ? senderSnap.data().hold : null;
 
@@ -94,8 +101,10 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
       ...sender.next,
       hold: senderHold?.roomId === code ? null : senderHold ?? null,
     });
-    writeLedger(db, tx, uid, ledgerEntry({ type: 'entry', amount: -cost, balance: friend.balance, now, roomId: code }));
-    writeLedger(db, tx, players[0], ledgerEntry({ type: 'entry', amount: -cost, balance: sender.balance, now, roomId: code }));
+    if (friendCost > 0) {
+      writeLedger(db, tx, uid, ledgerEntry({ type: 'entry', amount: -friendCost, balance: friend.balance, now, roomId: code }));
+    }
+    writeLedger(db, tx, players[0], ledgerEntry({ type: 'entry', amount: -senderCost, balance: sender.balance, now, roomId: code }));
     tx.update(roomRef, {
       players: [...players, uid],
       playerIds: [...(data.playerIds ?? []), playerId],

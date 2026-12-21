@@ -102,6 +102,7 @@ test('créer une salle réserve 10 pièces sans débiter et écrit la salle', as
     gameId: 'chkobba',
     target: 11,
     cost: 10,
+    payAll: false,
   });
   assert.equal(db.data.has('entries/ROOM1_alice'), false);
 });
@@ -434,4 +435,65 @@ test('objectif 21 : l adversaire paie 20 et pas 10 à l entrée', async () => {
   await join(db, 'ROOM5', 'bob');
   assert.equal(db.data.get('wallets/alice').balance, 10);
   assert.equal(db.data.get('wallets/bob').balance, 10);
+});
+
+test('invitant qui paie tout : réserve 20 pour un 11 points', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  const res = await create(db, 'ROOM6', 'alice', { payAll: true });
+  assert.equal(res.outcome, 'created');
+  assert.equal(db.data.get('wallets/alice').hold.amount, 20);
+  assert.equal(db.data.get('rooms/ROOM6').payAll, true);
+});
+
+test('invitant qui paie tout : solde de 15 insuffisant pour 20, rien n\'est écrit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 15);
+  await assert.rejects(create(db, 'ROOM6', 'alice', { payAll: true }), (err) => err instanceof WalletError);
+  assert.equal(db.data.has('rooms/ROOM6'), false);
+});
+
+test('invité à 0 pièce rejoint une partie payée par l invitant, sans débit', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 0);
+  await create(db, 'ROOM6', 'alice', { payAll: true });
+  const res = await join(db, 'ROOM6', 'bob');
+  assert.equal(res.outcome, 'joined');
+  assert.equal(res.balance, 0);
+  assert.equal(db.data.get('wallets/alice').balance, 10);
+  assert.equal(db.data.get('wallets/alice').hold, null);
+  assert.deepEqual(db.data.get('rooms/ROOM6').players, ['alice', 'bob']);
+});
+
+test('invitant qui paie tout : une seule ligne d historique, -20 pour l invitant', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 0);
+  await create(db, 'ROOM6', 'alice', { payAll: true });
+  await join(db, 'ROOM6', 'bob');
+  const rows = [...db.data.entries()].filter(([p]) => p.includes('/ledger/')).map(([p, v]) => ({ p, ...v }));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].p.split('/')[1], 'alice');
+  assert.equal(rows[0].amount, -20);
+});
+
+test('invitant qui paie tout : refus de l invité lève la réservation de 20, rien débité', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM7', 'alice', { payAll: true });
+  db.data.set('users/bob/invites/alice_chkobba', { fromUid: 'alice', roomId: 'ROOM7' });
+  await declineRoomPaid(db, { code: 'ROOM7', uid: 'bob' });
+  assert.equal(db.data.get('wallets/alice').hold, null);
+  assert.equal(db.data.get('wallets/alice').balance, 30);
+});
+
+test('partage habituel (payAll absent) : chacun réserve et paie 10, inchangé', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  withCoins(db, 'bob', 30);
+  await create(db, 'ROOM8', 'alice');
+  assert.equal(db.data.get('wallets/alice').hold.amount, 10);
+  await join(db, 'ROOM8', 'bob');
+  assert.equal(db.data.get('wallets/bob').balance, 20);
 });
