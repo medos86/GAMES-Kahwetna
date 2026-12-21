@@ -3,10 +3,10 @@ name: Règles Firestore
 
 on:
   pull_request:
-    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+    paths: [firebase.json, firestore/**, database.rules.json, .github/workflows/firestore-rules.yml]
   push:
     branches: [main]
-    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+    paths: [firebase.json, firestore/**, database.rules.json, .github/workflows/firestore-rules.yml]
   workflow_dispatch:
 
 permissions:
@@ -36,4 +36,4 @@ jobs:
         run: npm install --prefix firestore
 
       - name: Tests des règles sur l'émulateur
-        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore --project kahwetne-test "npm test --prefix firestore"
+        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore,database --project kahwetne-test "npm test --prefix firestore"
