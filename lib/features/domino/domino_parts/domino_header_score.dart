@@ -95,10 +95,14 @@ class _ScoreBox extends StatelessWidget {
     required this.avatarId,
     required this.avatarState,
     this.horizontal = false,
+    this.footer,
   });
 
   /// Vrai : avatar et pastilles en rangée (#1052). Faux : en colonne (ancien rendu).
   final bool horizontal;
+
+  /// Contenu sous le score (en ligne : mes pièces). Null hors ligne.
+  final Widget? footer;
 
   /// Pseudo affiché sous l'avatar.
   final String label;
@@ -144,7 +148,13 @@ class _ScoreBox extends StatelessWidget {
                   child: Center(child: ring),
                 ),
                 const SizedBox(width: 6),
-                ScorePill(score: value, color: color),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ScorePill(score: value, color: color),
+                    if (footer != null) ...[const SizedBox(height: 4), footer!],
+                  ],
+                ),
               ],
             )
           : Column(
@@ -157,6 +167,7 @@ class _ScoreBox extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 ScorePill(score: value, color: color),
+                if (footer != null) ...[const SizedBox(height: 4), footer!],
               ],
             ),
     );
