@@ -240,8 +240,10 @@ exports.notifyInviteCreated = onDocumentCreated(
   { document: 'users/{uid}/invites/{inviteId}', region: 'europe-west1' },
   async (event) => {
     const { uid, inviteId } = event.params;
+    // Le jeu de l'invitation sert au titre de la notification (#2133).
+    const game = event.data?.data()?.game;
     try {
-      await notifyInvitee({ db: getFirestore(), messaging: getMessaging(), uid, inviteId });
+      await notifyInvitee({ db: getFirestore(), messaging: getMessaging(), uid, inviteId, game });
     } catch (err) {
       console.error('notifyInviteCreated', uid, inviteId, err);
     }

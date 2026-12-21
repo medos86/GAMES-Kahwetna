@@ -125,3 +125,23 @@ test('retrait sans appareil : FCM n\'est pas appelé', async () => {
   assert.deepEqual(result, { sent: 0, pruned: 0 });
   assert.equal(messaging.calls.length, 0);
 });
+
+test('titre selon le jeu : Domino affiché pour une invitation Domino (#2133)', () => {
+  const fr = buildInvitePush({ tokens: ['a'], inviteId: 'x', locale: 'fr', game: 'domino' });
+  assert.equal(fr.notification.title, 'Domino');
+  assert.equal(fr.notification.body, INVITE_PUSH_TEXT.fr.body);
+  const ar = buildInvitePush({ tokens: ['a'], inviteId: 'x', locale: 'ar', game: 'domino' });
+  assert.equal(ar.notification.title, 'الدومينو');
+});
+
+test('titre Chkobba inchangé sans jeu ou pour Chkobba', () => {
+  assert.equal(buildInvitePush({ tokens: ['a'], inviteId: 'x', locale: 'fr' }).notification.title, 'Chkobba');
+  assert.equal(buildInvitePush({ tokens: ['a'], inviteId: 'x', locale: 'fr', game: 'chkobba' }).notification.title, 'Chkobba');
+});
+
+test('notifyInvitee transmet le jeu jusqu\'au titre', async () => {
+  const db = fakeDb({ 'users/u1/devices': [{ id: 't1', data: { locale: 'fr' } }] });
+  const messaging = fakeMessaging();
+  await notifyInvitee({ db, messaging, uid: 'u1', inviteId: 'inv', game: 'domino' });
+  assert.equal(messaging.calls[0].notification.title, 'Domino');
+});

@@ -70,10 +70,13 @@ class _FakeRooms implements RoomGateway {
   JoinOutcome joinResult = JoinOutcome.joined;
   int joinCalls = 0;
 
+  String? lastGameId;
+
   @override
   Future<bool> createRoom(String code, String uid, String playerId, String name,
       {String gameId = 'chkobba'}) async {
     players[code] = [uid];
+    lastGameId = gameId;
     return true;
   }
 
@@ -238,6 +241,17 @@ void main() {
     await service.cancel(targetUid: 'bob', invite: invite);
     expect(invites.deleted, [invite.id]);
     expect(rooms.cancelled, [invite.roomId]);
+  });
+
+  test('la salle reçoit le jeu de l\'invitation (#2133)', () async {
+    await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'domino',
+    );
+    expect(rooms.lastGameId, 'domino');
   });
 
   test('onSent reçoit le code de la salle créée pour le défi', () async {

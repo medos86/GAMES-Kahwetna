@@ -3,11 +3,18 @@
 // - Invitation supprimée (acceptée, refusée, expirée, annulée) : message silencieux qui retire la notification.
 // Les jetons sont lus dans users/{uid}/devices/{jeton} ; un jeton invalide est supprimé.
 
+// Texte par défaut (Chkobba) : même forme qu'avant, gardée pour les appelants existants.
 const INVITE_PUSH_TEXT = {
   fr: { title: 'Chkobba', body: "Un ami t'invite à jouer" },
   ar: { title: 'شكوبة', body: 'صديق يدعوك للعب' },
 };
 const DEFAULT_LOCALE = 'fr';
+
+// Nom du jeu affiché dans le titre, par identifiant de jeu (#2133).
+const GAME_NAMES = {
+  chkobba: { fr: 'Chkobba', ar: 'شكوبة' },
+  domino: { fr: 'Domino', ar: 'الدومينو' },
+};
 
 // Codes FCM qui signifient « ce jeton ne reçoit plus rien » : on le supprime.
 const INVALID_TOKEN_CODES = new Set([
@@ -15,8 +22,11 @@ const INVALID_TOKEN_CODES = new Set([
   'messaging/invalid-registration-token',
 ]);
 
-function textFor(locale) {
-  return INVITE_PUSH_TEXT[locale] ?? INVITE_PUSH_TEXT[DEFAULT_LOCALE];
+/** Titre selon le jeu, corps commun. Jeu inconnu : titre par défaut (Chkobba). */
+function textFor(locale, game = 'chkobba') {
+  const loc = INVITE_PUSH_TEXT[locale] ? locale : DEFAULT_LOCALE;
+  const names = GAME_NAMES[game] ?? GAME_NAMES.chkobba;
+  return { title: names[loc], body: INVITE_PUSH_TEXT[loc].body };
 }
 
 /** Jetons utilisables : chaînes non vides, sans doublon. */
@@ -29,8 +39,8 @@ function usableTokens(tokens) {
 }
 
 /** Charge utile visible : une invitation vient d'arriver. */
-function buildInvitePush({ tokens, inviteId, locale }) {
-  const text = textFor(locale);
+function buildInvitePush({ tokens, inviteId, locale, game }) {
+  const text = textFor(locale, game);
   return {
     tokens: usableTokens(tokens),
     notification: { title: text.title, body: text.body },
@@ -87,12 +97,12 @@ async function pushToDevices({ db, messaging, uid, build }) {
 }
 
 /** Notifie le destinataire [uid] qu'une invitation [inviteId] vient d'être créée. */
-function notifyInvitee({ db, messaging, uid, inviteId }) {
+function notifyInvitee({ db, messaging, uid, inviteId, game }) {
   return pushToDevices({
     db,
     messaging,
     uid,
-    build: ({ tokens, locale }) => buildInvitePush({ tokens, inviteId, locale }),
+    build: ({ tokens, locale }) => buildInvitePush({ tokens, inviteId, locale, game }),
   });
 }
 
