@@ -5,15 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
-import 'package:kahwetne/widgets/pressable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _saveKey = 'kahwetne-save-domino';
-
-// La carte d'un jeu est un Pressable étiqueté par son nom (le nom écrit n'est
-// affiché que pour la carte centrée).
-Finder _gameCard(String name) =>
-    find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == name);
 
 Future<List<LaunchRequest>> _pumpMenuWithDominoSave(
   WidgetTester tester, {
@@ -31,13 +25,15 @@ Future<List<LaunchRequest>> _pumpMenuWithDominoSave(
   addTearDown(tester.view.resetDevicePixelRatio);
   final launched = <LaunchRequest>[];
   await tester.pumpWidget(
-    MaterialApp(home: MainMenuScreen(onPlay: launched.add)),
+    MaterialApp(
+      home: MainMenuScreen(
+        onPlay: launched.add,
+        initialGame: gameEntries.firstWhere((game) => game.name == 'Domino'),
+      ),
+    ),
   );
   await tester.pump(const Duration(milliseconds: 300));
-  // Une carte non centrée fait défiler le carrousel ; un second appui sélectionne le jeu.
-  await tester.tap(_gameCard('Domino').hitTestable().first);
-  await tester.pump(const Duration(milliseconds: 1500));
-  await tester.tap(_gameCard('Domino').hitTestable().first);
+  await tester.tap(find.text('Domino').first);
   await tester.pump(const Duration(milliseconds: 500));
   tester.takeException();
   return launched;

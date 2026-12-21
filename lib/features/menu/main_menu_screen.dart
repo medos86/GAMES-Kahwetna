@@ -68,12 +68,17 @@ class MainMenuScreen extends StatefulWidget {
     this.invites,
     this.incomingRequests,
     this.wallet,
+    this.initialGame,
   });
 
   /// Solde de pièces (#1893). Null en test : pas de pastille, aucun accès Firebase.
   final WalletSource? wallet;
 
   final void Function(LaunchRequest request)? onPlay;
+
+  /// Jeu initial du carrousel. Utilisé notamment par les tests pour éviter les
+  /// gestes de navigation du carrousel.
+  final GameEntry? initialGame;
 
   /// Invitations reçues (#1741). Null en test : aucun accès Firebase.
   final InviteFeed? invites;
@@ -124,6 +129,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   @override
   void initState() {
     super.initState();
+    final initialGame = widget.initialGame;
+    if (initialGame != null) {
+      _focused = initialGame;
+      _selected = initialGame;
+      _target = initialGame.defaultTarget;
+    }
     _loadProfile();
     // L'échéance conservée est relue au démarrage (main) ; ici on suit seulement le service.
     _adFreeLeft = _secondsLeft();
