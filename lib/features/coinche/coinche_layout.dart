@@ -1,3 +1,4 @@
+import 'package:flutter/animation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/coinche.dart';
@@ -45,3 +46,14 @@ const double coincheTrickScale = 1.2;
 
 /// Délai entre deux cartes de la distribution, ralenti pour être lisible (#1009).
 const Duration coincheDealStep = Duration(milliseconds: 180);
+
+/// Durée vol d'une carte de la distribution : plus longue pour ne pas paraître précipitée (#2110).
+const Duration coincheDealDuration = Duration(milliseconds: 420);
+
+/// Courbe du vol de distribution : décélération douce, sans à-coup au départ (#2110).
+const Curve coincheDealCurve = Curves.easeOutCubic;
+
+/// L'annonce d'un siège n'est affichée sous son avatar que s'il n'est pas l'annonceur :
+/// le contrat déjà posé sur l'annonceur ne doit pas apparaître deux fois (#2110).
+bool coincheShowsSeatCall(Seat seat, Contract? contract) =>
+    contract?.seat != seat;

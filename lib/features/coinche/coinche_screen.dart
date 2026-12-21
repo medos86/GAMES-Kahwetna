@@ -272,6 +272,8 @@ class _CoincheScreenState extends State<CoincheScreen>
             to: () => rectOfKey(_key('hand:${card.id}')),
             child: CoincheCardView(width: handWidth, card: card),
             delay: delay,
+            duration: coincheDealDuration,
+            curve: coincheDealCurve,
             landingId: card.id,
           ),
         );
@@ -284,6 +286,8 @@ class _CoincheScreenState extends State<CoincheScreen>
             to: () => _seatBox(seat, _seatWidth),
             child: CoincheCardView(width: _seatWidth),
             delay: delay,
+            duration: coincheDealDuration,
+            curve: coincheDealCurve,
           ),
         );
       }

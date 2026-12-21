@@ -196,7 +196,10 @@ class _SeatInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final call = round.phase == CoinchePhase.bidding ? round.calls[seat] : null;
+    final bidding = round.phase == CoinchePhase.bidding;
+    final call = bidding && coincheShowsSeatCall(seat, round.contract)
+        ? round.calls[seat]
+        : null;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
