@@ -101,7 +101,14 @@ class InviteService {
       );
       if (refusal != null) return refusal;
 
-      final roomId = await rooms.createRoom(fromUid, playerId, name: name);
+      // Le jeu de l'invitation est aussi celui de la salle : sans lui, une
+      // invitation Domino créait une salle Chkobba (#2133).
+      final roomId = await rooms.createRoom(
+        fromUid,
+        playerId,
+        name: name,
+        gameId: game,
+      );
       final invite = FriendInvite(
         id: inviteId(fromUid: fromUid, game: game),
         fromUid: fromUid,
