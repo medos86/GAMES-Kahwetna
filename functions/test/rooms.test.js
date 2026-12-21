@@ -385,10 +385,19 @@ test('createRoomPaid écrit le jeu demandé dans la salle (#2057)', async () => 
   assert.equal(db.data.get('rooms/ROOM1').gameId, 'domino');
 });
 
-test('isOnlineGameId accepte seulement les jeux en ligne (#2057)', () => {
+test('isOnlineGameId accepte Chkobba et Domino, refuse le reste (#2057)', () => {
   assert.equal(isOnlineGameId('chkobba'), true);
-  assert.equal(isOnlineGameId('domino'), false);
+  assert.equal(isOnlineGameId('domino'), true);
+  assert.equal(isOnlineGameId('ludo'), false);
   assert.equal(isOnlineGameId(undefined), false);
+});
+
+test('salle Domino : défaut 50 pts, 10 pièces par joueur', async () => {
+  const db = fakeDb();
+  withCoins(db, 'alice', 30);
+  await create(db, 'ROOM9', 'alice', { gameId: 'domino' });
+  assert.equal(db.data.get('rooms/ROOM9').target, 50);
+  assert.equal(db.data.get('rooms/ROOM9').cost, 10);
 });
 
 test('objectif 21 Chkobba : réserve 20 pièces et écrit le coût dans la salle', async () => {
