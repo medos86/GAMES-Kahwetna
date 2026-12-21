@@ -104,8 +104,50 @@ void main() {
     expect(ramiLoupeCardAt(const Offset(50, 560), const {}), isNull);
   });
 
-  test('carte de la loupe plus grande que la loupe (partie haute visible)', () {
-    expect(ramiLoupeCardWidth(160), closeTo(176, 1e-9));
-    expect(ramiLoupeCardWidth(160), greaterThan(160));
+  test('diamètre de la loupe plus large que la carte de la main', () {
+    expect(ramiLoupeDiameter(100), closeTo(260, 1e-9));
+    expect(ramiLoupeDiameter(100), greaterThan(100));
+  });
+
+  test('carte au doigt : centrée dans la loupe, agrandie', () {
+    final left = ramiLoupeStripLeft(
+      cardCentreX: 200,
+      fingerX: 200,
+      circleCentreX: 200,
+      cardWidth: 100,
+      diameter: 260,
+    );
+    expect(left, closeTo(130 - 80, 1e-9));
+  });
+
+  test('carte voisine : écartée de l\'agrandissement', () {
+    final base = ramiLoupeStripLeft(
+      cardCentreX: 200,
+      fingerX: 200,
+      circleCentreX: 200,
+      cardWidth: 100,
+      diameter: 260,
+    );
+    final right = ramiLoupeStripLeft(
+      cardCentreX: 250,
+      fingerX: 200,
+      circleCentreX: 200,
+      cardWidth: 100,
+      diameter: 260,
+    );
+    expect(right - base, closeTo(50 * ramiLoupeScale, 1e-9));
+  });
+
+  test('loupe déplacée au bord : le doigt reste à sa place dans la loupe', () {
+    // Loupe ramenée à gauche de l'écran : le centre du cercle n'est pas sous le doigt.
+    final left = ramiLoupeStripLeft(
+      cardCentreX: 30,
+      fingerX: 30,
+      circleCentreX: 12 + 130,
+      cardWidth: 100,
+      diameter: 260,
+    );
+    // Doigt à 130 - 112 = 18 px du bord gauche du cercle, carte agrandie centrée dessus.
+    expect(left, closeTo(130 + (30 - 142) - 80, 1e-9));
   });
 }

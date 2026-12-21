@@ -1,4 +1,4 @@
-// Loupe au toucher (#loupe) : la carte survolée s'ajoute à la sélection sans effacer les autres.
+// Loupe au toucher : la carte sous le doigt est la seule sélectionnée.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
@@ -27,30 +27,50 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
 }
 
 void main() {
-  test('addToSelection garde les cartes déjà sélectionnées', () {
+  test('selectOnly garde seule la carte choisie', () {
     final c = controllerWith([card('a'), card('b'), card('c')]);
-    c.tap('a');
-    c.addToSelection('b');
-    expect(c.selected, containsAll(['a', 'b']));
-    expect(c.selected.length, 2);
+    c.selectOnly('a');
+    expect(c.selected, ['a']);
+    c.selectOnly('b');
+    expect(c.selected, ['b']);
     c.dispose();
   });
 
-  test('addToSelection sur une carte déjà sélectionnée ne change rien', () {
+  test('glisser sur plusieurs cartes ne garde que la dernière', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.selectOnly('a');
+    c.selectOnly('b');
+    c.selectOnly('c');
+    expect(c.selected, ['c']);
+    c.dispose();
+  });
+
+  test('selectOnly sur la carte déjà seule sélectionnée ne change rien', () {
     final c = controllerWith([card('a'), card('b')]);
-    c.tap('a');
-    c.addToSelection('a');
+    c.selectOnly('a');
+    c.selectOnly('a');
     expect(c.selected, ['a']);
     c.dispose();
   });
 
-  test('la loupe ajoute chaque carte survolée', () {
+  test('selectOnly remplace une sélection multiple', () {
     final c = controllerWith([card('a'), card('b'), card('c')]);
     c.tap('a');
-    c.addToSelection('b');
-    c.addToSelection('c');
-    expect(c.selected, containsAll(['a', 'b', 'c']));
-    expect(c.selected.length, 3);
+    c.tap('b');
+    c.selectOnly('c');
+    expect(c.selected, ['c']);
+    c.dispose();
+  });
+
+  test("selectOnly ne sélectionne qu'une carte d'un paquet lié", () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.tap('a');
+    c.tap('b');
+    c.linkSelected();
+    c.tap('a');
+    expect(c.selected.length, 2);
+    c.selectOnly('a');
+    expect(c.selected, ['a']);
     c.dispose();
   });
 }

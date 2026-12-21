@@ -511,9 +511,29 @@ const double ramiLoupeGap = 12;
 /// Largeur de la loupe pour une carte de la main de largeur [cardWidth].
 double ramiLoupeWidth(double cardWidth) => cardWidth * ramiLoupeScale;
 
-/// Largeur de la carte dessinée dans la loupe de diamètre [diameter] : plus grande que la loupe,
-/// pour que seule sa partie haute (indices, bord supérieur) soit visible.
-double ramiLoupeCardWidth(double diameter) => diameter * 1.1;
+/// Diamètre de la loupe ronde, en multiple de la largeur d'une carte de la main.
+const double ramiLoupeDiameterFactor = 2.6;
+
+/// Diamètre de la loupe pour une carte de la main de largeur [cardWidth].
+double ramiLoupeDiameter(double cardWidth) =>
+    cardWidth * ramiLoupeDiameterFactor;
+
+/// Coin gauche d'une carte de la main dans la loupe (carte agrandie de [ramiLoupeWidth]).
+/// Le doigt garde sa place dans la loupe ; les cartes voisines s'écartent proportionnellement
+/// à l'agrandissement, donc la loupe montre la bande de la main autour du doigt.
+double ramiLoupeStripLeft({
+  required double cardCentreX,
+  required double fingerX,
+  required double circleCentreX,
+  required double cardWidth,
+  required double diameter,
+}) {
+  final magnified = ramiLoupeWidth(cardWidth);
+  final fingerInCircle = diameter / 2 + (fingerX - circleCentreX);
+  return fingerInCircle +
+      (cardCentreX - fingerX) * ramiLoupeScale -
+      magnified / 2;
+}
 
 /// Coin haut-gauche de la loupe : centrée sur la carte, au-dessus d'elle, et ramenée dans
 /// l'écran si elle en sort. [cardCentre] est le centre de la carte à l'écran, [cardHeight]
