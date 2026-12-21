@@ -91,4 +91,35 @@ void main() {
     expect(c.selected, ['c']);
     c.dispose();
   });
+
+  test('glisser maintenu désélectionne la carte précédente', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.selectHeld('c');
+    c.glideSelect('a', leaving: 'c');
+    expect(c.selected, ['a']);
+    c.glideSelect('b', leaving: 'a');
+    expect(c.selected, ['b']);
+    c.dispose();
+  });
+
+  test('glisser maintenu garde les cartes déjà sélectionnées', () {
+    final c = controllerWith([card('a'), card('b'), card('c')]);
+    c.tap('a');
+    c.tap('b');
+    c.selectHeld('a');
+    final keep = {...c.selected}..remove('a');
+    c.glideSelect('c', leaving: 'a', keep: keep);
+    expect(c.selected, ['b', 'c']);
+    c.glideSelect('b', leaving: 'c', keep: keep);
+    expect(c.selected, ['b']);
+    c.dispose();
+  });
+
+  test('glisser maintenu sur la même carte ne change rien', () {
+    final c = controllerWith([card('a'), card('b')]);
+    c.selectHeld('a');
+    c.glideSelect('a', leaving: 'a');
+    expect(c.selected, ['a']);
+    c.dispose();
+  });
 }

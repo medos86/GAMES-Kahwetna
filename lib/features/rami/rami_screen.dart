@@ -322,6 +322,8 @@ class _RamiScreenState extends State<RamiScreen>
         HapticFeedback.selectionClick();
         // Sélection à l'appui long : une carte déjà sélectionnée le reste.
         _c.selectHeld(id);
+        press.keepSelected = {..._c.selected}..remove(id);
+        press.lastGlided = id;
       });
     }
   }
@@ -334,8 +336,11 @@ class _RamiScreenState extends State<RamiScreen>
   void _onPointerMove(PointerMoveEvent event) {
     final press = _press;
     if (press == null) return;
-    // Appui maintenu : la carte reste sélectionnée, sans glisser.
-    if (press.held) return;
+    // Appui maintenu : le doigt sélectionne les cartes survolées, sans glisser.
+    if (press.held) {
+      _glideHeld(press, event.position);
+      return;
+    }
     // Combinaison valide sélectionnée : pas de glisser, seul le tap sur la couche pose (#1322).
     if (_c.canPoseSelection && !press.active) return;
     // Carte d'un paquet hors de son tour : rien ne peut être joué, pas de glisser (#1395).
@@ -354,6 +359,33 @@ class _RamiScreenState extends State<RamiScreen>
         card: press.card,
       ),
     );
+  }
+
+  /// Carte de la main sous [point] (la plus haute si elles se chevauchent), ou null.
+  String? _handCardIdAt(Offset point) {
+    String? best;
+    var bestIndex = -1;
+    for (final entry in _keys.entries) {
+      if (!entry.key.startsWith('hand:')) continue;
+      final rect = _rectOf(entry.value);
+      if (rect == null || !rect.contains(point)) continue;
+      final id = entry.key.substring(5);
+      final index = _c.displayed.indexWhere((card) => card.id == id);
+      if (index > bestIndex) {
+        bestIndex = index;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  /// Appui maintenu puis glisser : la carte survolée se sélectionne, la précédente de ce geste
+  /// se désélectionne.
+  void _glideHeld(_Press press, Offset point) {
+    final id = _handCardIdAt(point);
+    if (id == null) return;
+    _c.glideSelect(id, leaving: press.lastGlided, keep: press.keepSelected);
+    press.lastGlided = id;
   }
 
   /// Cible montrée pendant le glisser. Pour une carte prise dans un paquet, seule une cible

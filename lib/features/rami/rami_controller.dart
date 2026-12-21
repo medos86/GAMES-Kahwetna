@@ -313,6 +313,26 @@ class RamiController extends PersistentGameController {
     selectOnly(id);
   }
 
+  /// Glisser maintenu : sélectionne [id] (et son paquet lié) et désélectionne [leaving],
+  /// la carte touchée juste avant pendant ce glisser, sauf si elle figure dans [keep]
+  /// (sélectionnée avant l'appui). Une carte déjà sélectionnée reste sélectionnée.
+  void glideSelect(String id, {String? leaving, Set<String> keep = const {}}) {
+    if (!canPlay) return;
+    var changed = false;
+    if (leaving != null && leaving != id) {
+      for (final member in links.membersOf(leaving)) {
+        if (!keep.contains(member) && _selected.remove(member)) changed = true;
+      }
+    }
+    for (final member in links.membersOf(id)) {
+      if (!_selected.contains(member)) {
+        _selected.add(member);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
   void drawFromStock() {
     if (!canDraw) return;
     _keepOrder();
