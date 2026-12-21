@@ -96,6 +96,8 @@ class FirestoreRoomGateway implements RoomGateway {
     String playerId,
     String name, {
     String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
   }) async {
     try {
       final res = await _callFunction(_functions, 'createRoomPaid', {
@@ -103,6 +105,8 @@ class FirestoreRoomGateway implements RoomGateway {
         'playerId': playerId,
         'name': name,
         'gameId': gameId,
+        if (target != null) 'target': target,
+        'payAll': payAll,
       });
       return res['outcome'] == 'created';
     } on FirebaseFunctionsException catch (error) {

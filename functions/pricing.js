@@ -33,4 +33,11 @@ function targetsFor(gameId) {
   return Object.keys(prices).map(Number).sort((a, b) => a - b);
 }
 
-module.exports = { PRICE_TABLE, PricingError, entryCostFor, targetsFor };
+/// Objectif par défaut d'un jeu quand le client n'en envoie pas (11 Chkobba, 50 Domino).
+function defaultTargetFor(gameId) {
+  const targets = targetsFor(gameId);
+  if (targets.length === 0) throw new PricingError(`Jeu inconnu : ${gameId}`);
+  return targets[0];
+}
+
+module.exports = { PRICE_TABLE, PricingError, entryCostFor, targetsFor, defaultTargetFor };

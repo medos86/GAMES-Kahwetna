@@ -66,8 +66,15 @@ class _RoomGateway implements RoomGateway {
   final bool pending;
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId, String name,
-      {String gameId = 'chkobba'}) async {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name, {
+    String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
+  }) async {
     if (pending) throw const InvitePendingException();
     return true;
   }

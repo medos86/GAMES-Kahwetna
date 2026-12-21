@@ -17,8 +17,15 @@ class _FakeGateway implements RoomGateway {
   final Map<String, List<String>> playerIds = {};
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId, String name,
-      {String gameId = 'chkobba'}) async {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name, {
+    String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
+  }) async {
     if (refuseCreates > 0) {
       refuseCreates--;
       return false;

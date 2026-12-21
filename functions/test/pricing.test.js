@@ -1,7 +1,7 @@
 // Tests des tarifs par objectif. Lancés par `node --test functions/test`.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { entryCostFor, targetsFor, PricingError } = require('../pricing');
+const { entryCostFor, targetsFor, defaultTargetFor, PricingError } = require('../pricing');
 
 test('Chkobba : 11 points coûtent 10 pièces, 21 points coûtent 20 pièces', () => {
   assert.equal(entryCostFor('chkobba', 11), 10);
@@ -30,4 +30,10 @@ test('objectifs proposés triés du plus court au plus long', () => {
   assert.deepEqual(targetsFor('chkobba'), [11, 21]);
   assert.deepEqual(targetsFor('domino'), [50, 100]);
   assert.deepEqual(targetsFor('ludo'), []);
+});
+
+test('objectif par défaut : 11 pour Chkobba, 50 pour Domino', () => {
+  assert.equal(defaultTargetFor('chkobba'), 11);
+  assert.equal(defaultTargetFor('domino'), 50);
+  assert.throws(() => defaultTargetFor('ludo'), PricingError);
 });

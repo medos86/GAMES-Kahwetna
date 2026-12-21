@@ -6,8 +6,15 @@ class _RecordingGateway implements RoomGateway {
   final List<String> deleted = [];
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId, String name,
-          {String gameId = 'chkobba'}) async =>
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name, {
+    String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
+  }) async =>
       true;
 
   @override
