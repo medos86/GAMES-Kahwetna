@@ -13,6 +13,10 @@ class _Press {
   // Appui maintenu sur la main : délai avant la sélection, et état une fois atteint.
   Timer? holdTimer;
   bool held = false;
+  // Sélection d'avant l'appui maintenu, gardée pendant le glisser (ne se désélectionne pas).
+  Set<String> keepSelected = {};
+  // Dernière carte touchée pendant ce glisser maintenu.
+  String? lastGlided;
 }
 
 /// Carte en cours de glisser : position dans le corps de l'écran et cible survolée.
