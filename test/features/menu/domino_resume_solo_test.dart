@@ -43,7 +43,7 @@ Future<void> _tearDown(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('Domino solo avec sauvegarde : Reprendre et Nouvelle partie visibles, sans dialogue', (
+  testWidgets('Domino solo : Reprendre et Nouvelle partie, sans dialogue', (
     tester,
   ) async {
     await _pumpMenuWithDominoSave(tester);
@@ -88,7 +88,10 @@ void main() {
     expect(launched.single.difficulty, Difficulty.moyen);
     expect(launched.single.target, 100);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('kahwetne-difficulty-domino'), Difficulty.moyen.name);
+    expect(
+      prefs.getString('kahwetne-difficulty-domino'),
+      Difficulty.moyen.name,
+    );
     expect(prefs.getInt('kahwetne-target-domino'), 100);
     await _tearDown(tester);
   });
