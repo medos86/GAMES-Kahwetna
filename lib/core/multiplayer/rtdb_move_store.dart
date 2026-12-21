@@ -36,7 +36,7 @@ List<T> _decodeChildren<T>(
   int Function(T) indexOf, {
   Map<String, dynamic> Function(Map<String, dynamic>)? normalize,
 }) {
-  if (raw == null) return const <T>[];
+  if (raw == null) return <T>[];
   final records = <T>[];
   for (final value in raw.values) {
     if (value is! Map) continue;
