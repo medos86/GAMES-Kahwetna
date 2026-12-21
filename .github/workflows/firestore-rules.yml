@@ -3,10 +3,10 @@ name: Règles Firestore
 
 on:
   pull_request:
-    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+    paths: [firebase.json, firestore/**, database.rules.json, .github/workflows/firestore-rules.yml]
   push:
     branches: [main]
-    paths: [firebase.json, firestore/**, .github/workflows/firestore-rules.yml]
+    paths: [firebase.json, firestore/**, database.rules.json, .github/workflows/firestore-rules.yml]
   workflow_dispatch:
 
 permissions:

@@ -15,6 +15,28 @@
           ".validate": "newData.isString() && (newData.val() === 'online' || newData.val() === 'offline' || newData.val() === 'left')"
         }
       }
+    },
+    "members": {
+      "$room": {
+        ".read": false,
+        ".write": false
+      }
+    },
+    "moves": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        "$index": {
+          ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true && !data.exists()",
+          ".validate": "newData.hasChildren(['index', 'playerId', 'cardId']) && newData.child('index').isNumber() && newData.child('playerId').isString() && newData.child('cardId').isString()"
+        }
+      }
+    },
+    "reveal": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        ".validate": "newData.val() == null || newData.hasChildren(['index', 'playerId', 'cardId'])"
+      }
     }
   }
 }

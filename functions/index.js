@@ -13,7 +13,7 @@ const { getDatabase } = require('firebase-admin/database');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { getMessaging } = require('firebase-admin/messaging');
-const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentDeleted, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
@@ -23,6 +23,7 @@ const wallet = require('./wallet');
 const rooms = require('./rooms');
 const { notifyInvitee, notifyInviteClosed } = require('./invite_push');
 const { isGone, reconnectWaitMs } = require('./forfeit_rules');
+const { rtdbAccessPlan } = require('./rtdb_access');
 
 initializeApp();
 
@@ -257,5 +258,19 @@ exports.notifyInviteClosed = onDocumentDeleted(
     } catch (err) {
       console.error('notifyInviteClosed', uid, inviteId, err);
     }
+  },
+);
+
+// Copie la liste des joueurs d'une salle dans RTDB (members/{salle}) pour que les règles
+// de database.rules.json protègent coups et révélation (issue #2123). Efface tout si la salle disparaît.
+exports.syncRtdbRoomAccess = onDocumentWritten(
+  { document: 'rooms/{roomId}', region: 'europe-west1' },
+  async (event) => {
+    const roomData = event.data?.after?.data();
+    const roomId = event.params.roomId;
+    const db = getDatabase();
+    await Promise.all(
+      rtdbAccessPlan(roomId, roomData).map(({ path, value }) => db.ref(path).set(value)),
+    );
   },
 );
