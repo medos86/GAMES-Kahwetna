@@ -12,6 +12,7 @@ import '../../core/multiplayer/friend_request_service.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/multiplayer/connection_watcher.dart';
+import '../../core/multiplayer/online_game.dart';
 import '../../core/multiplayer/device_token_service.dart';
 import '../../core/multiplayer/device_tokens.dart';
 import '../../core/multiplayer/push_gateway.dart';
@@ -56,7 +57,11 @@ class LiveFriendsScreen extends StatefulWidget {
     this.watchRoom,
     this.friendsOnly = false,
     this.wallet,
+    this.game = chkobbaGame,
   });
+
+  /// Jeu défié et invitations filtrées sur ce jeu (Chkobba ou Domino).
+  final OnlineGame game;
 
   /// Suit une salle créée par une invitation : elle passe à « started » quand l'ami accepte.
   final Stream<RoomSnapshot?> Function(String code)? watchRoom;
@@ -103,6 +108,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
   late String _code;
   late final Stream<List<String>> _friends;
   late final Stream<List<String>> _incoming;
+  late final Stream<List<FriendInvite>>? _gameInvites;
   StreamSubscription<RoomSnapshot?>? _roomSub;
   String? _waitingRoom;
 
@@ -120,6 +126,11 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     _code = widget.initialCode;
     _friends = widget.service.graph.friendsOf(widget.uid);
     _incoming = widget.service.graph.incomingFrom(widget.uid);
+    final feed = widget.inviteFeed?.stream;
+    final gameId = widget.game.id;
+    _gameInvites = feed?.map(
+      (all) => all.where((i) => i.game == gameId).toList(),
+    );
     _connSub = widget.connection?.connected.listen((on) {
       if (mounted) setState(() => _offline = !on);
     });
@@ -175,7 +186,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         playerId: playerId,
         name: name,
         targetUid: friendUid,
-        game: kInviteGameChkobba,
+        game: widget.game.id,
         onSent: (id) => roomId = id,
       );
       // Un refus (ami bloqué, invitation déjà en attente) doit être visible :
@@ -284,7 +295,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       await invites.cancelSent(
         fromUid: widget.uid,
         targetUid: friend,
-        game: kInviteGameChkobba,
+        game: widget.game.id,
         roomId: code,
       );
     } catch (_) {
@@ -399,7 +410,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
       onInvite: null,
       nameOf: widget.publicNames?.nameOf,
-      invites: feed?.stream,
+      invites: _gameInvites,
       onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
       onDeclineInvite: canAnswer ? _declineFriendInvite : null,
     );
@@ -418,9 +429,16 @@ Future<Widget> buildLiveFriendsScreen(ValueChanged<String> onRoomCode) async {
 }
 
 /// Liste d'amis seule pour le panneau En ligne de Chkobba (#1817).
-Future<Widget> buildLiveFriendsList(ValueChanged<String> onRoomCode) async {
+Future<Widget> buildLiveFriendsList(
+  ValueChanged<String> onRoomCode, {
+  OnlineGame game = chkobbaGame,
+}) async {
   try {
-    return await _buildLiveFriendsScreen(onRoomCode, friendsOnly: true);
+    return await _buildLiveFriendsScreen(
+      onRoomCode,
+      friendsOnly: true,
+      game: game,
+    );
   } catch (_) {
     return _friendsError();
   }
@@ -441,6 +459,7 @@ Widget _friendsError() {
 Future<Widget> _buildLiveFriendsScreen(
   ValueChanged<String> onRoomCode, {
   bool friendsOnly = false,
+  OnlineGame game = chkobbaGame,
 }) async {
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
@@ -465,6 +484,7 @@ Future<Widget> _buildLiveFriendsScreen(
   );
   return LiveFriendsScreen(
     friendsOnly: friendsOnly,
+    game: game,
     wallet: liveWalletSource(),
     uid: uid,
     publicNames: names,

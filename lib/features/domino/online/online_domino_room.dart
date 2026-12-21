@@ -46,9 +46,13 @@ class OnlineDominoRoom extends StatefulWidget {
     super.key,
     required this.deps,
     required this.onStarted,
+    this.initialCode,
   });
 
   final OnlineDominoDeps deps;
+
+  /// Salle déjà rejointe (défi accepté) : la salle s'ouvre et attend l'adversaire.
+  final String? initialCode;
 
   /// Appelé quand la partie est prête : l'écran de jeu la reçoit.
   final void Function(DominoOnlineMatch match) onStarted;
@@ -162,6 +166,21 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
       _starting = false;
       _fail('Partie impossible à lancer : vérifie le réseau');
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialCode;
+    if (initial != null) {
+      unawaited(_openInitial(initial));
+    }
+  }
+
+  Future<void> _openInitial(String code) async {
+    final uid = await _ensureUid();
+    if (uid == null || !mounted) return;
+    _attach(code);
   }
 
   @override
