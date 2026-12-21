@@ -23,21 +23,25 @@ Future<void> _pump(
   _FakeWallet wallet,
   List<EntryChoice> confirmed,
 ) async {
-  await tester.pumpWidget(MaterialApp(
-    home: Scaffold(
-      body: EntryChoicePanel(
-        gameId: 'chkobba',
-        wallet: wallet,
-        onConfirm: confirmed.add,
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: EntryChoicePanel(
+          gameId: 'chkobba',
+          wallet: wallet,
+          onConfirm: confirmed.add,
+        ),
       ),
     ),
-  ));
+  );
   wallet.push(50);
   await tester.pump();
 }
 
 void main() {
-  testWidgets('par défaut 11 pts et chacun sa part : 10 pièces', (tester) async {
+  testWidgets('par défaut 11 pts et chacun sa part : 10 pièces', (
+    tester,
+  ) async {
     final confirmed = <EntryChoice>[];
     await _pump(tester, _FakeWallet(), confirmed);
 
@@ -58,7 +62,9 @@ void main() {
     expect(confirmed.single.payAll, isFalse);
   });
 
-  testWidgets('je paie tout : le coût double, jeu envoyé avec payAll', (tester) async {
+  testWidgets('je paie tout : le coût double, jeu envoyé avec payAll', (
+    tester,
+  ) async {
     final confirmed = <EntryChoice>[];
     await _pump(tester, _FakeWallet(), confirmed);
 
@@ -69,18 +75,22 @@ void main() {
     expect(confirmed.single.payAll, isTrue);
   });
 
-  testWidgets('je paie tout avec solde insuffisant propose une pub', (tester) async {
+  testWidgets('je paie tout avec solde insuffisant propose une pub', (
+    tester,
+  ) async {
     final wallet = _FakeWallet();
     final confirmed = <EntryChoice>[];
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: EntryChoicePanel(
-          gameId: 'chkobba',
-          wallet: wallet,
-          onConfirm: confirmed.add,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntryChoicePanel(
+            gameId: 'chkobba',
+            wallet: wallet,
+            onConfirm: confirmed.add,
+          ),
         ),
       ),
-    ));
+    );
     wallet.push(15);
     await tester.pump();
 

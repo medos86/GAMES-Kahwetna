@@ -112,9 +112,8 @@ class _EntryChoicePanelState extends State<EntryChoicePanel> {
           wallet: widget.wallet,
           cost: amount,
           watchAd: widget.watchAd,
-          onPlay: () => widget.onConfirm(
-            EntryChoice(target: _target, payAll: _payAll),
-          ),
+          onPlay: () =>
+              widget.onConfirm(EntryChoice(target: _target, payAll: _payAll)),
         ),
       ],
     );
