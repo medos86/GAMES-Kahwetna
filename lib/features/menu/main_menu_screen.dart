@@ -101,8 +101,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Domino : « En ligne » sélectionné (salle par code, #2079) ou « Solo ».
   bool _dominoOnline = false;
 
-  /// Chkobba Solo : une sauvegarde solo attend (bouton Reprendre dans le menu).
-  bool _chkobbaSaved = false;
+  /// Chkobba / Domino Solo : une sauvegarde solo attend (boutons Reprendre dans le menu).
+  bool _soloSaved = false;
 
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
@@ -286,10 +286,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     }
     final key = savedGameKeys[game.route];
     final isChkobba = game.name == 'Chkobba';
-    // Chkobba : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la reprise
-    // ne concerne que le Solo (bouton dans le menu, voir _buildDifficulty).
-    var chkobbaSaved = false;
-    if (key != null && !isChkobba) {
+    final isDomino = game.name == 'Domino';
+    // Chkobba et Domino : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la
+    // reprise ne concerne que le Solo (boutons dans le menu, voir _buildDifficulty).
+    var soloSaved = false;
+    if (key != null && !isChkobba && !isDomino) {
       const store = SharedPreferencesSavedGameStore();
       final saved = await store.load(key);
       if (!mounted) return;
@@ -321,8 +322,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         await store.clear(key);
       }
     }
-    if (isChkobba && key != null) {
-      chkobbaSaved =
+    if ((isChkobba || isDomino) && key != null) {
+      soloSaved =
           await const SharedPreferencesSavedGameStore().load(key) != null;
       if (!mounted) return;
     }
@@ -330,7 +331,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final prefs = key == null ? null : await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _chkobbaSaved = chkobbaSaved;
+      _soloSaved = soloSaved;
       _selected = game;
       _difficulty = difficultyFromPrefs(
         prefs?.getString(_difficultyPrefKey(key!)),
@@ -355,28 +356,40 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  /// Chkobba Solo avec sauvegarde : « Reprendre » relance la partie sauvegardée.
-  void _resumeChkobba() {
+  /// Solo avec sauvegarde (Chkobba ou Domino) : « Reprendre » relance la partie sauvegardée
+  /// avec la difficulté et le score cible qu'elle avait. Les réglages affichés dans le menu
+  /// ne sont ni lus ni modifiés.
+  Future<void> _resumeSolo() async {
     final key = savedGameKeys[_selected.route];
-    if (key != null) markResumeConfirmed(key);
-    _launch();
+    if (key == null) return;
+    markResumeConfirmed(key);
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    _launch(
+      difficulty: difficultyFromPrefs(prefs.getString(_difficultyPrefKey(key))),
+      target: targetFromPrefs(_selected, prefs.getInt(_targetPrefKey(key))),
+      persist: false,
+    );
   }
 
-  /// « Nouvelle partie » : efface la sauvegarde solo Chkobba, puis lance.
-  Future<void> _newChkobba() async {
+  /// « Nouvelle partie » : efface la sauvegarde solo, puis lance.
+  Future<void> _newSolo() async {
     final key = savedGameKeys[_selected.route];
     if (key != null) {
       await const SharedPreferencesSavedGameStore().clear(key);
     }
     if (!mounted) return;
-    setState(() => _chkobbaSaved = false);
+    setState(() => _soloSaved = false);
     _launch();
   }
 
-  void _launch() {
+  /// Lance le jeu sélectionné. [persist] : mémorise difficulté et score cible pour la
+  /// prochaine ouverture ; une reprise ne réécrit pas ces réglages.
+  void _launch({Difficulty? difficulty, int? target, bool persist = true}) {
     final key = savedGameKeys[_selected.route];
-    final chosen = _difficulty;
-    if (key != null) {
+    final chosen = difficulty ?? _difficulty;
+    final score = target ?? _target;
+    if (key != null && persist) {
       unawaited(
         SharedPreferences.getInstance().then(
           (prefs) => prefs.setString(_difficultyPrefKey(key), chosen.name),
@@ -384,7 +397,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       );
       unawaited(
         SharedPreferences.getInstance().then(
-          (prefs) => prefs.setInt(_targetPrefKey(key), _target),
+          (prefs) => prefs.setInt(_targetPrefKey(key), score),
         ),
       );
     }
@@ -392,8 +405,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     widget.onPlay?.call(
       LaunchRequest(
         game: _selected,
-        difficulty: _difficulty,
-        target: _target,
+        difficulty: chosen,
+        target: score,
         players: _playerCount,
         mode: isDomino ? _dominoMode : _chkobbaMode,
       ),
@@ -688,17 +701,17 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                           ],
                           const SizedBox(height: 16),
-                          if (isChkobba && _chkobbaSaved) ...[
+                          if ((isChkobba || isDomino) && _soloSaved) ...[
                             ComicButton(
                               label: Strings.resumeContinue,
                               variant: ComicButtonVariant.primary,
-                              onPressed: _resumeChkobba,
+                              onPressed: _resumeSolo,
                             ),
                             const SizedBox(height: 12),
                             ComicButton(
                               label: Strings.resumeNew,
                               variant: ComicButtonVariant.white,
-                              onPressed: _newChkobba,
+                              onPressed: _newSolo,
                             ),
                           ] else
                             _LaunchButton(label: label, sm: sm, onTap: _launch),
