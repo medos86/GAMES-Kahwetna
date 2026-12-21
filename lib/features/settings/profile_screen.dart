@@ -4,6 +4,7 @@ import '../../core/strings.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_backdrop.dart';
 import 'profile_section.dart';
+import '../../widgets/comic/comic_back_leading.dart';
 
 /// Écran Profil (issue #638) : ouvert par la pastille avatar + pseudo du menu.
 /// Il ne contient que la section Profil ; « Configuration » ouvre les Paramètres complets.
@@ -20,6 +21,8 @@ class ProfileScreen extends StatelessWidget {
           backgroundColor: ComicPalette.paper,
           foregroundColor: ComicPalette.ink,
           elevation: 0,
+          leading: const ComicBackLeading(),
+          leadingWidth: 140,
           title: Text(
             Strings.profileSection,
             style: const TextStyle(

@@ -13,6 +13,7 @@ import 'friends_tab.dart';
 import 'invites_tab.dart';
 import 'replay_stream.dart';
 import 'requests_tab.dart';
+import '../../widgets/comic/comic_back_leading.dart';
 
 void _noopInvite(FriendInvite _) {}
 
@@ -101,6 +102,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
             backgroundColor: ComicPalette.transparent,
             foregroundColor: ComicPalette.ink,
             elevation: 0,
+            leading: const ComicBackLeading(),
+            leadingWidth: 140,
             title: const Text(
               'Amis',
               key: Key('friends-title'),
