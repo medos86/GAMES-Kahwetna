@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/wallet/wallet_source.dart';
 import 'package:kahwetne/core/wallet/wallet_state.dart';
 import 'package:kahwetne/features/wallet/entry_cost_panel.dart';
+import 'package:kahwetne/widgets/comic_button.dart';
 
 class _FakeWallet implements WalletSource {
   final _controller = StreamController<WalletState>.broadcast();
@@ -72,5 +73,27 @@ void main() {
     await tester.pump();
     expect(watched, 1);
     expect(find.byType(EntryCostPanel), findsOneWidget);
+  });
+
+  testWidgets('style BD : boutons ComicButton et police Nunito (#2116)',
+      (tester) async {
+    final wallet = _FakeWallet();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: EntryCostPanel(wallet: wallet, onPlay: () {}),
+      ),
+    ));
+    wallet.push(25);
+    await tester.pump();
+
+    expect(find.byType(ComicButton), findsOneWidget);
+    expect(find.byType(ElevatedButton), findsNothing);
+    final cost = tester.widget<Text>(find.byKey(const ValueKey('entry-cost')));
+    expect(cost.style?.fontFamily, 'Nunito');
+
+    wallet.push(5);
+    await tester.pump();
+    expect(find.byType(ComicButton), findsOneWidget);
+    expect(find.byType(ElevatedButton), findsNothing);
   });
 }
