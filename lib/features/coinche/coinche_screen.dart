@@ -252,6 +252,8 @@ class _CoincheScreenState extends State<CoincheScreen>
   void _distribute() {
     final table = rectOfKey(_key('table'));
     if (table == null) return;
+    // Rien ne joue ni ne s'annonce tant que les cartes n'ont pas atterri (#2110).
+    _controller.setDealing(true);
     final round = _controller.round;
     final handWidth = _handWidth;
     final origin = _cardBox(table, handWidth);
@@ -272,6 +274,8 @@ class _CoincheScreenState extends State<CoincheScreen>
             to: () => rectOfKey(_key('hand:${card.id}')),
             child: CoincheCardView(width: handWidth, card: card),
             delay: delay,
+            duration: coincheDealDuration,
+            curve: coincheDealCurve,
             landingId: card.id,
           ),
         );
@@ -284,11 +288,18 @@ class _CoincheScreenState extends State<CoincheScreen>
             to: () => _seatBox(seat, _seatWidth),
             child: CoincheCardView(width: _seatWidth),
             delay: delay,
+            duration: coincheDealDuration,
+            curve: coincheDealCurve,
           ),
         );
       }
     }
-    flyAfterRender(flights);
+    flyAfterRender(
+      flights,
+      onSettled: () {
+        if (mounted) _controller.setDealing(false);
+      },
+    );
   }
 
   @override

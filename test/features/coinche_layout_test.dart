@@ -63,6 +63,26 @@ void main() {
     expect(coincheDealStep, greaterThan(const Duration(milliseconds: 90)));
   });
 
+  test('chaque carte de la distribution vole plus doucement (#2110)', () {
+    expect(
+      coincheDealDuration,
+      greaterThan(const Duration(milliseconds: 300)),
+    );
+    expect(coincheDealCurve, Curves.easeOutCubic);
+  });
+
+  test('l\'annonce n\'est pas répétée sous l\'annonceur (#2110)', () {
+    const contract = Contract(
+      seat: Seat.north,
+      value: 90,
+      mode: Suit.coupes,
+      multiplier: 1,
+    );
+    expect(coincheShowsSeatCall(Seat.north, contract), isFalse);
+    expect(coincheShowsSeatCall(Seat.east, contract), isTrue);
+    expect(coincheShowsSeatCall(Seat.north, null), isTrue);
+  });
+
   test(
     'les cartes jetées sur le tapis sont plus grandes qu\'avant (#1294)',
     () {
