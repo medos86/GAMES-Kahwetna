@@ -99,6 +99,9 @@ abstract interface class RtdbMoveDb {
   /// Écrit la valeur au chemin [path] (remplace l'existant).
   Future<void> set(String path, Map<String, dynamic> value);
 
+  /// Met à jour les champs donnés au chemin [path], sans effacer les autres.
+  Future<void> update(String path, Map<String, dynamic> value);
+
   /// Supprime le nœud [path].
   Future<void> remove(String path);
 
@@ -121,6 +124,11 @@ class FirebaseRtdbMoveDb implements RtdbMoveDb {
   @override
   Future<void> set(String path, Map<String, dynamic> value) {
     return database.ref(path).set(value);
+  }
+
+  @override
+  Future<void> update(String path, Map<String, dynamic> value) {
+    return database.ref(path).update(value);
   }
 
   @override

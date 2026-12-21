@@ -3,7 +3,7 @@
 // Les règles RTDB ne peuvent pas lire Firestore : la liste des joueurs d'une salle est donc
 // recopiée dans members/{salle}/{uid} = true par une Cloud Function (index.js), à chaque
 // changement de la salle. Les règles de database.rules.json vérifient ensuite cette liste.
-// Quand la salle disparaît, ses coups (Chkobba, Domino) et sa révélation sont effacés avec elle.
+// Quand la salle disparaît, ses coups (Chkobba, Domino), sa révélation, sa donne et ses accords sont effacés avec elle.
 
 /// Liste des membres d'une salle au format RTDB : { uid: true, ... }.
 /// Ignore les valeurs qui ne sont pas des textes (une clé RTDB doit être une chaîne).
@@ -24,6 +24,8 @@ function rtdbAccessPlan(roomId, roomData) {
       { path: `moves/${roomId}`, value: null },
       { path: `reveal/${roomId}`, value: null },
       { path: `domino_moves/${roomId}`, value: null },
+      { path: `deal/${roomId}`, value: null },
+      { path: `acks/${roomId}`, value: null },
     ];
   }
   return [{ path: `members/${roomId}`, value: membersPayload(roomData.players) }];

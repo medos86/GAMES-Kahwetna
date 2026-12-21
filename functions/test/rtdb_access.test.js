@@ -22,11 +22,13 @@ test('salle existante : seuls les membres sont mis à jour', () => {
   ]);
 });
 
-test('salle supprimée : membres, coups (Chkobba et Domino) et révélation sont effacés', () => {
+test('salle supprimée : membres, coups, révélation, donne et accords sont effacés', () => {
   assert.deepEqual(rtdbAccessPlan('ROOM1', undefined), [
     { path: 'members/ROOM1', value: null },
     { path: 'moves/ROOM1', value: null },
     { path: 'reveal/ROOM1', value: null },
     { path: 'domino_moves/ROOM1', value: null },
+    { path: 'deal/ROOM1', value: null },
+    { path: 'acks/ROOM1', value: null },
   ]);
 });
