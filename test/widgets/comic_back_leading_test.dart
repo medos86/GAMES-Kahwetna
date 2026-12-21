@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/widgets/comic/comic_back_leading.dart';
 import 'package:kahwetne/widgets/comic/comic_nav_pill.dart';
 import 'package:kahwetne/widgets/comic/comic_panel.dart';
