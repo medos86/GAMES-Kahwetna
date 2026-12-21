@@ -11,6 +11,7 @@ import '../../core/audio/sounds.dart';
 import '../../core/multiplayer/publish_local_name.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
+import '../../widgets/comic/comic_nav_pill.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
@@ -961,6 +962,3 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 // =====================================================================
 // Composants visuels
 // =====================================================================
-
-/// Fond sombre des cases BD du menu (encre semi-transparente).
-Color get _comicInk => ComicPalette.ink.withAlpha(0xE6);

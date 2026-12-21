@@ -188,6 +188,7 @@ class _GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kComicMenu) {
+      // Pastille BD jaune, contour d'encre, ombre décalée (même style que Paramètres).
       return Pressable(
         sound: Sfx.uiClick,
         semanticLabel: semanticLabel,
@@ -196,16 +197,20 @@ class _GlassButton extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           child: ComicPanel(
-            color: _comicInk,
-            outlineColor: ComicPalette.tunisBlue,
+            color: ComicNavPill.fill,
+            outlineColor: ComicNavPill.outline,
             radius: 14,
             shadowOffset: const Offset(3, 3),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            // Icônes en papier sur la case sombre (#152) et centrées dans la case.
             child: IconTheme.merge(
-              data: const IconThemeData(color: _ceramic, size: 20),
+              data: const IconThemeData(color: ComicPalette.ink, size: 20),
               child: DefaultTextStyle.merge(
-                style: const TextStyle(color: _ceramic),
+                style: const TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: 18,
+                  letterSpacing: 0.8,
+                  color: ComicPalette.ink,
+                ),
                 child: child,
               ),
             ),
