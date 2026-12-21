@@ -1,6 +1,11 @@
 import 'package:firebase_database/firebase_database.dart';
 
 import 'move_sync.dart';
+import 'reveal_sync.dart';
+
+/// Coups de Chkobba en ligne sur Realtime Database (issue #2123).
+/// Désactivé par défaut : activer avec --dart-define=RTDB_CHKOBBA_MOVES=true.
+const bool kRtdbChkobbaMoves = bool.fromEnvironment('RTDB_CHKOBBA_MOVES');
 
 /// Clé d'un coup dans Realtime Database : son numéro sur 6 chiffres
 /// (ordre lexicographique = ordre de jeu, comme dans firestore_move_store.dart).
@@ -8,6 +13,9 @@ String rtdbMoveKey(int index) => index.toString().padLeft(6, '0');
 
 /// Chemin RTDB des coups d'une salle : moves/{code}/{index}.
 String rtdbMovesPath(String roomCode) => 'moves/$roomCode';
+
+/// Chemin RTDB de la révélation courante d'une salle : reveal/{code}.
+String rtdbRevealPath(String roomCode) => 'reveal/$roomCode';
 
 /// Décode les coups lus en RTDB (clé → valeur).
 /// - Ignore les entrées mal formées au lieu de faire échouer tout le flux.
@@ -32,15 +40,33 @@ List<MoveRecord> decodeRtdbMoves(Map<Object?, Object?>? raw, int from) {
   return moves;
 }
 
+/// Décode la révélation lue en RTDB. Null si absente ou mal formée.
+RevealRecord? decodeRtdbReveal(Object? raw) {
+  if (raw is! Map) return null;
+  try {
+    return RevealRecord.fromJson(Map<String, dynamic>.from(raw));
+  } on FormatException {
+    return null;
+  }
+}
+
 /// Accès minimal à Realtime Database pour les coups. L'interface permet de tester
 /// le store sans le vrai SDK (même principe que PresenceStore).
 abstract interface class RtdbMoveDb {
   /// Écrit la valeur au chemin [path] (remplace l'existant).
   Future<void> set(String path, Map<String, dynamic> value);
 
-  /// Vue complète du nœud [path] à chaque changement, filtrée sur les clés
-  /// à partir de [startAtKey] si elle est donnée.
-  Stream<Map<Object?, Object?>?> watch(String path, {String? startAtKey});
+  /// Supprime le nœud [path].
+  Future<void> remove(String path);
+
+  /// Enfants du nœud [path] à chaque changement, à partir de la clé [startAtKey] si donnée.
+  Stream<Map<Object?, Object?>?> watchChildren(
+    String path, {
+    String? startAtKey,
+  });
+
+  /// Valeur brute du nœud [path] à chaque changement (null si absent).
+  Stream<Object?> watchValue(String path);
 }
 
 /// Implémentation réelle de [RtdbMoveDb] avec le SDK firebase_database.
@@ -55,7 +81,15 @@ class FirebaseRtdbMoveDb implements RtdbMoveDb {
   }
 
   @override
-  Stream<Map<Object?, Object?>?> watch(String path, {String? startAtKey}) {
+  Future<void> remove(String path) {
+    return database.ref(path).remove();
+  }
+
+  @override
+  Stream<Map<Object?, Object?>?> watchChildren(
+    String path, {
+    String? startAtKey,
+  }) {
     Query query = database.ref(path).orderByKey();
     if (startAtKey != null) {
       query = query.startAt(startAtKey);
@@ -65,11 +99,16 @@ class FirebaseRtdbMoveDb implements RtdbMoveDb {
       return value is Map ? Map<Object?, Object?>.from(value) : null;
     });
   }
+
+  @override
+  Stream<Object?> watchValue(String path) {
+    return database.ref(path).onValue.map((event) => event.snapshot.value);
+  }
 }
 
-/// Coups stockés dans Realtime Database sous moves/{code}/{index} (issue #2123).
-/// Même contrat que FirestoreMoveStore : [MoveStore] pour écrire et écouter.
-class RtdbMoveStore implements MoveStore {
+/// Coups et révélation stockés dans Realtime Database (issue #2123).
+/// Même contrat que FirestoreMoveStore : [MoveStore] et [RevealStore].
+class RtdbMoveStore implements MoveStore, RevealStore {
   RtdbMoveStore({required this.db, required this.roomCode});
 
   final RtdbMoveDb db;
@@ -83,10 +122,27 @@ class RtdbMoveStore implements MoveStore {
 
   @override
   Stream<List<MoveRecord>> watchMovesFrom(int index) {
-    final raw = db.watch(
+    final raw = db.watchChildren(
       rtdbMovesPath(roomCode),
       startAtKey: rtdbMoveKey(index),
     );
     return raw.map((data) => decodeRtdbMoves(data, index));
+  }
+
+  @override
+  Future<void> publish(RevealRecord? reveal) {
+    final path = rtdbRevealPath(roomCode);
+    if (reveal == null) return db.remove(path);
+    return db.set(path, reveal.toJson());
+  }
+
+  @override
+  Stream<RevealRecord?> watchReveal() {
+    return db.watchValue(rtdbRevealPath(roomCode)).map(decodeRtdbReveal);
+  }
+
+  /// Vrai quand cet appareil est connecté à Realtime Database (équivalent de watchOnline).
+  Stream<bool> watchOnline() {
+    return db.watchValue('.info/connected').map((value) => value == true);
   }
 }
