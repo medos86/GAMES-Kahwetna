@@ -138,7 +138,19 @@ class _Table extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (controller.isBiddingTurn)
+                // Annonce en cours d'animation, sur la place de son auteur (#2102).
+                if (controller.activeCallFx case final fx?)
+                  Align(
+                    alignment: coincheCallStampAlignment(fx.seat),
+                    child: IgnorePointer(
+                      child: CoincheCallStamp(
+                        key: ValueKey('callFx:${fx.id}'),
+                        action: fx.action,
+                      ),
+                    ),
+                  ),
+                // Le panneau d'annonce attend la fin des animations (#2102).
+                if (controller.isBiddingTurn && !controller.callsBusy)
                   Positioned.fill(
                     child: Padding(
                       // Marge basse : le panneau laisse la place à l'avatar sud (#2099).
@@ -219,7 +231,7 @@ class _SeatInfo extends StatelessWidget {
                   border: Border.all(color: _frameColor, width: 2),
                 ),
                 child: Text(
-                  _callText(call),
+                  coincheCallLabel(call),
                   style: const TextStyle(
                     color: _inkColor,
                     fontWeight: FontWeight.w900,
@@ -240,14 +252,6 @@ String coincheContractLabel(Contract contract) {
   final team = teamOf(contract.seat) == Team.ns ? 'Nous' : 'Eux';
   return '${contract.value} ${coincheSuitSymbol(contract.mode)}$mult · $team';
 }
-
-String _callText(BidAction call) => switch (call) {
-      PassBid() => 'Passe',
-      ContreBid() => 'Contre !',
-      SurcoincheBid() => 'Surcoinche !',
-      ValueBid(:final value, :final mode) =>
-        '$value ${coincheSuitSymbol(mode)}',
-    };
 
 class _TrickArea extends StatelessWidget {
   const _TrickArea({

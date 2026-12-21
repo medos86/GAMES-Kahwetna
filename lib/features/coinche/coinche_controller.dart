@@ -8,12 +8,24 @@ import '../../core/audio/sounds.dart';
 import '../../game/common.dart';
 import '../../core/menu/menu_models.dart';
 
+/// Une annonce à animer sur la place de son auteur (#2102).
+final class CallFx {
+  const CallFx({required this.id, required this.seat, required this.action});
+
+  final int id;
+  final Seat seat;
+  final BidAction action;
+}
+
 /// État et actions d'une partie de Coinche (logique de CoincheGameScreen.tsx).
 ///
 /// Les règles restent dans lib/game/coinche.dart. Ce contrôleur ne fait que
 /// programmer les tours de l'IA et les transitions (ramassage, fin de manche, donne),
 /// avec les mêmes délais que les useEffect du source.
 class CoincheController extends PersistentGameController {
+  /// Durée d'une animation de passe ou d'annonce (#2102).
+  static const callFxDuration = Duration(milliseconds: 900);
+
   /// Profil de chaque bot (#1459) : sud est le joueur humain, sans profil.
   static const _profiles = {
     Seat.west: CoincheProfile.prudent,
@@ -45,8 +57,21 @@ class CoincheController extends PersistentGameController {
   Timer? _timer;
   bool _disposed = false;
 
+  // Animations des annonces, une à la fois (#2102).
+  final List<CallFx> _callFxQueue = [];
+  CallFx? _activeFx;
+  Timer? _fxTimer;
+  int _fxSerial = 0;
+
   CoincheMatch get match => _match;
   RoundState get round => _round;
+
+  /// Annonce dont l'animation est en cours sur sa place, sinon null.
+  CallFx? get activeCallFx => _activeFx;
+
+  /// Vrai tant qu'une animation d'annonce est en cours ou en attente :
+  /// les bots attendent, et le panneau d'annonce du joueur reste masqué.
+  bool get callsBusy => _activeFx != null || _callFxQueue.isNotEmpty;
 
   /// Récapitulatif de la manche terminée, affiché tant qu'il n'est pas fermé.
   CoincheRoundResult? get summary => _summary;
@@ -134,6 +159,7 @@ class CoincheController extends PersistentGameController {
   /// Ferme le récapitulatif et donne la manche suivante.
   void nextRound() {
     _summary = null;
+    _clearCallFx();
     Sounds.playDeal(32);
     _setRound(dealRound(nextSeat(_round.dealer), _random));
   }
@@ -144,15 +170,50 @@ class CoincheController extends PersistentGameController {
     _summary = null;
     _choiceMode = null;
     _choiceValue = null;
+    _clearCallFx();
     Sounds.playDeal(32);
     _setRound(dealRound(firstDealer, _random));
   }
 
   void _setRound(RoundState next) {
     if (identical(next, _round)) return;
+    final prev = _round;
     _round = next;
+    _queueCallFx(prev, next);
     _reschedule();
     notifyListeners();
+  }
+
+  /// Une annonce vient d'être posée par le siège qui jouait pendant l'enchère :
+  /// on la met en file pour l'animer sur sa place (#2102).
+  void _queueCallFx(RoundState prev, RoundState next) {
+    final seat = prev.turn;
+    if (prev.phase != CoinchePhase.bidding || seat == null) return;
+    final action = next.calls[seat];
+    if (action == null) return;
+    _callFxQueue.add(CallFx(id: ++_fxSerial, seat: seat, action: action));
+    _pumpCallFx();
+  }
+
+  /// Lance l'animation suivante si aucune n'est en cours.
+  void _pumpCallFx() {
+    if (_activeFx != null || _callFxQueue.isEmpty) return;
+    _activeFx = _callFxQueue.removeAt(0);
+    _fxTimer = Timer(callFxDuration, _endCallFx);
+  }
+
+  void _endCallFx() {
+    _fxTimer = null;
+    _activeFx = null;
+    _pumpCallFx();
+    if (!_disposed) notifyListeners();
+  }
+
+  void _clearCallFx() {
+    _callFxQueue.clear();
+    _activeFx = null;
+    _fxTimer?.cancel();
+    _fxTimer = null;
   }
 
   /// Équivalent des useEffect de CoincheGameScreen : un seul minuteur actif à la fois,
@@ -228,6 +289,7 @@ class CoincheController extends PersistentGameController {
   void applySnapshot(Map<String, dynamic> json) {
     _match = CoincheMatch.fromJson(json['match'] as Map<String, dynamic>);
     _round = RoundState.fromJson(json['round'] as Map<String, dynamic>);
+    _clearCallFx();
   }
 
   @override
@@ -241,6 +303,8 @@ class CoincheController extends PersistentGameController {
     _disposed = true;
     _timer?.cancel();
     _timer = null;
+    _fxTimer?.cancel();
+    _fxTimer = null;
     super.dispose();
   }
 }
