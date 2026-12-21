@@ -71,7 +71,25 @@ class CoincheController extends PersistentGameController {
 
   /// Vrai tant qu'une animation d'annonce est en cours ou en attente :
   /// les bots attendent, et le panneau d'annonce du joueur reste masqué.
-  bool get callsBusy => _activeFx != null || _callFxQueue.isNotEmpty;
+  bool get callsBusy =>
+      _activeFx != null || _callFxQueue.isNotEmpty || _dealing;
+
+  /// Vrai pendant l'animation de distribution : ni les bots ni le joueur n'agissent (#2110).
+  bool _dealing = false;
+  bool get dealing => _dealing;
+
+  /// Pose ou lève l'attente de la distribution. À la fin, les bots reprennent leur tour.
+  void setDealing(bool value) {
+    if (_dealing == value) return;
+    _dealing = value;
+    if (value) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _reschedule();
+    }
+    if (!_disposed) notifyListeners();
+  }
 
   /// Récapitulatif de la manche terminée, affiché tant qu'il n'est pas fermé.
   CoincheRoundResult? get summary => _summary;
@@ -94,7 +112,7 @@ class CoincheController extends PersistentGameController {
   List<CoincheCard> get hand => sortHand(_round.hands[Seat.south]!);
 
   /// Identifiants des cartes jouables au tour du joueur.
-  Set<String> get legalIds => isHumanPlayTurn
+  Set<String> get legalIds => isHumanPlayTurn && !_dealing
       ? legalCards(_round, Seat.south).map((card) => card.id).toSet()
       : const <String>{};
 
@@ -221,7 +239,7 @@ class CoincheController extends PersistentGameController {
   void _reschedule() {
     _timer?.cancel();
     _timer = null;
-    if (_disposed) return;
+    if (_disposed || _dealing) return;
     final round = _round;
 
     switch (round.phase) {
