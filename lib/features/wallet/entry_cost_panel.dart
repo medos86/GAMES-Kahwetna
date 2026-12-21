@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/strings.dart';
+import '../../core/theme/comic_palette.dart';
 import '../../core/wallet/wallet_source.dart';
 import '../../core/wallet/wallet_state.dart';
+import '../../widgets/comic_button.dart';
 import 'watch_ad_for_coins.dart';
 
 /// Avant une partie en ligne (issue #1895) : coût, solde, puis « Jouer ».
@@ -26,6 +28,13 @@ class EntryCostPanel extends StatefulWidget {
 }
 
 class _EntryCostPanelState extends State<EntryCostPanel> {
+  static const _textStyle = TextStyle(
+    fontFamily: 'Nunito',
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    color: ComicPalette.ink,
+  );
+
   late final Stream<WalletState> _stream = widget.wallet.watch();
 
   void _watchAd(WalletState state) {
@@ -48,29 +57,38 @@ class _EntryCostPanelState extends State<EntryCostPanel> {
         final enough = balance >= kEntryCostCoins;
         return Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               '${Strings.walletCostLabel} '
               '$kEntryCostCoins ${Strings.walletCoins}',
               key: const ValueKey('entry-cost'),
+              textAlign: TextAlign.center,
+              style: _textStyle,
             ),
+            const SizedBox(height: 6),
             Text(
               '${Strings.walletYourBalance} $balance ${Strings.walletCoins}',
               key: const ValueKey('entry-balance'),
+              textAlign: TextAlign.center,
+              style: _textStyle,
             ),
-            const SizedBox(height: 12),
-            if (enough)
-              ElevatedButton(
-                key: const ValueKey('play-online'),
-                onPressed: widget.onPlay,
-                child: Text(Strings.walletPlayOnline),
-              )
-            else
-              ElevatedButton(
-                key: const ValueKey('watch-for-coins'),
-                onPressed: () => _watchAd(state),
-                child: Text(Strings.walletWatchAd),
-              ),
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.center,
+              child: enough
+                  ? ComicButton(
+                      key: const ValueKey('play-online'),
+                      label: Strings.walletPlayOnline,
+                      onPressed: widget.onPlay,
+                    )
+                  : ComicButton(
+                      key: const ValueKey('watch-for-coins'),
+                      label: Strings.walletWatchAd,
+                      variant: ComicButtonVariant.white,
+                      onPressed: () => _watchAd(state),
+                    ),
+            ),
           ],
         );
       },
