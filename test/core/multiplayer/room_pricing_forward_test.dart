@@ -1,4 +1,4 @@
-// Objectif et payeur transmis à la passerelle de création (tarifs 11/21, 50/100).
+// Objectif et payeur transmis à la passerelle de création.
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -38,7 +38,7 @@ class _RecordingGateway implements RoomGateway {
 }
 
 void main() {
-  test('l objectif et le payeur choisis sont transmis à la passerelle', () async {
+  test('objectif et payeur transmis à la passerelle', () async {
     final gateway = _RecordingGateway();
     final service = RoomService(gateway: gateway, random: Random(1));
 
@@ -54,7 +54,7 @@ void main() {
     expect(gateway.lastPayAll, isTrue);
   });
 
-  test('sans objectif, la passerelle reçoit null et le partage habituel', () async {
+  test('sans objectif : null et partage habituel', () async {
     final gateway = _RecordingGateway();
     final service = RoomService(gateway: gateway, random: Random(1));
 
