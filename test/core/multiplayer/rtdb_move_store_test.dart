@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/multiplayer/domino_move_sync.dart';
 import 'package:kahwetne/core/multiplayer/move_sync.dart';
 import 'package:kahwetne/core/multiplayer/reveal_sync.dart';
 import 'package:kahwetne/core/multiplayer/rtdb_move_store.dart';
@@ -66,8 +67,13 @@ void main() {
       expect(rtdbMoveKey(2).compareTo(rtdbMoveKey(10)) < 0, isTrue);
     });
 
-    test('le flag RTDB est désactivé par défaut (#2123)', () {
+    test('les flags RTDB sont désactivés par défaut (#2123)', () {
       expect(kRtdbChkobbaMoves, isFalse);
+      expect(kRtdbDominoMoves, isFalse);
+    });
+
+    test('les coups de Domino sont sous domino_moves/{code}', () {
+      expect(rtdbDominoMovesPath('ABC123'), 'domino_moves/ABC123');
     });
   });
 
@@ -111,6 +117,32 @@ void main() {
       };
       final moves = decodeRtdbMoves(raw, 0);
       expect([for (final m in moves) m.index], [0]);
+    });
+  });
+
+  group('decodeRtdbDominoMoves (#2123)', () {
+    test('trie et filtre les coups de Domino', () {
+      final raw = <Object?, Object?>{
+        '000001': {'index': 1, 'playerId': 'p1', 'kind': 'pass'},
+        '000000': {
+          'index': 0,
+          'playerId': 'p2',
+          'kind': 'play',
+          'tileId': '3-4',
+          'side': 'left',
+        },
+      };
+      final moves = decodeRtdbDominoMoves(raw, 0);
+      expect([for (final m in moves) m.index], [0, 1]);
+      expect(moves.first.side, 'left');
+      expect(moves.last.tileId, isNull);
+    });
+
+    test('ignore un coup de Domino mal formé', () {
+      final raw = <Object?, Object?>{
+        '000000': {'index': 0, 'playerId': 'p1'},
+      };
+      expect(decodeRtdbDominoMoves(raw, 0), isEmpty);
     });
   });
 
@@ -201,6 +233,26 @@ void main() {
       db.valueCtrl.add(true);
       expect(await next, [false, true]);
       expect(db.lastPath, '.info/connected');
+    });
+  });
+
+  group('RtdbDominoMoveStore (#2123)', () {
+    test('append écrit le coup à domino_moves/{code}/{index}', () async {
+      final db = FakeRtdbMoveDb();
+      final store = RtdbDominoMoveStore(db: db, roomCode: 'ABC123');
+      await store.append(
+        const DominoMoveRecord(index: 5, playerId: 'p1', kind: 'draw'),
+      );
+      expect(db.written.keys, ['domino_moves/ABC123/000005']);
+      expect(db.written['domino_moves/ABC123/000005']!['kind'], 'draw');
+    });
+
+    test('watchMovesFrom écoute depuis la clé demandée', () {
+      final db = FakeRtdbMoveDb();
+      final store = RtdbDominoMoveStore(db: db, roomCode: 'ABC123');
+      store.watchMovesFrom(3);
+      expect(db.lastPath, 'domino_moves/ABC123');
+      expect(db.lastStartAtKey, '000003');
     });
   });
 }

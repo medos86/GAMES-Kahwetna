@@ -1,11 +1,16 @@
 import 'package:firebase_database/firebase_database.dart';
 
+import 'domino_move_sync.dart';
 import 'move_sync.dart';
 import 'reveal_sync.dart';
 
 /// Coups de Chkobba en ligne sur Realtime Database (issue #2123).
 /// Désactivé par défaut : activer avec --dart-define=RTDB_CHKOBBA_MOVES=true.
 const bool kRtdbChkobbaMoves = bool.fromEnvironment('RTDB_CHKOBBA_MOVES');
+
+/// Active les coups de Domino en ligne sur Realtime Database (issue #2123).
+/// Désactivé par défaut : --dart-define=RTDB_DOMINO_MOVES=true.
+const bool kRtdbDominoMoves = bool.fromEnvironment('RTDB_DOMINO_MOVES');
 
 /// Clé d'un coup dans Realtime Database : son numéro sur 6 chiffres
 /// (ordre lexicographique = ordre de jeu, comme dans firestore_move_store.dart).
@@ -14,30 +19,68 @@ String rtdbMoveKey(int index) => index.toString().padLeft(6, '0');
 /// Chemin RTDB des coups d'une salle : moves/{code}/{index}.
 String rtdbMovesPath(String roomCode) => 'moves/$roomCode';
 
+/// Chemin RTDB des coups de Domino d'une salle : domino_moves/{code}/{index}.
+String rtdbDominoMovesPath(String roomCode) => 'domino_moves/$roomCode';
+
 /// Chemin RTDB de la révélation courante d'une salle : reveal/{code}.
 String rtdbRevealPath(String roomCode) => 'reveal/$roomCode';
 
-/// Décode les coups lus en RTDB (clé → valeur).
+/// Décode des enfants RTDB (clé → valeur) en enregistrements.
 /// - Ignore les entrées mal formées au lieu de faire échouer tout le flux.
-/// - Garde les coups d'index supérieur ou égal à [from] (#1691), triés par index.
-/// RTDB ne stocke pas les listes vides : un coup sans carte prise est relu sans
-/// `tableIds`, on le remet à une liste vide avant décodage.
-List<MoveRecord> decodeRtdbMoves(Map<Object?, Object?>? raw, int from) {
-  if (raw == null) return const [];
-  final moves = <MoveRecord>[];
+/// - Garde les enregistrements d'index supérieur ou égal à [from] (#1691), triés par index.
+/// [normalize] corrige la donnée avant décodage (ex. listes vides absentes en RTDB).
+List<T> _decodeChildren<T>(
+  Map<Object?, Object?>? raw,
+  int from,
+  T Function(Map<String, dynamic>) fromJson,
+  int Function(T) indexOf, {
+  Map<String, dynamic> Function(Map<String, dynamic>)? normalize,
+}) {
+  if (raw == null) return const <T>[];
+  final records = <T>[];
   for (final value in raw.values) {
     if (value is! Map) continue;
-    final json = Map<String, dynamic>.from(value);
-    json['tableIds'] ??= <dynamic>[];
+    var json = Map<String, dynamic>.from(value);
+    if (normalize != null) json = normalize(json);
     try {
-      final move = MoveRecord.fromJson(json);
-      if (move.index >= from) moves.add(move);
+      final record = fromJson(json);
+      if (indexOf(record) >= from) records.add(record);
     } on FormatException {
       continue;
     }
   }
-  moves.sort((a, b) => a.index.compareTo(b.index));
-  return moves;
+  records.sort((a, b) => indexOf(a).compareTo(indexOf(b)));
+  return records;
+}
+
+/// Décode les coups de Chkobba lus en RTDB.
+/// RTDB ne stocke pas les listes vides : un coup sans carte prise est relu sans
+/// `tableIds`, on le remet à une liste vide avant décodage.
+List<MoveRecord> decodeRtdbMoves(Map<Object?, Object?>? raw, int from) {
+  return _decodeChildren<MoveRecord>(
+    raw,
+    from,
+    MoveRecord.fromJson,
+    (move) => move.index,
+    normalize: (json) {
+      json['tableIds'] ??= <dynamic>[];
+      return json;
+    },
+  );
+}
+
+/// Décode les coups de Domino lus en RTDB. Les champs absents (tuile, côté) sont
+/// déjà omis à l'écriture, donc aucune normalisation n'est nécessaire.
+List<DominoMoveRecord> decodeRtdbDominoMoves(
+  Map<Object?, Object?>? raw,
+  int from,
+) {
+  return _decodeChildren<DominoMoveRecord>(
+    raw,
+    from,
+    DominoMoveRecord.fromJson,
+    (move) => move.index,
+  );
 }
 
 /// Décode la révélation lue en RTDB. Null si absente ou mal formée.
@@ -144,5 +187,29 @@ class RtdbMoveStore implements MoveStore, RevealStore {
   /// Vrai quand cet appareil est connecté à Realtime Database (équivalent de watchOnline).
   Stream<bool> watchOnline() {
     return db.watchValue('.info/connected').map((value) => value == true);
+  }
+}
+
+/// Coups de Domino stockés dans Realtime Database sous domino_moves/{code}/{index} (#2123).
+/// Même contrat que FirestoreDominoMoveStore : un index ne peut être écrit qu'une fois.
+class RtdbDominoMoveStore implements DominoMoveStore {
+  RtdbDominoMoveStore({required this.db, required this.roomCode});
+
+  final RtdbMoveDb db;
+  final String roomCode;
+
+  @override
+  Future<void> append(DominoMoveRecord move) {
+    final path = '${rtdbDominoMovesPath(roomCode)}/${rtdbMoveKey(move.index)}';
+    return db.set(path, move.toJson());
+  }
+
+  @override
+  Stream<List<DominoMoveRecord>> watchMovesFrom(int index) {
+    final raw = db.watchChildren(
+      rtdbDominoMovesPath(roomCode),
+      startAtKey: rtdbMoveKey(index),
+    );
+    return raw.map((data) => decodeRtdbDominoMoves(data, index));
   }
 }

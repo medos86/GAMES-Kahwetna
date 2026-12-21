@@ -74,6 +74,38 @@ describe('coups (moves)', () => {
   });
 });
 
+describe('coups de Domino (domino_moves)', () => {
+  const validDomino = { index: 0, playerId: 'p1', kind: 'pass' };
+
+  it('un membre lit les coups de Domino de sa salle', async () => {
+    const db = env.authenticatedContext('bob').database();
+    await assertSucceeds(get(ref(db, 'domino_moves/ROOM1')));
+  });
+
+  it('un non-membre ne lit pas les coups de Domino', async () => {
+    const db = env.authenticatedContext('mallory').database();
+    await assertFails(get(ref(db, 'domino_moves/ROOM1')));
+  });
+
+  it('un membre écrit un coup de Domino valide', async () => {
+    const db = env.authenticatedContext('alice').database();
+    await assertSucceeds(set(ref(db, 'domino_moves/ROOM1/000000'), validDomino));
+  });
+
+  it('un coup de Domino ne peut pas être réécrit', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'domino_moves/ROOM1/000000'), validDomino);
+    });
+    const db = env.authenticatedContext('alice').database();
+    await assertFails(set(ref(db, 'domino_moves/ROOM1/000000'), { ...validDomino, kind: 'draw' }));
+  });
+
+  it('un non-membre n écrit pas de coup de Domino', async () => {
+    const db = env.authenticatedContext('mallory').database();
+    await assertFails(set(ref(db, 'domino_moves/ROOM1/000000'), validDomino));
+  });
+});
+
 describe('révélation (reveal)', () => {
   it('un membre publie la révélation', async () => {
     const db = env.authenticatedContext('alice').database();
