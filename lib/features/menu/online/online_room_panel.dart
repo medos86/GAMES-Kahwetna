@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/multiplayer/domino_move_sync.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
+import '../../../core/multiplayer/online_game.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_round_ack_store.dart';
@@ -22,6 +24,8 @@ import '../../friends/live_friends_screen.dart';
 import '../../chkobba/online/online_chkobba_session.dart';
 import '../../chkobba/online/online_chkobba_view.dart';
 import '../../chkobba/online/online_phase.dart';
+import '../../domino/online/online_domino_deps.dart';
+import '../../domino/online/online_domino_room.dart';
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
@@ -100,7 +104,15 @@ class OnlineRoomPanel extends StatefulWidget {
     this.openRoomCode,
     this.onRoomOpened,
     this.friendsScreen = buildLiveFriendsList,
+    this.game = chkobbaGame,
+    this.onDominoStarted,
   });
+
+  /// Jeu du panneau : Chkobba (salle en plateau) ou Domino (même écran, partie Domino).
+  final OnlineGame game;
+
+  /// Domino : appelé quand la partie est prête, pour ouvrir l'écran de jeu.
+  final void Function(DominoOnlineMatch match)? onDominoStarted;
 
   /// Fabrique des dépendances, injectable pour les tests.
   final OnlineDeps Function()? deps;
@@ -251,6 +263,10 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
     bool autoShare = false,
   }) {
     if (!mounted) return;
+    if (widget.game.id == dominoGame.id) {
+      _openDomino(code);
+      return;
+    }
     final uid = _uid;
     final starter = deps.startChkobba;
     unawaited(saveActiveRoom(code));
@@ -278,6 +294,34 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
             onLeave: deps.leaveChkobba == null
                 ? null
                 : () => deps.leaveChkobba!(code),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Salle Domino : même écran (amis, défis), la salle attend l'adversaire puis lance la partie.
+  void _openDomino(String code) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (pageContext) => Scaffold(
+            appBar: AppBar(title: const Text('Domino en ligne')),
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: SingleChildScrollView(
+                  child: OnlineDominoRoom(
+                    deps: liveOnlineDominoDeps(),
+                    initialCode: code,
+                    onStarted: (match) {
+                      Navigator.of(pageContext).pop();
+                      widget.onDominoStarted?.call(match);
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

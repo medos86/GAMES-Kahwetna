@@ -19,6 +19,7 @@ import '../settings/profile_screen.dart';
 import '../../core/wallet/wallet_source.dart';
 import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
+import '../../core/multiplayer/online_game.dart';
 import '../friends/live_friends_screen.dart';
 import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
@@ -43,8 +44,6 @@ import 'main_menu/game_carousel.dart';
 import 'online/chkobba_table_cards.dart';
 import '../domino/domino_controller.dart';
 import '../domino/domino_screen.dart';
-import '../domino/online/online_domino_deps.dart';
-import '../domino/online/online_domino_room.dart';
 import '../../core/multiplayer/domino_move_sync.dart';
 import 'online/online_room_panel.dart';
 import '../stats/game_stats_entry.dart';
@@ -678,10 +677,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
+                        // Domino en ligne : même écran que Chkobba (amis, défis, invitations).
                         if (isDomino && _dominoOnline)
-                          OnlineDominoRoom(
-                            deps: liveOnlineDominoDeps(),
-                            onStarted: _startOnlineDomino,
+                          OnlineRoomPanel(
+                            game: dominoGame,
+                            friendsScreen: (onRoomCode) => buildLiveFriendsList(
+                              onRoomCode,
+                              game: dominoGame,
+                            ),
+                            onDominoStarted: _startOnlineDomino,
                           ),
                         // Panneau en ligne gardé monté (masqué hors « En ligne ») :
                         // bascule Solo/En ligne sans rechargement ni flash du panneau.
