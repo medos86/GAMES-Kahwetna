@@ -40,13 +40,19 @@ class ComicNavPill extends StatelessWidget {
         children: [
           Icon(icon, size: iconSize, color: ComicPalette.ink),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: fontSize,
-              letterSpacing: 0.8,
-              color: ComicPalette.ink,
+          // Flexible : si la place manque (ex. AppBar étroit), le libellé
+          // rétrécit au lieu de faire déborder la Row.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: fontSize,
+                letterSpacing: 0.8,
+                color: ComicPalette.ink,
+              ),
             ),
           ),
         ],
