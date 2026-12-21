@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
+import '../../../core/wallet/wallet_source.dart';
 import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
@@ -30,7 +31,11 @@ class OnlineChkobbaView extends StatefulWidget {
     this.onCancel,
     this.autoShare = false,
     this.myUid,
+    this.wallet,
   });
+
+  /// Mon portefeuille : mes pièces s'affichent pendant la partie (#2149).
+  final WalletSource? wallet;
 
   final String roomCode;
 
@@ -263,6 +268,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         targetScore: controller.targetScore,
         mode: controller.mode,
         opponentName: _opponentName,
+        wallet: widget.wallet,
       );
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;
