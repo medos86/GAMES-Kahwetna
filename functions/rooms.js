@@ -6,7 +6,7 @@
 // Miroir de lib/core/multiplayer/room_service.dart (decideJoin) et room_data.dart.
 
 const { debitEntry, reserveEntry, WalletError, ledgerEntry, writeLedger, ENTRY_COST } = require('./wallet');
-const { entryCostFor } = require('./pricing');
+const { entryCostFor, defaultTargetFor } = require('./pricing');
 
 const ROOM_PLAYER_COUNT = 2;
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -39,7 +39,7 @@ function decideJoin(players, uid) {
 const ONLINE_GAME_IDS = ['chkobba'];
 const isOnlineGameId = (id) => ONLINE_GAME_IDS.includes(id);
 
-async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = 11, payAll = false }) {
+async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = defaultTargetFor(gameId), payAll = false }) {
   // Coût selon l'objectif (11/21 Chkobba, 50/100 Domino). Objectif inconnu : PricingError.
   const cost = entryCostFor(gameId, target);
   // payAll : l'invitant paie les deux parts (issue « invitant paie tout »). Réservé dès l'envoi.

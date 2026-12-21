@@ -16,6 +16,8 @@ class _RecordingGateway implements RoomGateway {
     String playerId,
     String name, {
     String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
   }) async {
     lastGameId = gameId;
     return true;

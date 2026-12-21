@@ -73,8 +73,15 @@ class _FakeRooms implements RoomGateway {
   String? lastGameId;
 
   @override
-  Future<bool> createRoom(String code, String uid, String playerId, String name,
-      {String gameId = 'chkobba'}) async {
+  Future<bool> createRoom(
+    String code,
+    String uid,
+    String playerId,
+    String name, {
+    String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
+  }) async {
     players[code] = [uid];
     lastGameId = gameId;
     return true;

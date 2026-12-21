@@ -34,6 +34,8 @@ abstract interface class RoomGateway {
     String playerId,
     String name, {
     String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
   });
 
   /// Fait rejoindre la salle si elle a une place libre.
@@ -86,12 +88,21 @@ class RoomService {
     String playerId, {
     String name = '',
     String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
   }) async {
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       final code = generateRoomCode(random: random);
       try {
-        if (await gateway.createRoom(code, uid, playerId, name,
-            gameId: gameId)) {
+        if (await gateway.createRoom(
+          code,
+          uid,
+          playerId,
+          name,
+          gameId: gameId,
+          target: target,
+          payAll: payAll,
+        )) {
           return code;
         }
       } on ConnectionLostException {

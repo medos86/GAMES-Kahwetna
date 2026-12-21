@@ -200,7 +200,7 @@ exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
   const gameId = request.data?.gameId ?? 'chkobba';
   if (!rooms.isOnlineGameId(gameId)) throw new HttpsError('invalid-argument', 'Jeu inconnu');
-  const target = request.data?.target ?? 11;
+  const target = request.data?.target ?? require('./pricing').defaultTargetFor(gameId);
   try {
     return await rooms.createRoomPaid(getFirestore(), {
       ...args,

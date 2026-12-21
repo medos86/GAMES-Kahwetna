@@ -19,6 +19,8 @@ class _FakeGateway implements RoomGateway {
     String playerId,
     String name, {
     String gameId = 'chkobba',
+    int? target,
+    bool payAll = false,
   }) async {
     createdGameId = gameId;
     return true;
