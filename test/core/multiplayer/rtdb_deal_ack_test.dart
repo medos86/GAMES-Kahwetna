@@ -80,7 +80,9 @@ void main() {
       final db = FakeRtdbMoveDb();
       final store = RtdbDealStore(db: db, roomCode: 'ABC123');
       final next = store.readAll();
-      db.valueCtrl.add({'alice': {'commitment': 'abc'}});
+      db.valueCtrl.add({
+        'alice': {'commitment': 'abc'},
+      });
       final deal = await next;
       expect(deal['alice']?.commitment, 'abc');
       expect(db.lastPath, 'deal/ABC123');
@@ -91,7 +93,9 @@ void main() {
       final store = RtdbDealStore(db: db, roomCode: 'ABC123');
       final count = store.changes.take(2).toList();
       db.valueCtrl.add(null);
-      db.valueCtrl.add({'alice': {'commitment': 'abc'}});
+      db.valueCtrl.add({
+        'alice': {'commitment': 'abc'},
+      });
       expect((await count).length, 2);
     });
   });
