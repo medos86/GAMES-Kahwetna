@@ -14,7 +14,7 @@ ChkobbaState makeState({
   Player? lastCapturer,
   Map<Player, List<ChkobbaCard>>? won,
   Map<Player, int>? scores,
-  int? target,
+  int target = 11,
 }) {
   return ChkobbaState(
     targetScore: target,
