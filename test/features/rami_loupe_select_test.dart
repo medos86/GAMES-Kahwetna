@@ -63,7 +63,7 @@ void main() {
   });
 
 
-  test('selectOnly ne sélectionne qu\'une carte d\'un paquet lié', () {
+  test("selectOnly ne sélectionne qu'une carte d'un paquet lié", () {
     final c = controllerWith([card('a'), card('b'), card('c')]);
     c.tap('a');
     c.tap('b');
