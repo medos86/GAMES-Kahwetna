@@ -10,9 +10,9 @@ class _Press {
   final String? fromMeld;
   final rules.RamiCard? card;
   bool active = false;
-  // Loupe au toucher (appui maintenu sur la main) : le délai, et l'état une fois affichée.
-  Timer? loupeTimer;
-  bool loupe = false;
+  // Appui maintenu sur la main : délai avant la sélection, et état une fois atteint.
+  Timer? holdTimer;
+  bool held = false;
 }
 
 /// Carte en cours de glisser : position dans le corps de l'écran et cible survolée.

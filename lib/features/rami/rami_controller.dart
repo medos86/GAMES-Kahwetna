@@ -296,7 +296,7 @@ class RamiController extends PersistentGameController {
     notifyListeners();
   }
 
-  /// Loupe : la carte [id] devient la seule sélectionnée (les autres sont désélectionnées).
+  /// La carte [id] devient la seule sélectionnée (les autres sont désélectionnées).
   /// Sans effet si elle est déjà seule sélectionnée.
   void selectOnly(String id) {
     if (!canPlay) return;
@@ -305,6 +305,12 @@ class RamiController extends PersistentGameController {
       ..clear()
       ..add(id);
     notifyListeners();
+  }
+
+  /// Appui maintenu : sélectionne la carte, sans retirer la sélection déjà faite.
+  void selectHeld(String id) {
+    if (_selected.contains(id)) return;
+    selectOnly(id);
   }
 
   void drawFromStock() {
