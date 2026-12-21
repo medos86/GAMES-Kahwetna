@@ -15,16 +15,16 @@ class ComicBackLeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Pas d'Align ici : il prendrait toute la place disponible et la zone
+    // tactile ne serait plus sur la pastille. Le Padding ne prend que sa taille.
     return Padding(
       padding: const EdgeInsets.only(left: 12),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Pressable(
-          semanticLabel: Strings.menuBack,
-          pressedScale: 0.92,
-          onTap: onBack ?? () => Navigator.of(context).maybePop(),
-          child: ComicNavPill(label: Strings.menuBack),
-        ),
+      child: Pressable(
+        semanticLabel: Strings.menuBack,
+        pressedScale: 0.92,
+        onTap: onBack ?? () => Navigator.of(context).maybePop(),
+        // Le libellé vient du Semantics du Pressable : on évite un doublon.
+        child: ExcludeSemantics(child: ComicNavPill(label: Strings.menuBack)),
       ),
     );
   }
