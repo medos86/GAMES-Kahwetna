@@ -37,6 +37,15 @@
         ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
         ".validate": "newData.val() == null || newData.hasChildren(['index', 'playerId', 'cardId'])"
       }
+    },
+    "domino_moves": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        "$index": {
+          ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true && !data.exists()",
+          ".validate": "newData.hasChildren(['index', 'playerId', 'kind']) && newData.child('index').isNumber() && newData.child('playerId').isString() && newData.child('kind').isString()"
+        }
+      }
     }
   }
 }
