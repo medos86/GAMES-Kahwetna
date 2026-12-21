@@ -46,6 +46,24 @@
           ".validate": "newData.hasChildren(['index', 'playerId', 'kind']) && newData.child('index').isNumber() && newData.child('playerId').isString() && newData.child('kind').isString()"
         }
       }
+    },
+    "deal": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        "$uid": {
+          ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true && auth.uid === $uid && (!data.child('commitment').exists() || newData.child('commitment').val() === data.child('commitment').val())",
+          ".validate": "(!newData.child('commitment').exists() || newData.child('commitment').isString()) && (!newData.child('seed').exists() || newData.child('seed').isString())"
+        }
+      }
+    },
+    "acks": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        "$key": {
+          ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true && !data.exists()",
+          ".validate": "newData.hasChildren(['round', 'playerId']) && newData.child('round').isNumber() && newData.child('playerId').isString() && newData.child('playerId').val() === auth.uid"
+        }
+      }
     }
   }
 }

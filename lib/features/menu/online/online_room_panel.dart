@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/multiplayer/domino_move_sync.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/online_game.dart';
+import '../../../core/multiplayer/deal_sync.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_move_store.dart';
 import '../../../core/multiplayer/firestore_round_ack_store.dart';
@@ -15,7 +16,9 @@ import '../../../core/multiplayer/own_hold.dart';
 import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/reveal_sync.dart';
+import '../../../core/multiplayer/round_ack_sync.dart';
 import '../../../core/multiplayer/room_service.dart';
+import '../../../core/multiplayer/rtdb_deal_store.dart';
 import '../../../core/multiplayer/rtdb_move_store.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/services/active_room_store.dart';
@@ -71,21 +74,15 @@ OnlineDeps liveOnlineDeps() {
       );
       presences[code] = presence;
       unawaited(presence.start().catchError((_) {}));
-      final moves = _chkobbaMoves(code);
+      final stores = _chkobbaStores(code);
       return startOnlineChkobba(
-        dealStore: FirestoreDealStore(
-          db: FirebaseFirestore.instance,
-          roomCode: code,
-        ),
-        moveStore: moves.moves,
-        revealStore: moves.reveals,
-        ackStore: FirestoreRoundAckStore(
-          db: FirebaseFirestore.instance,
-          roomCode: code,
-        ),
+        dealStore: stores.deals,
+        moveStore: stores.moves,
+        revealStore: stores.reveals,
+        ackStore: stores.acks,
         myUid: uid,
         players: players,
-        onlineStatus: moves.online,
+        onlineStatus: stores.online,
       );
     },
     leaveChkobba: (code) async {
@@ -424,17 +421,25 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
   }
 }
 
-/// Coups, révélation et état de connexion d'une partie de Chkobba (#2123).
+/// Stores d'une partie de Chkobba en ligne (#2123) : coups, révélation, connexion, donne et accords.
 /// Realtime Database si le flag kRtdbChkobbaMoves est activé, sinon Firestore (comportement actuel).
-({MoveStore moves, RevealStore reveals, Stream<bool> online}) _chkobbaMoves(
-  String code,
-) {
+({
+  MoveStore moves,
+  RevealStore reveals,
+  Stream<bool> online,
+  DealStore deals,
+  RoundAckStore acks,
+}) _chkobbaStores(String code) {
   if (kRtdbChkobbaMoves) {
-    final rtdb = RtdbMoveStore(
-      db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
-      roomCode: code,
+    final db = FirebaseRtdbMoveDb(FirebaseDatabase.instance);
+    final rtdb = RtdbMoveStore(db: db, roomCode: code);
+    return (
+      moves: rtdb,
+      reveals: rtdb,
+      online: rtdb.watchOnline(),
+      deals: RtdbDealStore(db: db, roomCode: code),
+      acks: RtdbRoundAckStore(db: db, roomCode: code),
     );
-    return (moves: rtdb, reveals: rtdb, online: rtdb.watchOnline());
   }
   final firestore = FirestoreMoveStore(
     db: FirebaseFirestore.instance,
@@ -444,5 +449,13 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
     moves: firestore,
     reveals: firestore,
     online: firestore.watchOnline(),
+    deals: FirestoreDealStore(
+      db: FirebaseFirestore.instance,
+      roomCode: code,
+    ),
+    acks: FirestoreRoundAckStore(
+      db: FirebaseFirestore.instance,
+      roomCode: code,
+    ),
   );
 }

@@ -126,6 +126,49 @@ describe('révélation (reveal)', () => {
   });
 });
 
+describe('donne (deal) et accords (acks)', () => {
+  it('un membre écrit sa propre donne', async () => {
+    const db = env.authenticatedContext('alice').database();
+    await assertSucceeds(set(ref(db, 'deal/ROOM1/alice/commitment'), 'abc'));
+  });
+
+  it('un joueur n écrit pas la donne d un autre', async () => {
+    const db = env.authenticatedContext('bob').database();
+    await assertFails(set(ref(db, 'deal/ROOM1/alice/commitment'), 'abc'));
+  });
+
+  it('un engagement ne peut pas être changé', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'deal/ROOM1/alice'), { commitment: 'abc' });
+    });
+    const db = env.authenticatedContext('alice').database();
+    await assertFails(set(ref(db, 'deal/ROOM1/alice/commitment'), 'xyz'));
+  });
+
+  it('un membre lit la donne de sa salle', async () => {
+    const db = env.authenticatedContext('bob').database();
+    await assertSucceeds(get(ref(db, 'deal/ROOM1')));
+  });
+
+  it('un membre accepte la manche en son nom', async () => {
+    const db = env.authenticatedContext('alice').database();
+    await assertSucceeds(set(ref(db, 'acks/ROOM1/1_alice'), { round: 1, playerId: 'alice' }));
+  });
+
+  it('un membre ne peut pas accepter au nom d un autre', async () => {
+    const db = env.authenticatedContext('bob').database();
+    await assertFails(set(ref(db, 'acks/ROOM1/1_alice'), { round: 1, playerId: 'alice' }));
+  });
+
+  it('un accord ne peut pas être réécrit', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await set(ref(ctx.database(), 'acks/ROOM1/1_alice'), { round: 1, playerId: 'alice' });
+    });
+    const db = env.authenticatedContext('alice').database();
+    await assertFails(set(ref(db, 'acks/ROOM1/1_alice'), { round: 1, playerId: 'alice' }));
+  });
+});
+
 describe('liste des membres (members)', () => {
   it('un joueur ne peut pas s ajouter à une salle', async () => {
     const db = env.authenticatedContext('mallory').database();
