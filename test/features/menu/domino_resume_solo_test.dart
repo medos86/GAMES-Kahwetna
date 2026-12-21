@@ -28,6 +28,9 @@ Future<List<LaunchRequest>> _pumpMenuWithDominoSave(
     MaterialApp(home: MainMenuScreen(onPlay: launched.add)),
   );
   await tester.pump(const Duration(milliseconds: 300));
+  // Une carte non centrée fait défiler le carrousel ; un second appui sélectionne le jeu.
+  await tester.tap(find.text('Domino').first);
+  await tester.pump(const Duration(milliseconds: 1500));
   await tester.tap(find.text('Domino').first);
   await tester.pump(const Duration(milliseconds: 500));
   tester.takeException();
