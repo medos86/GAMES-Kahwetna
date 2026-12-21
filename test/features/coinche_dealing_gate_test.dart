@@ -20,7 +20,10 @@ void main() {
       expect(c.callsBusy, isTrue);
       c.callBid(const PassBid()); // l'humain passe : tour de l'ouest
       expect(c.round.turn, Seat.west);
-      expect(async.pendingTimers, isEmpty);
+      // Seule l'animation de l'annonce de l'humain tourne : aucun bot ne joue.
+      async.elapse(const Duration(seconds: 5));
+      expect(c.round.calls[Seat.west], isNull);
+      expect(c.round.turn, Seat.west);
       c.dispose();
     });
   });
