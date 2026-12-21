@@ -25,9 +25,7 @@ void main() {
     },
   );
 
-  testWidgets('ComicNavPill affiche le libellé en encre sur fond jaune', (
-    tester,
-  ) async {
+  testWidgets('pastille BD jaune', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: ComicNavPill(label: 'Retour')),
