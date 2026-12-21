@@ -206,6 +206,7 @@ exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
       ...args,
       gameId,
       target,
+      payAll: request.data?.payAll === true,
       now: Date.now(),
       createdAt: FieldValue.serverTimestamp(),
     });
