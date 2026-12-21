@@ -11,7 +11,11 @@ class _Header extends StatelessWidget {
     this.onFriends,
     this.pendingRequests = 0,
     this.wallet,
+    this.onIdentityTap,
   });
+
+  /// Ouvre le Profil (issue #2141) : tap sur l'avatar ou le pseudo de la pastille.
+  final VoidCallback? onIdentityTap;
 
   /// Solde affiché dans le bloc profil (issue #1934). Null : pas de pièces affichées.
   final WalletSource? wallet;
@@ -35,7 +39,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Solde seul sur l'écran principal (#1960) : pièce + nombre, sans avatar ni pseudo.
+    // Pastille sur l'écran principal (#1960, #2141) : avatar + pseudo, puis pièces.
     final showBalance = screen == _MenuScreen.menu && wallet != null;
     return Row(
       children: [
@@ -46,6 +50,9 @@ class _Header extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: CoinBalancePill(
                 wallet: wallet,
+                name: profile?.name,
+                avatarId: profile?.avatarId,
+                onProfileTap: onIdentityTap,
                 onTap: onProfileTap ?? () {},
               ),
             ),

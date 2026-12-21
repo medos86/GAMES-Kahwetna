@@ -129,4 +129,58 @@ void main() {
     expect(label.right, lessThanOrEqualTo(pill.right));
     expect(pill.right, lessThanOrEqualTo(360 - 52 - 10 - 52));
   });
+
+  group('avatar et pseudo (#2141)', () {
+    testWidgets('affiche le pseudo et ouvre le Profil', (tester) async {
+      var profileTaps = 0;
+      var walletTaps = 0;
+      await tester.pumpWidget(_host(CoinBalancePill(
+        wallet: _FakeWallet(42),
+        name: 'Sfaxi',
+        avatarId: 'lion',
+        onProfileTap: () => profileTaps++,
+        onTap: () => walletTaps++,
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('SFAXI'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pill-profile')));
+      expect(profileTaps, 1);
+      expect(walletTaps, 0);
+      await tester.tap(find.text('42'));
+      expect(walletTaps, 1);
+      expect(profileTaps, 1);
+    });
+
+    testWidgets('pseudo vide : pas de zone profil', (tester) async {
+      await tester.pumpWidget(_host(CoinBalancePill(
+        wallet: _FakeWallet(7),
+        name: '   ',
+        avatarId: 'lion',
+        onProfileTap: () {},
+        onTap: () {},
+      )));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pill-profile')), findsNothing);
+      expect(find.text('7'), findsOneWidget);
+    });
+
+    testWidgets('sans onProfileTap : pas de zone profil', (tester) async {
+      await tester.pumpWidget(_host(CoinBalancePill(
+        wallet: _FakeWallet(7),
+        name: 'Sfaxi',
+        avatarId: 'lion',
+        onTap: () {},
+      )));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pill-profile')), findsNothing);
+    });
+
+    test('shortName tronque les pseudos longs et garde les courts', () {
+      expect(CoinBalancePill.shortName('  Sfaxi  '), 'Sfaxi');
+      expect(CoinBalancePill.shortName(''), '');
+      expect(CoinBalancePill.shortName('   '), '');
+      expect(CoinBalancePill.shortName('0123456789'), '0123456789');
+      expect(CoinBalancePill.shortName('Sfaxi_Lion_2026'), 'Sfaxi_Lion…');
+    });
+  });
 }

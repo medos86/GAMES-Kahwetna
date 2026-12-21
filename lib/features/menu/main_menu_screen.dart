@@ -522,6 +522,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                     profile: _profile,
                                     wallet: widget.wallet,
                                     onProfileTap: _openWallet,
+                                    onIdentityTap: _openProfile,
                                     onFriends: _screen == _MenuScreen.menu
                                         ? _openFriends
                                         : null,
