@@ -25,7 +25,7 @@ void main() {
     expect(entryPayerAmount('domino', 100, payAll: true), 40);
   });
 
-  test('montant par défaut avant tout choix : je paie tout, 20 pour Chkobba', () {
+  test('montant par défaut : je paie tout, 20', () {
     expect(entryDefaultPayerAmount('chkobba'), 20);
     expect(entryDefaultPayerAmount('domino'), 20);
   });
