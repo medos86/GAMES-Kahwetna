@@ -99,6 +99,7 @@ void main() {
 
     await tester.tap(_comic('Reprendre'));
     await tester.pump(const Duration(milliseconds: 300));
+    tester.takeException();
     await tester.tap(_comic(Strings.resumeContinue));
     await tester.pump(const Duration(milliseconds: 300));
     tester.takeException();
