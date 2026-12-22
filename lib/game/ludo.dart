@@ -258,6 +258,7 @@ class LudoState {
     required this.rollId,
     required this.diceOwner,
     required this.note,
+    required this.seats,
   });
 
   factory LudoState.fromJson(Map<String, dynamic> json) => LudoState(
@@ -280,6 +281,13 @@ class LudoState {
         note: json['note'] == null
             ? null
             : LudoNote.fromJson(json['note'] as Map<String, dynamic>),
+        // Sauvegardes d'avant les places variables : les 4 couleurs.
+        seats: json['seats'] == null
+            ? LudoColor.values
+            : [
+                for (final c in json['seats'] as List)
+                  LudoColor.values.byName(c as String),
+              ],
       );
 
   final List<Token> tokens;
@@ -292,6 +300,9 @@ class LudoState {
   final LudoColor? diceOwner;
   final LudoNote? note;
 
+  /// Couleurs présentes dans la partie, dans l'ordre des tours.
+  final List<LudoColor> seats;
+
   /// Les champs nullables (dice, diceOwner, note) se remettent à null avec une valeur explicite.
   LudoState copyWith({
     List<Token>? tokens,
@@ -303,6 +314,7 @@ class LudoState {
     int? rollId,
     Object? diceOwner = _unset,
     Object? note = _unset,
+    List<LudoColor>? seats,
   }) {
     return LudoState(
       tokens: tokens ?? this.tokens,
@@ -316,6 +328,7 @@ class LudoState {
           ? this.diceOwner
           : diceOwner as LudoColor?,
       note: identical(note, _unset) ? this.note : note as LudoNote?,
+      seats: seats ?? this.seats,
     );
   }
 
@@ -329,6 +342,7 @@ class LudoState {
         'rollId': rollId,
         'diceOwner': diceOwner?.name,
         'note': note?.toJson(),
+        'seats': [for (final c in seats) c.name],
       };
 }
 
@@ -336,21 +350,30 @@ class LudoState {
 // Règles
 // ---------------------------------------------------------------------------
 
-LudoState newLudoGame([LudoColor starter = LudoColor.blue]) => LudoState(
-      tokens: [
-        for (final color in LudoColor.values)
-          for (var slot = 0; slot < 4; slot++)
-            Token(id: '${color.name}-$slot', color: color, progress: 0),
-      ],
-      turn: starter,
-      phase: LudoPhase.roll,
-      dice: null,
-      sixes: 0,
-      rankings: const [],
-      rollId: 0,
-      diceOwner: null,
-      note: null,
-    );
+/// Nouvelle partie. [seats] : couleurs présentes (2 à 4 ; par défaut les 4).
+/// Une couleur absente n'a aucun pion et n'est jamais appelée à jouer.
+LudoState newLudoGame([
+  LudoColor starter = LudoColor.blue,
+  List<LudoColor>? seats,
+]) {
+  final present = seats ?? LudoColor.values;
+  return LudoState(
+    tokens: [
+      for (final color in present)
+        for (var slot = 0; slot < 4; slot++)
+          Token(id: '${color.name}-$slot', color: color, progress: 0),
+    ],
+    turn: present.contains(starter) ? starter : present.first,
+    phase: LudoPhase.roll,
+    dice: null,
+    sixes: 0,
+    rankings: const [],
+    rollId: 0,
+    diceOwner: null,
+    note: null,
+    seats: List.unmodifiable(present),
+  );
+}
 
 /// Indice sur la piste d'une progression de 1 à 51 ; null pour la base et la colonne d'arrivée.
 int? trackIndex(LudoColor color, int progress) {
@@ -409,7 +432,9 @@ LudoColor _nextActive(LudoState state) {
   final start = state.turn.index;
   for (var step = 1; step <= LudoColor.values.length; step++) {
     final color = LudoColor.values[(start + step) % LudoColor.values.length];
-    if (!state.rankings.contains(color)) return color;
+    if (state.seats.contains(color) && !state.rankings.contains(color)) {
+      return color;
+    }
   }
   return state.turn;
 }
@@ -527,8 +552,8 @@ LudoState moveToken(LudoState state, String tokenId) {
       rankings: rankings,
       note: FinishedNote(token.color, rankings.length),
     );
-    if (rankings.length == LudoColor.values.length - 1) {
-      final last = LudoColor.values.firstWhere(
+    if (rankings.length == state.seats.length - 1) {
+      final last = state.seats.firstWhere(
         (color) => !rankings.contains(color),
         orElse: () => token.color,
       );
@@ -553,7 +578,7 @@ LudoState moveToken(LudoState state, String tokenId) {
 LudoState endLudoGameNow(LudoState state) {
   if (state.phase == LudoPhase.end) return state;
   final remaining = [
-    for (final color in LudoColor.values)
+    for (final color in state.seats)
       if (!state.rankings.contains(color)) color,
   ];
   int total(LudoColor color) {
