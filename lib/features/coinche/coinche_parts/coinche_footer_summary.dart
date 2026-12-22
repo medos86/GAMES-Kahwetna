@@ -142,11 +142,13 @@ class _SummaryDialog extends StatelessWidget {
                   name: 'Nous (Nord-Sud)',
                   score: '${match.scores[me]}',
                   winner: winner == Team.ns,
+                  avatarId: _teamAvatar(Team.ns),
                 ),
                 GameEndStanding(
                   name: 'Eux (Est-Ouest)',
                   score: '${match.scores[them]}',
                   winner: winner == Team.ew,
+                  avatarId: _teamAvatar(Team.ew),
                 ),
               ],
               prefix: t('coincheBelote'),
