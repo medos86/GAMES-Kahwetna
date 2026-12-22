@@ -31,7 +31,11 @@ void main() {
   });
 
   test('sauvegarde : les places font l’aller-retour JSON', () {
-    final game = newLudoGame(LudoColor.blue, [LudoColor.blue, LudoColor.yellow, LudoColor.red]);
+    final game = newLudoGame(LudoColor.blue, [
+      LudoColor.blue,
+      LudoColor.yellow,
+      LudoColor.red,
+    ]);
     final back = LudoState.fromJson(game.toJson());
     expect(back.seats, game.seats);
   });
