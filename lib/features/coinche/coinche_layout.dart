@@ -39,7 +39,7 @@ Color coincheSeatRingColor(Seat seat) => switch (seat) {
     };
 
 /// Agrandissement des cartes de la main du joueur, par rapport à la largeur de base (#1008).
-const double coincheHandScale = 1.4;
+const double coincheHandScale = 1.6;
 
 /// Agrandissement des cartes jetées sur le tapis (pli en cours), par rapport à la largeur de base (#1294).
 const double coincheTrickScale = 1.2;
