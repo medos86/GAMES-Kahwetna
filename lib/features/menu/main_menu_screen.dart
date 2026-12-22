@@ -569,8 +569,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
     final label = difficultyLabel;
-    final online =
-        (isChkobba && _chkobbaOnline) || (isDomino && _dominoOnline);
+    final online = (isChkobba && _chkobbaOnline) || (isDomino && _dominoOnline);
     final choosing = _hasSave && !online && _resumeChoice == null;
     final resuming = _hasSave && !online && _resumeChoice == true;
 
