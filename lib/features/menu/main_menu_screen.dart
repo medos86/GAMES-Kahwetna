@@ -111,6 +111,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   GameEntry _focused = gameEntries.first;
   int _target = gameEntries.first.defaultTarget;
   int _playerCount = 1;
+  int _seatCount = 4;
   _MenuScreen _screen = _MenuScreen.menu;
   final AdFreeService _adFree = AdFreeService.instance;
   int _adFreeLeft = 0;
@@ -395,6 +396,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         difficulty: _difficulty,
         target: _target,
         players: _playerCount,
+        seats: _seatCount,
         mode: isDomino ? _dominoMode : _chkobbaMode,
       ),
     );
@@ -677,6 +679,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             _sectionLabel(Strings.menuHumanPlayersCount),
                             const SizedBox(height: 8),
                             _playerRow(),
+                            const SizedBox(height: 16),
+                            _sectionLabel(Strings.menuTotalSeats),
+                            const SizedBox(height: 8),
+                            _seatRow(),
                             const SizedBox(height: 8),
                             Text(
                               Strings.menuAiSeatsNote,
@@ -864,10 +870,31 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
+  /// Places au total : 2, 3 ou 4 ; réduit le nombre d'humains si besoin.
+  Widget _seatRow() {
+    return Row(
+      children: [
+        for (var count = 2; count <= 4; count++) ...[
+          if (count > 2) const SizedBox(width: 12),
+          Expanded(
+            child: _choiceButton(
+              label: '$count',
+              active: _seatCount == count,
+              onTap: () => setState(() {
+                _seatCount = count;
+                if (_playerCount > count) _playerCount = count;
+              }),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _playerRow() {
     return Row(
       children: [
-        for (var count = 1; count <= 4; count++) ...[
+        for (var count = 1; count <= _seatCount; count++) ...[
           if (count > 1) const SizedBox(width: 12),
           Expanded(
             child: _choiceButton(

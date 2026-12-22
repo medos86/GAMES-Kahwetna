@@ -204,6 +204,7 @@ const Map<String, String> frTexts = {
       'Profite de Igua Fans sans publicité pendant 30 minutes.',
   'menuDifficultyTitle': 'Niveau de difficulté',
   'menuHumanPlayersCount': 'Nombre de joueurs humains',
+  'menuTotalSeats': 'Joueurs au total',
   'menuComingSoonBody': 'On prépare la table. Encore un petit café ☕',
   'menuBackgroundAlt':
       'Ruelle tunisienne colorée aux portes bleues et bougainvilliers',

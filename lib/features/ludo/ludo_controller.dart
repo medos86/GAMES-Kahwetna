@@ -39,15 +39,22 @@ Duration ludoRollDelay(AiLevel level) => const Duration(milliseconds: 1100);
 class LudoController extends PersistentGameController {
   LudoController({
     required this.playerCount,
+    this.seatCount = 4,
     required this.difficulty,
     RandomDouble? random,
     super.store,
   })  : _random = random,
-        _game = newLudoGame(),
+        _game = newLudoGame(LudoColor.blue, ludoHumanOrder.take(seatCount).toList()),
         super(gameKey: 'ludo');
 
   /// Nombre de joueurs humains (1 à 4).
   final int playerCount;
+
+  /// Places au total (2 à 4) : les couleurs au-delà ne sont pas jouées.
+  final int seatCount;
+
+  /// Couleurs présentes dans la partie, dans l'ordre des tours.
+  List<LudoColor> get seats => ludoHumanOrder.take(seatCount).toList();
   final AiLevel difficulty;
   final RandomDouble? _random;
 
@@ -75,7 +82,7 @@ class LudoController extends PersistentGameController {
   /// Son de capture, joué au départ de la galipette de la victime (#882).
   Timer? _captureSfxTimer;
 
-  List<LudoColor> get humans => ludoHumanOrder.take(playerCount).toList();
+  List<LudoColor> get humans => seats.take(playerCount).toList();
 
   /// Une seule personne jouant : on affiche « Toi » au lieu de « Bleu ».
   bool get solo => humans.length == 1;
@@ -183,7 +190,7 @@ class LudoController extends PersistentGameController {
     _choiceMade = false;
     _fastAi = false;
     _lastFaces.clear();
-    _setGame(newLudoGame());
+    _setGame(newLudoGame(LudoColor.blue, seats));
   }
 
   /// Dernière face obtenue par chaque couleur : son dé la garde affichée (pas de retour à 5).

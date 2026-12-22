@@ -120,10 +120,14 @@ class LudoScreen extends StatefulWidget {
     super.key,
     required this.difficulty,
     required this.players,
+    this.seats = 4,
   });
 
   final Difficulty difficulty;
   final int players;
+
+  /// Places au total (2 à 4), joueurs humains et IA compris.
+  final int seats;
 
   @override
   State<LudoScreen> createState() => _LudoScreenState();
@@ -136,6 +140,7 @@ class _LudoScreenState extends State<LudoScreen> {
   late final LudoController _controller = LudoController(
     store: const SharedPreferencesSavedGameStore(),
     playerCount: widget.players,
+    seatCount: widget.seats,
     difficulty: _aiLevel(widget.difficulty),
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;

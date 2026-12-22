@@ -199,6 +199,7 @@ const Map<String, String> arTexts = {
   'menuAdFreeToastBody': 'استمتع بكهوتني بدون إعلانات لمدة 30 دقيقة.',
   'menuDifficultyTitle': 'مستوى الصعوبة',
   'menuHumanPlayersCount': 'عدد اللاعبين البشر',
+  'menuTotalSeats': 'إجمالي اللاعبين',
   'menuComingSoonBody': 'نجهّز الطاولة. قهوة صغيرة أخرى ☕',
   'menuBackgroundAlt': 'زقاق تونسي ملوّن بأبواب زرقاء وزهر الجهنمية',
   'chkobbaRuleHaya':
