@@ -551,23 +551,33 @@ class _TokenButton extends StatelessWidget {
     return Semantics(
       button: clickable,
       label: tf('sPawn', {'c': tone.name}) + (clickable ? t('sToMove') : ''),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: clickable ? onTap : null,
-        child: Center(
-          // La pointe du pion (bas du dessin) tombe au centre de la case (#837) :
-          // on remonte le dessin de 0,6 × sa taille, soit la moitié de sa hauteur (1,2 × taille).
-          child: Transform.translate(
-            offset: Offset(0, -visualSize * 0.6),
-            child: SizedBox(
-              width: visualSize,
-              height: visualSize * 1.2,
-              child: CustomPaint(
-                painter: _PawnPainter(
-                  fill: fill,
-                  dark: dark,
-                  outline: ludoPawnOutline,
-                  outlineWidth: 2,
+      child: Center(
+        // La pointe du pion (bas du dessin) tombe au centre de la case (#837) :
+        // on remonte le dessin de 0,6 × sa taille, soit la moitié de sa hauteur (1,2 × taille).
+        // La zone tactile suit le dessin remonté (et fait au moins 44 dp) : sinon le
+        // tap sur le corps du pion tombe à côté de la zone réactive.
+        child: Transform.translate(
+          offset: Offset(0, -visualSize * 0.6),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: clickable ? onTap : null,
+            child: Center(
+              child: SizedBox(
+                width: ludoTokenTapBox(visualSize).width,
+                height: ludoTokenTapBox(visualSize).height,
+                child: Center(
+                  child: SizedBox(
+                    width: visualSize,
+                    height: visualSize * 1.2,
+                    child: CustomPaint(
+                      painter: _PawnPainter(
+                        fill: fill,
+                        dark: dark,
+                        outline: ludoPawnOutline,
+                        outlineWidth: 2,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

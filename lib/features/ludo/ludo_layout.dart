@@ -1,3 +1,4 @@
+import 'dart:ui' show Size;
 // Placement des pions sur le plateau 15 × 15 (layoutTokens de LudoGameScreen.tsx).
 // Pur Dart : aucun import Flutter, donc testable sans émulateur.
 // Les coordonnées sont exprimées en unités de case (le plateau fait 15 unités).
@@ -367,3 +368,12 @@ int ludoMoveSettleMs(List<Token> before, List<Token> after) {
 /// Part de la largeur de l'écran prise par la colonne des joueurs en paysage (#1124).
 /// Réduite pour agrandir le plateau.
 const double ludoSideColumnFraction = 0.34;
+
+/// Zone tactile d'un pion dessiné (#23, fix tap) : au moins 44 dp de chaque côté,
+/// autour du corps du pion (hauteur 1,2 × largeur).
+const double kLudoTokenMinTap = 44;
+
+Size ludoTokenTapBox(double visual) => Size(
+      math.max(visual, kLudoTokenMinTap),
+      math.max(visual * 1.2, kLudoTokenMinTap),
+    );
