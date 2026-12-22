@@ -44,7 +44,10 @@ class LudoController extends PersistentGameController {
     RandomDouble? random,
     super.store,
   })  : _random = random,
-        _game = newLudoGame(LudoColor.blue, ludoHumanOrder.take(seatCount).toList()),
+        _game = newLudoGame(
+          LudoColor.blue,
+          ludoHumanOrder.take(seatCount).toList(),
+        ),
         super(gameKey: 'ludo');
 
   /// Nombre de joueurs humains (1 à 4).
