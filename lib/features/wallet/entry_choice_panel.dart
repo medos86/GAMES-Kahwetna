@@ -39,7 +39,7 @@ class _EntryChoicePanelState extends State<EntryChoicePanel> {
   late final List<int> _targets = entryTargetsFor(widget.gameId);
   late int _target = _targets.isEmpty ? 0 : _targets.first;
   // Défaut : l'invitant paie toute la partie ; l'invité joue même à 0 pièce.
-  bool _payAll = true;
+  bool _payAll = false;
 
   @override
   Widget build(BuildContext context) {
