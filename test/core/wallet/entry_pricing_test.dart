@@ -24,4 +24,13 @@ void main() {
     expect(entryPayerAmount('chkobba', 11, payAll: true), 20);
     expect(entryPayerAmount('domino', 100, payAll: true), 40);
   });
+
+  test('montant par défaut avant tout choix : je paie tout, 20 pour Chkobba', () {
+    expect(entryDefaultPayerAmount('chkobba'), 20);
+    expect(entryDefaultPayerAmount('domino'), 20);
+  });
+
+  test('jeu sans objectif : pas d erreur, tarif par défaut doublé', () {
+    expect(entryDefaultPayerAmount('ludo'), 20);
+  });
 }

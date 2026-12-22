@@ -399,12 +399,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         onInvite: canInvite ? _inviteFriend : null,
         nameOf: widget.publicNames?.nameOf,
         wallet: widget.wallet,
-        entryCost: _entryCost ??
-            entryPayerAmount(
-              widget.game.id,
-              entryTargetsFor(widget.game.id).first,
-              payAll: true,
-            ),
+        entryCost: _entryCost ?? entryDefaultPayerAmount(widget.game.id),
       );
       final waiting = _waitingRoom;
       if (waiting == null) return list;
