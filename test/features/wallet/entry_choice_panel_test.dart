@@ -39,15 +39,23 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('par défaut 11 pts et chacun sa part : 10 pièces', (
-    tester,
-  ) async {
+  testWidgets('par défaut 11 pts, chacun sa part : 10 pièces', (tester) async {
     final confirmed = <EntryChoice>[];
     await _pump(tester, _FakeWallet(), confirmed);
 
     expect(find.textContaining('10'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('play-online')));
     expect(confirmed.single.target, 11);
+    expect(confirmed.single.payAll, isFalse);
+  });
+
+  testWidgets('chacun sa part : 10 pièces', (tester) async {
+    final confirmed = <EntryChoice>[];
+    await _pump(tester, _FakeWallet(), confirmed);
+
+    await tester.tap(find.byKey(const ValueKey('pay-share')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('play-online')));
     expect(confirmed.single.payAll, isFalse);
   });
 
