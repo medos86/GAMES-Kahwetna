@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/strings.dart';
 import '../core/theme/comic_palette.dart';
+import 'avatar_view.dart';
 import 'comic_button.dart';
 import 'result_dialog.dart';
 import 'win_celebration.dart';
@@ -13,6 +14,7 @@ class GameEndStanding {
     required this.name,
     required this.score,
     this.winner = false,
+    this.avatarId,
   });
 
   final String name;
@@ -20,6 +22,9 @@ class GameEndStanding {
   /// Total affiché tel quel, par ex. « 45 pts » ou « 11 ».
   final String score;
   final bool winner;
+
+  /// Avatar affiché à gauche du nom ; sans avatar, la ligne reste textuelle.
+  final String? avatarId;
 }
 
 /// Écran de fin de partie (issue #1729), commun à Chkobba, Belote et Domino :
@@ -165,6 +170,16 @@ class _StandingsList extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
+                  if (s.avatarId != null) ...[
+                    AvatarView(
+                      key: ValueKey('game-end:avatar:${s.name}'),
+                      avatarId: s.avatarId!,
+                      size: 36,
+                      semanticLabel: s.name,
+                      isActive: s.winner,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: Text(
                       s.name,
