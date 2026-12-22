@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/settings/profile_screen.dart';
 import 'package:kahwetne/features/settings/settings_screen.dart';
+import 'package:kahwetne/widgets/comic/comic_back_leading.dart';
 import 'package:kahwetne/widgets/comic/comic_backdrop.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,7 +55,7 @@ void main() {
     );
     await tester.tap(find.text('menu'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byType(ComicBackLeading));
     await tester.pumpAndSettle();
     expect(find.text('menu'), findsOneWidget);
   });

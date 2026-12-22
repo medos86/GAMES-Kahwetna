@@ -33,6 +33,7 @@ import '../../chkobba/online/online_phase.dart';
 import '../../domino/online/online_domino_deps.dart';
 import '../../domino/online/online_domino_room.dart';
 import '../../../core/wallet/wallet_source.dart';
+import '../../../widgets/comic/comic_back_leading.dart';
 
 /// Dépendances du mode en ligne : salles et connexion anonyme (issue #1349).
 class OnlineDeps {
@@ -309,7 +310,11 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (pageContext) => Scaffold(
-            appBar: AppBar(title: const Text('Domino en ligne')),
+            appBar: AppBar(
+              leading: const ComicBackLeading(),
+              leadingWidth: 140,
+              title: const Text('Domino en ligne'),
+            ),
             body: Padding(
               padding: const EdgeInsets.all(16),
               child: Center(

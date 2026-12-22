@@ -5,6 +5,7 @@ import '../../core/theme/comic_palette.dart';
 import '../../core/theme/stats_palette.dart';
 import '../../core/stats/game_record.dart';
 import '../../core/stats/game_stats_store.dart';
+import '../../widgets/comic/comic_back_leading.dart';
 import '../../widgets/comic/comic_backdrop.dart';
 import '../../widgets/comic/comic_panel.dart';
 import 'widgets/activity_heatmap.dart';
@@ -174,7 +175,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          _BackPill(onTap: onBack),
+          ComicBackLeading(onBack: onBack),
           const SizedBox(width: 12),
           Expanded(
             child: ComicPanel(
@@ -196,54 +197,6 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Bouton retour : pastille BD « Retour », identique à celui de l'en-tête des jeux.
-class _BackPill extends StatelessWidget {
-  const _BackPill({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: t('statsBack'),
-      excludeSemantics: true,
-      child: ComicPanel(
-        color: ComicPalette.white,
-        radius: 14,
-        shadowOffset: const Offset(3, 3),
-        padding: EdgeInsets.zero,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.arrow_back, size: 20, color: ComicPalette.ink),
-                  SizedBox(width: 6),
-                  Text(
-                    t('statsBack'),
-                    style: TextStyle(
-                      fontFamily: 'Bangers',
-                      fontSize: 18,
-                      letterSpacing: 0.8,
-                      color: ComicPalette.ink,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

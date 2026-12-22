@@ -5,6 +5,7 @@ import '../../core/services/card_animations.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
+import '../../widgets/comic/comic_back_leading.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import 'account_deletion.dart';
@@ -42,6 +43,8 @@ class SettingsScreen extends StatelessWidget {
               backgroundColor: ComicPalette.transparent,
               foregroundColor: ComicPalette.ink,
               elevation: 0,
+              leading: const ComicBackLeading(),
+              leadingWidth: 140,
               title: Text(
                 t('settingsTitle'),
                 key: const Key('settings-title'),

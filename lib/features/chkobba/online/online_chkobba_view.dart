@@ -13,6 +13,7 @@ import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
 import 'waiting_countdown.dart';
 import '../../../core/i18n/app_language.dart';
+import '../../../widgets/comic/comic_back_leading.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
 ///
@@ -278,7 +279,11 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     return PopScope(
       canPop: !blocking,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Chkobba en ligne')),
+        appBar: AppBar(
+          leading: const ComicBackLeading(),
+          leadingWidth: 140,
+          title: const Text('Chkobba en ligne'),
+        ),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

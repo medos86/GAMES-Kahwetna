@@ -9,6 +9,7 @@ import '../../core/wallet/wallet_state.dart';
 import '../../widgets/comic/comic_gradient_backdrop.dart';
 import '../../widgets/pressable.dart';
 import 'watch_ad_for_coins.dart';
+import '../../widgets/comic/comic_back_leading.dart';
 
 /// Écran Portefeuille (issue #1934) : solde animé, pubs du jour, historique des pièces,
 /// et un bouton pour gagner des pièces. Ouvert par un tap sur le bloc profil du menu.
@@ -73,24 +74,7 @@ class _WalletHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Row(
         children: [
-          Pressable(
-            semanticLabel: Strings.menuBackToGames,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: ComicPalette.yellow,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ComicPalette.ink, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: ComicPalette.ink, offset: Offset(3, 3)),
-                ],
-              ),
-              child: const Icon(Icons.arrow_back, color: ComicPalette.ink),
-            ),
-          ),
+          const ComicBackLeading(),
           const SizedBox(width: 12),
           Text(
             Strings.walletScreenTitle,
