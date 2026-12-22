@@ -101,8 +101,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Domino : « En ligne » sélectionné (salle par code, #2079) ou « Solo ».
   bool _dominoOnline = false;
 
-  /// Chkobba Solo : une sauvegarde solo attend (bouton Reprendre dans le menu).
-  bool _chkobbaSaved = false;
+  /// Solo : une sauvegarde existe pour le jeu choisi (#reprendre-tous-jeux).
+  bool _hasSave = false;
+
+  /// Choix après Solo avec sauvegarde : null = pas encore choisi,
+  /// true = Reprendre (un seul bouton Continuer), false = Nouvelle partie (réglages complets).
+  bool? _resumeChoice;
 
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
@@ -285,52 +289,19 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       return;
     }
     final key = savedGameKeys[game.route];
-    final isChkobba = game.name == 'Chkobba';
-    // Chkobba : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la reprise
-    // ne concerne que le Solo (bouton dans le menu, voir _buildDifficulty).
-    var chkobbaSaved = false;
-    if (key != null && !isChkobba) {
-      const store = SharedPreferencesSavedGameStore();
-      final saved = await store.load(key);
-      if (!mounted) return;
-      if (saved != null) {
-        final resume = await showConfirmDialog(
-          context,
-          title: Strings.resumeTitle,
-          body: Strings.resumeBody,
-          cancelLabel: Strings.resumeNew,
-          confirmLabel: Strings.resumeContinue,
-          confirmVariant: ComicButtonVariant.primary,
-        );
-        if (!mounted) return;
-        if (resume == null) return;
-        if (resume == true) {
-          markResumeConfirmed(key);
-          final prefs = await SharedPreferences.getInstance();
-          setState(() {
-            _selected = game;
-            _difficulty = difficultyFromPrefs(
-              prefs.getString(_difficultyPrefKey(key)),
-            );
-            _target = targetFromPrefs(game, prefs.getInt(_targetPrefKey(key)));
-          });
-          _launch();
-          return;
-        }
-        // « Nouvelle partie » efface la sauvegarde sans second écran (#410).
-        await store.clear(key);
-      }
-    }
-    if (isChkobba && key != null) {
-      chkobbaSaved =
-          await const SharedPreferencesSavedGameStore().load(key) != null;
+    // Pas de popup au clic sur la carte : le choix Reprendre / Nouvelle partie
+    // se fait dans l'écran de niveau, après Solo (voir _buildDifficulty).
+    var hasSave = false;
+    if (key != null) {
+      hasSave = await const SharedPreferencesSavedGameStore().load(key) != null;
       if (!mounted) return;
     }
     // Difficulté et score cible mémorisés par jeu (#113), proposés à la prochaine ouverture.
     final prefs = key == null ? null : await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
-      _chkobbaSaved = chkobbaSaved;
+      _hasSave = hasSave;
+      _resumeChoice = null;
       _selected = game;
       _difficulty = difficultyFromPrefs(
         prefs?.getString(_difficultyPrefKey(key!)),
@@ -355,21 +326,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  /// Chkobba Solo avec sauvegarde : « Reprendre » relance la partie sauvegardée.
-  void _resumeChkobba() {
+  /// Reprendre : lance la partie sauvegardée avec les réglages mémorisés, sans les redemander.
+  void _resumeGame() {
     final key = savedGameKeys[_selected.route];
     if (key != null) markResumeConfirmed(key);
     _launch();
   }
 
-  /// « Nouvelle partie » : efface la sauvegarde solo Chkobba, puis lance.
-  Future<void> _newChkobba() async {
+  /// Nouvelle partie : efface la sauvegarde solo du jeu, puis lance (#410).
+  Future<void> _startNewGame() async {
     final key = savedGameKeys[_selected.route];
-    if (key != null) {
+    if (key != null && _hasSave) {
       await const SharedPreferencesSavedGameStore().clear(key);
     }
     if (!mounted) return;
-    setState(() => _chkobbaSaved = false);
+    setState(() => _hasSave = false);
     _launch();
   }
 
@@ -597,6 +568,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
     final label = difficultyLabel;
+    final online = (isChkobba && _chkobbaOnline) || (isDomino && _dominoOnline);
+    final choosing = _hasSave && !online && _resumeChoice == null;
+    final resuming = _hasSave && !online && _resumeChoice == true;
 
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
@@ -656,8 +630,25 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               wallet: widget.wallet,
                             ),
                           ),
-                        if (!((isChkobba && _chkobbaOnline) ||
-                            (isDomino && _dominoOnline))) ...[
+                        if (choosing) ...[
+                          ComicButton(
+                            label: 'Reprendre',
+                            variant: ComicButtonVariant.primary,
+                            onPressed: () => setState(() => _resumeChoice = true),
+                          ),
+                          const SizedBox(height: 12),
+                          ComicButton(
+                            label: Strings.resumeNew,
+                            variant: ComicButtonVariant.white,
+                            onPressed: () => setState(() => _resumeChoice = false),
+                          ),
+                        ] else if (resuming) ...[
+                          ComicButton(
+                            label: Strings.resumeContinue,
+                            variant: ComicButtonVariant.primary,
+                            onPressed: _resumeGame,
+                          ),
+                        ] else if (!online) ...[
                           _sectionLabel(Strings.menuDifficultyTitle),
                           const SizedBox(height: 8),
                           _difficultyRow(wide: wide),
@@ -689,20 +680,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                           ],
                           const SizedBox(height: 16),
-                          if (isChkobba && _chkobbaSaved) ...[
-                            ComicButton(
-                              label: Strings.resumeContinue,
-                              variant: ComicButtonVariant.primary,
-                              onPressed: _resumeChkobba,
-                            ),
-                            const SizedBox(height: 12),
-                            ComicButton(
-                              label: Strings.resumeNew,
-                              variant: ComicButtonVariant.white,
-                              onPressed: _newChkobba,
-                            ),
-                          ] else
-                            _LaunchButton(label: label, sm: sm, onTap: _launch),
+                          _LaunchButton(
+                            label: label,
+                            sm: sm,
+                            onTap: _hasSave ? _startNewGame : _launch,
+                          ),
                         ],
                       ],
                     ),
