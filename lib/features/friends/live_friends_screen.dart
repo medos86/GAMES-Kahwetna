@@ -135,6 +135,9 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     _connSub = widget.connection?.connected.listen((on) {
       if (mounted) setState(() => _offline = !on);
     });
+    // Ouvrir l'écran Amis est une action volontaire : le destinataire d'un défi
+    // doit pouvoir être notifié même s'il n'a jamais envoyé d'invitation (#1985).
+    unawaited(_registerPush());
   }
 
   @override
