@@ -209,7 +209,8 @@ class LaunchRequest {
 
   String get location {
     if (game.isLudo) {
-      return '${game.route}?difficulty=${difficulty.name}&players=$players&seats=$seats';
+      final base = '${game.route}?difficulty=${difficulty.name}&players=$players';
+      return seats == 4 ? base : '$base&seats=$seats';
     }
     final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
     if (game.name == 'Domino') return '$base&mode=$mode';
