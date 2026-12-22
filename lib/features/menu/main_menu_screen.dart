@@ -293,7 +293,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     // se fait dans l'écran de niveau, après Solo (voir _buildDifficulty).
     var hasSave = false;
     if (key != null) {
-      hasSave = await const SharedPreferencesSavedGameStore().load(key) != null;
+      final store = const SharedPreferencesSavedGameStore();
+      hasSave = await store.load(key) != null;
       if (!mounted) return;
     }
     // Difficulté et score cible mémorisés par jeu (#113), proposés à la prochaine ouverture.
@@ -568,7 +569,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
     final label = difficultyLabel;
-    final online = (isChkobba && _chkobbaOnline) || (isDomino && _dominoOnline);
+    final online =
+        (isChkobba && _chkobbaOnline) || (isDomino && _dominoOnline);
     final choosing = _hasSave && !online && _resumeChoice == null;
     final resuming = _hasSave && !online && _resumeChoice == true;
 
@@ -634,13 +636,15 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ComicButton(
                             label: 'Reprendre',
                             variant: ComicButtonVariant.primary,
-                            onPressed: () => setState(() => _resumeChoice = true),
+                            onPressed: () =>
+                                setState(() => _resumeChoice = true),
                           ),
                           const SizedBox(height: 12),
                           ComicButton(
                             label: Strings.resumeNew,
                             variant: ComicButtonVariant.white,
-                            onPressed: () => setState(() => _resumeChoice = false),
+                            onPressed: () =>
+                                setState(() => _resumeChoice = false),
                           ),
                         ] else if (resuming) ...[
                           ComicButton(

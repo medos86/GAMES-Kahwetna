@@ -88,7 +88,10 @@ void main() {
 
     expect(_comic(Strings.resumeContinue), findsOneWidget);
     expect(_comic('Reprendre'), findsNothing);
-    expect(find.text(Strings.menuDifficultyTitle), findsNothing);
+    expect(
+      find.text(Strings.menuDifficultyTitle.toUpperCase()),
+      findsNothing,
+    );
     await _tearDown(tester);
   });
 
@@ -110,7 +113,7 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('Nouvelle partie affiche les réglages complets sans rien effacer', (
+  testWidgets('Nouvelle partie : réglages complets, sans rien effacer', (
     tester,
   ) async {
     final launched = await _pumpMenu(tester);
@@ -121,7 +124,11 @@ void main() {
 
     expect(launched, isEmpty);
     expect(_comic('Reprendre'), findsNothing);
-    expect(find.text(Strings.menuDifficultyTitle), findsOneWidget);
+    // Le titre de section est affiché en majuscules (_sectionLabel).
+    expect(
+      find.text(Strings.menuDifficultyTitle.toUpperCase()),
+      findsOneWidget,
+    );
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(_saveKey), '{}');
     await _tearDown(tester);
