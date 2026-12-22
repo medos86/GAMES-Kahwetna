@@ -209,7 +209,8 @@ class LaunchRequest {
 
   String get location {
     if (game.isLudo) {
-      final base = '${game.route}?difficulty=${difficulty.name}&players=$players';
+      final base =
+          '${game.route}?difficulty=${difficulty.name}&players=$players';
       return seats == 4 ? base : '$base&seats=$seats';
     }
     final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
