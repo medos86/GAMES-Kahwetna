@@ -59,6 +59,10 @@ void main() {
     expect(coincheHandScale, greaterThan(1.2));
   });
 
+  test('la main est encore agrandie pour être très lisible (#2155)', () {
+    expect(coincheHandScale, greaterThanOrEqualTo(1.6));
+  });
+
   test('la distribution est plus lente qu\'avant (#1009)', () {
     expect(coincheDealStep, greaterThan(const Duration(milliseconds: 90)));
   });
