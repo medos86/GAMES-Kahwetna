@@ -59,10 +59,12 @@ void main() {
     expect(confirmed.single.payAll, isFalse);
   });
 
-  testWidgets('choisir 21 pts passe le coût à 20 pièces', (tester) async {
+  testWidgets('choisir 21 pts, chacun sa part : 20 pièces', (tester) async {
     final confirmed = <EntryChoice>[];
     await _pump(tester, _FakeWallet(), confirmed);
 
+    await tester.tap(find.byKey(const ValueKey('pay-share')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('target-21')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('play-online')));
