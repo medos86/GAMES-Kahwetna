@@ -202,6 +202,7 @@ const Map<String, String> enTexts = {
   'menuAdFreeToastBody': 'Enjoy Igua Fans without ads for 30 minutes.',
   'menuDifficultyTitle': 'Difficulty level',
   'menuHumanPlayersCount': 'Number of human players',
+  'menuTotalSeats': 'Total players',
   'menuComingSoonBody': 'We are setting the table. One more coffee ☕',
   'menuBackgroundAlt':
       'A colourful Tunisian alley with blue doors and bougainvillea',

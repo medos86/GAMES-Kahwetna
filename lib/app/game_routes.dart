@@ -49,6 +49,13 @@ int parseTarget(String? raw, List<int> allowed) {
 }
 
 /// Nombre de joueurs au Ludo ; hors bornes ou absent : ramené dans 1..4, un joueur par défaut.
+/// Nombre total de places Ludo (2 à 4), joueurs humains et IA compris.
+int parseSeats(String? raw) {
+  final value = int.tryParse(raw ?? '');
+  if (value == null) return 4;
+  return value.clamp(2, 4);
+}
+
 int parsePlayers(String? raw) {
   final value = int.tryParse(raw ?? '');
   if (value == null) return ludoMinPlayers;
@@ -82,6 +89,7 @@ Route<void>? buildGameRoute(String? name) {
     'Ludo' => LudoScreen(
         difficulty: difficulty,
         players: parsePlayers(query['players']),
+        seats: parseSeats(query['seats']),
       ),
     'Rami' => RamiScreen(difficulty: difficulty, targetScore: target),
     _ => null,

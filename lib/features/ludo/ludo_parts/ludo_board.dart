@@ -30,9 +30,9 @@ class _Board extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    for (final color in LudoColor.values)
+                    for (final color in controller.game.seats)
                       _cornerHouse(color, u),
-                    for (final color in LudoColor.values)
+                    for (final color in controller.game.seats)
                       for (var slot = 0; slot < ludoBaseSlots.length; slot++)
                         // Place de départ d'un pion : plus grande (#625), à la couleur de son joueur.
                         _at(
@@ -58,7 +58,7 @@ class _Board extends StatelessWidget {
                         ),
                     for (var index = 0; index < ludoTrack.length; index++)
                       _trackCell(index, ludoTrack[index], u),
-                    for (final color in LudoColor.values)
+                    for (final color in controller.game.seats)
                       for (var step = 0;
                           step < ludoHomeColumn(color).length;
                           step++)

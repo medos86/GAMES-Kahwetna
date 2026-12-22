@@ -192,6 +192,7 @@ class LaunchRequest {
     required this.difficulty,
     required this.target,
     required this.players,
+    this.seats = 4,
     this.mode = 'automatique',
   });
 
@@ -200,12 +201,17 @@ class LaunchRequest {
   final int target;
   final int players;
 
+  /// Places Ludo au total (2 à 4).
+  final int seats;
+
   /// Mode de la Chkobba (« automatique » ou « manuel ») ou du Domino (« aide » ou « defi »).
   final String mode;
 
   String get location {
     if (game.isLudo) {
-      return '${game.route}?difficulty=${difficulty.name}&players=$players';
+      final base =
+          '${game.route}?difficulty=${difficulty.name}&players=$players';
+      return seats == 4 ? base : '$base&seats=$seats';
     }
     final base = '${game.route}?difficulty=${difficulty.name}&target=$target';
     if (game.name == 'Domino') return '$base&mode=$mode';

@@ -199,6 +199,7 @@ abstract final class Strings {
   static String get menuAdFreeToastBody => t('menuAdFreeToastBody');
   static String get menuDifficultyTitle => t('menuDifficultyTitle');
   static String get menuHumanPlayersCount => t('menuHumanPlayersCount');
+  static String get menuTotalSeats => t('menuTotalSeats');
   static String get menuComingSoonBody => t('menuComingSoonBody');
   static String get menuBackgroundAlt => t('menuBackgroundAlt');
   static String get chkobbaRuleHaya => t('chkobbaRuleHaya');

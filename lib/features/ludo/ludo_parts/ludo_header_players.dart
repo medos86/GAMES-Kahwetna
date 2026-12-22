@@ -72,7 +72,7 @@ class _Header extends StatelessWidget {
           feltDecoration: const BoxDecoration(color: ComicPalette.paper),
           textColor: ComicPalette.ink,
           rows: [
-            for (final color in LudoColor.values)
+            for (final color in controller.game.seats)
               GameScoreRow(
                 label: _colorName(color, controller.solo),
                 value: controller.game.tokens
