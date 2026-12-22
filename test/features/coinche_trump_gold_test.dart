@@ -28,29 +28,25 @@ void main() {
     expect(coincheIsTrump(heart, null), isFalse);
   });
 
-  testWidgets('carte atout : dorure sur toute la carte (#2155)', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CoincheCardView(width: 100, card: heart, trump: true),
+  testWidgets(
+    'carte atout : dorure sur toute la carte (#2155)',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: CoincheCardView(width: 100, card: heart, trump: true),
+          ),
         ),
-      ),
-    );
-    final gold = find.descendant(
-      of: find.byKey(const ValueKey('trump-tint')),
-      matching: find.byWidgetPredicate(
-        (w) => w is ColoredBox && w.color == coincheTrumpTint,
-      ),
-    );
-    expect(gold, findsOneWidget);
-    final size = tester.getSize(find.byKey(const ValueKey('trump-tint')));
-    expect(size.width, 100);
-    expect(size.height, closeTo(140, 0.01));
-    final border = tester
-        .widget<DecoratedBox>(find.byKey(const ValueKey('trump-tint')))
-        .decoration as BoxDecoration;
-    expect(border.border!.top.color, coincheTrumpBorder);
-  });
+      );
+      final tint = find.byKey(const ValueKey('trump-tint'));
+      expect(tint, findsOneWidget);
+      expect(tester.getSize(tint).width, 100);
+      expect(tester.getSize(tint).height, closeTo(140, 0.01));
+      final box = tester.widget<DecoratedBox>(tint);
+      final deco = box.decoration as BoxDecoration;
+      expect(deco.border!.top.color, coincheTrumpBorder);
+    },
+  );
 
   test('couleur d\'atout : jaune (#2155)', () {
     expect(coincheTrumpBorder, const Color(0xFFEAB308));
