@@ -52,13 +52,13 @@ class _ComicButtonState extends State<ComicButton> {
             shadow: Color(0xFF15264D),
           ),
         ComicButtonVariant.blue => const _Look(
-            gradient: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-            text: Color(0xFFFFFFFF),
-            shadow: Color(0xFF15264D),
+            gradient: [ComicPalette.tunisBlue, ComicPalette.tunisBlue],
+            text: ComicPalette.white,
+            shadow: ComicPalette.ink,
           ),
         ComicButtonVariant.plain => const _Look(
-            gradient: [Color(0xFFFFFFFF), Color(0xFFFFFFFF)],
-            text: Color(0xFF000000),
+            gradient: [ComicPalette.white, ComicPalette.white],
+            text: ComicPalette.ink,
             shadow: ComicPalette.ink,
           ),
       };
