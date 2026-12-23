@@ -106,9 +106,12 @@ class _PlayerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = top
-        ? const [LudoColor.red, LudoColor.green]
-        : const [LudoColor.blue, LudoColor.yellow];
+    // Seules les cartes des joueurs actifs (#2168) : une partie à 2 n'affiche que 2 cartes.
+    final colors = [
+      for (final c in top ? const [LudoColor.red, LudoColor.green] : const [LudoColor.blue, LudoColor.yellow])
+        if (controller.game.seats.contains(c)) c,
+    ];
+    if (colors.isEmpty) return const SizedBox.shrink();
     return Row(
       children: [
         for (final color in colors)
