@@ -4,6 +4,7 @@ part of '../ludo_screen.dart';
 /// égale à la taille du dé affiché, pour que seul le dé lance (#621).
 /// Zone tactile du dé : 64 dp. Le dé fait 52 dp et grossit de 14 % pendant
 /// l'oscillation (~59 dp) ; sous 64 dp, les bords du dé en mouvement ratent le tap.
+const double kLudoDieTapSize = 64;
 
 /// Dé cliquable du joueur actif : pulse tant qu'il peut lancer (désactivé si
 /// l'utilisateur a réduit les animations).
