@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/multiplayer/friend_code_store.dart';
+import 'package:kahwetne/core/multiplayer/device_token_service.dart';
+import 'package:kahwetne/core/multiplayer/device_tokens.dart';
 import 'package:kahwetne/core/multiplayer/friend_request_service.dart';
+import 'package:kahwetne/core/multiplayer/push_gateway.dart';
 import 'package:kahwetne/features/friends/live_friends_screen.dart';
 
 class _FakeGraph implements FriendGraph {
@@ -86,6 +91,7 @@ Future<_FakeGraph> pumpLive(
 }
 
 void main() {
+  registerPushTests();
   testWidgets('affiche le code initial', (tester) async {
     await pumpLive(tester);
     expect(find.text('ABC234'), findsOneWidget);
@@ -125,5 +131,63 @@ void main() {
     await tester.tap(find.byKey(const Key('request-decline')));
     await tester.pump();
     expect(graph.calls, ['deleteRequest:me:bob']);
+  });
+}
+
+class _FakePushGateway implements PushGateway {
+  int requests = 0;
+
+  @override
+  Future<PushPermission> permission() async => PushPermission.notDetermined;
+
+  @override
+  Future<PushPermission> requestPermission() async {
+    requests += 1;
+    return PushPermission.granted;
+  }
+
+  @override
+  Future<String?> token() async => 'tok-recipient';
+
+  @override
+  Stream<String> get tokenRefreshes => const Stream<String>.empty();
+}
+
+class _FakeTokenStore implements DeviceTokenStore {
+  final List<String> saved = [];
+
+  @override
+  Future<void> save(String uid, String token, String locale) async {
+    saved.add('$uid:$token');
+  }
+
+  @override
+  Future<void> remove(String uid, String token) async {}
+}
+
+void registerPushTests() {
+  testWidgets('ouvrir Amis enregistre le jeton', (tester) async {
+    final gateway = _FakePushGateway();
+    final store = _FakeTokenStore();
+    final graph = _FakeGraph();
+    final repo = _FakeCodes()..owners['me'] = 'ABC234';
+    repo.taken.add('ABC234');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveFriendsScreen(
+          uid: 'me',
+          service: FriendRequestService(graph: graph),
+          codes: FriendCodeStore(repo: repo, generate: () => 'ZZZ999'),
+          initialCode: 'ABC234',
+          pushTokens: DeviceTokenService(
+            gateway: gateway,
+            registry: DeviceTokenRegistry(store: store),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(gateway.requests, 1);
+    expect(store.saved, ['me:tok-recipient']);
   });
 }
