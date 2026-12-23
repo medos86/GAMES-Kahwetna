@@ -145,3 +145,9 @@ test('notifyInvitee transmet le jeu jusqu\'au titre', async () => {
   await notifyInvitee({ db, messaging, uid: 'u1', inviteId: 'inv', game: 'domino' });
   assert.equal(messaging.calls[0].notification.title, 'Domino');
 });
+
+test('invitation visible : priorité haute Android et APNs 10 (livraison fiable)', () => {
+  const msg = buildInvitePush({ tokens: ['a'], inviteId: 'inv_9', locale: 'fr' });
+  assert.equal(msg.android.priority, 'high');
+  assert.equal(msg.apns.headers['apns-priority'], '10');
+});
