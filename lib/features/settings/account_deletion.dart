@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../core/i18n/app_language.dart';
 
 import '../../core/theme/comic_palette.dart';
+import '../../widgets/comic/comic_panel.dart';
+import '../../widgets/comic_button.dart';
 
 /// Efface le compte : données et compte Firebase, côté serveur (issue #1743).
 typedef AccountDeleter = Future<void> Function();
@@ -53,7 +55,7 @@ Future<void> _showMessage(BuildContext context, String message) {
   );
 }
 
-/// Panneau BD : fond vert, contour noir 4 px.
+/// Panneau BD : papier, contour encre, ombre décalée (comme les autres dialogues).
 class _Panel extends StatelessWidget {
   const _Panel({required this.children});
 
@@ -63,18 +65,35 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: ComicPalette.transparent,
-      child: Container(
+      insetPadding: const EdgeInsets.all(24),
+      child: ComicPanel(
+        color: ComicPalette.paper,
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: ComicPalette.panelGreen,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: ComicPalette.ink, width: 4),
-        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
         ),
+      ),
+    );
+  }
+}
+
+/// Titre BD (Bangers), comme les autres dialogues de l'app.
+class _Title extends StatelessWidget {
+  const _Title(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        fontFamily: 'Bangers',
+        fontSize: 28,
+        color: ComicPalette.ink,
       ),
     );
   }
@@ -87,36 +106,26 @@ class _ConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       children: [
-        Text(
-          t('deleteTitle'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: ComicPalette.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        SizedBox(height: 12),
+        _Title(t('deleteTitle')),
+        const SizedBox(height: 8),
         Text(
           t('deleteBody'),
           textAlign: TextAlign.center,
-          style: TextStyle(color: ComicPalette.white),
+          style: const TextStyle(fontSize: 16, color: ComicPalette.ink),
         ),
-        const SizedBox(height: 20),
-        ElevatedButton(
-          key: Key('confirm-delete'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: ComicPalette.dangerRed,
-            foregroundColor: ComicPalette.white,
-          ),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t('deleteConfirm')),
-        ),
-        TextButton(
-          key: Key('cancel-delete'),
-          style: TextButton.styleFrom(foregroundColor: ComicPalette.white),
+        const SizedBox(height: 16),
+        ComicButton(
+          key: const Key('cancel-delete'),
+          label: t('deleteCancel'),
+          variant: ComicButtonVariant.neutral,
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t('deleteCancel')),
+        ),
+        const SizedBox(height: 8),
+        ComicButton(
+          key: const Key('confirm-delete'),
+          label: t('deleteConfirm'),
+          variant: ComicButtonVariant.danger,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ],
     );
@@ -132,20 +141,12 @@ class _MessageDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Panel(
       children: [
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: ComicPalette.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        _Title(message),
         const SizedBox(height: 16),
-        ElevatedButton(
+        ComicButton(
           key: const Key('account-ok'),
+          label: 'OK',
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('OK'),
         ),
       ],
     );
