@@ -16,6 +16,7 @@ import '../../core/i18n/app_language.dart';
 import '../../core/theme/game_style.dart';
 import '../../core/menu/menu_models.dart';
 import 'coinche_card_view.dart';
+import 'coinche_throw_motion.dart';
 import 'coinche_bid_summary.dart';
 import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
@@ -213,11 +214,18 @@ class _CoincheScreenState extends State<CoincheScreen>
       final originName = play.seat == Seat.south ? 'hand:$id' : seatName;
       final origin = rectOfKey(_key(originName));
       if (origin == null) continue;
+      final trump = coincheIsTrump(play.card, now.contract);
       flights.add(
         CardFlight(
           from: _cardBox(origin, width),
           to: () => rectOfKey(_key('trick:$id')),
-          child: CoincheCardView(width: width, card: play.card),
+          frameChild: (rect, t) => coincheThrowFrame(
+            rect: rect,
+            t: t,
+            card: play.card,
+            width: width,
+            trump: trump,
+          ),
           landingId: id,
         ),
       );
