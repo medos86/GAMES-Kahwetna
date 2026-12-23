@@ -37,6 +37,7 @@ part 'ludo_parts/ludo_header_players.dart';
 part 'ludo_parts/ludo_die.dart';
 part 'ludo_parts/ludo_die_3d.dart';
 part 'ludo_parts/ludo_board.dart';
+part 'ludo_parts/ludo_finish_burst.dart';
 part 'ludo_parts/ludo_footer_end.dart';
 
 /// Clé partagée avec le mode sans pub (même nom que le web).

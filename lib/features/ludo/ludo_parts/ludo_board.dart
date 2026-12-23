@@ -99,6 +99,12 @@ class _Board extends StatelessWidget {
                               controller.humans.contains(placed.token.color),
                         ),
                       ),
+                    Positioned.fill(
+                      child: _FinishBursts(
+                        rankings: controller.game.rankings,
+                        unit: u,
+                      ),
+                    ),
                   ],
                 ),
               ),
