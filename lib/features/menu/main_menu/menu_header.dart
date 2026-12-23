@@ -58,21 +58,33 @@ class _Header extends StatelessWidget {
             ),
           ),
         if (screen != _MenuScreen.menu)
-          _GlassButton(
-            onTap: onBack,
-            semanticLabel: Strings.menuBackToGames,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.arrow_back, size: 20),
-                SizedBox(width: 8),
-                Text(
-                  Strings.menuBack,
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                ),
-              ],
+          // Même pastille BD que le retour des autres écrans (Amis, Paramètres…).
+          if (kComicMenu)
+            Pressable(
+              sound: Sfx.uiClick,
+              semanticLabel: Strings.menuBackToGames,
+              pressedScale: 0.92,
+              onTap: onBack,
+              child: ExcludeSemantics(
+                child: ComicNavPill(label: Strings.menuBack),
+              ),
+            )
+          else
+            _GlassButton(
+              onTap: onBack,
+              semanticLabel: Strings.menuBackToGames,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.arrow_back, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    Strings.menuBack,
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ],
+              ),
             ),
-          ),
         if (!showBalance) Spacer(),
         if (onStats != null) ...[
           _ComicSettingsButton(
