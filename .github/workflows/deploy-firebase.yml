@@ -1,0 +1,52 @@
+# Déploiement Firebase manuel (fonctions, règles Firestore, règles base de données).
+# Se lance uniquement à la main : Actions → « Déployer Firebase » → Run workflow.
+# Secrets requis (Settings → Secrets and variables → Actions) :
+#   FIREBASE_PROJECT_ID          : l'identifiant du projet Firebase (ex. mon-projet-12345)
+#   FIREBASE_SERVICE_ACCOUNT     : le JSON du compte de service (rôle « Firebase Admin »)
+name: Déployer Firebase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Vérifier les secrets
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$SA" ] || [ -z "$PROJECT" ]; then
+            echo "Secrets FIREBASE_SERVICE_ACCOUNT et FIREBASE_PROJECT_ID requis."
+            exit 1
+          fi
+
+      - name: Tests des fonctions
+        run: |
+          npm ci --prefix functions
+          node --test functions/test/*.test.js
+
+      - name: Déployer fonctions et règles
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13.35.1 deploy \
+            --only functions,firestore:rules,database \
+            --project "$PROJECT" --non-interactive
+
+      - name: Nettoyer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
