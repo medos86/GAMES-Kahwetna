@@ -60,6 +60,12 @@ class _Footer extends StatelessWidget {
               ],
             ),
           ),
+          // Bouton de lancer (#2170) : remplace le dé retiré des cartes joueurs.
+          if (controller.canRoll)
+            ElevatedButton(
+              onPressed: controller.roll,
+              child: const Text('Lancer'),
+            ),
         ],
       ),
     );

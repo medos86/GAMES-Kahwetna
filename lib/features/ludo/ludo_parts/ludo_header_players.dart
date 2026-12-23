@@ -226,40 +226,9 @@ class _PlayerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = controller.game;
     final tone = _toneOf(color).fill;
-    final rolledHere = game.diceOwner == color && game.dice != null;
-    final clickable = active && controller.canRoll;
     final finished = controller.roundOver;
     final winners = _ludoWinners(controller);
     final place = _placeText(game.rankings.indexOf(color) + 1);
-
-    final die = KeyedSubtree(
-      key: rolledHere
-          ? ValueKey('roll-${game.rollId}')
-          : ValueKey('idle-${color.name}'),
-      child: LudoDie(
-        value: controller.lastFaceOf(color),
-        tone: tone,
-        size: _dieSize,
-        // Lancer bloquant (#1080) : après le passage de tour la phase est revenue à roll,
-        // mais le dé de ce joueur doit quand même rouler avant de dire « non ».
-        animate: ludoDieShouldTumble(rolledHere, game.phase) ||
-            (rolledHere && controller.refusedColor == color),
-        refused: controller.refusedColor == color,
-      ),
-    );
-    final dieWidget = active
-        ? _RollableDie(
-            pulse: clickable,
-            // Lancer consécutif (#857) : le dé affiche déjà ce tour-ci, il ne bouge
-            // pas avant le clic ; seul le halo signale qu'il est cliquable.
-            wobble: !(rolledHere && game.diceOwner == game.turn),
-            onTap: clickable ? controller.roll : null,
-            child: die,
-          )
-        : ColorFiltered(
-            colorFilter: _grayscale,
-            child: Opacity(opacity: 0.5, child: die),
-          );
 
     return Container(
       width: double.infinity,
@@ -310,7 +279,6 @@ class _PlayerCard extends StatelessWidget {
               ],
             ),
           ),
-          dieWidget,
         ],
       ),
     );
