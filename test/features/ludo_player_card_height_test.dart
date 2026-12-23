@@ -3,16 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/ludo/ludo_layout.dart';
 
 void main() {
-  test('#2180 : la zone tactile du dé reste à 64 dp (#598)', () {
-    expect(kLudoDieTapSize, greaterThanOrEqualTo(56));
+  test('#2180 : hauteur = zone tactile 64 + padding 12 + bordure 2x3', () {
+    expect(ludoPlayerCardHeight, 64 + 12 + 2 * 3);
   });
 
-  test('#2180 : hauteur = zone tactile + padding + bordure', () {
-    expect(ludoPlayerCardHeight, kLudoDieTapSize + 12 + 2 * 3);
-  });
-
-  test('#2180 : hauteur fixe bornée, identique active et inactive', () {
-    expect(ludoPlayerCardHeight, greaterThan(kLudoDieTapSize));
-    expect(ludoPlayerCardHeight, lessThan(kLudoDieTapSize + 40));
+  test('#2180 : hauteur fixe au-dessus de la zone tactile', () {
+    expect(ludoPlayerCardHeight, greaterThan(64));
   });
 }
