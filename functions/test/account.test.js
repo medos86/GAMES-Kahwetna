@@ -167,8 +167,23 @@ test('efface le portefeuille et son historique (ledger), sans toucher aux autres
 
 test('renvoie le nombre de références traitées, sans erreur si le compte est vide', async () => {
   const db = new FakeDb({ 'users/bob': {} });
-  // users/alice et wallets/alice sont visés même absents : la suppression d'un document absent est sans effet.
-  assert.equal(await deleteAccountData(db, alice), 2);
-  assert.equal(await deleteAccountData(db, alice), 2);
+  // users/alice, wallets/alice et publicProfiles/alice sont visés même absents : la suppression d'un document absent est sans effet.
+  assert.equal(await deleteAccountData(db, alice), 3);
+  assert.equal(await deleteAccountData(db, alice), 3);
   assert.deepEqual([...db.store.keys()], ['users/bob']);
+});
+
+test('efface le pseudo public et les jetons FCM des appareils (issue #2187)', async () => {
+  const db = new FakeDb({
+    'publicProfiles/alice': { name: 'Ali' },
+    'publicProfiles/bob': { name: 'Bob' },
+    'users/alice/devices/tokA': { locale: 'fr' },
+    'users/alice/devices/tokB': { locale: 'ar' },
+    'users/bob/devices/tokC': { locale: 'fr' },
+  });
+  await deleteAccountData(db, alice);
+  assert.deepEqual(
+    [...db.store.keys()].sort(),
+    ['publicProfiles/bob', 'users/bob/devices/tokC'],
+  );
 });
