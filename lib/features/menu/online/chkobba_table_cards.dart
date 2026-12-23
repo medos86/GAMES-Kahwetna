@@ -76,7 +76,7 @@ class _TableChip extends StatelessWidget {
       child: ComicButton(
         label: title,
         icon: icon,
-        variant: active ? ComicButtonVariant.neutral : ComicButtonVariant.white,
+        variant: active ? ComicButtonVariant.blue : ComicButtonVariant.plain,
         onPressed: onTap,
       ),
     );

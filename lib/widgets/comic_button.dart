@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/comic_palette.dart';
 
 /// Variantes des boutons « comic » (guide §8).
-enum ComicButtonVariant { white, primary, danger, neutral }
+enum ComicButtonVariant { white, primary, danger, neutral, blue, plain }
 
 /// Bouton cartoon : bordure épaisse, ombre dure décalée vers le bas.
 /// Pressé : décalage vertical de 2 px et ombre supprimée. Désactivé : opacité 0.4.
@@ -50,6 +50,16 @@ class _ComicButtonState extends State<ComicButton> {
             gradient: [Color(0xFFFFFFFF), Color(0xFFF1F5F9)],
             text: Color(0xFF15264D),
             shadow: Color(0xFF15264D),
+          ),
+        ComicButtonVariant.blue => const _Look(
+            gradient: [ComicPalette.tunisBlue, ComicPalette.tunisBlue],
+            text: ComicPalette.white,
+            shadow: ComicPalette.ink,
+          ),
+        ComicButtonVariant.plain => const _Look(
+            gradient: [ComicPalette.white, ComicPalette.white],
+            text: ComicPalette.ink,
+            shadow: ComicPalette.ink,
           ),
       };
 

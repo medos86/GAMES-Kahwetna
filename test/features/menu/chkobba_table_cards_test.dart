@@ -43,7 +43,7 @@ void main() {
   });
 
   testWidgets(
-    'segment actif sans coche, variante neutre (#1827)',
+    'segment actif bleu, inactif texte noir (#2182)',
     (tester) async {
       await tester.pumpWidget(_app(online: true, onChanged: (_) {}));
 
@@ -60,8 +60,8 @@ void main() {
           matching: find.byType(ComicButton),
         ),
       );
-      expect(onlineBtn.variant, ComicButtonVariant.neutral);
-      expect(soloBtn.variant, ComicButtonVariant.white);
+      expect(onlineBtn.variant, ComicButtonVariant.blue);
+      expect(soloBtn.variant, ComicButtonVariant.plain);
     },
   );
 
