@@ -73,9 +73,11 @@ String coincheCardAsset(CoincheCard card) {
   return '$ramiCardsFolder/${rank}_of_$suit.webp';
 }
 
-/// Dorure des cartes d'atout (#2155) : teinte jaune sur toute la carte, bordure dorée.
-const Color coincheTrumpTint = Color(0x66FACC15);
+/// Dorure des cartes d'atout (#2155, #2173) : bordure dorée et reflet doré en dégradé
+/// (plus de teinte plate, qui ternissait la carte).
 const Color coincheTrumpBorder = Color(0xFFEAB308);
+const Color coincheTrumpSheen = Color(0x80FDE047);
+const Color coincheTrumpSheenClear = Color(0x00FDE047);
 
 /// Vrai si la carte est de la couleur d'atout du contrat en cours (#734).
 bool coincheIsTrump(CoincheCard card, Contract? contract) =>
@@ -144,6 +146,12 @@ class CoincheCardView extends StatelessWidget {
           color: coincheTrumpBorder,
           width: width * 0.05,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: coincheTrumpBorder.withValues(alpha: 0.5),
+            blurRadius: width * 0.12,
+          ),
+        ],
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -151,7 +159,21 @@ class CoincheCardView extends StatelessWidget {
           image,
           ClipRRect(
             borderRadius: radius,
-            child: ColoredBox(color: coincheTrumpTint),
+            child: DecoratedBox(
+              key: const ValueKey('trump-sheen'),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    coincheTrumpSheenClear,
+                    coincheTrumpSheen,
+                    coincheTrumpSheenClear,
+                  ],
+                  stops: [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
           ),
         ],
       ),
