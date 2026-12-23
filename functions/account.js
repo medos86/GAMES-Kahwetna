@@ -19,6 +19,11 @@ async function collectAccountRefs(db, uid) {
   keep(user);
   keepAll(await user.collection('private').get());
   keepAll(await user.collection('invites').get());
+  // Jetons FCM des appareils : sans eux, les notifications partiraient encore vers l'appareil.
+  keepAll(await user.collection('devices').get());
+
+  // Pseudo public (publicProfiles) : visible des autres joueurs, effacé avec le compte (issue #2187).
+  keep(db.collection('publicProfiles').doc(uid));
 
   // Liste d'amis : ses entrées, et l'entrée miroir chez chaque ami.
   const friends = await db.collection('friends').doc(uid).collection('list').get();
