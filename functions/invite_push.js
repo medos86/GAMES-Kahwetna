@@ -45,7 +45,9 @@ function buildInvitePush({ tokens, inviteId, locale, game }) {
     tokens: usableTokens(tokens),
     notification: { title: text.title, body: text.body },
     data: { type: 'invite', inviteId },
-    android: { collapseKey: inviteId },
+    // Priorité haute : sans elle, Android peut retarder l'invitation en veille, et iPhone la classer en basse priorité.
+    android: { priority: 'high', collapseKey: inviteId },
+    apns: { headers: { 'apns-priority': '10' } },
   };
 }
 
