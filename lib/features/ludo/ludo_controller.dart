@@ -8,6 +8,10 @@ import '../../game/ludo.dart';
 import 'ludo_layout.dart';
 
 /// Couleurs humaines dans l'ordre du source : les N premières sont jouées par l'humain.
+/// Plateau complet : les 4 coins et colonnes d'arrivée restent affichés (#2171),
+/// même quand la partie compte moins de joueurs.
+List<LudoColor> ludoBoardColors() => LudoColor.values;
+
 const ludoHumanOrder = [
   LudoColor.blue,
   LudoColor.red,
