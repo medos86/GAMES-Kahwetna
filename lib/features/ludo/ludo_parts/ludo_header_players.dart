@@ -266,58 +266,58 @@ class _PlayerCard extends StatelessWidget {
     return SizedBox(
       height: ludoPlayerCardHeight,
       child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: _cream,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: active ? const Color(0xFFFFD653) : _brown,
-          width: active ? 3 : 2,
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: _cream,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? const Color(0xFFFFD653) : _brown,
+            width: active ? 3 : 2,
+          ),
+          boxShadow: active
+              ? const [BoxShadow(color: Color(0x66FFD653), spreadRadius: 2)]
+              : null,
         ),
-        boxShadow: active
-            ? const [BoxShadow(color: Color(0x66FFD653), spreadRadius: 2)]
-            : null,
-      ),
-      child: Row(
-        children: [
-          // Un seul avatar, entouré de la couleur du joueur (#621).
-          // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
-          TurnAvatar(
-            tone: tone,
-            active: active,
-            baseSize: ludoAvatarSize,
-            activeSize: ludoActiveAvatarSize,
-            avatarId: avatarId,
-            state: gameAvatarState(
-              seat: color.index,
-              finished: finished,
-              winners: winners,
+        child: Row(
+          children: [
+            // Un seul avatar, entouré de la couleur du joueur (#621).
+            // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
+            TurnAvatar(
+              tone: tone,
+              active: active,
+              baseSize: ludoAvatarSize,
+              activeSize: ludoActiveAvatarSize,
+              avatarId: avatarId,
+              state: gameAvatarState(
+                seat: color.index,
+                finished: finished,
+                winners: winners,
+              ),
+              semanticLabel: _colorName(color, controller.solo),
             ),
-            semanticLabel: _colorName(color, controller.solo),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (place.isNotEmpty)
-                  Text(
-                    place,
-                    style: const TextStyle(
-                      color: Color(0x99202848),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (place.isNotEmpty)
+                    Text(
+                      place,
+                      style: const TextStyle(
+                        color: Color(0x99202848),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          dieWidget,
-        ],
+            dieWidget,
+          ],
+        ),
       ),
-    ),
     );
   }
 }
