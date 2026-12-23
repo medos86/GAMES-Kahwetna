@@ -281,7 +281,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
       child: Scaffold(
         appBar: AppBar(
           leading: const ComicBackLeading(),
-          leadingWidth: 140,
+          leadingWidth: 170,
           title: const Text('Chkobba en ligne'),
         ),
         body: Center(

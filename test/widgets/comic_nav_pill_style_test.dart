@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/strings.dart';
+import 'package:kahwetne/widgets/comic/comic_back_leading.dart';
+import 'package:kahwetne/widgets/comic/comic_nav_pill.dart';
+import 'package:kahwetne/widgets/comic/comic_panel.dart';
+
+// Style du retour BD : contour épais et ombre franche, comme le modèle.
+void main() {
+  testWidgets('la pastille a un contour épais et une ombre nette', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ComicNavPill(label: 'Retour')),
+      ),
+    );
+    final panel = tester.widget<ComicPanel>(find.byType(ComicPanel));
+    expect(panel.outlineWidth, ComicNavPill.outlineWidth);
+    expect(panel.outlineWidth, greaterThanOrEqualTo(4));
+    expect(panel.shadowOffset, ComicNavPill.shadowOffset);
+    expect(panel.shadowOffset.dx, greaterThanOrEqualTo(5));
+  });
+
+  testWidgets('le retour tient dans un AppBar de 170 px sans erreur de mise en page',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            leading: const ComicBackLeading(),
+            leadingWidth: 170,
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(Strings.menuBack), findsOneWidget);
+  });
+}

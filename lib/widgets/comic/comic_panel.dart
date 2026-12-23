@@ -14,6 +14,7 @@ class ComicPanel extends StatelessWidget {
     this.padding = const EdgeInsets.all(12),
     this.outlineColor = ComicPalette.ink,
     this.gradient,
+    this.outlineWidth = 3,
   });
 
   final Widget child;
@@ -29,6 +30,9 @@ class ComicPanel extends StatelessWidget {
 
   /// Dégradé de fond, en diagonale (haut-gauche vers bas-droite) : remplace [color] s'il est fourni.
   final List<Color>? gradient;
+
+  /// Épaisseur du contour d'encre.
+  final double outlineWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +68,12 @@ class ComicPanel extends StatelessWidget {
                     ),
               borderRadius: BorderRadius.circular(radius),
             ),
-            child: InkOutline(radius: radius, color: outlineColor, child: body),
+            child: InkOutline(
+              radius: radius,
+              color: outlineColor,
+              width: outlineWidth,
+              child: body,
+            ),
           ),
         ],
       ),

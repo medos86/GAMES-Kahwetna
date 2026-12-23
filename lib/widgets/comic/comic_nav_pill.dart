@@ -12,9 +12,15 @@ class ComicNavPill extends StatelessWidget {
     super.key,
     required this.label,
     this.icon = Icons.arrow_back,
-    this.iconSize = 20,
-    this.fontSize = 18,
+    this.iconSize = 22,
+    this.fontSize = 20,
   });
+
+  /// Épaisseur du contour d'encre (modèle : trait épais).
+  static const double outlineWidth = 4;
+
+  /// Décalage de l'ombre dure : franche, comme le modèle.
+  static const Offset shadowOffset = Offset(5, 5);
 
   final String label;
   final IconData icon;
@@ -32,14 +38,15 @@ class ComicNavPill extends StatelessWidget {
     return ComicPanel(
       color: fill,
       outlineColor: outline,
-      radius: 14,
-      shadowOffset: const Offset(3, 3),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      radius: 16,
+      shadowOffset: shadowOffset,
+      outlineWidth: outlineWidth,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: iconSize, color: ComicPalette.ink),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           // Flexible : si la place manque (ex. AppBar étroit), le libellé
           // rétrécit au lieu de faire déborder la Row.
           Flexible(
