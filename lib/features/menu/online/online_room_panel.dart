@@ -312,7 +312,7 @@ class _OnlineRoomPanelState extends State<OnlineRoomPanel> {
           builder: (pageContext) => Scaffold(
             appBar: AppBar(
               leading: const ComicBackLeading(),
-              leadingWidth: 140,
+              leadingWidth: 170,
               title: const Text('Domino en ligne'),
             ),
             body: Padding(

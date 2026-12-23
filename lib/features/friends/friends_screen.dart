@@ -103,7 +103,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             foregroundColor: ComicPalette.ink,
             elevation: 0,
             leading: const ComicBackLeading(),
-            leadingWidth: 140,
+            leadingWidth: 170,
             title: const Text(
               'Amis',
               key: Key('friends-title'),

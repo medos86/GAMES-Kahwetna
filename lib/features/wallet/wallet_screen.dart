@@ -76,13 +76,16 @@ class _WalletHeader extends StatelessWidget {
         children: [
           const ComicBackLeading(),
           const SizedBox(width: 12),
-          Text(
-            Strings.walletScreenTitle,
-            style: const TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: 34,
-              letterSpacing: 1.5,
-              color: ComicPalette.ink,
+          Expanded(
+            child: Text(
+              Strings.walletScreenTitle,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Bangers',
+                fontSize: 34,
+                letterSpacing: 1.5,
+                color: ComicPalette.ink,
+              ),
             ),
           ),
         ],

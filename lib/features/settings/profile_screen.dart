@@ -22,7 +22,7 @@ class ProfileScreen extends StatelessWidget {
           foregroundColor: ComicPalette.ink,
           elevation: 0,
           leading: const ComicBackLeading(),
-          leadingWidth: 140,
+          leadingWidth: 170,
           title: Text(
             Strings.profileSection,
             style: const TextStyle(
