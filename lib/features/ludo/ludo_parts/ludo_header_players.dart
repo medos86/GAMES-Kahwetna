@@ -261,7 +261,11 @@ class _PlayerCard extends StatelessWidget {
             child: Opacity(opacity: 0.5, child: die),
           );
 
-    return Container(
+    // Hauteur fixe (#2180) : la carte active ne doit pas agrandir la rangée,
+    // sinon le plateau centré remonte ou descend quand le tour change.
+    return SizedBox(
+      height: ludoPlayerCardHeight,
+      child: Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
       decoration: BoxDecoration(
@@ -313,6 +317,7 @@ class _PlayerCard extends StatelessWidget {
           dieWidget,
         ],
       ),
+    ),
     );
   }
 }
