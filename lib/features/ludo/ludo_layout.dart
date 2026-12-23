@@ -9,6 +9,15 @@ import '../../game/ludo.dart';
 import '../../core/avatars/turn_avatar_motion.dart';
 
 const ludoBoardUnits = 15;
+
+/// Padding vertical de la carte joueur et bordure maximale (joueur actif, 3 dp).
+const double _ludoCardVerticalPadding = 12;
+const double _ludoCardMaxBorder = 3;
+
+/// Hauteur fixe d'une carte joueur (#2180) : zone tactile du dé (64 dp, #598)
+/// + padding + bordure maximale. Identique active ou non, pour que le plateau ne bouge pas.
+const double ludoPlayerCardHeight =
+    64 + _ludoCardVerticalPadding + 2 * _ludoCardMaxBorder;
 const ludoTokenSize = 0.9;
 const ludoStackSize = 0.52;
 
