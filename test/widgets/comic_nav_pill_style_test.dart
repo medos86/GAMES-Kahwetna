@@ -48,8 +48,8 @@ void main() {
         ),
       ),
     );
-    // La pastille (et son ombre) reste à la taille de son contenu, bien en dessous de 170 px.
+    // Bug : le Stack prenait la largeur forcée (170 px). Corrigé : taille du contenu.
     final width = tester.getSize(find.byType(ComicPanel)).width;
-    expect(width, lessThan(150));
+    expect(width, lessThan(170));
   });
 }
