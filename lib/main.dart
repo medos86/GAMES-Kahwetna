@@ -14,6 +14,7 @@ import 'core/services/age_gate_service.dart';
 import 'features/age_gate/age_gate_screen.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/card_animations.dart';
+import 'core/multiplayer/device_token_registration.dart';
 import 'core/multiplayer/firebase_anonymous.dart';
 import 'core/multiplayer/global_presence_boot.dart';
 import 'core/multiplayer/presence_rtdb.dart';
@@ -76,6 +77,11 @@ Future<void> main() async {
         store: RtdbPresenceStore(db: FirebaseDatabase.instance),
       ),
     );
+  }
+  // Jeton push enregistré au lancement si la permission est déjà accordée (#2193) :
+  // le destinataire d'une invitation est notifié même sans ouvrir l'écran Amis.
+  if (firebaseReady) {
+    unawaited(registerPushAtLaunch(signIn: firebaseAnonymousSignIn));
   }
   // Consentement (UMP puis ATT) et SDK publicitaire lancés seulement après la première frame :
   // iOS n'affiche ni le formulaire UMP ni l'alerte ATT tant que l'interface n'est pas visible.
