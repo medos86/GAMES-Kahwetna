@@ -159,22 +159,10 @@ class _OpponentHand extends StatelessWidget {
   }
 
   Widget _back() {
-    return Container(
+    return SizedBox(
       width: unit * 1.9,
       height: unit * 3.4,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        gradient: _backGradient,
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: _edge, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Color(0xFF4A1022), offset: Offset(0, 3)),
-        ],
-      ),
-      child: FractionallySizedBox(
-        widthFactor: 0.6,
-        child: Container(height: 2, color: const Color(0xB3FFE16B)),
-      ),
+      child: const DominoBack(radius: 4),
     );
   }
 
@@ -210,11 +198,6 @@ class _OpponentHand extends StatelessWidget {
 const _edge = Color(0xFF24364B);
 
 // Dégradé des dos de pierre : adversaire et pierres en vol (#1379).
-const _backGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFFD94A61), Color(0xFF8F203D)],
-);
 
 class _Table extends StatelessWidget {
   const _Table({

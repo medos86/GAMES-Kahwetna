@@ -19,6 +19,30 @@ const _faceColor = Color(0xFFF3FAFD);
 /// Couleurs publiques des pierres (utilisées par les tests de contraste).
 const Color dominoPipColor = _pipColor;
 const Color dominoFaceColor = _faceColor;
+
+/// Tranche d'ivoire visible sous la face (effet 3D, #2201).
+const Color dominoSideColor = Color(0xFFB9CCDA);
+const _brassLight = Color(0xFFFFE9A3);
+const _brassDark = Color(0xFF9A6B12);
+
+/// Épaisseur visible d'une pierre selon son petit côté.
+double dominoDepth(double width, double height) =>
+    (math.min(width, height) * 0.14).clamp(2.0, 7.0);
+
+/// Ombres d'une pierre en relief : ombre de contact, contour de la tranche, tranche.
+List<BoxShadow> dominoReliefShadows(double depth,
+    {Color side = dominoSideColor}) {
+  return [
+    BoxShadow(
+      color: const Color(0x66000000),
+      offset: Offset(depth * 0.5, depth * 1.9),
+      blurRadius: depth * 1.4,
+    ),
+    BoxShadow(color: _shadowColor, offset: Offset(0, depth + 2)),
+    BoxShadow(color: side, offset: Offset(0, depth)),
+  ];
+}
+
 const _edgeColor = Color(0xFF24364B);
 // Style cartoon : contour sombre épais et ombre dure.
 const _outlineColor = Color(0xFF1B2A44);
@@ -65,7 +89,6 @@ class _HalfPainter extends CustomPainter {
   }
 
   void _paintPips(Canvas canvas, Size size) {
-    final paint = Paint()..color = _pipColor;
     // Points ronds (même diamètre en largeur et en hauteur), taille proportionnelle à la plus petite dimension.
     final pipD = math.min(size.width, size.height) * 0.24;
     final pipW = pipD;
@@ -97,8 +120,26 @@ class _HalfPainter extends CustomPainter {
           x = size.width - size.width * inset - pipW;
           y = size.height - size.height * inset - pipH;
       }
-      canvas.drawOval(Rect.fromLTWH(x, y, pipW, pipH), paint);
+      _paintPip(canvas, Rect.fromLTWH(x, y, pipW, pipH));
     }
+  }
+
+  /// Point gravé : liseré clair en bas, creux sombre en haut.
+  void _paintPip(Canvas canvas, Rect rect) {
+    canvas.drawOval(
+      rect.shift(Offset(0, rect.height * 0.12)),
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(0.3, 0.45),
+          radius: 0.7,
+          colors: [Color(0xFF3A5C82), _pipColor, Color(0xFF07121F)],
+          stops: [0, 0.6, 1],
+        ).createShader(rect),
+    );
   }
 
   @override
@@ -160,11 +201,16 @@ class DominoFace extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: _faceColor,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFFFF), _faceColor, Color(0xFFD9E8F2)],
+            stops: [0, 0.55, 1],
+          ),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _outlineColor, width: 3),
+          border: Border.all(color: _outlineColor, width: 2.5),
           boxShadow: [
-            const BoxShadow(color: _shadowColor, offset: Offset(0, 4)),
+            ...dominoReliefShadows(dominoDepth(width, height)),
             if (highlight)
               const BoxShadow(color: Color(0xFFFDE047), spreadRadius: 3),
           ],
@@ -174,6 +220,9 @@ class DominoFace extends StatelessWidget {
           child: Stack(
             children: [
               horizontal ? Row(children: halves) : Column(children: halves),
+              Center(
+                child: _Rivet(size: math.min(width, height) * 0.16),
+              ),
               // Reflet cartoon : bande claire en haut à gauche, sans bloquer le toucher.
               const Positioned.fill(
                 child: IgnorePointer(
@@ -192,6 +241,74 @@ class DominoFace extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Clou central en laiton, comme sur les vraies pierres.
+class _Rivet extends StatelessWidget {
+  const _Rivet({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('domino-rivet'),
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          center: Alignment(-0.4, -0.4),
+          colors: [_brassLight, _brassDark],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dos d'une pierre en relief (pioche, main adverse, vols), #2201.
+class DominoBack extends StatelessWidget {
+  const DominoBack({super.key, this.radius = 5, this.depth});
+
+  final double radius;
+
+  /// Épaisseur visible ; null : déduite de la taille.
+  final double? depth;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final short = math.min(constraints.maxWidth, constraints.maxHeight);
+        final side = short.isFinite ? short : 24.0;
+        return Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE85A73), Color(0xFFC63D55), Color(0xFF7F1D35)],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: _outlineColor, width: 2),
+            boxShadow: dominoReliefShadows(
+              depth ?? dominoDepth(side, side),
+              side: const Color(0xFFF3E3C3),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Container(
+            margin: EdgeInsets.all(side * 0.1),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius * 0.6),
+              border: Border.all(color: const Color(0xB3FFE16B)),
+            ),
+            alignment: Alignment.center,
+            child: _Rivet(size: side * 0.28),
+          ),
+        );
+      },
     );
   }
 }

@@ -162,18 +162,10 @@ class _FlyingTile extends StatelessWidget {
   }
 }
 
-/// Pierre en vol face cachée : même dégradé que les dos adverses.
+/// Pierre en vol face cachée : même dos que la pioche et la main adverse.
 class _FlyingBack extends StatelessWidget {
   const _FlyingBack();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: _backGradient,
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: _edge, width: 2),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const DominoBack();
 }
