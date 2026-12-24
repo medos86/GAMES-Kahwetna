@@ -1,5 +1,5 @@
 // Feuille Profil du menu principal (#2184).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/menu/profile_sheet.dart';
 import 'package:kahwetne/features/settings/profile_section.dart';
