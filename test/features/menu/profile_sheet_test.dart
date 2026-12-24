@@ -33,5 +33,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('profile-sheet')), findsOneWidget);
     expect(find.byType(ProfileSection), findsOneWidget);
+    // Pas de nouvel écran : l'accueil reste dans la pile.
+    expect(find.byType(Scaffold), findsNWidgets(1));
   });
 }

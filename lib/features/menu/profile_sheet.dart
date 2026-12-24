@@ -18,7 +18,10 @@ Future<void> showProfileSheet(BuildContext context) {
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      child: Container(
+      // Material fournit l'ancêtre requis par les champs (TextField du pseudo).
+      child: Material(
+        color: ComicPalette.paper,
+        child: Container(
         key: const ValueKey('profile-sheet'),
         decoration: const BoxDecoration(
           border: Border(
@@ -30,6 +33,7 @@ Future<void> showProfileSheet(BuildContext context) {
           top: false,
           child: ProfileSection(),
         ),
+      ),
       ),
     ),
   );
