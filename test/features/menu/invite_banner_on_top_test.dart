@@ -14,7 +14,7 @@ void main() {
     }),
   );
 
-  testWidgets('le menu principal n\'affiche plus les invitations (#2135)',
+  testWidgets('le bandeau d\'invitation reçoit les taps au-dessus du menu',
       (tester) async {
     var accepted = false;
     final invite = FriendInvite(
@@ -38,7 +38,10 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.byType(InviteBanner), findsNothing);
-    expect(accepted, isFalse);
+    expect(find.byType(InviteBanner), findsOneWidget);
+    // Un tap au centre du bouton doit atteindre le bandeau, pas un widget du menu.
+    await tester.tap(find.text('Rejoindre'));
+    await tester.pump();
+    expect(accepted, isTrue);
   });
 }
