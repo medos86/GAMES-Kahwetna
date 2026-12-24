@@ -16,7 +16,7 @@ import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
-import '../settings/profile_screen.dart';
+import 'profile_sheet.dart';
 import '../../core/wallet/wallet_source.dart';
 import '../friends/invite_feed.dart';
 import '../../core/multiplayer/online_game.dart';
@@ -229,14 +229,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  /// Ouvre seulement la section Profil (chip avatar + pseudo, bandeau « Modifier ») (#638).
+  /// Ouvre la feuille Profil par-dessus l'accueil (#2184) : pas de changement d'écran.
   void _openProfile() {
     setState(() => _justCreated = false);
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
-        )
-        .then((_) => _refreshProfile());
+    showProfileSheet(context).then((_) => _refreshProfile());
   }
 
   Future<void> _refreshProfile() async {

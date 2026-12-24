@@ -368,16 +368,11 @@ class _MenuTitleBlockState extends State<MenuTitleBlock>
         ),
       );
     }
+    // Titre calme (#2184) : pas de balancement, seule la couleur reste animée.
     return AnimatedBuilder(
       animation: _ctrl,
-      builder: (context, _) {
-        final t = _ctrl.value;
-        // Léger balancement : environ 2 degrés, un aller-retour par cycle.
-        return Transform.rotate(
-          angle: 0.035 * math.sin(2 * math.pi * t),
-          child: _comicTitle(titleSize, MenuTitleBlock.colorAt(t)),
-        );
-      },
+      builder: (context, _) =>
+          _comicTitle(titleSize, MenuTitleBlock.colorAt(_ctrl.value)),
     );
   }
 }

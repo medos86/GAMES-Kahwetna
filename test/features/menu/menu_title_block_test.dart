@@ -32,4 +32,25 @@ void main() {
     // Libère le contrôleur d'animation.
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('le titre ne se balance plus (#2184)', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: MenuTitleBlock(vw: 400, sm: false),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.descendant(
+        of: find.byType(MenuTitleBlock),
+        matching: find.byType(Transform),
+      ),
+      findsNothing,
+    );
+
+    // Libère le contrôleur d'animation.
+    await tester.pumpWidget(const SizedBox());
+  });
 }
