@@ -151,6 +151,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(store.log, ['save u1 t1 fr', 'remove u1 t1']);
     });
+
     test('lancement : jeton enregistré si permission accordée', () async {
       gateway.current = PushPermission.granted;
       await service.registerIfGranted(uid: 'u1', locale: 'fr');
@@ -179,6 +180,5 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(store.log, ['save u1 t1 fr', 'remove u1 t1', 'save u1 t2 fr']);
     });
-
   });
 }
