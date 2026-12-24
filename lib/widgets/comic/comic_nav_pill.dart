@@ -35,34 +35,41 @@ class ComicNavPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ComicPanel(
-      color: fill,
-      outlineColor: outline,
-      radius: 16,
-      shadowOffset: shadowOffset,
-      outlineWidth: outlineWidth,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: iconSize, color: ComicPalette.ink),
-          const SizedBox(width: 8),
-          // Flexible : si la place manque (ex. AppBar étroit), le libellé
-          // rétrécit au lieu de faire déborder la Row.
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Bangers',
-                fontSize: fontSize,
-                letterSpacing: 0.8,
-                color: ComicPalette.ink,
+    // Align (widthFactor/heightFactor à 1) rend la pastille à sa taille naturelle.
+    // Sans lui, dans un AppBar à largeur forcée, l'ombre s'étire sur toute la place.
+    return Align(
+      alignment: Alignment.centerLeft,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: ComicPanel(
+        color: fill,
+        outlineColor: outline,
+        radius: 16,
+        shadowOffset: shadowOffset,
+        outlineWidth: outlineWidth,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: iconSize, color: ComicPalette.ink),
+            const SizedBox(width: 8),
+            // Flexible : si la place manque (ex. AppBar étroit), le libellé
+            // rétrécit au lieu de faire déborder la Row.
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: fontSize,
+                  letterSpacing: 0.8,
+                  color: ComicPalette.ink,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
