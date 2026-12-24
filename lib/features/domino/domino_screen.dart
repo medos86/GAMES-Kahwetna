@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/scoba_palette.dart';
+import '../../core/theme/domino_palette.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
@@ -188,12 +189,19 @@ class _DominoScreenState extends State<DominoScreen>
     if (from == null) return null;
     final isPlayer = motion.player == Player.player;
     final id = motion.tileId;
+    // Face connue seulement pour le joueur : elle se révèle en plein vol (#2203).
+    final inHand = isPlayer
+        ? _controller.game.hands[Player.player]!.where((tile) => tile.id == id)
+        : const Iterable<DominoTile>.empty();
+    final tile = inHand.isEmpty ? null : inHand.first;
     final to = () => isPlayer ? _handRect(id) : _oppTileRect();
     return CardFlight(
       from: from,
       to: to,
       frameChild: (rect, t) {
         final target = to() ?? rect;
+        final angle = dominoFlipAngle(t);
+        final front = tile != null && t >= 0.5;
         return dominoFlightFrame(
           fromSize: from.size,
           t: t,
@@ -203,12 +211,28 @@ class _DominoScreenState extends State<DominoScreen>
             turned: false,
           ),
           turn: 0,
-          face: (_) => KeyedSubtree(
+          lift: from.height * 0.5,
+          face: (size) => KeyedSubtree(
             key: ValueKey('fly-$id'),
-            child: const _FlyingBack(),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.001)
+                ..rotateY(angle),
+              child: front
+                  ? DominoFace(
+                      first: tile.a,
+                      second: tile.b,
+                      width: size.width,
+                      height: size.height,
+                      horizontal: size.width > size.height,
+                    )
+                  : const DominoBack(),
+            ),
           ),
         );
       },
+      duration: dominoDrawDuration,
       curve: Curves.easeOutCubic,
       // La pierre du joueur reste invisible dans la main ; le dos adverse est retiré du compte.
       landingId: isPlayer ? id : '$dominoOpponentLandingPrefix$id',

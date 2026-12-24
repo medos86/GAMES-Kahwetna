@@ -87,6 +87,9 @@ double dominoPlaceTurn({
 /// Hauteur du vol à la progression [t] : 0 au départ et à l'arrivée, 1 au milieu.
 double dominoLiftAt(double t) => math.sin(math.pi * t.clamp(0.0, 1.0));
 
+/// Durée d'une pioche : assez longue pour voir le retournement (#2203).
+const dominoDrawDuration = Duration(milliseconds: 420);
+
 /// Durée d'une pose : assez longue pour voir l'arc et la rotation.
 const dominoPlaceDuration = Duration(milliseconds: 520);
 
@@ -191,12 +194,4 @@ class _FlyingTile extends StatelessWidget {
       horizontal: size.width > size.height,
     );
   }
-}
-
-/// Pierre en vol face cachée : même dos que la pioche et la main adverse.
-class _FlyingBack extends StatelessWidget {
-  const _FlyingBack();
-
-  @override
-  Widget build(BuildContext context) => const DominoBack();
 }

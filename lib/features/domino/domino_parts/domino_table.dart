@@ -1,6 +1,18 @@
 part of '../domino_screen.dart';
 
 /// Défausse (pioche) du Domino : plus grande ; pulsation discrète quand le joueur doit piocher (#1132).
+/// Nombre de pierres empilées sous la pierre du dessus, selon le reste de la pioche (#2203).
+int dominoPileLayers(int count) =>
+    count <= 1 ? 0 : math.min(4, (count - 1) ~/ 6 + 1);
+
+/// Angle d'un retournement de pierre piochée à la progression [t] (0 à 1) (#2203).
+/// Le dos tourne jusqu'à être de profil (t = 0,5), puis la face arrive à l'endroit.
+double dominoFlipAngle(double t) {
+  final p = t.clamp(0.0, 1.0);
+  return p < 0.5 ? math.pi * p : math.pi * p - math.pi;
+}
+
+/// Défausse (pioche) du Domino : pile 3D de pierres, pulsation quand le joueur doit piocher (#1132, #2203).
 class DominoPile extends StatelessWidget {
   const DominoPile({
     super.key,
@@ -21,6 +33,7 @@ class DominoPile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final layers = dominoPileLayers(count);
     return Semantics(
       label: tf('sBoneyard', {'n': '$count'}),
       excludeSemantics: true,
@@ -34,6 +47,25 @@ class DominoPile extends StatelessWidget {
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
+                // Pierres dessous : tranche ivoire décalée vers le bas, légère dérive d'une couche à l'autre.
+                for (var i = layers; i >= 1; i--)
+                  Transform.translate(
+                    offset: Offset(
+                      (i.isEven ? 1 : -1) * unit * 0.03 * i,
+                      unit * 0.05 * i,
+                    ),
+                    child: Container(
+                      key: ValueKey('pile-layer-$i'),
+                      width: unit * 1.4,
+                      height: unit * 2.1,
+                      decoration: BoxDecoration(
+                        color: DominoPalette.backSide,
+                        borderRadius: BorderRadius.circular(5),
+                        border:
+                            Border.all(color: DominoPalette.outline, width: 2),
+                      ),
+                    ),
+                  ),
                 PulseGlow(
                   active: bounce,
                   radius: 6,
@@ -41,10 +73,7 @@ class DominoPile extends StatelessWidget {
                     key: tileKey,
                     width: unit * 1.4,
                     height: unit * 2.1,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFC63D55),
-                      border: Border.all(color: Colors.black, width: 2),
-                    ),
+                    child: const DominoBack(radius: 5),
                   ),
                 ),
                 Positioned(
