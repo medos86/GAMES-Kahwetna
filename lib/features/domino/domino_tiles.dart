@@ -456,16 +456,20 @@ class _DominoChainState extends State<DominoChain> {
               }
             };
           }
-          final tile = MaskedSlot(
-            key: widget.keyOf?.call('chain:${chain[i].id}'),
-            hidden: widget.landing.contains(chain[i].id),
-            child: ChainTile(
-              tile: chain[i],
-              length: length,
-              turn: slot.vertical,
-              reverse: slot.reverse,
-              highlight: onTap != null,
-              onTap: onTap,
+          final hidden = widget.landing.contains(chain[i].id);
+          final tile = DominoImpact(
+            hidden: hidden,
+            child: MaskedSlot(
+              key: widget.keyOf?.call('chain:${chain[i].id}'),
+              hidden: hidden,
+              child: ChainTile(
+                tile: chain[i],
+                length: length,
+                turn: slot.vertical,
+                reverse: slot.reverse,
+                highlight: onTap != null,
+                onTap: onTap,
+              ),
             ),
           );
           // Position absolue depuis le centre fixe : la pierre d'ouverture (x=-1..1, y=0..1) est centrée.
@@ -497,4 +501,78 @@ class _DominoChainState extends State<DominoChain> {
       },
     );
   }
+}
+
+/// Atterrissage (#2202) : quand la pierre arrive ([hidden] passe à faux), elle
+/// s'écrase un instant puis se stabilise, avec une onde de choc.
+class DominoImpact extends StatefulWidget {
+  const DominoImpact({super.key, required this.hidden, required this.child});
+
+  final bool hidden;
+  final Widget child;
+
+  @override
+  State<DominoImpact> createState() => _DominoImpactState();
+}
+
+class _DominoImpactState extends State<DominoImpact>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _hit = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant DominoImpact oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hidden && !widget.hidden) _hit.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _hit.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _hit,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _hit.value;
+        final rest = 1 - t;
+        return CustomPaint(
+          painter: t < 1 ? _ShockwavePainter(t) : null,
+          child: Transform.scale(
+            scale: 1 + 0.16 * rest * math.cos(t * math.pi * 2),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ShockwavePainter extends CustomPainter {
+  const _ShockwavePainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).inflate(14 * t);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(14)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3 * (1 - t)
+        ..color = Color.fromRGBO(255, 244, 200, 0.9 * (1 - t)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShockwavePainter oldDelegate) =>
+      oldDelegate.t != t;
 }

@@ -70,14 +70,28 @@ List<DominoMotion> _placeMotions(DominoState prev, DominoState next) {
   return const [];
 }
 
-/// Quart de tour d'une pierre posée, en radians (sens horaire positif, comme Flutter).
-/// Une pierre debout en main, posée à plat, tourne de 90° : sa moitié de tête doit finir
-/// à gauche sur une case de gauche de la chaîne (-90°) ou à droite à l'autre bout (+90°).
-/// Une case debout garde la pierre debout : aucun tour.
-double dominoPlaceTurn({required bool flatTarget, required bool onLeft}) {
-  if (!flatTarget) return 0;
-  return onLeft ? math.pi / 2 : -math.pi / 2;
+/// Rotation d'une pierre posée, en radians (sens horaire positif, comme Flutter) (#2202).
+/// En main la pierre est debout, moitié [handTop] en haut. [endFirst] est la moitié
+/// affichée en tête dans la case (gauche si [flatTarget], haut sinon). Le sens est
+/// déduit de l'orientation finale réelle : il est juste dès la première image.
+double dominoPlaceTurn({
+  required bool flatTarget,
+  required int handTop,
+  required int endFirst,
+}) {
+  final same = handTop == endFirst;
+  if (!flatTarget) return same ? 0 : math.pi;
+  return same ? -math.pi / 2 : math.pi / 2;
 }
+
+/// Hauteur du vol à la progression [t] : 0 au départ et à l'arrivée, 1 au milieu.
+double dominoLiftAt(double t) => math.sin(math.pi * t.clamp(0.0, 1.0));
+
+/// Durée d'une pioche : assez longue pour voir le retournement (#2203).
+const dominoDrawDuration = Duration(milliseconds: 420);
+
+/// Durée d'une pose : assez longue pour voir l'arc et la rotation.
+const dominoPlaceDuration = Duration(milliseconds: 520);
 
 /// Échelle finale d'une pierre en vol pour qu'elle tienne dans [to] une fois tournée de [turned].
 /// Échelle uniforme : la pierre garde ses proportions, elle n'est jamais étirée.
@@ -95,16 +109,19 @@ double dominoFlightEndScale({
 /// Cadre d'une pierre en vol à la progression [t] (0 à 1), centré sur le rect du moment.
 /// La taille native ([fromSize]) grandit ou rétrécit d'une échelle uniforme vers [endScale],
 /// et la pierre tourne de [turn] × t. [face] reçoit la taille native du moment.
+/// [lift] (pixels) : la pierre décolle en arc, grossit et projette une ombre détachée.
 Widget dominoFlightFrame({
   required Size fromSize,
   required double t,
   required double endScale,
   required double turn,
   required Widget Function(Size size) face,
+  double lift = 0,
 }) {
-  final scale = 1 + (endScale - 1) * t;
+  final up = lift > 0 ? dominoLiftAt(t) : 0.0;
+  final scale = (1 + (endScale - 1) * t) * (1 + 0.18 * up);
   final size = Size(fromSize.width * scale, fromSize.height * scale);
-  return Center(
+  final frame = Center(
     child: OverflowBox(
       maxWidth: double.infinity,
       maxHeight: double.infinity,
@@ -113,11 +130,28 @@ Widget dominoFlightFrame({
         child: SizedBox(
           width: size.width,
           height: size.height,
-          child: face(size),
+          child: lift > 0
+              ? DecoratedBox(
+                  key: const ValueKey('domino-air-shadow'),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color.fromRGBO(0, 0, 0, 0.35 * up),
+                        blurRadius: 6 + 10 * up,
+                        offset: Offset(lift * 0.3 * up, lift * 0.5 * up),
+                      ),
+                    ],
+                  ),
+                  child: face(size),
+                )
+              : face(size),
         ),
       ),
     ),
   );
+  if (lift <= 0) return frame;
+  return Transform.translate(offset: Offset(0, -lift * up), child: frame);
 }
 
 /// Nombre de pierres adverses à afficher : les dos en vol (clé « opp:… » dans [landing])
@@ -143,7 +177,7 @@ Rect dominoOpponentFlightRect(Rect zone, Rect? tileRect) {
 
 /// Pierre posée en vol : sa face reste visible pendant le trajet vers la chaîne.
 /// [size] est la taille native du moment (debout, comme en main) : la face est
-/// redessinée à cette taille, jamais étirée ; le quart de tour se fait dans le cadre.
+/// redessinée à cette taille, jamais étirée ; la rotation se fait dans le cadre.
 class _FlyingTile extends StatelessWidget {
   const _FlyingTile({required this.tile, required this.size});
 
@@ -153,19 +187,11 @@ class _FlyingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DominoFace(
-      first: tile.left,
-      second: tile.right,
+      first: tile.a,
+      second: tile.b,
       width: size.width,
       height: size.height,
       horizontal: size.width > size.height,
     );
   }
-}
-
-/// Pierre en vol face cachée : même dos que la pioche et la main adverse.
-class _FlyingBack extends StatelessWidget {
-  const _FlyingBack();
-
-  @override
-  Widget build(BuildContext context) => const DominoBack();
 }
