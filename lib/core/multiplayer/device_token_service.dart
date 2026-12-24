@@ -63,7 +63,9 @@ class DeviceTokenService {
     _refreshSub ??= gateway.tokenRefreshes.listen((fresh) {
       final current = _uid;
       if (current == null || fresh.isEmpty) return;
-      unawaited(registry.register(uid: current, token: fresh, locale: _locale));
+      unawaited(
+        registry.register(uid: current, token: fresh, locale: _locale),
+      );
     });
   }
 

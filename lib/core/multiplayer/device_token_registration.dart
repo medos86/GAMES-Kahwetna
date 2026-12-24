@@ -17,7 +17,9 @@ Future<void> registerPushAtLaunch({
     final service = DeviceTokenService(
       gateway: FirebaseMessagingGateway(),
       registry: DeviceTokenRegistry(
-        store: FirestoreDeviceTokenStore(db: firestore ?? FirebaseFirestore.instance),
+        store: FirestoreDeviceTokenStore(
+          db: firestore ?? FirebaseFirestore.instance,
+        ),
       ),
     );
     await service.registerIfGranted(uid: uid, locale: appLanguage.value.name);
