@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/comic_palette.dart';
 import '../settings/profile_section.dart';
@@ -18,22 +18,22 @@ Future<void> showProfileSheet(BuildContext context) {
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
-      // Material fournit l'ancêtre requis par les champs (TextField du pseudo).
+      // Material (package material_ui) : ancêtre requis par le TextField du pseudo.
       child: Material(
         color: ComicPalette.paper,
         child: Container(
-        key: const ValueKey('profile-sheet'),
-        decoration: const BoxDecoration(
-          border: Border(
-            top: BorderSide(color: ComicPalette.ink, width: 3),
+          key: const ValueKey('profile-sheet'),
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: ComicPalette.ink, width: 3),
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: const SafeArea(
+            top: false,
+            child: ProfileSection(),
           ),
         ),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: const SafeArea(
-          top: false,
-          child: ProfileSection(),
-        ),
-      ),
       ),
     ),
   );
