@@ -19,8 +19,8 @@ class ComicNavPill extends StatelessWidget {
   /// Épaisseur du contour d'encre (modèle : trait épais).
   static const double outlineWidth = 4;
 
-  /// Décalage de l'ombre dure : franche, comme le modèle.
-  static const Offset shadowOffset = Offset(5, 5);
+  /// Décalage de l'ombre dure : identique aux autres boutons BD (ComicPill, menu).
+  static const Offset shadowOffset = Offset(3, 3);
 
   final String label;
   final IconData icon;
