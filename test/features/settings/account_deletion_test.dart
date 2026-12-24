@@ -62,4 +62,16 @@ void main() {
     );
     expect(find.text('Ton compte est supprimé.'), findsNothing);
   });
+
+  testWidgets('la confirmation utilise le style BD (titre Bangers, boutons BD)',
+      (tester) async {
+    await tester.pumpWidget(_host(() async {}));
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+
+    final title = tester.widget<Text>(find.text('Supprimer mon compte ?'));
+    expect(title.style?.fontFamily, 'Bangers');
+    expect(find.byKey(const Key('confirm-delete')), findsOneWidget);
+    expect(find.byKey(const Key('cancel-delete')), findsOneWidget);
+  });
 }
