@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/audio/sounds.dart';
 import '../../core/multiplayer/publish_local_name.dart';
+import '../../core/multiplayer/device_token_registration.dart';
+import '../../core/multiplayer/firebase_anonymous.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_nav_pill.dart';
@@ -49,6 +51,7 @@ import '../../core/multiplayer/domino_move_sync.dart';
 import 'online/online_room_panel.dart';
 import '../stats/game_stats_entry.dart';
 import '../../core/i18n/app_language.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../widgets/background_load_error.dart';
 
 part 'main_menu/menu_background.dart';
@@ -206,6 +209,24 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       _screen = _MenuScreen.difficulty;
       _openInviteCode = code;
     });
+  }
+
+  /// Permission push demandée au passage en mode En ligne, jamais au lancement (#2196).
+  void _askPushOnOnline() {
+    final firestore = FirebaseFirestore.instance;
+    unawaited(() async {
+      try {
+        final uid = await firebaseAnonymousSignIn();
+        if (uid == null) return;
+        await registerPushOnOnlineAction(
+          service: pushServiceFor(firestore),
+          uid: uid,
+          locale: appLanguage.value.name,
+        );
+      } catch (_) {
+        // Firebase absent : le menu continue sans notification.
+      }
+    }());
   }
 
   /// Écran Amis complet depuis le menu principal (#1815). Un code de salle
@@ -687,8 +708,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           const SizedBox(height: 8),
                           ChkobbaTableCards(
                             online: _chkobbaOnline,
-                            onChanged: (online) =>
-                                setState(() => _chkobbaOnline = online),
+                            onChanged: (online) {
+                              setState(() => _chkobbaOnline = online);
+                              if (online) _askPushOnOnline();
+                            },
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -697,8 +720,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           const SizedBox(height: 8),
                           ChkobbaTableCards(
                             online: _dominoOnline,
-                            onChanged: (online) =>
-                                setState(() => _dominoOnline = online),
+                            onChanged: (online) {
+                              setState(() => _dominoOnline = online);
+                              if (online) _askPushOnOnline();
+                            },
                           ),
                           const SizedBox(height: 16),
                         ],
