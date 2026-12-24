@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
+import 'package:kahwetne/features/domino/domino_tiles.dart';
 
 const _faceKey = ValueKey('face');
 
@@ -37,23 +38,64 @@ Transform _transformOfFace(WidgetTester tester) {
 
 void main() {
   group('dominoPlaceTurn', () {
-    test('case debout : aucune rotation', () {
-      expect(dominoPlaceTurn(flatTarget: false, onLeft: true), 0);
-      expect(dominoPlaceTurn(flatTarget: false, onLeft: false), 0);
+    double turn(bool flat, int endFirst) =>
+        dominoPlaceTurn(flatTarget: flat, handTop: 2, endFirst: endFirst);
+
+    test('case debout : aucune rotation, ou demi-tour si inversée', () {
+      expect(turn(false, 2), 0);
+      expect(turn(false, 5), closeTo(math.pi, 1e-9));
     });
 
-    test('case à plat à droite : -90°', () {
-      expect(
-        dominoPlaceTurn(flatTarget: true, onLeft: false),
-        closeTo(-math.pi / 2, 1e-9),
-      );
+    test('tête de la main à gauche : -90°', () {
+      expect(turn(true, 2), closeTo(-math.pi / 2, 1e-9));
     });
 
-    test('case à plat à gauche : +90°', () {
-      expect(
-        dominoPlaceTurn(flatTarget: true, onLeft: true),
-        closeTo(math.pi / 2, 1e-9),
+    test('tête de la main à droite : +90°', () {
+      expect(turn(true, 5), closeTo(math.pi / 2, 1e-9));
+    });
+  });
+
+  group('arc de vol', () {
+    test('nul au départ et à l\'arrivée, maximal au milieu', () {
+      expect(dominoLiftAt(0), closeTo(0, 1e-9));
+      expect(dominoLiftAt(0.5), closeTo(1, 1e-9));
+      expect(dominoLiftAt(1), closeTo(0, 1e-9));
+    });
+
+    testWidgets('la pierre grossit et porte une ombre en l\'air', (
+      tester,
+    ) async {
+      final frame = dominoFlightFrame(
+        fromSize: const Size(20, 40),
+        t: 0.5,
+        endScale: 1,
+        turn: 0,
+        lift: 24,
+        face: _face,
       );
+      await tester.pumpWidget(_host(frame));
+      expect(find.byKey(const ValueKey('domino-air-shadow')), findsOneWidget);
+      expect(tester.getSize(find.byKey(_faceKey)).height, closeTo(47.2, 1e-6));
+    });
+  });
+
+  group('DominoImpact', () {
+    testWidgets('rebondit à l\'arrivée puis se stabilise', (tester) async {
+      Widget host(bool hidden) => Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: DominoImpact(hidden: hidden, child: _face(Size.zero)),
+            ),
+          );
+      double scale() => _transformOfFace(tester).transform.storage[0];
+
+      await tester.pumpWidget(host(true));
+      expect(scale(), closeTo(1, 1e-9));
+      await tester.pumpWidget(host(false));
+      await tester.pump();
+      expect(scale(), greaterThan(1.1));
+      await tester.pumpAndSettle();
+      expect(scale(), closeTo(1, 1e-9));
     });
   });
 

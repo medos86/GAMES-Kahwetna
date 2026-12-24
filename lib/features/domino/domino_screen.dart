@@ -216,8 +216,8 @@ class _DominoScreenState extends State<DominoScreen>
   }
 
   /// Pierre posée : elle part de sa case dans la main (ou de la zone adverse) vers la chaîne.
-  /// Elle garde sa taille debout et tourne de 90° si la case de la chaîne est à plat,
-  /// au lieu de s'étirer (#1379 : la pierre se déformait pour prendre la place finale).
+  /// Elle garde ses proportions (#1379), décolle en arc et tourne vers l'orientation
+  /// exacte de sa case (#2202).
   CardFlight? _placeFlight(DominoPlace motion) {
     final id = motion.tileId;
     final tile = motion.tile;
@@ -230,7 +230,10 @@ class _DominoScreenState extends State<DominoScreen>
       to: target,
       frameChild: (rect, t) {
         final dest = target() ?? rect;
-        final flat = dest.width > dest.height;
+        final slot = _chainSlot(id);
+        final flat = slot != null ? !slot.turn : dest.width > dest.height;
+        final endFirst =
+            slot == null || slot.turn || !slot.reverse ? tile.left : tile.right;
         return dominoFlightFrame(
           fromSize: from.size,
           t: t,
@@ -241,34 +244,29 @@ class _DominoScreenState extends State<DominoScreen>
           ),
           turn: dominoPlaceTurn(
             flatTarget: flat,
-            onLeft: _isOnChainLeft(dest, id),
+            handTop: tile.a,
+            endFirst: endFirst,
           ),
+          lift: from.height * 0.6,
           face: (size) => KeyedSubtree(
             key: ValueKey('fly-$id'),
             child: _FlyingTile(tile: tile, size: size),
           ),
         );
       },
-      curve: Curves.easeOutCubic,
+      duration: dominoPlaceDuration,
+      curve: Curves.easeInOutSine,
       // La pierre reste invisible sur la chaîne jusqu'à l'arrivée.
       landingId: id,
     );
   }
 
-  /// Vrai si la case [dest] est à gauche de la tête de chaîne (sans la pierre qui arrive).
-  /// Les pierres posées à gauche sont inversées dans la chaîne : leur moitié de tête va à droite.
-  bool _isOnChainLeft(Rect dest, String placedId) {
-    final chain = _controller.game.chain;
-    PlacedTile? head;
-    for (final tile in chain) {
-      if (tile.id != placedId) {
-        head = tile;
-        break;
-      }
-    }
-    if (head == null) return false;
-    final headRect = rectOfKey(_key('chain:${head.id}'));
-    return headRect != null && dest.center.dx < headRect.center.dx;
+  /// Pierre de la chaîne à sa case d'arrivée : porte son orientation finale (#2202).
+  ChainTile? _chainSlot(String id) {
+    final widget = _key('chain:$id').currentWidget;
+    if (widget is! MaskedSlot) return null;
+    final child = widget.child;
+    return child is ChainTile ? child : null;
   }
 
   /// Case de la pierre dans la main ; à défaut (hors écran, pas encore construite) la main entière.
