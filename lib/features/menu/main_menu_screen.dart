@@ -18,9 +18,11 @@ import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
 import 'profile_sheet.dart';
 import '../../core/wallet/wallet_source.dart';
+import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
 import '../../core/multiplayer/online_game.dart';
 import '../friends/live_friends_screen.dart';
+import '../../core/multiplayer/invite_service.dart';
 import '../settings/settings_screen.dart';
 import '../../core/services/first_launch_profile.dart';
 import '../../core/services/profile_store.dart';
@@ -173,8 +175,25 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
+  /// Seul Chkobba a une salle ouvrable pour l'instant (#1741).
+  List<FriendInvite> _chkobbaInvites(List<FriendInvite>? all) {
+    if (all == null) return const [];
+    return all.where((i) => i.game == 'chkobba').toList();
+  }
+
   void _clearOpenInvite() {
     setState(() => _openInviteCode = null);
+  }
+
+  /// Accepte une invitation : rejoint la salle, puis le panneau l'ouvre (#1741).
+  Future<void> _acceptInvite(FriendInvite invite) async {
+    final feed = widget.invites;
+    if (feed == null) return;
+    final code = await feed.onAccept(invite, _profile?.name ?? '');
+    if (!mounted || code == null) return;
+    // Le panneau En ligne n'existe qu'à l'écran de difficulté de Chkobba : on l'y amène,
+    // sinon la salle rejointe n'est jamais ouverte (la partie reste « lancée » côté ami).
+    _showRoomCode(code);
   }
 
   /// Ouvre le panneau En ligne de Chkobba avec le code d'une salle (#1741, #1815).
@@ -569,6 +588,32 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
+              // Invitation reçue : bandeau en haut, peint en dernier pour rester
+              // au-dessus des boutons et des titres (#1741).
+              if (widget.invites != null)
+                Positioned(
+                  left: 0,
+                  // Le bandeau occupe toute la largeur : la pastille de solde n'est plus en haut à droite (#1934).
+                  right: 0,
+                  top: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: StreamBuilder<List<FriendInvite>>(
+                      stream: widget.invites!.stream,
+                      builder: (context, snapshot) {
+                        // Seul Chkobba a une salle ouvrable pour l'instant.
+                        return InviteBanner(
+                          invites: _chkobbaInvites(snapshot.data),
+                          now: DateTime.now(),
+                          onAccept: _acceptInvite,
+                          onDecline: (invite) {
+                            widget.invites!.onDecline(invite);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
