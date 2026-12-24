@@ -151,5 +151,34 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(store.log, ['save u1 t1 fr', 'remove u1 t1']);
     });
+
+    test('lancement : jeton enregistré si permission accordée', () async {
+      gateway.current = PushPermission.granted;
+      await service.registerIfGranted(uid: 'u1', locale: 'fr');
+      expect(store.log, ['save u1 t1 fr']);
+      expect(gateway.requests, 0);
+    });
+
+    test('lancement : rien sans permission, sans demande', () async {
+      gateway.current = PushPermission.notDetermined;
+      await service.registerIfGranted(uid: 'u1', locale: 'fr');
+      expect(store.log, isEmpty);
+      expect(gateway.requests, 0);
+    });
+
+    test('lancement : refus définitif, rien ni demande', () async {
+      gateway.current = PushPermission.denied;
+      await service.registerIfGranted(uid: 'u1', locale: 'fr');
+      expect(store.log, isEmpty);
+      expect(gateway.requests, 0);
+    });
+
+    test('lancement : renouvellement du jeton suivi', () async {
+      gateway.current = PushPermission.granted;
+      await service.registerIfGranted(uid: 'u1', locale: 'fr');
+      gateway.refreshes.add('t2');
+      await Future<void>.delayed(Duration.zero);
+      expect(store.log, ['save u1 t1 fr', 'remove u1 t1', 'save u1 t2 fr']);
+    });
   });
 }

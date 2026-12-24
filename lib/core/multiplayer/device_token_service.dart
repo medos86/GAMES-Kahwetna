@@ -47,6 +47,28 @@ class DeviceTokenService {
     });
   }
 
+  /// Au lancement : enregistre le jeton seulement si la permission est déjà accordée.
+  /// Ne demande jamais la permission (#1985, #2193), donc sans effet pour un joueur qui n'a rien accordé.
+  Future<void> registerIfGranted({
+    required String uid,
+    required String locale,
+  }) async {
+    if (await gateway.permission() != PushPermission.granted) return;
+    _uid = uid;
+    _locale = locale;
+    final token = await gateway.token();
+    if (token != null && token.isNotEmpty) {
+      await registry.register(uid: uid, token: token, locale: locale);
+    }
+    _refreshSub ??= gateway.tokenRefreshes.listen((fresh) {
+      final current = _uid;
+      if (current == null || fresh.isEmpty) return;
+      unawaited(
+        registry.register(uid: current, token: fresh, locale: _locale),
+      );
+    });
+  }
+
   /// Déconnexion : le jeton ne reçoit plus les invitations de ce joueur.
   Future<void> signOut() async {
     _uid = null;
