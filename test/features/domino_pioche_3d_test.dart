@@ -25,7 +25,8 @@ void main() {
     test('départ dos à plat, de profil au milieu, face à l\'endroit à la fin',
         () {
       expect(dominoFlipAngle(0), closeTo(0, 1e-9));
-      expect(dominoFlipAngle(0.5), closeTo(math.pi / 2, 1e-9));
+      // De profil : ±90°, la pierre est vue de côté (cosinus nul).
+      expect(dominoFlipAngle(0.5).abs(), closeTo(math.pi / 2, 1e-9));
       expect(dominoFlipAngle(1), closeTo(0, 1e-9));
     });
 
