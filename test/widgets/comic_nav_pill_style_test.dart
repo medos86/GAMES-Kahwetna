@@ -47,4 +47,21 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text(Strings.menuBack), findsOneWidget);
   });
+
+  testWidgets("l'ombre ne s'étire pas sur toute la largeur de l'AppBar",
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            leading: const ComicBackLeading(),
+            leadingWidth: 170,
+          ),
+        ),
+      ),
+    );
+    // Bug : le Stack prenait la largeur forcée (170 px). Corrigé : taille du contenu.
+    final width = tester.getSize(find.byType(ComicPanel)).width;
+    expect(width, lessThan(170));
+  });
 }
