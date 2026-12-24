@@ -7,23 +7,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n/app_language.dart';
 import '../../core/strings.dart';
+import '../../core/theme/domino_palette.dart';
 import '../../game/domino.dart';
 import '../../widgets/card_motion.dart';
 import 'domino_chain_layout.dart';
 
-const _pipColor = Color(0xFF17304B);
+const _pipColor = DominoPalette.pip;
 // Issue #686 : face teintée du bleu du tapis (au lieu d'un crème blanc isolé),
 // pour que les pierres fassent partie du tapis. Contraste des points vérifié en test.
-const _faceColor = Color(0xFFF3FAFD);
+const _faceColor = DominoPalette.face;
 
 /// Couleurs publiques des pierres (utilisées par les tests de contraste).
 const Color dominoPipColor = _pipColor;
 const Color dominoFaceColor = _faceColor;
 
 /// Tranche d'ivoire visible sous la face (effet 3D, #2201).
-const Color dominoSideColor = Color(0xFFB9CCDA);
-const _brassLight = Color(0xFFFFE9A3);
-const _brassDark = Color(0xFF9A6B12);
+const Color dominoSideColor = DominoPalette.side;
+const _brassLight = DominoPalette.brassLight;
+const _brassDark = DominoPalette.brassDark;
 
 /// Épaisseur visible d'une pierre selon son petit côté.
 double dominoDepth(double width, double height) =>
@@ -34,7 +35,7 @@ List<BoxShadow> dominoReliefShadows(double depth,
     {Color side = dominoSideColor}) {
   return [
     BoxShadow(
-      color: const Color(0x66000000),
+      color: DominoPalette.softShadow,
       offset: Offset(depth * 0.5, depth * 1.9),
       blurRadius: depth * 1.4,
     ),
@@ -43,10 +44,10 @@ List<BoxShadow> dominoReliefShadows(double depth,
   ];
 }
 
-const _edgeColor = Color(0xFF24364B);
+const _edgeColor = DominoPalette.edge;
 // Style cartoon : contour sombre épais et ombre dure.
-const _outlineColor = Color(0xFF1B2A44);
-const _shadowColor = Color(0xFF0B1A33);
+const _outlineColor = DominoPalette.outline;
+const _shadowColor = DominoPalette.shadow;
 
 /// Position des points par valeur (mêmes emplacements que pipPositions du source).
 const _pipLayouts = <int, List<String>>{
@@ -128,7 +129,7 @@ class _HalfPainter extends CustomPainter {
   void _paintPip(Canvas canvas, Rect rect) {
     canvas.drawOval(
       rect.shift(Offset(0, rect.height * 0.12)),
-      Paint()..color = const Color(0xFFFFFFFF),
+      Paint()..color = DominoPalette.white,
     );
     canvas.drawOval(
       rect,
@@ -136,7 +137,7 @@ class _HalfPainter extends CustomPainter {
         ..shader = const RadialGradient(
           center: Alignment(0.3, 0.45),
           radius: 0.7,
-          colors: [Color(0xFF3A5C82), _pipColor, Color(0xFF07121F)],
+          colors: [DominoPalette.pipLight, _pipColor, DominoPalette.pipDeep],
           stops: [0, 0.6, 1],
         ).createShader(rect),
     );
@@ -204,7 +205,7 @@ class DominoFace extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFFFFF), _faceColor, Color(0xFFD9E8F2)],
+            colors: [DominoPalette.white, _faceColor, DominoPalette.faceShade],
             stops: [0, 0.55, 1],
           ),
           borderRadius: BorderRadius.circular(10),
@@ -212,7 +213,7 @@ class DominoFace extends StatelessWidget {
           boxShadow: [
             ...dominoReliefShadows(dominoDepth(width, height)),
             if (highlight)
-              const BoxShadow(color: Color(0xFFFDE047), spreadRadius: 3),
+              const BoxShadow(color: DominoPalette.highlight, spreadRadius: 3),
           ],
         ),
         child: ClipRRect(
@@ -231,7 +232,7 @@ class DominoFace extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment(0.3, 0.3),
-                        colors: [Color(0x66FFFFFF), Color(0x00FFFFFF)],
+                        colors: [DominoPalette.sheen, DominoPalette.sheenEnd],
                       ),
                     ),
                   ),
@@ -288,13 +289,17 @@ class DominoBack extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFE85A73), Color(0xFFC63D55), Color(0xFF7F1D35)],
+              colors: [
+                DominoPalette.backLight,
+                DominoPalette.back,
+                DominoPalette.backDark
+              ],
             ),
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: _outlineColor, width: 2),
             boxShadow: dominoReliefShadows(
               depth ?? dominoDepth(side, side),
-              side: const Color(0xFFF3E3C3),
+              side: DominoPalette.backSide,
             ),
           ),
           alignment: Alignment.center,
@@ -302,7 +307,7 @@ class DominoBack extends StatelessWidget {
             margin: EdgeInsets.all(side * 0.1),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(radius * 0.6),
-              border: Border.all(color: const Color(0xB3FFE16B)),
+              border: Border.all(color: DominoPalette.backTrim),
             ),
             alignment: Alignment.center,
             child: _Rivet(size: side * 0.28),
