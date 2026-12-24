@@ -18,7 +18,19 @@ void main() {
     expect(panel.outlineWidth, ComicNavPill.outlineWidth);
     expect(panel.outlineWidth, greaterThanOrEqualTo(4));
     expect(panel.shadowOffset, ComicNavPill.shadowOffset);
-    expect(panel.shadowOffset.dx, greaterThanOrEqualTo(5));
+    expect(panel.shadowOffset, const Offset(3, 3));
+    expect(panel.shadowOffset.dx, 3);
+  });
+
+  testWidgets('même ombre que les autres boutons BD (ComicPill)',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ComicNavPill(label: 'Retour')),
+      ),
+    );
+    final panel = tester.widget<ComicPanel>(find.byType(ComicPanel));
+    expect(panel.shadowOffset, const Offset(3, 3));
   });
 
   testWidgets('le retour tient dans un AppBar de 170 px', (tester) async {
