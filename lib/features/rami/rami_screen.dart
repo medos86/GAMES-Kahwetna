@@ -26,6 +26,7 @@ import 'rami_hand_speed_dial.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
 import 'rami_hand_rows.dart';
+import 'rami_hand_rows_toggle.dart';
 import 'rami_hand_spread.dart';
 import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
@@ -103,6 +104,9 @@ class _RamiScreenState extends State<RamiScreen>
 
   /// Cartes de la rangée du fond (#2209), vide quand la main tient sur une rangée.
   Set<String> _handBackRow = const {};
+
+  /// Choix du joueur : grande main sur deux rangées (#2211).
+  bool _twoRows = true;
   // Pseudo du joueur (siège 0) : tiré du profil local, « Toi » par défaut (#838).
   String _myName = 'Toi';
 
@@ -127,6 +131,9 @@ class _RamiScreenState extends State<RamiScreen>
   void initState() {
     super.initState();
     InterstitialService.instance.preload();
+    loadRamiTwoRows().then((value) {
+      if (mounted) setState(() => _twoRows = value);
+    });
     // Faces et dos en cache avant le premier coup adverse (#1056).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -654,6 +661,16 @@ class _RamiScreenState extends State<RamiScreen>
             child: _scores(g),
           ),
         ),
+        // Toggle 1 / 2 rangées (#2211), bas-gauche du tapis, pour une grande main.
+        if (_c.displayed.length > ramiHandSingleRowMax)
+          Positioned(
+            left: RamiHandSpeedDial.margin,
+            bottom: RamiHandSpeedDial.margin,
+            child: RamiHandRowsToggle(
+              twoRows: _twoRows,
+              onTap: _toggleRows,
+            ),
+          ),
         // Menu d'actions de la main (#2070) : petit bouton bas-droit du tapis.
         Positioned.fill(
           child: RamiHandSpeedDial(
@@ -670,6 +687,15 @@ class _RamiScreenState extends State<RamiScreen>
         ),
       ],
     );
+  }
+
+  /// La main est affichée sur deux rangées (#2211).
+  bool get _handOnTwoRows =>
+      _twoRows && _c.displayed.length > ramiHandSingleRowMax;
+
+  void _toggleRows() {
+    setState(() => _twoRows = !_twoRows);
+    saveRamiTwoRows(_twoRows);
   }
 
   /// Ferme le panneau dès que le joueur agit (carte, pioche, nouvelle manche) (#528).
@@ -758,7 +784,8 @@ class _RamiScreenState extends State<RamiScreen>
 
   Widget _tableSection(double handWidth, rules.RamiState g) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      // Deux rangées : pas de marge sous la main (#2211).
+      padding: EdgeInsets.fromLTRB(8, 8, 8, _handOnTwoRows ? 0 : 8),
       decoration: BoxDecoration(
         color: _feltColor,
         borderRadius: BorderRadius.circular(22),
@@ -1551,12 +1578,10 @@ class _RamiScreenState extends State<RamiScreen>
         final topCount = ramiHandTopCount([
           for (var j = 0; j < n - 1; j++)
             c.links.sameGroup(hand[j].id, hand[j + 1].id),
-        ]);
-        final height = width * 1.4 +
-            8 +
-            lift +
-            (topCount > 0 ? width * ramiHandRowOffset : 0) +
-            ramiHandArcMaxDrop(n, width);
+        ], twoRows: _twoRows);
+        final height = topCount > 0
+            ? ramiHandTwoRowsHeight(width, topCount, n - topCount)
+            : width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
         // Main centrée dans le tapis (#1416).
         final pad = ramiHandCenterPad(inset, avail, total);
 
