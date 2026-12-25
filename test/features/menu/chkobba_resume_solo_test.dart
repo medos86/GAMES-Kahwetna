@@ -5,6 +5,7 @@ import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/services/saved_game_store.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
+import 'package:kahwetne/widgets/setup/resume_card.dart';
 import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,17 +82,15 @@ void main() {
     await _tearDown(tester);
   });
 
-  testWidgets('Nouvelle partie ouvert : la partie en cours n\'est plus affichée (#2215)', (
-    tester,
-  ) async {
+  testWidgets('Nouvelle partie masque la carte de reprise', (tester) async {
     await _pumpMenuWithSave(tester);
 
-    expect(find.text('Partie en cours'), findsOneWidget);
+    expect(find.byType(ResumeCard), findsOneWidget);
     await tester.tap(_comic('Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
     tester.takeException();
 
-    expect(find.text('Partie en cours'), findsNothing);
+    expect(find.byType(ResumeCard), findsNothing);
     expect(_comic('Reprendre'), findsNothing);
     expect(_comic('Nouvelle partie'), findsOneWidget);
     await _tearDown(tester);
