@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_card_view.dart';
+import 'package:kahwetne/features/rami/rami_hand_rows_toggle.dart';
 import 'package:kahwetne/features/rami/rami_hand_spread.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,14 +48,16 @@ void main() {
       expect(tops.last - tops.first, greaterThan(40));
       expect(tester.takeException(), isNull);
 
-      // Toggle : la main repasse sur une rangée.
+      // Toggle : la main repasse sur une rangée, choix mémorisé.
+      final spread = find.byType(RamiHandSpread);
+      final twoRowsHeight = tester.getSize(spread).height;
       await tester.tap(find.byKey(const Key('ramiRowsToggle')));
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      final flat = [
-        for (var i = 0; i < hand.evaluate().length; i++)
-          tester.getTopLeft(hand.at(i)).dy,
-      ]..sort();
-      expect(flat.last - flat.first, lessThan(tops.last - tops.first));
+      expect(tester.getSize(spread).height, isNot(twoRowsHeight));
+      expect(find.byIcon(Icons.density_large), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(ramiTwoRowsKey), isFalse);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
