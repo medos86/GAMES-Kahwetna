@@ -346,44 +346,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     }
     final key = savedGameKeys[game.route];
     final isChkobba = game.name == 'Chkobba';
-    final isDomino = game.name == 'Domino';
-    // Chkobba et Domino : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la
-    // reprise ne concerne que le Solo (boutons dans le menu, voir _buildDifficulty).
+    // Tous les jeux solo : pas de dialogue. La reprise est proposée dans le menu
+    // (carte « Partie en cours », voir _buildDifficulty). Le choix Solo/En ligne vient d'abord.
     var soloSaved = false;
     var summary = const SaveSummary();
-    if (key != null && !isChkobba && !isDomino) {
-      const store = SharedPreferencesSavedGameStore();
-      final saved = await store.load(key);
-      if (!mounted) return;
-      if (saved != null) {
-        final resume = await showConfirmDialog(
-          context,
-          title: Strings.resumeTitle,
-          body: Strings.resumeBody,
-          cancelLabel: Strings.resumeNew,
-          confirmLabel: Strings.resumeContinue,
-          confirmVariant: ComicButtonVariant.primary,
-        );
-        if (!mounted) return;
-        if (resume == null) return;
-        if (resume == true) {
-          markResumeConfirmed(key);
-          final prefs = await SharedPreferences.getInstance();
-          setState(() {
-            _selected = game;
-            _difficulty = difficultyFromPrefs(
-              prefs.getString(_difficultyPrefKey(key)),
-            );
-            _target = targetFromPrefs(game, prefs.getInt(_targetPrefKey(key)));
-          });
-          _launch();
-          return;
-        }
-        // « Nouvelle partie » efface la sauvegarde sans second écran (#410).
-        await store.clear(key);
-      }
-    }
-    if ((isChkobba || isDomino) && key != null) {
+    if (key != null) {
       final saved = await const SharedPreferencesSavedGameStore().load(key);
       soloSaved = saved != null;
       if (saved != null) summary = SaveSummary.fromJson(saved);
@@ -790,7 +757,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                         if (!((isChkobba && _chkobbaOnline) ||
                             (isDomino && _dominoOnline))) ...[
-                          if (isChkobba && _soloSaved) ...[
+                          if (_soloSaved) ...[
                             // « Nouvelle partie » ouvert : la partie en cours n'est plus affichée (#2215).
                             if (!_newGameOpen) ...[
                               ResumeCard(
@@ -821,14 +788,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                             const SizedBox(height: 16),
                           ],
-                          // Avec une sauvegarde Chkobba, les réglages sont repliés.
-                          if (!isChkobba || !_soloSaved || _newGameOpen) ...[
+                          // Avec une sauvegarde, les réglages sont repliés.
+                          if (!_soloSaved || _newGameOpen) ...[
                             _settingsCard(
                               wide: wide,
                               scores: scoreOptions,
                             ),
                             const SizedBox(height: 16),
-                            if (isChkobba && _soloSaved) ...[
+                            if (_soloSaved) ...[
                               Text(
                                 Strings.resumeNewBody,
                                 textAlign: TextAlign.center,
@@ -843,18 +810,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 label: label,
                                 sm: sm,
                                 onTap: _newSolo,
-                              ),
-                            ] else if (isDomino && _soloSaved) ...[
-                              ComicButton(
-                                label: Strings.resumeContinue,
-                                variant: ComicButtonVariant.primary,
-                                onPressed: _resumeSolo,
-                              ),
-                              const SizedBox(height: 12),
-                              ComicButton(
-                                label: Strings.resumeNew,
-                                variant: ComicButtonVariant.white,
-                                onPressed: _newSolo,
                               ),
                             ] else
                               _LaunchButton(
