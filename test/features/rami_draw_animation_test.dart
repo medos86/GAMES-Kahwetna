@@ -4,6 +4,7 @@ import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/rami/rami_card_view.dart';
+import 'package:kahwetne/features/rami/rami_hand_spread.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,16 +101,22 @@ void main() {
     await tester.tap(find.byType(RamiBackView).first);
     await tester.pump(const Duration(seconds: 3));
 
-    // Carte la plus basse à l'écran : celle de la main, pas la défausse.
-    final cards = tester.widgetList<RamiCardView>(find.byType(RamiCardView));
-    final lowest = cards.reduce(
-      (a, b) => tester.getCenter(find.byWidget(a)).dy >=
-              tester.getCenter(find.byWidget(b)).dy
-          ? a
-          : b,
+    // Première carte de la main (rangée du fond, à gauche, #2209).
+    final cards = tester.widgetList<RamiCardView>(find.descendant(
+      of: find.byType(RamiHandSpread),
+      matching: find.byType(RamiCardView),
+    ));
+    double rank(RamiCardView c) {
+      final p = tester.getTopLeft(find.byWidget(c));
+      return p.dx + p.dy;
+    }
+
+    final first = cards.reduce((a, b) => rank(a) <= rank(b) ? a : b);
+    final id = first.card.id;
+    // Coin haut-gauche : la seule partie jamais recouverte.
+    await tester.tapAt(
+      tester.getTopLeft(find.byWidget(first)) + const Offset(14, 24),
     );
-    final id = lowest.card.id;
-    await tester.tap(find.byWidget(lowest));
     await tester.pump();
     expect(
       find.byWidgetPredicate((w) => w is RamiCardView && w.selected),
