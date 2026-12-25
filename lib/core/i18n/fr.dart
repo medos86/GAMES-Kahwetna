@@ -66,6 +66,7 @@ const Map<String, String> frTexts = {
   'resumeBody': 'Veux-tu reprendre ta partie là où tu t’es arrêté ?',
   'resumeContinue': 'Reprendre',
   'resumeNew': 'Nouvelle partie',
+  'setupOr': 'ou',
   'resumeNewTitle': 'Recommencer ?',
   'resumeNewBody': 'La partie sauvegardée sera effacée.',
   'suitCarreau': 'Carreau',
