@@ -97,7 +97,7 @@ jobs:
         run: flutter pub get
 
       - name: Tests unitaires du shard ${{ matrix.shard.name }} (avec couverture)
-        run: flutter test --coverage --concurrency=4 ${{ matrix.shard.paths }}
+        run: flutter test --reporter=github --coverage --concurrency=4 ${{ matrix.shard.paths }}
 
       - name: Renommer la couverture du shard
         run: mv coverage/lcov.info coverage-${{ matrix.shard.name }}.info
