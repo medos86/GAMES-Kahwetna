@@ -736,13 +736,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Prototype (#2206) : à étendre ensuite aux autres jeux.
+                        // En-tête commun à tous les jeux (#2206, #2208).
+                        GameHero(
+                          title: _selected.name,
+                          mascotAsset: _selected.photoAsset,
+                        ),
+                        const SizedBox(height: 16),
                         if (isChkobba) ...[
-                          GameHero(
-                            title: _selected.name,
-                            mascotAsset: _selected.photoAsset,
-                          ),
-                          const SizedBox(height: 16),
                           _sectionLabel('Type de partie'),
                           const SizedBox(height: 8),
                           ChkobbaTableCards(
