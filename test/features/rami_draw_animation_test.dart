@@ -132,7 +132,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 3));
+    // Le vol se termine avant que l'adversaire joue (ramiAiDelay) : ensuite il peut
+    // ramasser la carte, et son propre vol en montrerait une seconde copie.
+    for (var i = 0; i < 17; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(tester.takeException(), isNull);
     // Défaussée : plus aucune carte sélectionnée, et elle est sur la défausse.
     expect(
@@ -140,15 +144,6 @@ void main() {
       findsNothing,
     );
     // Une seule copie visible : les cases masquées (opacité 0) ne comptent pas (#878).
-    final diag = [
-      for (final e in find
-          .byWidgetPredicate((w) => w is RamiCardView && w.card.id == id)
-          .evaluate())
-        '${tester.getTopLeft(find.byWidget(e.widget))} '
-            '${e.debugGetDiagnosticChain().skip(1).take(14).map((a) => '${a.widget.runtimeType}${a.widget.key ?? ''}').join('<')}'
-    ].join(' || ');
-    // ignore: avoid_print
-    print('DIAG id=$id top=${tester.getTopLeft(find.byKey(const ValueKey('discard_tap')))} $diag');
     expect(visibleCopies(id), 1);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

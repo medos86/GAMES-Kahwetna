@@ -97,9 +97,7 @@ jobs:
         run: flutter pub get
 
       - name: Tests unitaires du shard ${{ matrix.shard.name }} (avec couverture)
-        run: |
-          set -o pipefail
-          flutter test -r expanded --coverage --concurrency=4 ${{ matrix.shard.paths }} 2>&1 | tee t.log || { printf '::error::%s\n' "$(grep -E -A3 'DIAG|\[E\]|Expected:' t.log | grep -E 'DIAG|\[E\]|Expected|Actual' | cut -c1-1500 | head -30 | tr '\n' '~')"; exit 1; }
+        run: flutter test --coverage --concurrency=4 ${{ matrix.shard.paths }}
 
       - name: Renommer la couverture du shard
         run: mv coverage/lcov.info coverage-${{ matrix.shard.name }}.info
