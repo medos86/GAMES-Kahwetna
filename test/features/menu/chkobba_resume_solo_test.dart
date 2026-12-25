@@ -81,6 +81,22 @@ void main() {
     await _tearDown(tester);
   });
 
+  testWidgets('Nouvelle partie ouvert : la partie en cours n\'est plus affichée (#2215)', (
+    tester,
+  ) async {
+    await _pumpMenuWithSave(tester);
+
+    expect(find.text('Partie en cours'), findsOneWidget);
+    await tester.tap(_comic('Nouvelle partie'));
+    await tester.pump(const Duration(milliseconds: 300));
+    tester.takeException();
+
+    expect(find.text('Partie en cours'), findsNothing);
+    expect(_comic('Reprendre'), findsNothing);
+    expect(_comic('Nouvelle partie'), findsOneWidget);
+    await _tearDown(tester);
+  });
+
   testWidgets('Nouvelle partie : réglages, puis efface la sauvegarde et lance',
       (
     tester,
