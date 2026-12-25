@@ -549,6 +549,16 @@ class RamiController extends PersistentGameController {
     ];
   }
 
+  RamiSortMode _nextSort = RamiSortMode.rank;
+
+  /// Bouton Trier (#2209) : alterne tri par valeur puis par couleur.
+  void sortNext() {
+    final mode = _nextSort;
+    _nextSort =
+        mode == RamiSortMode.rank ? RamiSortMode.suit : RamiSortMode.rank;
+    sortBy(mode);
+  }
+
   /// Trie les cartes libres de la main ; les paquets liés gardent leur place (#2020).
   void sortBy(RamiSortMode mode) {
     final shown = displayed;

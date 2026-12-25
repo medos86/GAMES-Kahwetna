@@ -25,6 +25,7 @@ import 'rami_hand_links.dart';
 import 'rami_hand_speed_dial.dart';
 import 'rami_min_opening_shield.dart';
 import 'rami_hand_layout.dart';
+import 'rami_hand_rows.dart';
 import 'rami_hand_spread.dart';
 import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
@@ -99,6 +100,9 @@ class _RamiScreenState extends State<RamiScreen>
   _Drag? get _drag => _dragNotifier.value;
   // Largeur réelle des cartes de la main (la carte glissée garde cette taille).
   double _handCardWidth = 0;
+
+  /// Cartes de la rangée du fond (#2209), vide quand la main tient sur une rangée.
+  Set<String> _handBackRow = const {};
   // Pseudo du joueur (siège 0) : tiré du profil local, « Toi » par défaut (#838).
   String _myName = 'Toi';
 
@@ -237,7 +241,7 @@ class _RamiScreenState extends State<RamiScreen>
     }
     if (handHit != null) return handHit;
     if (inHandRow) {
-      final hand = _handTargetRects(dragId);
+      final hand = _rowAt(point, _handTargetRects(dragId));
       if (hand.isNotEmpty) {
         // Au bord gauche : avant la première carte ; au bord droit : après la dernière (#1250).
         if (point.dx < hand.first.rect.left) {
@@ -264,6 +268,24 @@ class _RamiScreenState extends State<RamiScreen>
       }
     }
     return table;
+  }
+
+  /// Sur deux rangées (#2209), seules les cartes de la rangée sous le doigt comptent.
+  List<({String id, Rect rect})> _rowAt(
+    Offset point,
+    List<({String id, Rect rect})> hand,
+  ) {
+    final front = [
+      for (final e in hand)
+        if (!_handBackRow.contains(e.id)) e,
+    ];
+    if (front.isEmpty || front.length == hand.length) return hand;
+    final edge = front.map((e) => e.rect.top).reduce(math.min);
+    if (point.dy >= edge) return front;
+    return [
+      for (final e in hand)
+        if (_handBackRow.contains(e.id)) e,
+    ];
   }
 
   /// Cartes de la main (sauf la carte glissée) avec leur rectangle à l'écran, dans l'ordre de la main.
@@ -636,7 +658,7 @@ class _RamiScreenState extends State<RamiScreen>
         Positioned.fill(
           child: RamiHandSpeedDial(
             tooltip: Strings.ramiMenuActions,
-            onSort: () => _c.sortBy(RamiSortMode.rank),
+            onSort: _c.sortNext,
             onLink: _c.linkSelected,
             onUnlink: _c.unlinkSelected,
             sortLabel: Strings.ramiMenuSort,
@@ -1525,7 +1547,16 @@ class _RamiScreenState extends State<RamiScreen>
         final total = n == 0 ? 0.0 : width + step * (n - 1);
         // Place réservée au-dessus de la main pour la carte sélectionnée qui monte (#906).
         final lift = width * ramiSelectLift;
-        final height = width * 1.4 + 8 + lift + ramiHandArcMaxDrop(n, width);
+        // Grande main : deux rangées, plus haut sur le tapis (#2209).
+        final topCount = ramiHandTopCount([
+          for (var j = 0; j < n - 1; j++)
+            c.links.sameGroup(hand[j].id, hand[j + 1].id),
+        ]);
+        final height = width * 1.4 +
+            8 +
+            lift +
+            (topCount > 0 ? width * ramiHandRowOffset : 0) +
+            ramiHandArcMaxDrop(n, width);
         // Main centrée dans le tapis (#1416).
         final pad = ramiHandCenterPad(inset, avail, total);
 
@@ -1574,8 +1605,51 @@ class _RamiScreenState extends State<RamiScreen>
           return origin + j * stride + ramiGapOffset(j, gapAt, width);
         }
 
+        // Rangées (#2209) : la carte glissée quitte sa rangée, les autres y restent.
+        final dragIndex = hand.indexWhere((card) => card.id == dragId);
+        final back = topCount > 0 && hover != null && dragIndex >= 0
+            ? topCount - (dragIndex < topCount ? 1 : 0)
+            : topCount;
+        _handBackRow = {for (var j = 0; j < back; j++) shown[j].id};
+        final hoverAt =
+            hover == null ? -1 : shown.indexWhere((c) => c.id == hover.id);
+
         // Éventail en arc : chaque carte s'incline autour de son bas, les bords descendent.
-        double arcAngle(int j) => ramiHandArcAngle(j, m);
+        final places = <({double left, double top, double angle})>[];
+        if (topCount == 0) {
+          for (var j = 0; j < m; j++) {
+            final angle = ramiHandArcAngle(j, m);
+            places.add((
+              left: leftOf(j),
+              top: lift + ramiHandArcDrop(angle, width),
+              angle: angle,
+            ));
+          }
+        } else {
+          for (final (start, end) in [(0, back), (back, m)]) {
+            final count = end - start;
+            final gapHere = hoverAt >= start && hoverAt < end;
+            final lefts = ramiHandRowLefts(
+              joinedToNext: [
+                for (var j = start; j < end - 1; j++)
+                  c.links.sameGroup(shown[j].id, shown[j + 1].id),
+              ],
+              count: count,
+              width: width,
+              maxW: maxW,
+              gapAt: gapHere ? gapAt - start : -1,
+            );
+            final rowTop = lift + (start == 0 ? 0 : width * ramiHandRowOffset);
+            for (var j = 0; j < count; j++) {
+              final angle = ramiHandRowAngle(j, count);
+              places.add((
+                left: lefts[j],
+                top: rowTop + ramiHandArcDrop(angle, width),
+                angle: angle,
+              ));
+            }
+          }
+        }
 
         // Jamais de défilement : la main tient toujours sur la largeur (#922).
         return SizedBox(
@@ -1584,16 +1658,17 @@ class _RamiScreenState extends State<RamiScreen>
           height: height,
           // Une seule animation pour la main, peinte sans relayout (#1623).
           child: RamiHandSpread(
-            duration: const Duration(milliseconds: 180),
+            duration: const Duration(milliseconds: 260),
+            hop: width * ramiHandHopRatio,
             slots: [
               for (final j in order)
                 RamiHandSlot(
                   id: shown[j].id,
-                  left: leftOf(j),
-                  top: lift + ramiHandArcDrop(arcAngle(j), width),
-                  angle: arcAngle(j),
+                  left: places[j].left,
+                  top: places[j].top,
+                  angle: places[j].angle,
                   child: Transform.rotate(
-                    angle: arcAngle(j),
+                    angle: places[j].angle,
                     alignment: Alignment.bottomCenter,
                     child: _handCard(
                       shown[j],
@@ -1638,8 +1713,13 @@ class _RamiScreenState extends State<RamiScreen>
     final arriving = landing.contains(card.id);
     // La remontée est appliquée hors du Listener : la zone de tap et la zone de dépôt suivent
     // la carte affichée, sans bande vide sous une carte sélectionnée (#1248).
-    return Transform.translate(
-      offset: Offset(0, selected ? -width * ramiSelectLift : 0),
+    // La carte sélectionnée jaillit avec un léger rebond (#2209).
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: selected ? -width * ramiSelectLift : 0),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutBack,
+      builder: (context, dy, child) =>
+          Transform.translate(offset: Offset(0, dy), child: child),
       child: Listener(
         key: _key('hand:${card.id}'),
         behavior: HitTestBehavior.opaque,
