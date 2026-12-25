@@ -39,6 +39,7 @@ import '../../core/menu/save_summary.dart';
 import '../../widgets/setup/game_hero.dart';
 import '../../widgets/setup/resume_card.dart';
 import '../../widgets/setup/section_divider.dart';
+import '../../widgets/setup/settings_card.dart';
 import '../../core/strings.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/rewarded_video_service.dart';
@@ -819,41 +820,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ],
                           // Avec une sauvegarde Chkobba, les réglages sont repliés.
                           if (!isChkobba || !_soloSaved || _newGameOpen) ...[
-                            _sectionLabel(Strings.menuDifficultyTitle),
-                            const SizedBox(height: 8),
-                            _difficultyRow(wide: wide),
-                            if (isChkobba || isDomino) ...[
-                              const SizedBox(height: 16),
-                              _sectionLabel('Mode de jeu'),
-                              const SizedBox(height: 8),
-                              _modeRow(),
-                            ],
-                            // Pas de titre « Score » : « 100 points » se suffit à lui-même (#1869).
-                            if (!_selected.isLudo &&
-                                scoreOptions.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              _scoreRow(scoreOptions),
-                            ],
-                            if (_selected.isLudo) ...[
-                              const SizedBox(height: 16),
-                              _sectionLabel(Strings.menuHumanPlayersCount),
-                              const SizedBox(height: 8),
-                              _playerRow(),
-                              const SizedBox(height: 16),
-                              _sectionLabel(Strings.menuTotalSeats),
-                              const SizedBox(height: 8),
-                              _seatRow(),
-                              const SizedBox(height: 8),
-                              Text(
-                                Strings.menuAiSeatsNote,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0x99FFFFFF),
-                                ),
-                              ),
-                            ],
+                            _settingsCard(
+                              wide: wide,
+                              scores: scoreOptions,
+                            ),
                             const SizedBox(height: 16),
                             if (isChkobba && _soloSaved) ...[
                               Text(
@@ -901,54 +871,115 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  /// Choix du mode de la Chkobba : automatique ou manuel.
-  Widget _chkobbaModeRow() {
-    return Row(
+  /// Tous les réglages d'une partie dans une seule carte aérée.
+  Widget _settingsCard({required bool wide, required List<int> scores}) {
+    final isChkobba = _selected.name == 'Chkobba';
+    final isDomino = _selected.name == 'Domino';
+    return SettingsCard(
       children: [
-        Expanded(
-          child: _choiceButton(
-            label: 'Automatique',
-            active: _chkobbaMode == 'automatique',
-            onTap: () => setState(() => _chkobbaMode = 'automatique'),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sectionLabel(Strings.menuDifficultyTitle, onPaper: true),
+            const SizedBox(height: 8),
+            _difficultyRow(wide: wide),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _choiceButton(
-            label: 'Manuel',
-            active: _chkobbaMode == 'manuel',
-            onTap: () => setState(() => _chkobbaMode = 'manuel'),
+        if (isChkobba)
+          SettingSwitchRow(
+            label: Strings.setupAutoCapture,
+            value: _chkobbaMode == 'automatique',
+            activeColor: _accent,
+            onChanged: (on) => setState(
+              () => _chkobbaMode = on ? 'automatique' : 'manuel',
+            ),
           ),
-        ),
+        if (isDomino)
+          SettingSwitchRow(
+            label: Strings.setupHelp,
+            value: _dominoMode == 'aide',
+            activeColor: _accent,
+            onChanged: (on) =>
+                setState(() => _dominoMode = on ? 'aide' : 'defi'),
+          ),
+        // Pas de titre « Score » : « 100 points » se suffit à lui-même (#1869).
+        if (!_selected.isLudo && scores.isNotEmpty)
+          _toggle(
+            options: scores,
+            selected: _target,
+            labelOf: (score) => '$score points',
+            onChanged: (score) => setState(() => _target = score),
+          ),
+        if (_selected.isLudo) ...[
+          _labelled(
+            Strings.menuTotalSeats,
+            _toggle(
+              options: const [2, 3, 4],
+              selected: _seatCount,
+              labelOf: (count) => '$count',
+              onChanged: (count) => setState(() {
+                _seatCount = count;
+                if (_playerCount > count) _playerCount = count;
+              }),
+            ),
+          ),
+          _labelled(
+            Strings.menuHumanPlayersCount,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _toggle(
+                  options: [for (var n = 1; n <= _seatCount; n++) n],
+                  selected: _playerCount,
+                  labelOf: (count) => '$count',
+                  onChanged: (count) => setState(() => _playerCount = count),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  Strings.menuAiSeatsNote,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: ComicPalette.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  /// Modes de la Chkobba (automatique / manuel) ou du Domino (aidé / défi).
-  Widget _modeRow() {
-    if (_selected.name == 'Chkobba') return _chkobbaModeRow();
-    return _dominoModeRow();
+  Color get _accent =>
+      _selected.name == 'Chkobba' ? ComicPalette.tunisBlue : _gold;
+
+  Widget _toggle({
+    required List<int> options,
+    required int selected,
+    required String Function(int) labelOf,
+    required ValueChanged<int> onChanged,
+  }) {
+    return SegmentedToggle<int>(
+      options: options,
+      selected: selected,
+      labelOf: labelOf,
+      onChanged: onChanged,
+      activeColor: _accent,
+      activeTextColor: _selected.name == 'Chkobba'
+          ? ComicPalette.white
+          : ComicPalette.goldInk,
+    );
   }
 
-  /// Modes du Domino : aidé (indice, pioche bloquée) ou défi (sans aide).
-  Widget _dominoModeRow() {
-    return Row(
+  Widget _labelled(String title, Widget child) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: _choiceButton(
-            label: 'Aidé',
-            active: _dominoMode == 'aide',
-            onTap: () => setState(() => _dominoMode = 'aide'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _choiceButton(
-            label: 'Défi',
-            active: _dominoMode == 'defi',
-            onTap: () => setState(() => _dominoMode = 'defi'),
-          ),
-        ),
+        _sectionLabel(title, onPaper: true),
+        const SizedBox(height: 8),
+        child,
       ],
     );
   }
@@ -1020,113 +1051,18 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  Widget _sectionLabel(String text) => Text(
+  Widget _sectionLabel(String text, {bool onPaper = false}) => Text(
         text.toUpperCase(),
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w900,
           letterSpacing: 2.2,
-          color: _selected.name == 'Chkobba'
+          color: onPaper || _selected.name == 'Chkobba'
               ? ComicPalette.ink
               : const Color(0xBFFFFFFF),
         ),
       );
-
-  Widget _scoreRow(List<int> scores) {
-    return Row(
-      children: [
-        for (var i = 0; i < scores.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
-          Expanded(
-            child: _choiceButton(
-              label: '${scores[i]} points',
-              active: _target == scores[i],
-              onTap: () => setState(() => _target = scores[i]),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// Places au total : 2, 3 ou 4 ; réduit le nombre d'humains si besoin.
-  Widget _seatRow() {
-    return Row(
-      children: [
-        for (var count = 2; count <= 4; count++) ...[
-          if (count > 2) const SizedBox(width: 12),
-          Expanded(
-            child: _choiceButton(
-              label: '$count',
-              active: _seatCount == count,
-              onTap: () => setState(() {
-                _seatCount = count;
-                if (_playerCount > count) _playerCount = count;
-              }),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _playerRow() {
-    return Row(
-      children: [
-        for (var count = 1; count <= _seatCount; count++) ...[
-          if (count > 1) const SizedBox(width: 12),
-          Expanded(
-            child: _choiceButton(
-              label: '$count',
-              active: _playerCount == count,
-              onTap: () => setState(() => _playerCount = count),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// Case BD : contour noir, ombre dure ; l'option choisie se remplit de jaune.
-  Widget _choiceButton({
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    final blue = _selected.name == 'Chkobba';
-    return Pressable(
-      sound: Sfx.uiClick,
-      semanticLabel: label,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active
-              ? (blue ? ComicPalette.tunisBlue : _gold)
-              : GameStyle.current.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ComicPalette.ink, width: 3),
-          boxShadow: const [
-            BoxShadow(color: ComicPalette.ink, offset: Offset(0, 4)),
-          ],
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Bangers',
-            fontSize: 20,
-            letterSpacing: 0.8,
-            color: active
-                ? (blue ? ComicPalette.white : ComicPalette.goldInk)
-                : ComicPalette.ink,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // =====================================================================

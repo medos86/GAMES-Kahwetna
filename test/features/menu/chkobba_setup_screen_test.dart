@@ -1,11 +1,12 @@
 // Écran de préparation Chkobba : héros, carte de reprise, mode mémorisé (#2206).
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
 import 'package:kahwetne/widgets/setup/game_hero.dart';
 import 'package:kahwetne/widgets/setup/resume_card.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<List<LaunchRequest>> _open(
@@ -63,9 +64,10 @@ void main() {
     await tester.tap(find.widgetWithText(ComicButton, 'Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
     tester.takeException();
-    await tester.ensureVisible(find.text('Automatique'));
+    // Sauvegarde en manuel : l'interrupteur repasse la nouvelle partie en auto.
+    await tester.ensureVisible(find.byType(Switch));
     await tester.pump();
-    await tester.tap(find.text('Automatique'));
+    await tester.tap(find.byType(Switch));
     await tester.pump();
     final resume = find.widgetWithText(ComicButton, 'Reprendre');
     await tester.ensureVisible(resume);

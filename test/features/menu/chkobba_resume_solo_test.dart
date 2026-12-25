@@ -1,10 +1,11 @@
 // Reprendre une partie Chkobba : seulement en Solo, jamais en En ligne (#2053).
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/services/saved_game_store.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _saveKey = 'kahwetne-save-chkobba';
@@ -86,7 +87,7 @@ void main() {
   ) async {
     final launched = await _pumpMenuWithSave(tester);
 
-    expect(find.text('Automatique'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
     await tester.tap(_comic('Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(launched, isEmpty);
