@@ -27,6 +27,25 @@ RamiController controllerWith(List<rules.RamiCard> hand) {
 }
 
 void main() {
+  test('le bouton Trier alterne valeur puis couleur (#2209)', () {
+    rules.RamiCard of(String id, rules.Suit suit, int rank) =>
+        rules.RamiCard(id: id, suit: suit, rank: rank);
+    final c = controllerWith([
+      of('a', rules.Suit.epees, 9),
+      of('b', rules.Suit.coupes, 3),
+      of('c', rules.Suit.epees, 2),
+    ]);
+    List<String> ids() => [for (final card in c.displayed) card.id];
+    c.sortNext();
+    expect(ids(), ['c', 'b', 'a']);
+    c.sortNext();
+    final bySuit = ids();
+    expect(bySuit, isNot(['c', 'b', 'a']));
+    c.sortNext();
+    expect(ids(), ['c', 'b', 'a']);
+    c.dispose();
+  });
+
   test('selectOnly garde seule la carte choisie', () {
     final c = controllerWith([card('a'), card('b'), card('c')]);
     c.selectOnly('a');

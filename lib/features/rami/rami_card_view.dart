@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/rami.dart' as rules;
+import '../../core/theme/comic_palette.dart';
 import '../../core/strings.dart';
 
 /// Dossier des images du jeu Rami (CC0, voir ATTRIBUTIONS.md). Distinct de cards_cartoon (Chkobba).
@@ -135,9 +136,8 @@ class RamiCardView extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: selected
-              ? Border.all(color: const Color(0xFFFFF4B0), width: 3)
-              : null,
+          border:
+              selected ? Border.all(color: ComicPalette.gold, width: 4) : null,
           boxShadow: const [
             BoxShadow(color: Colors.black, offset: Offset(0, 2)),
           ],

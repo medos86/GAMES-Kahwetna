@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 /// Une carte de la main : sa place cible (coin haut-gauche), son angle d'éventail et son contenu.
@@ -41,12 +43,16 @@ class RamiHandSpread extends StatefulWidget {
     required this.slots,
     required this.duration,
     this.curve = Curves.easeOut,
+    this.hop = 0,
   });
 
   /// Cartes dans l'ordre de dessin (la dernière est au-dessus).
   final List<RamiHandSlot> slots;
   final Duration duration;
   final Curve curve;
+
+  /// Hauteur du saut d'une carte qui parcourt plus de deux fois cette distance (#2209).
+  final double hop;
 
   @override
   State<RamiHandSpread> createState() => _RamiHandSpreadState();
@@ -130,8 +136,15 @@ class _RamiHandSpreadState extends State<RamiHandSpread>
               builder: (context, child) {
                 final from = _from[slot.id] ?? _Offset.zero;
                 final remaining = 1 - widget.curve.transform(_controller.value);
+                final far = Offset(from.dx, from.dy).distance > widget.hop * 2;
+                final jump = far
+                    ? widget.hop * math.sin(math.pi * _controller.value)
+                    : 0.0;
                 return Transform.translate(
-                  offset: Offset(from.dx * remaining, from.dy * remaining),
+                  offset: Offset(
+                    from.dx * remaining,
+                    from.dy * remaining - jump,
+                  ),
                   child: Transform.rotate(
                     angle: from.da * remaining,
                     alignment: Alignment.bottomCenter,
