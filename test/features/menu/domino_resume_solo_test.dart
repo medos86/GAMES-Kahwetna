@@ -108,6 +108,12 @@ void main() {
 
     await tester.tap(_comic('Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
+    expect(launched, isEmpty);
+    final launch = find.textContaining('Lancer la partie');
+    await tester.ensureVisible(launch);
+    await tester.pump();
+    await tester.tap(launch);
+    await tester.pump(const Duration(milliseconds: 500));
     tester.takeException();
 
     expect(launched, hasLength(1));
