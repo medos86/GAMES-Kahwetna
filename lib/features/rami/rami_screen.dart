@@ -30,6 +30,7 @@ import 'rami_hand_rows_toggle.dart';
 import 'rami_hand_spread.dart';
 import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
+import 'rami_score_table.dart';
 import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
 import 'rami_joker_zones.dart';
@@ -55,7 +56,6 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/card_motion.dart';
 import '../../widgets/difficulty_chip.dart';
 import '../../widgets/game_header.dart';
-import '../../widgets/game_scores_dialog.dart';
 import 'rami_scores_overlay.dart';
 import 'rami_seat_badge.dart';
 import 'rami_seat_info.dart';
@@ -736,33 +736,25 @@ class _RamiScreenState extends State<RamiScreen>
     );
   }
 
-  /// Panneau des scores Rami : même présentation que les autres jeux (#1779).
+  /// Panneau des scores Rami (#2219) : tableau une colonne par joueur, une ligne par manche.
   Widget _scores(rules.RamiState g) {
-    return Row(
-      children: [
-        for (var seat = 0; seat < 4; seat++)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: KeyedSubtree(
-                key: _key('seat:$seat'),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _showSeatInfo(seat),
-                  child: ScoreRowTile(
-                    row: GameScoreRow(
-                      label: _nameOf(seat),
-                      value: g.scores[seat],
-                      avatarId: _avatarIds[seat],
-                      rounds: [for (final r in g.roundHistory) r[seat]],
-                    ),
-                    leader: _ramiLeader(g, seat),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+    final columns = [
+      for (var seat = 0; seat < 4; seat++)
+        RamiScoreColumn(
+          label: _nameOf(seat),
+          total: g.scores[seat],
+          avatarId: _avatarIds[seat],
+          rounds: [for (final r in g.roundHistory) r[seat]],
+          leader: _ramiLeader(g, seat),
+        ),
+    ];
+    return KeyedSubtree(
+      key: _key('scores-table'),
+      child: RamiScoreTable(
+        columns: columns,
+        onTapColumn: _showSeatInfo,
+        maxBodyHeight: MediaQuery.sizeOf(context).height * 0.45,
+      ),
     );
   }
 
