@@ -86,7 +86,7 @@ void main() {
   ) async {
     final launched = await _pumpMenuWithSave(tester);
 
-    expect(find.text('Automatique'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
     await tester.tap(_comic('Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(launched, isEmpty);

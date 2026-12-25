@@ -63,9 +63,10 @@ void main() {
     await tester.tap(find.widgetWithText(ComicButton, 'Nouvelle partie'));
     await tester.pump(const Duration(milliseconds: 300));
     tester.takeException();
-    await tester.ensureVisible(find.text('Automatique'));
+    // Sauvegarde en manuel : l'interrupteur repasse la nouvelle partie en auto.
+    await tester.ensureVisible(find.byType(Switch));
     await tester.pump();
-    await tester.tap(find.text('Automatique'));
+    await tester.tap(find.byType(Switch));
     await tester.pump();
     final resume = find.widgetWithText(ComicButton, 'Reprendre');
     await tester.ensureVisible(resume);

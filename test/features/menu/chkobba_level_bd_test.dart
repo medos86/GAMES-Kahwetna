@@ -73,8 +73,8 @@ void main() {
   testWidgets('modes Chkobba : libellés seuls, sans sous-titre',
       (tester) async {
     await _pumpMenuOnGame(tester, 'Chkobba');
-    expect(find.text('Automatique'), findsOneWidget);
-    expect(find.text('Manuel'), findsOneWidget);
+    expect(find.text(Strings.setupAutoCapture), findsOneWidget);
+    expect(find.byType(Switch), findsOneWidget);
     expect(find.text('Un clic, la meilleure prise'), findsNothing);
     expect(find.text('Tu choisis tes cartes'), findsNothing);
   });

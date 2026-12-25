@@ -66,6 +66,8 @@ const Map<String, String> arTexts = {
   'resumeContinue': 'متابعة',
   'resumeNew': 'لعبة جديدة',
   'setupOr': 'أو',
+  'setupAutoCapture': 'الأخذ التلقائي',
+  'setupHelp': 'المساعدة',
   'resumeNewTitle': 'هل تريد البدء من جديد؟',
   'resumeNewBody': 'ستُحذف اللعبة المحفوظة.',
   'suitCarreau': 'كارو',

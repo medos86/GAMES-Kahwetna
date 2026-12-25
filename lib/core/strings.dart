@@ -132,6 +132,8 @@ abstract final class Strings {
   static String get resumeContinue => t('resumeContinue');
   static String get resumeNew => t('resumeNew');
   static String get setupOr => t('setupOr');
+  static String get setupAutoCapture => t('setupAutoCapture');
+  static String get setupHelp => t('setupHelp');
   static String get sMatchTarget => t('sMatchTarget');
   static String get opponent => t('opponent');
   static String get you => t('you');

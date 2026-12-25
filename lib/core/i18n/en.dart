@@ -67,6 +67,8 @@ const Map<String, String> enTexts = {
   'resumeContinue': 'Resume',
   'resumeNew': 'New game',
   'setupOr': 'or',
+  'setupAutoCapture': 'Automatic capture',
+  'setupHelp': 'Hints',
   'resumeNewTitle': 'Start over?',
   'resumeNewBody': 'The saved game will be erased.',
   'suitCarreau': 'Diamonds',

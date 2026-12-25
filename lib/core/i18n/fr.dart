@@ -67,6 +67,8 @@ const Map<String, String> frTexts = {
   'resumeContinue': 'Reprendre',
   'resumeNew': 'Nouvelle partie',
   'setupOr': 'ou',
+  'setupAutoCapture': 'Prise automatique',
+  'setupHelp': 'Aide',
   'resumeNewTitle': 'Recommencer ?',
   'resumeNewBody': 'La partie sauvegardée sera effacée.',
   'suitCarreau': 'Carreau',
