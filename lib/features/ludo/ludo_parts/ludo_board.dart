@@ -565,7 +565,10 @@ class _TokenButton extends StatelessWidget {
         child: Transform.translate(
           offset: Offset(0, -visualSize * 0.6),
           child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+            // Pion non jouable : transparent au tap, le pion jouable voisin le reçoit (#2221).
+            behavior: ludoTokenAbsorbsTaps(clickable)
+                ? HitTestBehavior.opaque
+                : HitTestBehavior.deferToChild,
             onTap: clickable ? onTap : null,
             child: Center(
               child: SizedBox(
