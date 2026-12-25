@@ -115,9 +115,7 @@ class RamiScoreTable extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: _ScoreHeader(
                     column: columns[i],
-                    onTap: onTapColumn == null
-                        ? null
-                        : () => onTapColumn!(i),
+                    onTap: onTapColumn == null ? null : () => onTapColumn!(i),
                   ),
                 ),
               ),
@@ -164,7 +162,11 @@ class _ScoreHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (avatarId != null)
-                  AvatarView(avatarId: avatarId, size: 24, semanticLabel: column.label),
+                  AvatarView(
+                    avatarId: avatarId,
+                    size: 24,
+                    semanticLabel: column.label,
+                  ),
                 Text(
                   column.label,
                   maxLines: 1,
