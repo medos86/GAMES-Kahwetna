@@ -1,9 +1,10 @@
 // Écran de préparation : les réglages choisis partent bien dans la partie.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/setup/settings_card.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _open(WidgetTester tester, String game) async {

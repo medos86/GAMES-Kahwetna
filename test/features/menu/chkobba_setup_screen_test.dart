@@ -1,11 +1,12 @@
 // Écran de préparation Chkobba : héros, carte de reprise, mode mémorisé (#2206).
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
 import 'package:kahwetne/widgets/setup/game_hero.dart';
 import 'package:kahwetne/widgets/setup/resume_card.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<List<LaunchRequest>> _open(

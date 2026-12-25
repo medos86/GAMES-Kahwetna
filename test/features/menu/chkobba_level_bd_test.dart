@@ -1,12 +1,13 @@
 // Écran « Niveau et score » en style BD (#1869) : fond en dégradé sans image,
 // Solo / En ligne en ComicButton, modes sans sous-titres.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/theme/game_style.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/strings.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/widgets/comic_button.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpMenuOnGame(WidgetTester tester, String game) async {

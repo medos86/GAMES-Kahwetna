@@ -1,7 +1,8 @@
 // Carte de réglages : interrupteur et sélecteur compact.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Switch;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/widgets/setup/settings_card.dart';
+import 'package:material_ui/material_ui.dart' show Switch;
 
 Future<void> _pump(WidgetTester tester, List<Widget> children) =>
     tester.pumpWidget(

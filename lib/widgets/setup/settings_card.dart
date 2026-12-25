@@ -65,20 +65,24 @@ class SettingSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _toggle(!value),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: _labelStyle)),
-            Switch(
-              value: value,
-              onChanged: _toggle,
-              activeTrackColor: activeColor,
-              activeThumbColor: ComicPalette.white,
-            ),
-          ],
+    // Le Switch exige un ancêtre Material : la carte BD n'en fournit pas.
+    return Material(
+      type: MaterialType.transparency,
+      child: MergeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _toggle(!value),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: _labelStyle)),
+              Switch(
+                value: value,
+                onChanged: _toggle,
+                activeTrackColor: activeColor,
+                activeThumbColor: ComicPalette.white,
+              ),
+            ],
+          ),
         ),
       ),
     );
