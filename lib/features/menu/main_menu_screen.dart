@@ -791,18 +791,21 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         if (!((isChkobba && _chkobbaOnline) ||
                             (isDomino && _dominoOnline))) ...[
                           if (isChkobba && _soloSaved) ...[
-                            ResumeCard(
-                              summary: _summary,
-                              levelLabel: difficultyOptions
-                                  .firstWhere(
-                                    (o) => o.difficulty == _savedDifficulty,
-                                  )
-                                  .label,
-                              onResume: _resumeSolo,
-                            ),
-                            const SizedBox(height: 24),
-                            SectionDivider(label: Strings.setupOr),
-                            const SizedBox(height: 16),
+                            // « Nouvelle partie » ouvert : la partie en cours n'est plus affichée (#2215).
+                            if (!_newGameOpen) ...[
+                              ResumeCard(
+                                summary: _summary,
+                                levelLabel: difficultyOptions
+                                    .firstWhere(
+                                      (o) => o.difficulty == _savedDifficulty,
+                                    )
+                                    .label,
+                                onResume: _resumeSolo,
+                              ),
+                              const SizedBox(height: 24),
+                              SectionDivider(label: Strings.setupOr),
+                              const SizedBox(height: 16),
+                            ],
                             SizedBox(
                               width: double.infinity,
                               child: ComicButton(

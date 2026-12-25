@@ -69,6 +69,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.byType(Switch));
     await tester.pump();
+    // « Nouvelle partie » ouvert masque la reprise (#2215) : on referme le bloc pour reprendre.
+    await tester.tap(find.widgetWithText(ComicButton, 'Nouvelle partie'));
+    await tester.pump(const Duration(milliseconds: 300));
+    tester.takeException();
     final resume = find.widgetWithText(ComicButton, 'Reprendre');
     await tester.ensureVisible(resume);
     await tester.pump();
