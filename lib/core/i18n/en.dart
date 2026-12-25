@@ -181,6 +181,8 @@ const Map<String, String> enTexts = {
   'ramiMenuActions': 'Hand actions',
   'ramiMenuLink': 'Link',
   'ramiMenuUnlink': 'Unlink',
+  'ramiHandOneRow': 'Hand on 1 row',
+  'ramiHandTwoRows': 'Hand on 2 rows',
   'ramiCannotDiscardTaken':
       'You cannot discard the card you took from the discard pile',
   'ramiDiscardRefused': 'Cannot discard',

@@ -46,6 +46,16 @@ void main() {
       expect(tops.length, greaterThanOrEqualTo(14));
       expect(tops.last - tops.first, greaterThan(40));
       expect(tester.takeException(), isNull);
+
+      // Toggle : la main repasse sur une rangée.
+      await tester.tap(find.byKey(const Key('ramiRowsToggle')));
+      await tester.pump(const Duration(seconds: 1));
+      final flat = [
+        for (var i = 0; i < hand.evaluate().length; i++)
+          tester.getTopLeft(hand.at(i)).dy,
+      ]..sort();
+      expect(flat.last - flat.first, lessThan(tops.last - tops.first));
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
     });

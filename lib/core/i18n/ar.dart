@@ -179,6 +179,8 @@ const Map<String, String> arTexts = {
   'ramiMenuActions': 'إجراءات اليد',
   'ramiMenuLink': 'ربط',
   'ramiMenuUnlink': 'فك الربط',
+  'ramiHandOneRow': 'اليد في سطر واحد',
+  'ramiHandTwoRows': 'اليد في سطرين',
   'ramiCannotDiscardTaken': 'لا يمكنك رمي الورقة التي أخذتها من الرمي',
   'ramiDiscardRefused': 'الرمي غير ممكن',
   'ramiDiscardNeedsLay': 'ضع هذه الورقة لتأخذها من الرمي',

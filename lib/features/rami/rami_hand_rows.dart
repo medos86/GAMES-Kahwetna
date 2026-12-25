@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'rami_hand_layout.dart';
 import 'rami_hand_links.dart';
 
@@ -16,9 +18,9 @@ const double ramiHandHopRatio = 0.35;
 
 /// Nombre de cartes de la rangée du fond, ou 0 si la main tient sur une rangée.
 /// [joinedToNext] : voir [ramiHandLinkedLefts]. La coupure évite de couper un paquet lié.
-int ramiHandTopCount(List<bool> joinedToNext) {
+int ramiHandTopCount(List<bool> joinedToNext, {bool twoRows = true}) {
   final n = joinedToNext.length + 1;
-  if (n <= ramiHandSingleRowMax) return 0;
+  if (!twoRows || n <= ramiHandSingleRowMax) return 0;
   final half = (n + 1) ~/ 2;
   for (final shift in const [0, -1, 1, -2, 2]) {
     if (!joinedToNext[half + shift - 1]) return half + shift;
@@ -29,6 +31,14 @@ int ramiHandTopCount(List<bool> joinedToNext) {
 /// Angle de la carte [index] d'une rangée de [n] cartes.
 double ramiHandRowAngle(int index, int n) =>
     ramiHandArcAngle(index, n) * ramiHandRowArcRatio;
+
+/// Hauteur réservée à la main sur deux rangées : la descente réelle d'une rangée, sans
+/// marge en plus, pour laisser le tapis aux paquets.
+double ramiHandTwoRowsHeight(double width, int backCount, int frontCount) {
+  double drop(int n) => ramiHandArcDrop(ramiHandRowAngle(0, n), width);
+  return width * (1.4 + ramiSelectLift + ramiHandRowOffset) +
+      math.max(drop(backCount), drop(frontCount));
+}
 
 /// Coins gauches des cartes d'une rangée, centrée dans [maxW]. [gapAt] ouvre
 /// l'emplacement de dépôt avant cette carte (-1 : aucun).

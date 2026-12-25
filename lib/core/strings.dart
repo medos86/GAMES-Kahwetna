@@ -182,6 +182,8 @@ abstract final class Strings {
   static String get ramiMenuActions => t('ramiMenuActions');
   static String get ramiMenuLink => t('ramiMenuLink');
   static String get ramiMenuUnlink => t('ramiMenuUnlink');
+  static String get ramiHandOneRow => t('ramiHandOneRow');
+  static String get ramiHandTwoRows => t('ramiHandTwoRows');
   static String get ramiCannotDiscardTaken => t('ramiCannotDiscardTaken');
   static String get ramiDiscardRefused => t('ramiDiscardRefused');
   static String get ramiDiscardNeedsLay => t('ramiDiscardNeedsLay');

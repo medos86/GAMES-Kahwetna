@@ -181,6 +181,8 @@ const Map<String, String> frTexts = {
   'ramiMenuActions': 'Actions de la main',
   'ramiMenuLink': 'Lier',
   'ramiMenuUnlink': 'Délier',
+  'ramiHandOneRow': 'Main sur 1 ligne',
+  'ramiHandTwoRows': 'Main sur 2 lignes',
   'ramiCannotDiscardTaken':
       'Tu ne peux pas défausser la carte prise à la défausse',
   'ramiDiscardRefused': 'Défausse impossible',
