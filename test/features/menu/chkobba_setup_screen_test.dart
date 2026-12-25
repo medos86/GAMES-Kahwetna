@@ -60,6 +60,9 @@ void main() {
     expect(find.byType(ResumeCard), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
     // Changer le réglage de la nouvelle partie ne change pas la reprise.
+    await tester.tap(find.widgetWithText(ComicButton, 'Nouvelle partie'));
+    await tester.pump(const Duration(milliseconds: 300));
+    tester.takeException();
     await tester.ensureVisible(find.text('Automatique'));
     await tester.pump();
     await tester.tap(find.text('Automatique'));

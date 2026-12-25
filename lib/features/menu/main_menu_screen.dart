@@ -122,6 +122,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   SaveSummary _summary = const SaveSummary();
   Difficulty _savedDifficulty = Difficulty.facile;
 
+  /// Réglages « Nouvelle partie » dépliés quand une sauvegarde attend.
+  bool _newGameOpen = false;
+
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
 
@@ -391,6 +394,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     setState(() {
       _soloSaved = soloSaved;
       _summary = summary;
+      _newGameOpen = false;
       if (isChkobba) {
         _chkobbaMode = prefs?.getString(_modePrefKey(key!)) ?? 'automatique';
       }
@@ -796,77 +800,93 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                               onResume: _resumeSolo,
                             ),
                             const SizedBox(height: 24),
-                            SectionDivider(label: Strings.resumeNew),
-                            const SizedBox(height: 12),
-                          ],
-                          _sectionLabel(Strings.menuDifficultyTitle),
-                          const SizedBox(height: 8),
-                          _difficultyRow(wide: wide),
-                          if (isChkobba || isDomino) ...[
+                            SectionDivider(label: Strings.setupOr),
                             const SizedBox(height: 16),
-                            _sectionLabel('Mode de jeu'),
-                            const SizedBox(height: 8),
-                            _modeRow(),
-                          ],
-                          // Pas de titre « Score » : « 100 points » se suffit à lui-même (#1869).
-                          if (!_selected.isLudo && scoreOptions.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            _scoreRow(scoreOptions),
-                          ],
-                          if (_selected.isLudo) ...[
-                            const SizedBox(height: 16),
-                            _sectionLabel(Strings.menuHumanPlayersCount),
-                            const SizedBox(height: 8),
-                            _playerRow(),
-                            const SizedBox(height: 16),
-                            _sectionLabel(Strings.menuTotalSeats),
-                            const SizedBox(height: 8),
-                            _seatRow(),
-                            const SizedBox(height: 8),
-                            Text(
-                              Strings.menuAiSeatsNote,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0x99FFFFFF),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          if (isChkobba && _soloSaved) ...[
                             SizedBox(
                               width: double.infinity,
                               child: ComicButton(
                                 label: Strings.resumeNew,
+                                icon: _newGameOpen
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                variant: ComicButtonVariant.white,
+                                onPressed: () => setState(
+                                  () => _newGameOpen = !_newGameOpen,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          // Avec une sauvegarde Chkobba, les réglages sont repliés.
+                          if (!isChkobba || !_soloSaved || _newGameOpen) ...[
+                            _sectionLabel(Strings.menuDifficultyTitle),
+                            const SizedBox(height: 8),
+                            _difficultyRow(wide: wide),
+                            if (isChkobba || isDomino) ...[
+                              const SizedBox(height: 16),
+                              _sectionLabel('Mode de jeu'),
+                              const SizedBox(height: 8),
+                              _modeRow(),
+                            ],
+                            // Pas de titre « Score » : « 100 points » se suffit à lui-même (#1869).
+                            if (!_selected.isLudo &&
+                                scoreOptions.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              _scoreRow(scoreOptions),
+                            ],
+                            if (_selected.isLudo) ...[
+                              const SizedBox(height: 16),
+                              _sectionLabel(Strings.menuHumanPlayersCount),
+                              const SizedBox(height: 8),
+                              _playerRow(),
+                              const SizedBox(height: 16),
+                              _sectionLabel(Strings.menuTotalSeats),
+                              const SizedBox(height: 8),
+                              _seatRow(),
+                              const SizedBox(height: 8),
+                              Text(
+                                Strings.menuAiSeatsNote,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0x99FFFFFF),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            if (isChkobba && _soloSaved) ...[
+                              Text(
+                                Strings.resumeNewBody,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: ComicPalette.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _LaunchButton(
+                                label: label,
+                                sm: sm,
+                                onTap: _newSolo,
+                              ),
+                            ] else if (isDomino && _soloSaved) ...[
+                              ComicButton(
+                                label: Strings.resumeContinue,
+                                variant: ComicButtonVariant.primary,
+                                onPressed: _resumeSolo,
+                              ),
+                              const SizedBox(height: 12),
+                              ComicButton(
+                                label: Strings.resumeNew,
                                 variant: ComicButtonVariant.white,
                                 onPressed: _newSolo,
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              Strings.resumeNewBody,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: ComicPalette.ink,
-                              ),
-                            ),
-                          ] else if (isDomino && _soloSaved) ...[
-                            ComicButton(
-                              label: Strings.resumeContinue,
-                              variant: ComicButtonVariant.primary,
-                              onPressed: _resumeSolo,
-                            ),
-                            const SizedBox(height: 12),
-                            ComicButton(
-                              label: Strings.resumeNew,
-                              variant: ComicButtonVariant.white,
-                              onPressed: _newSolo,
-                            ),
-                          ] else
-                            _LaunchButton(label: label, sm: sm, onTap: _launch),
+                            ] else
+                              _LaunchButton(
+                                  label: label, sm: sm, onTap: _launch),
+                          ],
                         ],
                       ],
                     ),
