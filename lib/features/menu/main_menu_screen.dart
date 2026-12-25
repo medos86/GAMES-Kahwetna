@@ -35,6 +35,10 @@ import 'welcome_banner.dart';
 import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
 import '../../core/menu/menu_models.dart';
+import '../../core/menu/save_summary.dart';
+import '../../widgets/setup/game_hero.dart';
+import '../../widgets/setup/resume_card.dart';
+import '../../widgets/setup/section_divider.dart';
 import '../../core/strings.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/rewarded_video_service.dart';
@@ -113,6 +117,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   /// Chkobba / Domino Solo : une sauvegarde solo attend (boutons Reprendre dans le menu).
   bool _soloSaved = false;
+
+  /// Résumé de la sauvegarde solo (carte « Partie en cours », #2206).
+  SaveSummary _summary = const SaveSummary();
+  Difficulty _savedDifficulty = Difficulty.facile;
 
   /// Mode du Domino choisi dans le menu : « aide » (indice, pioche bloquée) ou « defi ».
   String _dominoMode = 'aide';
@@ -338,6 +346,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     // Chkobba et Domino : pas de dialogue ici. Le choix Solo/En ligne vient d'abord ; la
     // reprise ne concerne que le Solo (boutons dans le menu, voir _buildDifficulty).
     var soloSaved = false;
+    var summary = const SaveSummary();
     if (key != null && !isChkobba && !isDomino) {
       const store = SharedPreferencesSavedGameStore();
       final saved = await store.load(key);
@@ -371,8 +380,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       }
     }
     if ((isChkobba || isDomino) && key != null) {
-      soloSaved =
-          await const SharedPreferencesSavedGameStore().load(key) != null;
+      final saved = await const SharedPreferencesSavedGameStore().load(key);
+      soloSaved = saved != null;
+      if (saved != null) summary = SaveSummary.fromJson(saved);
       if (!mounted) return;
     }
     // Difficulté et score cible mémorisés par jeu (#113), proposés à la prochaine ouverture.
@@ -380,6 +390,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (!mounted) return;
     setState(() {
       _soloSaved = soloSaved;
+      _summary = summary;
+      if (isChkobba) {
+        _chkobbaMode = prefs?.getString(_modePrefKey(key!)) ?? 'automatique';
+      }
       _selected = game;
       _difficulty = difficultyFromPrefs(
         prefs?.getString(_difficultyPrefKey(key!)),
@@ -388,9 +402,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         game,
         prefs?.getInt(_targetPrefKey(key!)),
       );
+      _savedDifficulty = _difficulty;
       _screen = _MenuScreen.difficulty;
     });
   }
+
+  static String _modePrefKey(String key) => 'kahwetne-mode-$key';
 
   static String _difficultyPrefKey(String key) => 'kahwetne-difficulty-$key';
   static String _targetPrefKey(String key) => 'kahwetne-target-$key';
@@ -413,6 +430,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     markResumeConfirmed(key);
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
+    // Le mode de la partie sauvegardée, pas le réglage du bloc « Nouvelle partie ».
+    if (_selected.name == 'Chkobba') {
+      _chkobbaMode = prefs.getString(_modePrefKey(key)) ?? _chkobbaMode;
+    }
     _launch(
       difficulty: difficultyFromPrefs(prefs.getString(_difficultyPrefKey(key))),
       target: targetFromPrefs(_selected, prefs.getInt(_targetPrefKey(key))),
@@ -450,6 +471,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
       );
     }
     final isDomino = _selected.name == 'Domino';
+    final mode = _chkobbaMode;
+    if (key != null && persist && _selected.name == 'Chkobba') {
+      unawaited(
+        SharedPreferences.getInstance().then(
+          (prefs) => prefs.setString(_modePrefKey(key), mode),
+        ),
+      );
+    }
     widget.onPlay?.call(
       LaunchRequest(
         game: _selected,
@@ -703,7 +732,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Prototype (#2206) : à étendre ensuite aux autres jeux.
                         if (isChkobba) ...[
+                          GameHero(
+                            title: _selected.name,
+                            mascotAsset: _selected.photoAsset,
+                          ),
+                          const SizedBox(height: 16),
                           _sectionLabel('Type de partie'),
                           const SizedBox(height: 8),
                           ChkobbaTableCards(
@@ -750,6 +785,20 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           ),
                         if (!((isChkobba && _chkobbaOnline) ||
                             (isDomino && _dominoOnline))) ...[
+                          if (isChkobba && _soloSaved) ...[
+                            ResumeCard(
+                              summary: _summary,
+                              levelLabel: difficultyOptions
+                                  .firstWhere(
+                                    (o) => o.difficulty == _savedDifficulty,
+                                  )
+                                  .label,
+                              onResume: _resumeSolo,
+                            ),
+                            const SizedBox(height: 24),
+                            SectionDivider(label: Strings.resumeNew),
+                            const SizedBox(height: 12),
+                          ],
                           _sectionLabel(Strings.menuDifficultyTitle),
                           const SizedBox(height: 8),
                           _difficultyRow(wide: wide),
@@ -785,7 +834,26 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                           ],
                           const SizedBox(height: 16),
-                          if ((isChkobba || isDomino) && _soloSaved) ...[
+                          if (isChkobba && _soloSaved) ...[
+                            SizedBox(
+                              width: double.infinity,
+                              child: ComicButton(
+                                label: Strings.resumeNew,
+                                variant: ComicButtonVariant.white,
+                                onPressed: _newSolo,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              Strings.resumeNewBody,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: ComicPalette.ink,
+                              ),
+                            ),
+                          ] else if (isDomino && _soloSaved) ...[
                             ComicButton(
                               label: Strings.resumeContinue,
                               variant: ComicButtonVariant.primary,
@@ -935,11 +1003,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   Widget _sectionLabel(String text) => Text(
         text.toUpperCase(),
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w900,
           letterSpacing: 2.2,
-          color: Color(0xBFFFFFFF),
+          color: _selected.name == 'Chkobba'
+              ? ComicPalette.ink
+              : const Color(0xBFFFFFFF),
         ),
       );
 
@@ -1004,6 +1074,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     required bool active,
     required VoidCallback onTap,
   }) {
+    final blue = _selected.name == 'Chkobba';
     return Pressable(
       sound: Sfx.uiClick,
       semanticLabel: label,
@@ -1012,7 +1083,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         constraints: const BoxConstraints(minHeight: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? _gold : GameStyle.current.surface,
+          color: active
+              ? (blue ? ComicPalette.tunisBlue : _gold)
+              : GameStyle.current.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: ComicPalette.ink, width: 3),
           boxShadow: const [
@@ -1026,7 +1099,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
             fontFamily: 'Bangers',
             fontSize: 20,
             letterSpacing: 0.8,
-            color: active ? ComicPalette.goldInk : ComicPalette.ink,
+            color: active
+                ? (blue ? ComicPalette.white : ComicPalette.goldInk)
+                : ComicPalette.ink,
           ),
         ),
       ),
