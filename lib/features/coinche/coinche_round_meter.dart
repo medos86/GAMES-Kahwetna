@@ -125,13 +125,20 @@ class _TeamMeter extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  '${progress.points} / ${progress.goal}',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    color: ink,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 17,
+                // Le score rétrécit plutôt que de déborder sur petit écran.
+                Flexible(
+                  flex: 2,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${progress.points} / ${progress.goal}',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: ink,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                      ),
+                    ),
                   ),
                 ),
               ],
