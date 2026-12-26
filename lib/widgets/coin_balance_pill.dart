@@ -55,33 +55,32 @@ class CoinBalancePill extends StatelessWidget {
   }
 
   static BoxDecoration _case(double radius) => BoxDecoration(
-        color: ComicPalette.paper,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: ComicPalette.ink, width: 3),
-        boxShadow: const [
-          BoxShadow(
-              color: ComicPalette.ink, offset: Offset(3, 3), blurRadius: 0),
-        ],
-      );
+    color: ComicPalette.paper,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: ComicPalette.ink, width: 3),
+    boxShadow: const [
+      BoxShadow(color: ComicPalette.ink, offset: Offset(3, 3), blurRadius: 0),
+    ],
+  );
 
   static Widget _label(String text, double size) => Flexible(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            text,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              fontFamily: 'Bangers',
-              fontSize: size,
-              height: 1,
-              letterSpacing: 1,
-              color: ComicPalette.ink,
-            ),
-          ),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontFamily: 'Bangers',
+          fontSize: size,
+          height: 1,
+          letterSpacing: 1,
+          color: ComicPalette.ink,
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -93,8 +92,9 @@ class CoinBalancePill extends StatelessWidget {
         if (snapshot.hasError) return const SizedBox.shrink();
         final state = snapshot.data;
         final amount = state == null ? '…' : '${state.balance}';
-        final semantic =
-            state == null ? '…' : '${state.balance} ${Strings.walletCoins}';
+        final semantic = state == null
+            ? '…'
+            : '${state.balance} ${Strings.walletCoins}';
         final shown = shortName(name ?? '');
         final hasProfile = shown.isNotEmpty && onProfileTap != null;
         return Column(
