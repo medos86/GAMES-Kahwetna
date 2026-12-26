@@ -37,6 +37,7 @@ class OnlineDominoDeps {
     String code,
     String uid,
     List<String> players,
+    int targetScore,
   ) start;
 }
 
@@ -150,17 +151,17 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
       return;
     }
     if (room.players.length >= dominoGame.playerCount) {
-      unawaited(_start(room.players));
+      unawaited(_start(room.players, room.target ?? 50));
     }
   }
 
-  Future<void> _start(List<String> players) async {
+  Future<void> _start(List<String> players, int targetScore) async {
     final uid = _uid;
     final code = _code;
     if (uid == null || code == null || _starting) return;
     _starting = true;
     try {
-      final match = await widget.deps.start(code, uid, players);
+      final match = await widget.deps.start(code, uid, players, targetScore);
       if (mounted) widget.onStarted(match);
     } catch (_) {
       _starting = false;
