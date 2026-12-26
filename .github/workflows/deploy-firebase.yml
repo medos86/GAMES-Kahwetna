@@ -44,7 +44,7 @@ jobs:
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npx --yes firebase-tools@13.35.1 deploy \
-            --only functions,firestore:rules,database \
+            --only functions,firestore:rules,firestore:indexes,database \
             --project "$PROJECT" --non-interactive
 
       - name: Nettoyer la clé
