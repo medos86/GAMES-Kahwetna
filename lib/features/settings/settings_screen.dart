@@ -9,14 +9,12 @@ import '../../widgets/comic/comic_back_leading.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import 'account_deletion.dart';
-import 'age_section.dart';
 import 'profile_section.dart';
 
-/// Écran Paramètres (issue #116) : langue et animations de cartes, ainsi que le profil
-/// et l'âge. Accessible depuis le bouton Configuration du menu principal.
+/// Écran Paramètres (issue #116) : langue et animations de cartes, ainsi que le profil. Accessible depuis le bouton Configuration du menu principal.
 /// Le choix est sauvegardé et appliqué tout de suite.
 ///
-/// Réglages regroupés par thème (issue #636) : Profil, Affichage, Âge.
+/// Réglages regroupés par thème (issue #636) : Profil, Compte, Affichage.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -63,9 +61,6 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     // Profil en tête des réglages (#547) : pseudo et avatar.
                     const ProfileSection(),
-                    const SizedBox(height: 24),
-                    // Réponse à la question d'âge, modifiable (issue #568).
-                    const AgeSection(),
                     const SizedBox(height: 24),
                     _SettingsGroup(
                       title: 'Compte',

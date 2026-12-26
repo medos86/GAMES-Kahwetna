@@ -1,22 +1,22 @@
 import 'ad_consent.dart';
 
-/// Public visé par l'application (issue #467).
+/// Public visé par l'application (issues #467, #2228).
 ///
-/// - [thirteenPlus] : réglage actuel (19/11/2026, décision du responsable du projet).
-///   Pubs personnalisées seulement pour les 13+ ayant consenti via UMP. Avis juridique
-///   (#575) non obtenu : à valider avant mise en production.
-/// - [allAges] : ancien réglage (18/11/2026). Seules les pubs non personnalisées sont servies.
+/// - [allAges] : réglage actuel. L'application ne demande pas l'âge : seules des
+///   pubs non personnalisées sont servies.
+/// - [thirteenPlus] : pubs personnalisées si consentement UMP (suppose un public
+///   13+ garanti par un autre moyen).
 enum AdAudience { thirteenPlus, allAges }
 
 /// Règles de ciblage selon le public. Logique pure, sans SDK.
 ///
-/// Passer de 13+ à « tous âges » ne change que cette valeur : le reste du code reste identique.
+/// Passer de « tous âges » à 13+ ne change que cette valeur : le reste du code reste identique.
 class AdAudienceRules {
-  const AdAudienceRules({this.audience = AdAudience.thirteenPlus});
+  const AdAudienceRules({this.audience = AdAudience.allAges});
 
   /// Réglage en vigueur.
   static const AdAudienceRules current =
-      AdAudienceRules(audience: AdAudience.thirteenPlus);
+      AdAudienceRules(audience: AdAudience.allAges);
 
   final AdAudience audience;
 

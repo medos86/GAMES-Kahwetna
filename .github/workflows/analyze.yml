@@ -77,7 +77,7 @@ jobs:
           - name: game-autres
             paths: "test/game/[cdls]*_test.dart"
           - name: features-a-d
-            paths: "test/features/[a-d]*_test.dart test/features/age_gate"
+            paths: "test/features/[a-d]*_test.dart"
           - name: features-e-m
             paths: "test/features/[e-m]*_test.dart"
           - name: features-n-z
