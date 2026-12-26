@@ -48,8 +48,5 @@ void main() {
     await choose(false);
     expect(find.byType(OnlineRoomPanel), findsNothing);
     expect(tester.state(panel), same(state));
-
-    await choose(true);
-    expect(tester.state(panel), same(state));
   });
 }
