@@ -43,9 +43,8 @@ class _Header extends StatelessWidget {
     final showBalance = screen == _MenuScreen.menu && wallet != null;
     return Row(
       // Menu : boutons alignés sur la carte profil, les pièces dessous.
-      crossAxisAlignment: showBalance
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          showBalance ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         // Pastille de solde à gauche, dans la place libre (Expanded, sans Spacer).
         if (showBalance)
