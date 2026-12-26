@@ -102,8 +102,9 @@ void main() {
         myUid: 'bob',
         players: _players,
       );
-      await Future<void>.delayed(Duration.zero);
+      // La donne n’est pas encore relue : la présence n’est pas publiée.
       expect(joined, 0);
+      await Future<void>.delayed(Duration.zero);
       for (var i = 0; i < 3; i++) {
         deals.notify();
         await Future<void>.delayed(Duration.zero);
