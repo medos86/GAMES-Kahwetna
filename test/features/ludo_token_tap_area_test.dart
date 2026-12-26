@@ -14,4 +14,9 @@ void main() {
     expect(box.width, 80);
     expect(box.height, closeTo(96, 0.001));
   });
+
+  test('pion non jouable ne capte pas le tap (#2221)', () {
+    expect(ludoTokenAbsorbsTaps(true), isTrue);
+    expect(ludoTokenAbsorbsTaps(false), isFalse);
+  });
 }

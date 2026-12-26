@@ -386,3 +386,7 @@ Size ludoTokenTapBox(double visual) => Size(
       math.max(visual, kLudoTokenMinTap),
       math.max(visual * 1.2, kLudoTokenMinTap),
     );
+
+/// Un pion qui n'est pas jouable ne doit pas capter le tap : sinon il absorbe
+/// le tap destiné au pion jouable voisin (issue #2221).
+bool ludoTokenAbsorbsTaps(bool clickable) => clickable;
