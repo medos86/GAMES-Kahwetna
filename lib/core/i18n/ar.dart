@@ -106,6 +106,7 @@ const Map<String, String> arTexts = {
   'surcoinche': 'سوبركوينش ×4',
   'nextRound': 'الجولة التالية',
   'domDomino': 'دومينو!',
+  'domForfeit': 'المنافس غادر: فوز بالانسحاب',
   'domBlocked': 'مسدود',
   'domPipsLeft': '{n} نقطة في اليد',
   'domTilesLeft': '{n} قطع',

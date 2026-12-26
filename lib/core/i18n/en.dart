@@ -109,6 +109,7 @@ const Map<String, String> enTexts = {
   'surcoinche': 'Surcoinche ×4',
   'nextRound': 'Next round',
   'domDomino': 'Domino!',
+  'domForfeit': 'Opponent left: you win by forfeit',
   'domBlocked': 'Blocked',
   'domPipsLeft': '{n} pips in hand',
   'domTilesLeft': '{n} tiles',

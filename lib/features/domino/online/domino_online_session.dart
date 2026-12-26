@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/multiplayer/deal_flow.dart';
 import '../../../core/multiplayer/deal_sync.dart';
 import '../../../core/multiplayer/domino_deal.dart';
@@ -14,6 +16,9 @@ Future<DominoOnlineMatch> startOnlineDomino({
   required List<String> players,
   int targetScore = 50,
   Duration timeout = kDealTimeout,
+  Future<void> Function()? join,
+  Future<void> Function()? leave,
+  Stream<String?>? forfeits,
 }) async {
   final state = await startOnlineDominoRound(
     store: dealStore,
@@ -22,10 +27,14 @@ Future<DominoOnlineMatch> startOnlineDomino({
     targetScore: targetScore,
     timeout: timeout,
   );
+  // Présence publiée une fois la donne faite (#2241). Un échec n'empêche pas de jouer.
+  if (join != null) unawaited(join().catchError((_) {}));
   return DominoOnlineMatch(
     store: moveStore,
     myUid: myUid,
     players: players,
     state: state,
-  );
+  )
+    ..onLeave = leave
+    ..forfeits = forfeits;
 }

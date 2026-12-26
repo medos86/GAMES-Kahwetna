@@ -110,6 +110,18 @@ class DominoOnlineMatch {
   DominoState _state;
   int _applied = 0;
 
+  /// Sortie de la partie : publie le départ pour donner le forfait à l'adversaire (#2241).
+  Future<void> Function()? onLeave;
+
+  /// Gagnant par forfait annoncé par la salle, ou null tant qu'il n'y en a pas (#2241).
+  Stream<String?>? forfeits;
+
+  StreamSubscription<String?>? _forfeitSub;
+  bool _forfeited = false;
+
+  /// Vrai quand la partie s'est finie parce qu'un joueur est parti.
+  bool get forfeited => _forfeited;
+
   /// Derniers coups reçus : rejoués après le passage à la manche suivante.
   List<DominoMoveRecord> _inbox = const [];
   StreamSubscription<List<DominoMoveRecord>>? _sub;
@@ -136,11 +148,37 @@ class DominoOnlineMatch {
   /// Écoute la salle : chaque écriture relance la réception des coups manquants.
   void start() {
     _sub ??= store.watchMovesFrom(_applied).listen(receive);
+    _forfeitSub ??= forfeits?.listen(
+      (uid) {
+        if (uid != null) forfeit(uid);
+      },
+      // Suivi de la salle interrompu : la partie continue.
+      onError: (Object _) {},
+    );
+  }
+
+  /// Termine la partie au profit de [winnerUid]. Sans effet si elle est déjà finie.
+  void forfeit(String winnerUid) {
+    if (_state.matchWinner != null || !players.contains(winnerUid)) return;
+    final winner = seatOf(winnerUid);
+    _forfeited = true;
+    _state = _state.copyWith(
+      roundWinner: winner,
+      matchWinner: winner,
+      pointsAwarded: 0,
+    );
+    onChanged?.call();
   }
 
   Future<void> stop() async {
+    final leave = onLeave;
+    onLeave = null;
+    await _forfeitSub?.cancel();
+    _forfeitSub = null;
     await _sub?.cancel();
     _sub = null;
+    // Partie finie : quitter l'écran ne donne aucun forfait.
+    if (leave != null && _state.matchWinner == null) await leave();
   }
 
   /// Joue une pierre. Renvoie la raison du refus, ou null si le coup est parti.

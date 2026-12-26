@@ -111,12 +111,14 @@ class _DominoScreenState extends State<DominoScreen>
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.game.matchWinner != null,
     onEnded: () {
-      recordGameEnd(dominoRecord(
-        matchWinner: _controller.game.matchWinner,
-        scores: _controller.game.scores,
-        difficulty: widget.difficulty.name,
-        at: DateTime.now(),
-      ));
+      recordGameEnd(
+        dominoRecord(
+          matchWinner: _controller.game.matchWinner,
+          scores: _controller.game.scores,
+          difficulty: widget.difficulty.name,
+          at: DateTime.now(),
+        ),
+      );
       _endSeq.start(InterstitialService.instance.onGameFinished);
     },
   );
@@ -470,6 +472,7 @@ class _DominoScreenState extends State<DominoScreen>
                     revealed: _endSeq.revealed,
                     game: game,
                     avatarIds: _avatarIds,
+                    forfeited: widget.online?.forfeited ?? false,
                     onNext: _controller.startNextRound,
                     // En ligne, « Rejouer » revient au menu pour relancer un défi.
                     onRestart: widget.online == null

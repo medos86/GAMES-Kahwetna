@@ -109,6 +109,7 @@ const Map<String, String> frTexts = {
   'surcoinche': 'Surcoinche ×4',
   'nextRound': 'Manche suivante',
   'domDomino': 'Domino !',
+  'domForfeit': 'Adversaire parti : victoire par forfait',
   'domBlocked': 'Bloqué',
   'domPipsLeft': '{n} pts en main',
   'domTilesLeft': '{n} pierres',

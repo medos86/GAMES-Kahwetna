@@ -4,6 +4,7 @@ import 'package:firebase_database/firebase_database.dart';
 import '../../../core/multiplayer/firebase_anonymous.dart';
 import '../../../core/multiplayer/firestore_deal_store.dart';
 import '../../../core/multiplayer/firestore_room_gateway.dart';
+import '../../../core/multiplayer/presence_rtdb.dart';
 import '../../../core/multiplayer/room_service.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../../../core/services/profile_store.dart';
@@ -22,22 +23,35 @@ OnlineDominoDeps liveOnlineDominoDeps() {
     onlineId: () => ensureOnlineId(),
     playerName: () async => (await loadProfile()).name.trim(),
     watchRoom: (code) => watchRoomInFirestore(db, code),
-    start: (code, uid, players, targetScore) => startOnlineDomino(
-      dealStore: kRtdbDominoMoves
-          ? RtdbDealStore(
-              db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
-              roomCode: code,
-            )
-          : FirestoreDealStore(db: db, roomCode: code),
-      moveStore: kRtdbDominoMoves
-          ? RtdbDominoMoveStore(
-              db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
-              roomCode: code,
-            )
-          : FirestoreDominoMoveStore(db: db, roomCode: code),
-      myUid: uid,
-      players: players,
-      targetScore: targetScore,
-    ),
+    start: (code, uid, players, targetScore) {
+      final presence = RtdbPresence(
+        db: FirebaseDatabase.instance,
+        roomCode: code,
+        uid: uid,
+      );
+      return startOnlineDomino(
+        join: presence.start,
+        leave: presence.stop,
+        forfeits: watchRoomInFirestore(
+          db,
+          code,
+        ).map((room) => room?.forfeitWinnerUid),
+        dealStore: kRtdbDominoMoves
+            ? RtdbDealStore(
+                db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
+                roomCode: code,
+              )
+            : FirestoreDealStore(db: db, roomCode: code),
+        moveStore: kRtdbDominoMoves
+            ? RtdbDominoMoveStore(
+                db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
+                roomCode: code,
+              )
+            : FirestoreDominoMoveStore(db: db, roomCode: code),
+        myUid: uid,
+        players: players,
+        targetScore: targetScore,
+      );
+    },
   );
 }

@@ -79,7 +79,11 @@ class DominoRoundOverlay extends StatelessWidget {
     required this.onMenu,
     this.avatarIds = const [],
     this.revealed,
+    this.forfeited = false,
   });
+
+  /// Partie en ligne finie par le départ d'un joueur (#2241).
+  final bool forfeited;
 
   final DominoState game;
   final VoidCallback onNext;
@@ -137,8 +141,9 @@ class DominoRoundOverlay extends StatelessWidget {
     // Motif sous le nom : comment la manche s'est finie et ce qui reste en main.
     String reasonFor(Player p) {
       final parts = <String>[
+        if (forfeited && game.matchWinner == p) t('domForfeit'),
         if (stats.endedByDomino && game.roundWinner == p) t('domDomino'),
-        if (stats.endedByBlock) t('domBlocked'),
+        if (!forfeited && stats.endedByBlock) t('domBlocked'),
         tf('domTilesLeft', {'n': '${stats.tilesLeft(p)}'}),
       ];
       return parts.join(' · ');

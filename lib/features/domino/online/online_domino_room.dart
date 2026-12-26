@@ -162,7 +162,12 @@ class _OnlineDominoRoomState extends State<OnlineDominoRoom> {
     _starting = true;
     try {
       final match = await widget.deps.start(code, uid, players, targetScore);
-      if (mounted) widget.onStarted(match);
+      if (mounted) {
+        widget.onStarted(match);
+      } else {
+        // Salle quittée pendant la donne : forfait pour l'adversaire (#2241).
+        unawaited(match.stop());
+      }
     } catch (_) {
       _starting = false;
       _fail('Partie impossible à lancer : vérifie le réseau');

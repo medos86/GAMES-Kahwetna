@@ -78,4 +78,42 @@ void main() {
     expect(alice.roomState.boneyard.length, 14);
     expect(alice.roomState.targetScore, 50);
   });
+
+  test(
+    'la présence démarre après la donne et le départ est branché (#2241)',
+    () async {
+      final deals = _MemoryDealStore();
+      addTearDown(deals.close);
+      final moves = _MemoryMoveStore();
+      var joined = 0;
+      var left = 0;
+
+      final pendingAlice = startOnlineDomino(
+        dealStore: deals,
+        moveStore: moves,
+        myUid: 'alice',
+        players: _players,
+        join: () async => joined++,
+        leave: () async => left++,
+      );
+      final pendingBob = startOnlineDomino(
+        dealStore: deals,
+        moveStore: moves,
+        myUid: 'bob',
+        players: _players,
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(joined, 0);
+      for (var i = 0; i < 3; i++) {
+        deals.notify();
+        await Future<void>.delayed(Duration.zero);
+      }
+      final alice = await pendingAlice;
+      await pendingBob;
+
+      expect(joined, 1);
+      await alice.stop();
+      expect(left, 1);
+    },
+  );
 }
