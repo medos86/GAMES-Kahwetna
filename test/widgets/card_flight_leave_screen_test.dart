@@ -58,8 +58,7 @@ void main() {
     var ended = 0;
     unawaited(deal(game).whenComplete(() => ended++));
     unawaited(
-      deal(game, delay: const Duration(seconds: 3))
-          .whenComplete(() => ended++),
+      deal(game, delay: const Duration(seconds: 3)).whenComplete(() => ended++),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
