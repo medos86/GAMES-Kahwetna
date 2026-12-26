@@ -59,6 +59,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # Un test bloqué doit échouer vite, pas tourner des heures (#2229).
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

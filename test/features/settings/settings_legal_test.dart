@@ -9,18 +9,16 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
+    // Écran très haut : le lien est construit et visible sans défilement.
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
-    await tester.pumpAndSettle();
-    final link = find.byKey(const Key('settings-legal-terms'));
-    await tester.scrollUntilVisible(
-      link,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(link);
-    await tester.pumpAndSettle();
-    await tester.tap(link);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('settings-legal-terms')));
+    // Durées fixes : un test ne doit jamais attendre sans fin.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.byType(LegalScreen), findsOneWidget);
   });
 }
