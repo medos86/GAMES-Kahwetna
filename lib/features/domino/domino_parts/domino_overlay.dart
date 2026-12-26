@@ -124,6 +124,7 @@ class DominoRoundOverlay extends StatelessWidget {
                 ),
               ],
               prefix: 'domino',
+              subtitle: forfeited ? t('domForfeit') : null,
               revealed: revealed,
               onReplay: onRestart,
             ),
@@ -141,9 +142,8 @@ class DominoRoundOverlay extends StatelessWidget {
     // Motif sous le nom : comment la manche s'est finie et ce qui reste en main.
     String reasonFor(Player p) {
       final parts = <String>[
-        if (forfeited && game.matchWinner == p) t('domForfeit'),
         if (stats.endedByDomino && game.roundWinner == p) t('domDomino'),
-        if (!forfeited && stats.endedByBlock) t('domBlocked'),
+        if (stats.endedByBlock) t('domBlocked'),
         tf('domTilesLeft', {'n': '${stats.tilesLeft(p)}'}),
       ];
       return parts.join(' · ');
