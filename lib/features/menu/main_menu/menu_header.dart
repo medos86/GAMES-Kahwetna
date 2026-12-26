@@ -42,6 +42,9 @@ class _Header extends StatelessWidget {
     // Pastille sur l'écran principal (#1960, #2141) : avatar + pseudo, puis pièces.
     final showBalance = screen == _MenuScreen.menu && wallet != null;
     return Row(
+      // Menu : boutons alignés sur la carte profil, les pièces dessous.
+      crossAxisAlignment:
+          showBalance ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         // Pastille de solde à gauche, dans la place libre (Expanded, sans Spacer).
         if (showBalance)
@@ -57,6 +60,7 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
+        if (showBalance) const SizedBox(width: 12),
         if (screen != _MenuScreen.menu)
           // Même pastille BD que le retour des autres écrans (Amis, Paramètres…).
           if (kComicMenu)
@@ -176,7 +180,7 @@ class _ComicSettingsButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: ComicPalette.yellow,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: ComicPalette.ink, width: 3),
           boxShadow: const [
             BoxShadow(

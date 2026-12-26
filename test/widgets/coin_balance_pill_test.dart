@@ -175,12 +175,36 @@ void main() {
       expect(find.byKey(const ValueKey('pill-profile')), findsNothing);
     });
 
+    testWidgets('pièces sous le profil, cibles de 48 px et bouton plus', (
+      tester,
+    ) async {
+      var walletTaps = 0;
+      await tester.pumpWidget(_host(CoinBalancePill(
+        wallet: _FakeWallet(0),
+        name: 'Medos Besbes',
+        avatarId: 'lion',
+        onProfileTap: () {},
+        onTap: () => walletTaps++,
+      )));
+      await tester.pumpAndSettle();
+      final profile = tester.getRect(
+        find.byKey(const ValueKey('pill-profile')),
+      );
+      final coins = tester.getRect(find.byKey(const ValueKey('pill-coins')));
+      expect(coins.top, greaterThanOrEqualTo(profile.bottom + 8));
+      expect(profile.height, greaterThanOrEqualTo(48));
+      expect(coins.height, greaterThanOrEqualTo(48));
+      await tester.tap(find.byKey(const ValueKey('pill-coins-add')));
+      expect(walletTaps, 1);
+    });
+
     test('shortName tronque les pseudos longs et garde les courts', () {
       expect(CoinBalancePill.shortName('  Sfaxi  '), 'Sfaxi');
       expect(CoinBalancePill.shortName(''), '');
       expect(CoinBalancePill.shortName('   '), '');
       expect(CoinBalancePill.shortName('0123456789'), '0123456789');
-      expect(CoinBalancePill.shortName('Sfaxi_Lion_2026'), 'Sfaxi_Lion…');
+      expect(CoinBalancePill.shortName('Sfaxi_Lion_2026'), 'Sfaxi_Lion_202…');
+      expect(CoinBalancePill.shortName('Medos Besbes'), 'Medos Besbes');
     });
   });
 }
