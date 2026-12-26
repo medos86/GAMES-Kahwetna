@@ -103,6 +103,10 @@ class Sounds {
 
   static final List<Timer> _dealTimers = [];
 
+  /// Nombre de sons de donne encore programmés.
+  @visibleForTesting
+  static int get pendingDealSounds => _dealTimers.where((t) => t.isActive).length;
+
   /// Un son de carte à chaque instant de [delays] (depuis maintenant), sans plafond : le son suit toute la distribution.
   /// Remplace la distribution précédente encore en cours.
   static void playDealAt(Iterable<Duration> delays) {

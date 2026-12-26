@@ -21,6 +21,8 @@ Rect? rectOfKey(GlobalKey key) {
 /// recouvrir ; sa partie au-dessus du bord bas de la zone est masquée (#357).
 /// Sans effet si le réglage est coupé, si le système réduit les animations,
 /// ou si [from] / la cible initiale est absente.
+/// Les vols (en cours ou en attente) sont retirés dès que la route de [context]
+/// est quittée : ils sont dans l'overlay global et survivraient à l'écran (#2225).
 Future<void> flyCard({
   required BuildContext context,
   required Rect? from,
@@ -43,21 +45,31 @@ Future<void> flyCard({
   }
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return Future<void>.value();
+  final route = ModalRoute.of(context);
+  if (route != null && !route.isActive) return Future<void>.value();
 
   final done = Completer<void>();
   var lastTo = start;
-  late final OverlayEntry entry;
+  OverlayEntry? entry;
   OverlayEntry? waiting;
   var launched = false;
   var cancelled = false;
 
+  void finish() {
+    entry?.remove();
+    entry = null;
+    waiting?.remove();
+    waiting = null;
+    if (!done.isCompleted) done.complete();
+  }
+
   void launch() {
-    if (launched) return;
+    if (launched || cancelled) return;
     launched = true;
     waiting?.remove();
     waiting = null;
-    if (!overlay.mounted) {
-      done.complete();
+    if (!overlay.mounted || !context.mounted) {
+      if (!done.isCompleted) done.complete();
       return;
     }
     entry = OverlayEntry(
@@ -65,10 +77,7 @@ Future<void> flyCard({
         tween: Tween(begin: 0, end: 1),
         duration: duration,
         curve: curve,
-        onEnd: () {
-          entry.remove();
-          done.complete();
-        },
+        onEnd: finish,
         builder: (context, t, _) {
           // Cible relue à chaque image ; on garde la dernière connue si elle disparaît.
           final target = to() ?? lastTo;
@@ -115,7 +124,7 @@ Future<void> flyCard({
         },
       ),
     );
-    overlay.insert(entry);
+    overlay.insert(entry!);
   }
 
   if (delay > Duration.zero || after != null) {
@@ -142,11 +151,17 @@ Future<void> flyCard({
     // Avec [after] : le vol part dès que [after] est fini (#1632). L'ordre est
     // celui des appels, donc une carte posée reste au-dessus des cartes prises.
     after?.then((_) {
-      if (!cancelled && !launched) launch();
+      launch();
     });
   } else {
     launch();
   }
+  // Sortie de l'écran : tout vol disparaît tout de suite.
+  route?.popped.then((_) {
+    if (done.isCompleted) return;
+    cancelled = true;
+    finish();
+  });
   return done.future;
 }
 
