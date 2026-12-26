@@ -333,3 +333,80 @@ CoincheMatch applyRound(CoincheMatch match, CoincheRoundResult result) {
     roundHistory: [...match.roundHistory, result.awarded],
   );
 }
+
+/// Avancement d'une équipe vers son objectif, pendant la manche (#2223).
+class TeamProgress {
+  const TeamProgress({
+    required this.attack,
+    required this.points,
+    required this.bonus,
+    required this.goal,
+    required this.reached,
+  });
+
+  /// true : équipe qui a pris le contrat.
+  final bool attack;
+
+  /// Points qui comptent pour l'objectif : cartes + belote + annonces pour le preneur,
+  /// cartes seules pour la défense (son bonus ne fait pas chuter).
+  final int points;
+
+  /// Belote et annonces de l'équipe.
+  final int bonus;
+
+  /// Valeur du contrat (preneur) ou points à ramasser pour faire chuter (défense).
+  final int goal;
+
+  /// Objectif atteint de façon définitive.
+  final bool reached;
+
+  int get remaining => math.max(0, goal - points);
+}
+
+/// null tant qu'il n'y a pas de contrat ou que le jeu n'a pas commencé.
+/// N'utilise que les informations publiques (cartes jouées), jamais les mains.
+Map<Team, TeamProgress>? roundProgress(RoundState round) {
+  final contract = round.contract;
+  if (contract == null ||
+      (round.phase != CoinchePhase.playing &&
+          round.phase != CoinchePhase.done)) {
+    return null;
+  }
+  final attack = teamOf(contract.seat);
+  final defense = _otherTeam(attack);
+  int bonusOf(Team team) =>
+      (round.belote == team ? belotePoints : 0) + round.annonces[team]!;
+  final last = round.phase == CoinchePhase.done ? round.lastWinner : null;
+  int cardsOf(Team team) =>
+      round.pointsWon[team]! +
+      (last != null && teamOf(last) == team ? dixDeDerPoints : 0);
+
+  final attackPoints = cardsOf(attack) + bonusOf(attack);
+  // Le contrat chute si preneur < valeur, soit défense > 162 + bonus preneur - valeur.
+  final goal = totalCardPoints + 1 + bonusOf(attack) - contract.value;
+  // Une belote reste possible tant que ni le roi ni la dame d'atout ne sont tombés.
+  final beloteHidden = round.belote == null &&
+      ![...round.played, for (final play in round.trick) play.card].any(
+        (c) =>
+            c.suit == contract.mode &&
+            (c.rank == CoincheRank.roi || c.rank == CoincheRank.dame),
+      );
+  final safeGoal = goal + (beloteHidden ? belotePoints : 0);
+
+  return {
+    attack: TeamProgress(
+      attack: true,
+      points: attackPoints,
+      bonus: bonusOf(attack),
+      goal: contract.value,
+      reached: attackPoints >= contract.value,
+    ),
+    defense: TeamProgress(
+      attack: false,
+      points: cardsOf(defense),
+      bonus: bonusOf(defense),
+      goal: goal,
+      reached: cardsOf(defense) >= safeGoal,
+    ),
+  };
+}

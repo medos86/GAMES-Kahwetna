@@ -20,6 +20,7 @@ import 'coinche_throw_motion.dart';
 import 'coinche_bid_summary.dart';
 import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
+import 'coinche_round_meter.dart';
 import '../../widgets/comic_button.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/profile_store.dart';
@@ -342,6 +343,7 @@ class _CoincheScreenState extends State<CoincheScreen>
                 children: [
                   _Header(controller: c, difficulty: widget.difficulty),
                   const SizedBox(height: 8),
+                  CoincheRoundMeter(round: c.round),
                   Expanded(
                     child: _Table(
                       controller: c,
