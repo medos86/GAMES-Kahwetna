@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 
+import '../../core/audio/sounds.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
@@ -160,6 +161,7 @@ class _CoincheScreenState extends State<CoincheScreen>
 
   @override
   void dispose() {
+    Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);

@@ -200,6 +200,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
 
   @override
   void dispose() {
+    Sounds.cancelDeal();
     _endSeq.dispose();
     _listen.removeListener(_onChanged);
     _solo?.dispose();
