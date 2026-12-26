@@ -10,8 +10,6 @@ import 'core/app/app_identity.dart';
 import 'core/audio/sounds.dart';
 import 'core/layout/device_metrics.dart';
 import 'core/services/ad_free_service.dart';
-import 'core/services/age_gate_service.dart';
-import 'features/age_gate/age_gate_screen.dart';
 import 'core/services/ads_service.dart';
 import 'core/services/card_animations.dart';
 import 'core/multiplayer/device_token_registration.dart';
@@ -63,8 +61,6 @@ Future<void> main() async {
   await loadReactionStickers();
   // Échéance du mode sans pub relue avant le premier écran : pas de bannière qui clignote au démarrage.
   await AdFreeService.instance.load();
-  // Réponse à la question d'âge relue avant le premier écran (#567).
-  await AgeGateService.instance.load();
   // Ancien pseudo en ligne repris par le profil, une seule fois (#1634).
   await migrateLegacyOnlinePseudo();
   // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
@@ -102,17 +98,15 @@ void _onPlay(LaunchRequest request) {
   _navigatorKey.currentState?.pushNamed(request.location);
 }
 
-/// Premier écran : vérification de mise à jour, puis splash, âge, menu (issue #1856).
+/// Premier écran : vérification de mise à jour, puis splash, menu (issue #1856).
 Widget _firstScreen() {
   return UpdateGate(
     child: SplashScreen(
-      next: AgeGateGate(
-        next: MainMenuScreen(
-          onPlay: _onPlay,
-          invites: liveInviteFeed(),
-          wallet: liveWalletSource(),
-          incomingRequests: liveIncomingRequests(),
-        ),
+      next: MainMenuScreen(
+        onPlay: _onPlay,
+        invites: liveInviteFeed(),
+        wallet: liveWalletSource(),
+        incomingRequests: liveIncomingRequests(),
       ),
     ),
   );
