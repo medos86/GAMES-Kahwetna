@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import '../../game/common.dart';
 import '../../game/domino.dart';
@@ -77,7 +80,12 @@ class DominoOnlineMatch {
     required this.players,
     required DominoState state,
     this.onIllegal,
-  }) : _state = state {
+  })  : _state = state,
+        _dealKey = [
+          for (final t in state.hands[Player.player]!) t.id,
+          for (final t in state.hands[Player.opponent]!) t.id,
+          for (final t in state.boneyard) t.id,
+        ].join(',') {
     if (!players.contains(myUid)) {
       throw ArgumentError.value(myUid, 'myUid', 'joueur absent de la partie');
     }
@@ -95,8 +103,15 @@ class DominoOnlineMatch {
   /// Appelé après chaque changement d'état, local ou reçu.
   void Function()? onChanged;
 
+  /// Ordre de la première donne (commun aux deux appareils) : les manches
+  /// suivantes en sont dérivées, sans aucune lecture ni écriture Firebase.
+  final String _dealKey;
+
   DominoState _state;
   int _applied = 0;
+
+  /// Derniers coups reçus : rejoués après le passage à la manche suivante.
+  List<DominoMoveRecord> _inbox = const [];
   StreamSubscription<List<DominoMoveRecord>>? _sub;
 
   /// État dans le repère de la salle.
@@ -173,14 +188,41 @@ class DominoOnlineMatch {
     return null;
   }
 
+  /// Passe à la manche suivante après une manche finie (#2080). Sans effet sinon.
+  void nextRound() {
+    final winner = _state.roundWinner;
+    if (winner == null || _state.matchWinner != null) return;
+    final round = _state.round + 1;
+    _state = dominoRoundFromDeck(
+      _deckFor(round),
+      targetScore: _state.targetScore,
+      scores: _state.scores,
+      round: round,
+      starter: winner,
+      roundHistory: _state.roundHistory,
+    );
+    onChanged?.call();
+    receive(_inbox);
+  }
+
+  /// Mélange identique sur les deux appareils : tri par empreinte.
+  List<DominoTile> _deckFor(int round) {
+    String rank(DominoTile t) =>
+        sha256.convert(utf8.encode('$_dealKey|$round|${t.id}')).toString();
+    return dominoOrderedDeck()..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
   /// Applique les coups reçus dans l'ordre. Un coup déjà vu est ignoré ; un trou
   /// dans les index attend le coup manquant.
   void receive(List<DominoMoveRecord> moves) {
+    _inbox = moves;
     final ordered = [...moves]..sort((a, b) => a.index.compareTo(b.index));
     var changed = false;
     for (final record in ordered) {
       if (record.index < _applied) continue;
       if (record.index != _applied) break;
+      // Coup de la manche suivante : gardé jusqu'à ce que ce joueur y passe.
+      if (_state.roundWinner != null) break;
       final move = _moveOf(record);
       final reason = move == null
           ? 'coup de domino inconnu'

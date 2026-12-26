@@ -471,7 +471,10 @@ class _DominoScreenState extends State<DominoScreen>
                     game: game,
                     avatarIds: _avatarIds,
                     onNext: _controller.startNextRound,
-                    onRestart: _controller.restart,
+                    // En ligne, « Rejouer » revient au menu pour relancer un défi.
+                    onRestart: widget.online == null
+                        ? _controller.restart
+                        : () => Navigator.of(context).maybePop(),
                     onMenu: () => Navigator.of(context).maybePop(),
                   ),
                 ),

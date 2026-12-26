@@ -155,6 +155,7 @@ class DominoController extends PersistentGameController {
   void _onOnlineChanged() {
     final prev = _game;
     _game = online!.viewState;
+    _trackOpening(prev, _game);
     if (_game.roundWinner != null) _selectedTileId = null;
     _playSoundFor(prev, _game);
     notifyListeners();
@@ -181,8 +182,11 @@ class DominoController extends PersistentGameController {
   }
 
   void startNextRound() {
-    // La manche suivante en ligne est distribuée par la salle (#2080).
-    if (online != null) return;
+    final match = online;
+    if (match != null) {
+      match.nextRound();
+      return;
+    }
     _selectedTileId = null;
     _update(
       newDominoRound(
@@ -222,16 +226,20 @@ class DominoController extends PersistentGameController {
 
   void _update(DominoState next) {
     _playSoundFor(_game, next);
-    if (next.chain.isEmpty) {
-      _openingId = null;
-    } else if (_game.chain.isEmpty) {
-      _openingId = next.chain.first.id;
-    }
+    _trackOpening(_game, next);
     _game = next;
     if (next.roundWinner != null) _selectedTileId = null;
     notifyListeners();
     _scheduleAi();
     _scheduleHint();
+  }
+
+  void _trackOpening(DominoState prev, DominoState next) {
+    if (next.chain.isEmpty) {
+      _openingId = null;
+    } else if (prev.chain.isEmpty) {
+      _openingId = next.chain.first.id;
+    }
   }
 
   /// Mode aidé : après [hintDelay] sans coup du joueur, signale une pierre jouable.
