@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/i18n/app_language.dart';
 import 'package:kahwetne/core/multiplayer/domino_move_sync.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/game/common.dart';
@@ -85,7 +86,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(seconds: 2));
-      expect(find.textContaining('forfait'), findsOneWidget);
+      expect(find.textContaining(t('domForfeit')), findsOneWidget);
     });
   });
 }
