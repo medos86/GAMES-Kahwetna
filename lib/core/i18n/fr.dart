@@ -20,7 +20,8 @@ const Map<String, String> frTexts = {
   'termsRuleFair': '🎲 Jouez loyalement.',
   'termsRuleRespect': '🤝 Respect : ni insultes, ni pseudos choquants.',
   'termsRuleCoins': '🪙 Pièces virtuelles, sans argent réel.',
-  'termsCheck': 'J’ai lu et j’accepte les conditions d’utilisation et la politique de confidentialité.',
+  'termsCheck':
+      'J’ai lu et j’accepte les conditions d’utilisation et la politique de confidentialité.',
   'termsContinue': 'Continuer',
   'legalOpen': 'Lire',
   'privacyReviewChoices': 'Revoir mes choix publicitaires',

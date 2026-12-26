@@ -20,7 +20,8 @@ const Map<String, String> enTexts = {
   'termsRuleFair': '🎲 Play fair.',
   'termsRuleRespect': '🤝 Respect: no insults or offensive names.',
   'termsRuleCoins': '🪙 Virtual coins, no real money.',
-  'termsCheck': 'I have read and accept the terms of use and the privacy policy.',
+  'termsCheck':
+      'I have read and accept the terms of use and the privacy policy.',
   'termsContinue': 'Continue',
   'legalOpen': 'Read',
   'privacyReviewChoices': 'Review my ad choices',

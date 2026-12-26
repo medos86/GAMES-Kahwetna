@@ -94,7 +94,11 @@ class _TermsScreenState extends State<TermsScreen> {
         ],
       ),
       const SizedBox(height: 8),
-      for (final key in const ['termsRuleFair', 'termsRuleRespect', 'termsRuleCoins'])
+      for (final key in const [
+        'termsRuleFair',
+        'termsRuleRespect',
+        'termsRuleCoins',
+      ])
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(t(key), textDirection: direction, style: _body),
@@ -109,14 +113,17 @@ class _TermsScreenState extends State<TermsScreen> {
           ),
         ),
       // Toute la ligne est cliquable, pas seulement la case.
-      CheckboxListTile(
-        key: const Key('terms-check'),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        activeColor: ComicPalette.ink,
-        value: _checked,
-        onChanged: (value) => setState(() => _checked = value ?? false),
-        title: Text(t('termsCheck'), textDirection: direction, style: _body),
+      Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          key: const Key('terms-check'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: ComicPalette.ink,
+          value: _checked,
+          onChanged: (value) => setState(() => _checked = value ?? false),
+          title: Text(t('termsCheck'), textDirection: direction, style: _body),
+        ),
       ),
       const SizedBox(height: 12),
       ComicButton(
