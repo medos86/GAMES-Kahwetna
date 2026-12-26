@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n/app_language.dart';
+import '../../core/legal/legal_texts.dart';
 import '../../core/services/card_animations.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
@@ -8,6 +9,7 @@ import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_back_leading.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic/halftone_overlay.dart';
+import '../terms/legal_screen.dart';
 import 'account_deletion.dart';
 import 'profile_section.dart';
 
@@ -143,6 +145,21 @@ class SettingsScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _SettingsGroup(
+                      title: t('legalSection'),
+                      children: [
+                        for (final doc in LegalDocument.values)
+                          _SettingRow(
+                            label: legalTitle(doc),
+                            trailing: TextButton(
+                              key: Key('settings-legal-${doc.name}'),
+                              onPressed: () => openLegal(context, doc),
+                              child: Text(t('legalOpen')),
+                            ),
+                          ),
                       ],
                     ),
                   ],

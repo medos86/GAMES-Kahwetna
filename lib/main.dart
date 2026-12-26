@@ -19,6 +19,7 @@ import 'core/multiplayer/presence_rtdb.dart';
 import 'core/services/firebase_bootstrap.dart';
 import 'core/services/profile_store.dart';
 import 'core/services/reaction_stickers.dart';
+import 'core/services/terms_service.dart';
 import 'core/services/toast.dart';
 import 'core/i18n/app_language.dart';
 import 'core/i18n/app_localizations.dart';
@@ -31,6 +32,7 @@ import 'features/friends/friend_request_feed.dart';
 import 'features/friends/invite_feed.dart';
 import 'core/menu/menu_models.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/terms/terms_screen.dart';
 import 'features/update/update_gate.dart';
 
 /// Lancer avec `flutter run --dart-define=PROBE=true` pour afficher l'écran de contrôle des tailles.
@@ -65,27 +67,35 @@ Future<void> main() async {
   await migrateLegacyOnlinePseudo();
   // Firebase (mode en ligne) : absent ou mal configuré, le jeu hors ligne continue (#1340).
   final firebaseReady = await initFirebaseIfConfigured();
+  // Charte à cocher (#2229) : ni compte en ligne, ni notifications, ni pubs avant l'accord.
+  await TermsService.instance.load();
+  _firebaseReady = firebaseReady;
+  if (TermsService.instance.accepted) _startServices();
+  runApp(const KahwetneApp());
+}
+
+bool _firebaseReady = false;
+
+/// Services qui traitent des données : lancés seulement après acceptation (#2229).
+void _startServices() {
   // Présence globale (#1974) : publiée en arrière-plan, jamais bloquante.
-  if (firebaseReady) {
+  if (_firebaseReady) {
     unawaited(
       startGlobalPresence(
         signIn: firebaseAnonymousSignIn,
         store: RtdbPresenceStore(db: FirebaseDatabase.instance),
       ),
     );
-  }
-  // Jeton push enregistré au lancement si la permission est déjà accordée (#2193) :
-  // le destinataire d'une invitation est notifié même sans ouvrir l'écran Amis.
-  if (firebaseReady) {
+    // Jeton push enregistré au lancement si la permission est déjà accordée (#2193) :
+    // le destinataire d'une invitation est notifié même sans ouvrir l'écran Amis.
     unawaited(registerPushAtLaunch(signIn: firebaseAnonymousSignIn));
   }
-  // Consentement (UMP puis ATT) et SDK publicitaire lancés seulement après la première frame :
+  // Consentement (UMP puis ATT) et SDK publicitaire lancés seulement après une frame :
   // iOS n'affiche ni le formulaire UMP ni l'alerte ATT tant que l'interface n'est pas visible.
   // Une erreur d'init ne doit jamais empêcher de jouer.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(AdsService.instance.initialize().catchError((Object _) {}));
   });
-  runApp(const KahwetneApp());
 }
 
 /// Le menu envoie la partie choisie vers sa route ; un jeu sans écran n'est jamais ignoré en silence.
@@ -98,15 +108,21 @@ void _onPlay(LaunchRequest request) {
   _navigatorKey.currentState?.pushNamed(request.location);
 }
 
-/// Premier écran : vérification de mise à jour, puis splash, menu (issue #1856).
+/// Premier écran : vérification de mise à jour, puis splash, charte, menu (issue #1856).
 Widget _firstScreen() {
   return UpdateGate(
     child: SplashScreen(
-      next: MainMenuScreen(
-        onPlay: _onPlay,
-        invites: liveInviteFeed(),
-        wallet: liveWalletSource(),
-        incomingRequests: liveIncomingRequests(),
+      next: TermsGate(
+        onAccepted: _startServices,
+        // Builder : les flux en ligne ne sont créés qu'après l'accord.
+        next: Builder(
+          builder: (_) => MainMenuScreen(
+            onPlay: _onPlay,
+            invites: liveInviteFeed(),
+            wallet: liveWalletSource(),
+            incomingRequests: liveIncomingRequests(),
+          ),
+        ),
       ),
     ),
   );
