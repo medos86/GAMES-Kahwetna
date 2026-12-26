@@ -22,7 +22,7 @@ OnlineDominoDeps liveOnlineDominoDeps() {
     onlineId: () => ensureOnlineId(),
     playerName: () async => (await loadProfile()).name.trim(),
     watchRoom: (code) => watchRoomInFirestore(db, code),
-    start: (code, uid, players) => startOnlineDomino(
+    start: (code, uid, players, targetScore) => startOnlineDomino(
       dealStore: kRtdbDominoMoves
           ? RtdbDealStore(
               db: FirebaseRtdbMoveDb(FirebaseDatabase.instance),
@@ -37,6 +37,7 @@ OnlineDominoDeps liveOnlineDominoDeps() {
           : FirestoreDominoMoveStore(db: db, roomCode: code),
       myUid: uid,
       players: players,
+      targetScore: targetScore,
     ),
   );
 }

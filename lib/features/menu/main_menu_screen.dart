@@ -190,10 +190,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
-  /// Seul Chkobba a une salle ouvrable pour l'instant (#1741).
-  List<FriendInvite> _chkobbaInvites(List<FriendInvite>? all) {
+  /// Invitations des jeux jouables en ligne (Chkobba, Domino).
+  List<FriendInvite> _onlineInvites(List<FriendInvite>? all) {
     if (all == null) return const [];
-    return all.where((i) => i.game == 'chkobba').toList();
+    return all.where((i) => onlineGameById(i.game) != null).toList();
   }
 
   void _clearOpenInvite() {
@@ -206,18 +206,23 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     if (feed == null) return;
     final code = await feed.onAccept(invite, _profile?.name ?? '');
     if (!mounted || code == null) return;
-    // Le panneau En ligne n'existe qu'à l'écran de difficulté de Chkobba : on l'y amène,
+    // Le panneau En ligne n'existe qu'à l'écran de préparation du jeu : on l'y amène,
     // sinon la salle rejointe n'est jamais ouverte (la partie reste « lancée » côté ami).
-    _showRoomCode(code);
+    _showRoomCode(code, invite.game);
   }
 
-  /// Ouvre le panneau En ligne de Chkobba avec le code d'une salle (#1741, #1815).
-  void _showRoomCode(String code) {
-    final chkobba = gameEntries.firstWhere((g) => g.name == 'Chkobba');
+  /// Ouvre le panneau En ligne du jeu [gameId] avec le code d'une salle (#1741, #1815).
+  void _showRoomCode(String code, [String gameId = 'chkobba']) {
+    final game = onlineGameById(gameId) ?? chkobbaGame;
+    final entry = gameEntries.firstWhere((g) => g.name == game.name);
     setState(() {
-      _selected = chkobba;
-      _target = chkobba.defaultTarget;
-      _chkobbaOnline = true;
+      _selected = entry;
+      _target = entry.defaultTarget;
+      if (game.id == dominoGame.id) {
+        _dominoOnline = true;
+      } else {
+        _chkobbaOnline = true;
+      }
       _screen = _MenuScreen.difficulty;
       _openInviteCode = code;
     });
@@ -468,7 +473,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     });
   }
 
-  /// Domino en ligne : la partie est lancée en Défi, à 50 points (#2079).
+  /// Domino en ligne : partie en Défi, à l'objectif de la salle (#2079).
   void _startOnlineDomino(DominoOnlineMatch match) {
     if (!mounted) return;
     unawaited(
@@ -476,7 +481,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         MaterialPageRoute<void>(
           builder: (_) => DominoScreen(
             difficulty: Difficulty.moyen,
-            targetScore: 50,
+            targetScore: match.roomState.targetScore,
             mode: DominoMode.defi,
             online: match,
             wallet: widget.wallet,
@@ -625,7 +630,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                       builder: (context, snapshot) {
                         // Seul Chkobba a une salle ouvrable pour l'instant.
                         return InviteBanner(
-                          invites: _chkobbaInvites(snapshot.data),
+                          invites: _onlineInvites(snapshot.data),
                           now: DateTime.now(),
                           onAccept: _acceptInvite,
                           onDecline: (invite) {
@@ -738,6 +743,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                         if (isDomino && _dominoOnline)
                           OnlineRoomPanel(
                             game: dominoGame,
+                            openRoomCode: _openInviteCode,
+                            onRoomOpened: _clearOpenInvite,
                             friendsScreen: (onRoomCode) => buildLiveFriendsList(
                               onRoomCode,
                               game: dominoGame,

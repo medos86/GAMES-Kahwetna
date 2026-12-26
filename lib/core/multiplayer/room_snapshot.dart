@@ -11,6 +11,7 @@ class RoomSnapshot {
     this.forfeitWinnerUid,
     this.declined = false,
     this.gameId = 'chkobba',
+    this.target,
   });
 
   final List<String> players;
@@ -24,6 +25,9 @@ class RoomSnapshot {
 
   /// Jeu de la salle (#2060). Les salles sans champ sont des Chkobba.
   final String gameId;
+
+  /// Objectif choisi (et payé) à la création de la salle, ou null.
+  final int? target;
 
   /// Vrai quand le destinataire a refusé le défi (#1975). Distinct de la salle supprimée.
   final bool declined;
@@ -44,6 +48,7 @@ RoomSnapshot? roomSnapshotFromData(Map<String, dynamic>? data) {
     forfeitWinnerUid: forfeit is Map ? forfeit['winnerUid'] as String? : null,
     declined: data['declined'] == true,
     gameId: data['gameId'] as String? ?? 'chkobba',
+    target: (data['target'] as num?)?.toInt(),
   );
 }
 

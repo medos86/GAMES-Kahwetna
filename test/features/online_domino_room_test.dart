@@ -70,7 +70,26 @@ OnlineDominoDeps _deps(
     onlineId: () async => 'pid-alice',
     playerName: () async => 'Alice',
     watchRoom: (code) => room.stream,
-    start: (code, uid, players) async => start(),
+    start: (code, uid, players, target) async => start(),
+  );
+}
+
+/// Dépendances qui notent l'objectif transmis à la partie.
+OnlineDominoDeps _targetDeps(
+  RoomGateway gateway,
+  Stream<RoomSnapshot?> room,
+  List<int> targets,
+) {
+  return OnlineDominoDeps(
+    roomService: RoomService(gateway: gateway),
+    signIn: () async => 'alice',
+    onlineId: () async => 'pid-alice',
+    playerName: () async => 'Alice',
+    watchRoom: (code) => room,
+    start: (code, uid, players, target) async {
+      targets.add(target);
+      throw StateError('arrêt après lecture de l\'objectif');
+    },
   );
 }
 
@@ -187,7 +206,7 @@ void main() {
         onlineId: () async => 'pid-alice',
         playerName: () async => 'Alice',
         watchRoom: (code) => room.stream,
-        start: (code, uid, players) async => throw StateError('réseau'),
+        start: (code, uid, players, target) async => throw StateError('réseau'),
       );
       await _pump(tester, deps, (_) {});
 
@@ -213,7 +232,7 @@ void main() {
         onlineId: () async => 'pid-alice',
         playerName: () async => 'Alice',
         watchRoom: (code) => room.stream,
-        start: (code, uid, players) async => _match(),
+        start: (code, uid, players, target) async => _match(),
       );
       await _pump(tester, deps, (_) {});
 
@@ -226,6 +245,29 @@ void main() {
   });
 
   group('salle Domino en ligne (#2079)', () {
+    testWidgets("l'objectif de la salle est transmis à la partie (#2237)",
+        (tester) async {
+      final room = StreamController<RoomSnapshot?>.broadcast();
+      addTearDown(room.close);
+      final targets = <int>[];
+      await _pump(
+        tester,
+        _targetDeps(_FakeGateway(), room.stream, targets),
+        (_) {},
+      );
+      await tester.tap(find.byKey(const Key('domino-room-create')));
+      await _settle(tester);
+      room.add(const RoomSnapshot(
+        players: ['alice', 'bob'],
+        status: 'playing',
+        gameId: 'domino',
+        target: 100,
+      ));
+      await _settle(tester);
+
+      expect(targets, [100]);
+    });
+
     testWidgets('créer une salle Domino affiche son code', (tester) async {
       final gateway = _FakeGateway();
       final room = StreamController<RoomSnapshot?>.broadcast();
