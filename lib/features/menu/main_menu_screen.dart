@@ -116,6 +116,9 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   /// Domino : « En ligne » sélectionné (salle par code, #2079) ou « Solo ».
   bool _dominoOnline = false;
 
+  /// Panneau Domino en ligne déjà ouvert : gardé monté tant qu'on reste sur ce jeu (#2242).
+  bool _dominoPanelOpened = false;
+
   /// Chkobba / Domino Solo : une sauvegarde solo attend (boutons Reprendre dans le menu).
   bool _soloSaved = false;
 
@@ -688,6 +691,8 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final scoreOptions = _selected.targets;
     final isChkobba = _selected.name == 'Chkobba';
     final isDomino = _selected.name == 'Domino';
+    // Un autre jeu choisi : le panneau Domino est libéré (#2242).
+    _dominoPanelOpened = isDomino && (_dominoPanelOpened || _dominoOnline);
     final difficultyLabel =
         difficultyOptions.firstWhere((o) => o.difficulty == _difficulty).label;
     final label = difficultyLabel;
@@ -740,21 +745,28 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                           const SizedBox(height: 16),
                         ],
                         // Domino en ligne : même écran que Chkobba (amis, défis, invitations).
-                        if (isDomino && _dominoOnline)
-                          OnlineRoomPanel(
-                            game: dominoGame,
-                            openRoomCode: _openInviteCode,
-                            onRoomOpened: _clearOpenInvite,
-                            friendsScreen: (onRoomCode) => buildLiveFriendsList(
-                              onRoomCode,
+                        // Monté à la première ouverture, puis masqué en Solo (#2242).
+                        if (isDomino && _dominoPanelOpened)
+                          Offstage(
+                            key: const ValueKey('domino-online-panel'),
+                            offstage: !_dominoOnline,
+                            child: OnlineRoomPanel(
                               game: dominoGame,
+                              openRoomCode: _openInviteCode,
+                              onRoomOpened: _clearOpenInvite,
+                              friendsScreen: (onRoomCode) =>
+                                  buildLiveFriendsList(
+                                onRoomCode,
+                                game: dominoGame,
+                              ),
+                              onDominoStarted: _startOnlineDomino,
                             ),
-                            onDominoStarted: _startOnlineDomino,
                           ),
                         // Panneau en ligne gardé monté (masqué hors « En ligne ») :
                         // bascule Solo/En ligne sans rechargement ni flash du panneau.
                         if (isChkobba)
                           Offstage(
+                            key: const ValueKey('chkobba-online-panel'),
                             offstage: !_chkobbaOnline,
                             child: OnlineRoomPanel(
                               openRoomCode: _openInviteCode,
