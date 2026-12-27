@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/i18n/app_language.dart';
 
+import '../../core/services/profile_store.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
@@ -40,6 +41,7 @@ Future<bool> confirmAndDeleteAccount(
     );
     return false;
   }
+  await clearProfile();
   if (!context.mounted) return true;
   await _showMessage(context, t('deleteDone'));
   if (context.mounted) {

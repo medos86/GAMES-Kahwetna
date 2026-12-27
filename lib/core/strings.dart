@@ -28,6 +28,7 @@ abstract final class Strings {
   static String get menuOpenProfile => t('menuOpenProfile');
   static String get profileSection => t('profileSection');
   static String get profileName => t('profileName');
+  static String get pseudoLocked => t('pseudoLocked');
   static String get profileSave => t('profileSave');
   static String get profileChangeAvatar => t('profileChangeAvatar');
   static String get welcomeTitle => t('welcomeTitle');

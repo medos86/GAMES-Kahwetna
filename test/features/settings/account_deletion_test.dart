@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/services/profile_store.dart';
 import 'package:kahwetne/features/settings/account_deletion.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Écran de test : un bouton qui ouvre la suppression avec un faux [deleter].
 Widget _host(AccountDeleter deleter) {
@@ -19,6 +21,8 @@ Widget _host(AccountDeleter deleter) {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('annuler ne supprime rien', (tester) async {
     var calls = 0;
     await tester.pumpWidget(_host(() async => calls++));
@@ -73,5 +77,18 @@ void main() {
     expect(title.style?.fontFamily, 'Bangers');
     expect(find.byKey(const Key('confirm-delete')), findsOneWidget);
     expect(find.byKey(const Key('cancel-delete')), findsOneWidget);
+  });
+
+  testWidgets('la suppression efface le profil local (#2243)', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      profileNamePrefsKey: 'Sfaxi_Lion',
+      profileAvatarPrefsKey: 'lion',
+    });
+    await tester.pumpWidget(_host(() async {}));
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pumpAndSettle();
+    expect(await hasSavedProfile(), isFalse);
   });
 }

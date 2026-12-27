@@ -61,6 +61,18 @@ Future<void> saveProfile(PlayerProfile profile) async {
   }
 }
 
+/// Efface le profil de l'appareil (#2243) : après suppression du compte,
+/// un nouveau pseudo peut être choisi.
+Future<void> clearProfile() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(profileNamePrefsKey);
+    await prefs.remove(profileAvatarPrefsKey);
+  } catch (_) {
+    // Préférences indisponibles : le profil reste tel quel.
+  }
+}
+
 /// Ancienne clé du pseudo en ligne, remplacée par le profil (#1634).
 const legacyOnlinePseudoPrefsKey = 'online_pseudo';
 
