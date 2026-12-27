@@ -9,7 +9,7 @@ void main() {
   test('libellés des annonces', () {
     expect(coincheCallLabel(const PassBid()), 'Passe');
     expect(coincheCallLabel(const ContreBid()), 'Contre !');
-    expect(coincheCallLabel(const SurcoincheBid()), 'Surcoinche !');
+    expect(coincheCallLabel(const SurcoincheBid()), 'Surcontre !');
     expect(
       coincheCallLabel(const ValueBid(90, Suit.coupes)),
       startsWith('90 '),
