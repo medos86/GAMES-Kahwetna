@@ -62,4 +62,30 @@ void main() {
     await flush();
     expect(seen, [true]);
   });
+
+  test('pub armée : lancée seulement quand le plateau a fini (#2249)',
+      () async {
+    final seq = GameEndSequence();
+    var shown = 0;
+    seq.arm(() async => shown++);
+    expect(shown, 0);
+    expect(seq.revealed.value, isFalse);
+    seq.boardSettled();
+    await Future<void>.delayed(Duration.zero);
+    expect(shown, 1);
+    expect(seq.revealed.value, isTrue);
+    seq.boardSettled();
+    expect(shown, 1);
+    seq.dispose();
+  });
+
+  test('reset annule la pub armée (#2249)', () {
+    final seq = GameEndSequence();
+    var shown = 0;
+    seq.arm(() async => shown++);
+    seq.reset();
+    seq.boardSettled();
+    expect(shown, 0);
+    seq.dispose();
+  });
 }

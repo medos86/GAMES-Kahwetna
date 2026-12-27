@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/round_end_reveal.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -336,7 +337,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
-      _endSeq.start(InterstitialService.instance.onGameFinished);
+      _endSeq.arm(InterstitialService.instance.onGameFinished);
     }
     final beforeTable = _lastTable;
     final beforeWon = _lastWon;
@@ -805,20 +806,27 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         ),
         if (summary != null)
           Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: 0.7),
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: ChkobbaRoundCard(
-                    revealed: _endSeq.revealed,
-                    summary: summary,
-                    avatarIds: _avatarIds,
-                    youName: _isOnline ? _playerName : null,
-                    oppName: _isOnline ? _opponentName : null,
-                    onContinue: () => _deal(_board.continueAfterRound),
-                    onReplay: () => _deal(_board.startNewGame),
-                    continueLabel: _board.roundContinueLabel,
+            child: RoundEndReveal(
+              key: ObjectKey(summary),
+              burst: _endBurst(summary),
+              // En ligne, le tableau arrive avec la dernière carte : on attend son vol.
+              hold: Duration(milliseconds: _isOnline ? 1400 : 600),
+              onRevealed: _endSeq.boardSettled,
+              child: ColoredBox(
+                color: Colors.black.withValues(alpha: 0.7),
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: ChkobbaRoundCard(
+                      revealed: _endSeq.revealed,
+                      summary: summary,
+                      avatarIds: _avatarIds,
+                      youName: _isOnline ? _playerName : null,
+                      oppName: _isOnline ? _opponentName : null,
+                      onContinue: () => _deal(_board.continueAfterRound),
+                      onReplay: () => _deal(_board.startNewGame),
+                      continueLabel: _board.roundContinueLabel,
+                    ),
                   ),
                 ),
               ),
@@ -826,6 +834,19 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
           ),
       ],
     );
+  }
+
+  /// Annonce de fin de manche (#2249) : qui a marqué le plus sur la manche.
+  String _endBurst(ChkobbaRoundScore summary) {
+    final winner = summary.state.winner;
+    if (winner != null) {
+      return winner == Player.player ? t('endWon') : t('endLost');
+    }
+    int total(Player p) =>
+        summary.points[p]!.fold(0, (sum, x) => sum + x.value);
+    final diff = total(Player.player) - total(Player.opponent);
+    if (diff == 0) return t('endRound');
+    return diff > 0 ? t('endWon') : t('endLost');
   }
 
   /// Largeur d'un coin latéral (#766) : entre 88 et 100 dp selon l'écran.

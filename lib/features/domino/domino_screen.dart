@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../widgets/round_end_reveal.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/multiplayer/domino_move_sync.dart';
 import 'domino_end_gif.dart';
@@ -117,7 +118,7 @@ class _DominoScreenState extends State<DominoScreen>
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
-      _endSeq.start(InterstitialService.instance.onGameFinished);
+      _endSeq.arm(InterstitialService.instance.onGameFinished);
     },
   );
 
@@ -466,16 +467,22 @@ class _DominoScreenState extends State<DominoScreen>
             overlays: [
               if (game.roundWinner != null || game.matchWinner != null)
                 Positioned.fill(
-                  child: DominoRoundOverlay(
-                    revealed: _endSeq.revealed,
-                    game: game,
-                    avatarIds: _avatarIds,
-                    onNext: _controller.startNextRound,
-                    // En ligne, « Rejouer » revient au menu pour relancer un défi.
-                    onRestart: widget.online == null
-                        ? _controller.restart
-                        : () => Navigator.of(context).maybePop(),
-                    onMenu: () => Navigator.of(context).maybePop(),
+                  child: RoundEndReveal(
+                    key: ValueKey('end-${game.round}'),
+                    burst: _endBurst(game),
+                    hold: const Duration(milliseconds: 1400),
+                    onRevealed: _endSeq.boardSettled,
+                    child: DominoRoundOverlay(
+                      revealed: _endSeq.revealed,
+                      game: game,
+                      avatarIds: _avatarIds,
+                      onNext: _controller.startNextRound,
+                      // En ligne, « Rejouer » revient au menu pour relancer un défi.
+                      onRestart: widget.online == null
+                          ? _controller.restart
+                          : () => Navigator.of(context).maybePop(),
+                      onMenu: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
                 ),
             ],
@@ -483,5 +490,12 @@ class _DominoScreenState extends State<DominoScreen>
         },
       ),
     );
+  }
+
+  /// Annonce de fin de manche (#2249).
+  String _endBurst(DominoState game) {
+    if (DominoRoundStats(game).endedByBlock) return t('endBlocked');
+    final winner = game.matchWinner ?? game.roundWinner;
+    return winner == Player.player ? t('endWon') : t('endLost');
   }
 }

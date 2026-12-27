@@ -323,6 +323,9 @@ class _Table extends StatelessWidget {
                           rightOpen: ends?.right ?? false,
                           onEndTap: controller.playSelected,
                           openingId: controller.openingId,
+                          litId: game.roundWinner == null
+                              ? null
+                              : controller.lastPlacedId,
                           landing: landing,
                           keyOf: keyOf,
                         ),
