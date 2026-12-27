@@ -34,8 +34,8 @@ Future<bool> initFirebaseIfConfigured({
   try {
     await (initializer ??
         () => Firebase.initializeApp(
-              options: DefaultFirebaseOptions.currentPlatform,
-            ))();
+          options: DefaultFirebaseOptions.currentPlatform,
+        ))();
   } catch (error, stack) {
     // Journal seulement : le jeu hors ligne continue de fonctionner.
     debugPrint('Firebase non initialisé (mode en ligne désactivé) : $error');

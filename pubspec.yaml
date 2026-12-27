@@ -20,7 +20,7 @@ dependencies:
   share_plus: ^10.1.4
   crypto: ^3.0.3
   firebase_core: any
-  firebase_app_check: any
+  firebase_app_check: ^0.5.3
   firebase_auth: any
   firebase_database: any
   firebase_messaging: ^17.2.0
