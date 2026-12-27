@@ -274,7 +274,6 @@ const Map<String, String> enTexts = {
   'invitesEmpty': 'No pending invitations.',
   'inviteJoin': 'Join',
   'deleteFailed': 'Couldn’t delete the account right now. Try again.',
-  'deleteDone': 'Your account has been deleted.',
   'deleteTitle': 'Delete my account?',
   'deleteBody':
       'Your friends, invitations and game data will be erased. This cannot be undone.',

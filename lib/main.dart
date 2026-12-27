@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app/game_routes.dart';
+import 'core/app/fresh_start.dart';
 import 'core/wallet/wallet_source.dart';
 import 'core/app/app_identity.dart';
 import 'core/audio/sounds.dart';
@@ -74,6 +75,7 @@ Future<void> main() async {
   await TermsService.instance.load();
   _firebaseReady = firebaseReady;
   if (TermsService.instance.accepted) _startServices();
+  onFreshStart = _freshStart;
   runApp(const KahwetneApp());
 }
 
@@ -83,11 +85,9 @@ bool _firebaseReady = false;
 void _startServices() {
   // Présence globale (#1974) : publiée en arrière-plan, jamais bloquante.
   if (_firebaseReady) {
-    unawaited(
-      startGlobalPresence(
-        signIn: firebaseAnonymousSignIn,
-        store: RtdbPresenceStore(db: FirebaseDatabase.instance),
-      ),
+    _presence = startGlobalPresence(
+      signIn: firebaseAnonymousSignIn,
+      store: RtdbPresenceStore(db: FirebaseDatabase.instance),
     );
     // Jeton push enregistré au lancement si la permission est déjà accordée (#2193) :
     // le destinataire d'une invitation est notifié même sans ouvrir l'écran Amis.
@@ -99,6 +99,31 @@ void _startServices() {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(AdsService.instance.initialize().catchError((Object _) {}));
   });
+}
+
+Future<GlobalPresence?>? _presence;
+
+/// Après suppression du compte : coupe les liens avec l'ancien compte puis
+/// rouvre le menu, qui affiche aussitôt l'écran du pseudo.
+void _freshStart() {
+  unawaited(_presence?.then((presence) => presence?.detach()));
+  resetLiveInviteFeed();
+  resetLiveIncomingRequests();
+  resetLiveWalletSource();
+  _startServices();
+  final navigator = _navigatorKey.currentState;
+  if (navigator == null) return;
+  replaceAllRoutes(navigator, (_) => UpdateGate(child: _menuScreen()));
+}
+
+/// Menu principal branché sur les flux en ligne.
+Widget _menuScreen() {
+  return MainMenuScreen(
+    onPlay: _onPlay,
+    invites: liveInviteFeed(),
+    wallet: liveWalletSource(),
+    incomingRequests: liveIncomingRequests(),
+  );
 }
 
 /// Le menu envoie la partie choisie vers sa route ; un jeu sans écran n'est jamais ignoré en silence.
@@ -118,14 +143,7 @@ Widget _firstScreen() {
       next: TermsGate(
         onAccepted: _startServices,
         // Builder : les flux en ligne ne sont créés qu'après l'accord.
-        next: Builder(
-          builder: (_) => MainMenuScreen(
-            onPlay: _onPlay,
-            invites: liveInviteFeed(),
-            wallet: liveWalletSource(),
-            incomingRequests: liveIncomingRequests(),
-          ),
-        ),
+        next: Builder(builder: (_) => _menuScreen()),
       ),
     ),
   );

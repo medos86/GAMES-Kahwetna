@@ -30,6 +30,9 @@ class InviteFeed {
 
 InviteFeed? _liveFeed;
 
+/// Oublie le flux de l'ancien compte.
+void resetLiveInviteFeed() => _liveFeed = null;
+
 /// Flux réel, branché sur Firestore et la connexion anonyme. Une seule instance.
 InviteFeed liveInviteFeed() => _liveFeed ??= _buildLiveFeed();
 

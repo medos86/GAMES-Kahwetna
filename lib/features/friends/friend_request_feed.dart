@@ -51,6 +51,9 @@ Stream<List<String>> _watchOnce(
 
 Stream<List<String>>? _liveRequests;
 
+/// Oublie le flux de l'ancien compte.
+void resetLiveIncomingRequests() => _liveRequests = null;
+
 /// Flux réel pour le menu principal, branché sur Firestore. Une seule instance.
 Stream<List<String>> liveIncomingRequests() {
   return _liveRequests ??= incomingRequestsFor(

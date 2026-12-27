@@ -276,7 +276,6 @@ const Map<String, String> frTexts = {
   'invitesEmpty': 'Aucune invitation en attente.',
   'inviteJoin': 'Rejoindre',
   'deleteFailed': 'Suppression impossible pour le moment. Réessaie.',
-  'deleteDone': 'Ton compte est supprimé.',
   'deleteTitle': 'Supprimer mon compte ?',
   'deleteBody':
       'Tes amis, tes invitations et tes données de jeu seront effacés. Cette action est définitive.',

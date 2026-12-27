@@ -46,6 +46,9 @@ class FirestoreWalletSource implements WalletSource {
 
 WalletSource? _liveWallet;
 
+/// Oublie le solde de l'ancien compte.
+void resetLiveWalletSource() => _liveWallet = null;
+
 /// Solde réel, branché sur Firestore et la connexion anonyme. Une seule instance.
 WalletSource liveWalletSource() =>
     _liveWallet ??= FirestoreWalletSource(uid: firebaseAnonymousSignIn());

@@ -90,6 +90,12 @@ class GlobalPresence {
     });
   }
 
+  /// Cesse de publier sans rien écrire (compte supprimé).
+  Future<void> detach() async {
+    await _sub?.cancel();
+    _sub = null;
+  }
+
   /// Passe hors ligne proprement (déconnexion volontaire).
   Future<void> stop() async {
     await _sub?.cancel();
