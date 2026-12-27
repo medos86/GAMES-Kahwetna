@@ -17,13 +17,13 @@ typedef FirebaseInitializer = Future<void> Function();
 /// Fournisseur de débogage en mode debug, Play Integrity et DeviceCheck sinon.
 /// Le blocage des requêtes non attestées se règle dans la console Firebase.
 Future<void> activateAppCheck() => FirebaseAppCheck.instance.activate(
-  providerAndroid: kDebugMode
-      ? const AndroidDebugProvider()
-      : const AndroidPlayIntegrityProvider(),
-  providerApple: kDebugMode
-      ? const AppleDebugProvider()
-      : const AppleDeviceCheckProvider(),
-);
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode
+          ? const AppleDebugProvider()
+          : const AppleDeviceCheckProvider(),
+    );
 
 /// Initialise Firebase puis App Check. Renvoie `true` si Firebase est prêt,
 /// `false` sinon (jamais d'exception). Un échec d'App Check ne coupe pas le mode en ligne.
@@ -34,8 +34,8 @@ Future<bool> initFirebaseIfConfigured({
   try {
     await (initializer ??
         () => Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        ))();
+              options: DefaultFirebaseOptions.currentPlatform,
+            ))();
   } catch (error, stack) {
     // Journal seulement : le jeu hors ligne continue de fonctionner.
     debugPrint('Firebase non initialisé (mode en ligne désactivé) : $error');
