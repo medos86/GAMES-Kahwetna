@@ -48,129 +48,142 @@ class _Table extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: KeyedSubtree(
-                      key: keyOf('seat:north'),
-                      child: _SeatInfo(
-                        seat: Seat.north,
-                        round: round,
-                        name: coincheSeatName(seatNames, Seat.north),
-                        avatarId: avatarIds[Seat.north.index],
-                      ),
-                    ),
-                  ),
-                ),
-                // Pendant l'annonce, ouest et est passent dans la bande haute (#2099) :
-                // le panneau d'enchères du bas ne recouvre plus leur avatar.
-                Align(
-                  alignment: controller.isBiddingTurn
-                      ? Alignment.topLeft
-                      : Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: 6,
-                      top: controller.isBiddingTurn ? 8 : 0,
-                    ),
-                    child: KeyedSubtree(
-                      key: keyOf('seat:west'),
-                      child: _SeatInfo(
-                        seat: Seat.west,
-                        round: round,
-                        name: coincheSeatName(seatNames, Seat.west),
-                        avatarId: avatarIds[Seat.west.index],
-                      ),
-                    ),
-                  ),
-                ),
-                Align(
-                  alignment: controller.isBiddingTurn
-                      ? Alignment.topRight
-                      : Alignment.centerRight,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: 6,
-                      top: controller.isBiddingTurn ? 8 : 0,
-                    ),
-                    child: KeyedSubtree(
-                      key: keyOf('seat:east'),
-                      child: _SeatInfo(
-                        seat: Seat.east,
-                        round: round,
-                        name: coincheSeatName(seatNames, Seat.east),
-                        avatarId: avatarIds[Seat.east.index],
-                      ),
-                    ),
-                  ),
-                ),
-                Center(
-                  child: _TrickArea(
-                    trick: round.trick,
-                    trumpMode: round.contract?.mode,
-                    cardWidth: cardWidth,
-                    keyOf: keyOf,
-                    landing: landing,
-                  ),
-                ),
-                Positioned(
-                  bottom: 4,
-                  right: 4,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CoincheBidderTag(
-                        seat: Seat.south,
-                        contract: round.contract,
-                      ),
-                      _CornerAvatar(
-                        seat: Seat.south,
-                        round: round,
-                        avatarId: avatarIds[Seat.south.index],
-                        name: coincheSeatName(seatNames, Seat.south, me),
-                      ),
-                    ],
-                  ),
-                ),
-                // Annonce en cours d'animation, sur la place de son auteur (#2102).
-                if (controller.activeCallFx case final fx?)
-                  Align(
-                    alignment: coincheCallStampAlignment(fx.seat),
-                    child: IgnorePointer(
-                      child: CoincheCallStamp(
-                        key: ValueKey('callFx:${fx.id}'),
-                        action: fx.action,
-                      ),
-                    ),
-                  ),
-                // Le panneau d'annonce attend la fin des animations (#2102).
-                if (controller.isBiddingTurn && !controller.callsBusy)
-                  Positioned.fill(
-                    child: Padding(
-                      // Marge basse : le panneau laisse la place à l'avatar sud (#2099).
-                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 64),
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: SingleChildScrollView(
-                          child: _BidPanel(
-                            controller: controller,
-                            avatarIds: avatarIds,
-                            seatNames: seatNames,
+          Positioned.fill(child: CoincheFrameGauge(round: round)),
+          Column(
+            children: [
+              Expanded(
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: KeyedSubtree(
+                          key: keyOf('seat:north'),
+                          child: _SeatInfo(
+                            seat: Seat.north,
+                            round: round,
+                            name: coincheSeatName(seatNames, Seat.north),
+                            avatarId: avatarIds[Seat.north.index],
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                    // Pendant l'annonce, ouest et est passent dans la bande haute (#2099) :
+                    // le panneau d'enchères du bas ne recouvre plus leur avatar.
+                    Align(
+                      alignment: controller.isBiddingTurn
+                          ? Alignment.topLeft
+                          : Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: 6,
+                          top: controller.isBiddingTurn ? 8 : 0,
+                        ),
+                        child: KeyedSubtree(
+                          key: keyOf('seat:west'),
+                          child: _SeatInfo(
+                            seat: Seat.west,
+                            round: round,
+                            name: coincheSeatName(seatNames, Seat.west),
+                            avatarId: avatarIds[Seat.west.index],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: controller.isBiddingTurn
+                          ? Alignment.topRight
+                          : Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: 6,
+                          top: controller.isBiddingTurn ? 8 : 0,
+                        ),
+                        child: KeyedSubtree(
+                          key: keyOf('seat:east'),
+                          child: _SeatInfo(
+                            seat: Seat.east,
+                            round: round,
+                            name: coincheSeatName(seatNames, Seat.east),
+                            avatarId: avatarIds[Seat.east.index],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: _TrickArea(
+                        trick: round.trick,
+                        trumpMode: round.contract?.mode,
+                        cardWidth: cardWidth,
+                        keyOf: keyOf,
+                        landing: landing,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 4,
+                      right: 4,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CoincheBidderTag(
+                            seat: Seat.south,
+                            contract: round.contract,
+                          ),
+                          _CornerAvatar(
+                            seat: Seat.south,
+                            round: round,
+                            avatarId: avatarIds[Seat.south.index],
+                            name: coincheSeatName(seatNames, Seat.south, me),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      right: 12,
+                      child: IgnorePointer(
+                        child: CoincheRoundMeter(round: round),
+                      ),
+                    ),
+                    // Annonce en cours d'animation, sur la place de son auteur (#2102).
+                    if (controller.activeCallFx case final fx?)
+                      Align(
+                        alignment: coincheCallStampAlignment(fx.seat),
+                        child: IgnorePointer(
+                          child: CoincheCallStamp(
+                            key: ValueKey('callFx:${fx.id}'),
+                            action: fx.action,
+                          ),
+                        ),
+                      ),
+                    // Le panneau d'annonce attend la fin des animations (#2102).
+                    if (controller.isBiddingTurn && !controller.callsBusy)
+                      Positioned.fill(
+                        child: Padding(
+                          // Marge basse : le panneau laisse la place à l'avatar sud (#2099).
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 64),
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: SingleChildScrollView(
+                              child: _BidPanel(
+                                controller: controller,
+                                avatarIds: avatarIds,
+                                seatNames: seatNames,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              footer,
+            ],
           ),
-          footer,
         ],
       ),
     );

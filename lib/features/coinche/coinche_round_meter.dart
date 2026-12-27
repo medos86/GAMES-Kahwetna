@@ -1,11 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n/app_language.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/coinche.dart';
+import 'coinche_score_pop.dart';
 
-/// Jauge de la manche (#2223) : points ramassés et objectif de chaque équipe.
-/// Masquée tant que le jeu de la carte n'a pas commencé.
+/// Score de manche (#2223) posé dans les deux coins hauts du plateau : points
+/// ramassés et objectif de chaque équipe. Masqué tant que le jeu n'a pas
+/// commencé ; le remplissage est dessiné par le cadre du plateau.
 class CoincheRoundMeter extends StatelessWidget {
   const CoincheRoundMeter({super.key, required this.round});
 
@@ -17,24 +21,28 @@ class CoincheRoundMeter extends StatelessWidget {
     if (progress == null) return const SizedBox.shrink();
     final attackReached = progress.values.any((p) => p.attack && p.reached);
     final contractSet = progress.values.any((p) => !p.attack && p.reached);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          for (final team in Team.values) ...[
-            if (team != Team.values.first) const SizedBox(width: 8),
-            Expanded(
-              child: _TeamMeter(
-                key: ValueKey('meter:${team.name}'),
-                team: team,
-                progress: progress[team]!,
-                attackReached: attackReached,
-                contractSet: contractSet,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(112.0, constraints.maxWidth * 0.31);
+        return Row(
+          textDirection: TextDirection.ltr,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final team in Team.values)
+              SizedBox(
+                width: width,
+                child: _ScorePlaque(
+                  key: ValueKey('meter:${team.name}'),
+                  team: team,
+                  progress: progress[team]!,
+                  attackReached: attackReached,
+                  contractSet: contractSet,
+                ),
               ),
-            ),
           ],
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -57,8 +65,9 @@ String coincheMeterStatus(
   return tf('coincheMeterToSet', {'n': '${p.remaining}'});
 }
 
-class _TeamMeter extends StatelessWidget {
-  const _TeamMeter({
+/// Plaque BD inclinée : bandeau d'équipe, gros score, état.
+class _ScorePlaque extends StatelessWidget {
+  const _ScorePlaque({
     super.key,
     required this.team,
     required this.progress,
@@ -74,9 +83,6 @@ class _TeamMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = team == Team.ns ? ComicPalette.seatGreen : ComicPalette.red;
-    final ratio = progress.goal <= 0
-        ? 1.0
-        : (progress.points / progress.goal).clamp(0, 1);
     final status = coincheMeterStatus(
       progress,
       attackReached: attackReached,
@@ -84,100 +90,117 @@ class _TeamMeter extends StatelessWidget {
     );
     final name = t(team == Team.ns ? 'coincheUs' : 'coincheThem');
     const ink = ComicPalette.ink;
+    final still = MediaQuery.disableAnimationsOf(context);
 
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: '$name : ${progress.points} / ${progress.goal}. $status',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-        decoration: BoxDecoration(
-          color: progress.reached
-              ? const Color(0xFFFFE16B)
-              : const Color(0xFFFFF8E7),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ink, width: 3),
-          boxShadow: const [BoxShadow(color: ink, offset: Offset(0, 4))],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+    final card = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: progress.reached ? ComicPalette.gold : ComicPalette.paper,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ink, width: 3),
+        boxShadow: const [BoxShadow(color: ink, offset: Offset(3, 4))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: color,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Icône : cible pour le preneur, bouclier pour la défense.
+                // Cible pour le preneur, bouclier pour la défense.
                 Icon(
                   progress.attack ? Icons.track_changes : Icons.shield,
-                  size: 16,
-                  color: color,
+                  size: 13,
+                  color: ComicPalette.white,
                 ),
                 const SizedBox(width: 3),
-                Expanded(
+                Flexible(
                   child: Text(
                     progress.bonus > 0 && !progress.attack
                         ? '$name +${progress.bonus}'
                         : name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                // Le score rétrécit plutôt que de déborder sur petit écran.
-                Flexible(
-                  flex: 2,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '${progress.points} / ${progress.goal}',
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        color: ink,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
-                      ),
+                    style: const TextStyle(
+                      fontFamily: 'Bangers',
+                      color: ComicPalette.white,
+                      fontSize: 14,
+                      letterSpacing: 1,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 3),
-            Container(
-              height: 10,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: ink, width: 2),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(end: ratio.toDouble()),
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeOutBack,
-                builder: (context, value, _) => FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: value.clamp(0.0, 1.0),
-                  child: ColoredBox(color: color),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(
+                      text: '${progress.points}',
+                      style: const TextStyle(fontSize: 26),
+                      children: [
+                        TextSpan(
+                          text: ' / ${progress.goal}',
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ],
+                    ),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontFamily: 'Bangers', color: ink),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                status,
-                maxLines: 1,
-                style: const TextStyle(
-                  color: ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    status,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 10,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '$name : ${progress.points} / ${progress.goal}. $status',
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Transform.rotate(
+            angle: team == Team.ns ? -0.05 : 0.05,
+            // Coup de tampon quand l'objectif est atteint.
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(progress.reached),
+              tween: Tween(begin: progress.reached ? 1.3 : 1, end: 1),
+              duration:
+                  still ? Duration.zero : const Duration(milliseconds: 450),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: card,
+            ),
+          ),
+          Positioned(
+            bottom: -26,
+            child: CoincheScorePop(points: progress.points),
+          ),
+        ],
       ),
     );
   }
