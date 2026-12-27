@@ -4,7 +4,7 @@ import '../../core/i18n/app_language.dart';
 
 /// Texte d'une valeur d'annonce : « 110 » ou « Capot ».
 String coincheValueText(int value) =>
-    value == capotBid ? t('coincheCapot') : '$value';
+    value == capotBid ? t('coincheCapotBid') : '$value';
 
 /// Couleurs rouges, puis noires : chaque groupe a sa rangée dans le panneau d'annonce (#1463).
 List<Suit> coincheSuitsRed() => [
