@@ -107,7 +107,7 @@ const Map<String, String> enTexts = {
   'bidPickHint': 'Choose a suit and a value',
   'bidPreview': 'You bid {a}',
   'contre': 'Contre ×2',
-  'surcoinche': 'Surcoinche ×4',
+  'surcoinche': 'Surcontre ×4',
   'nextRound': 'Next round',
   'endWon': 'YOU WIN!',
   'endLost': 'YOU LOSE!',

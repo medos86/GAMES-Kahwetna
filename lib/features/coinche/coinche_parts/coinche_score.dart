@@ -44,7 +44,7 @@ class _Header extends StatelessWidget {
               onStats: () => openGameStats(
                 context,
                 game: 'coinche',
-                title: 'Coinche',
+                title: 'Belote',
               ),
             ),
           ),

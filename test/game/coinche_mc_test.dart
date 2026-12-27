@@ -6,9 +6,9 @@ import 'package:kahwetne/game/coinche.dart';
 
 /// Donne complète, contrat posé, avancée de [plays] cartes avec le jeu moyen.
 RoundState playing(int seed, int plays) {
-  var round = dealRound(Seat.east, math.Random(seed).nextDouble);
+  var round = dealRound(firstDealer, math.Random(seed).nextDouble);
   round = placeBid(round, Seat.south, const ValueBid(90, Suit.coupes));
-  for (final s in [Seat.west, Seat.north, Seat.east]) {
+  for (final s in [Seat.east, Seat.north, Seat.west]) {
     round = placeBid(round, s, const PassBid());
   }
   var done = 0;
@@ -21,6 +21,7 @@ RoundState playing(int seed, int plays) {
     round = playCard(round, seat, chooseCard(round, seat));
     done++;
   }
+  expect(round.phase, CoinchePhase.playing);
   return round.trick.length == 4 ? collectTrick(round) : round;
 }
 
@@ -102,7 +103,7 @@ void main() {
         for (final s in Suit.values)
           for (final r in CoincheRank.values) c(s, r),
       ]..removeWhere(south.contains);
-      final base = dealRound(Seat.east, () => 0.5);
+      final base = dealRound(firstDealer, () => 0.5);
       return base.copyWith(
         hands: {
           Seat.south: south,

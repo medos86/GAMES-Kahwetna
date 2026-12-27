@@ -104,7 +104,7 @@ const Map<String, String> arTexts = {
   'bidPickHint': 'اختر لونًا وقيمة',
   'bidPreview': 'تعلن {a}',
   'contre': 'كونتر ×2',
-  'surcoinche': 'سوبركوينش ×4',
+  'surcoinche': 'سوركونتر ×4',
   'nextRound': 'الجولة التالية',
   'endWon': 'ربحت!',
   'endLost': 'خسرت!',

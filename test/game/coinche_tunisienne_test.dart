@@ -81,10 +81,21 @@ void main() {
 
     test('après un contre, plus aucune annonce', () {
       var round = placeBid(bidding(), Seat.south, const ValueBid(90, mode));
-      round = placeBid(round, Seat.west, const ContreBid());
+      round = placeBid(round, Seat.east, const ContreBid());
       expect(canBid(round, Seat.north, 120, mode), isFalse);
       expect(chooseBid(round, Seat.north), isA<PassBid>());
     });
+  });
+
+  test('jeu et enchères vers la droite', () {
+    expect(nextSeat(Seat.south), Seat.east);
+    expect(nextSeat(Seat.east), Seat.north);
+    expect(dealRound(firstDealer, () => 0.5).turn, Seat.south);
+  });
+
+  test('pas d\'annonce de suite ni de carré dans la partie', () {
+    final json = dealRound(firstDealer, () => 0.5).toJson();
+    expect(json.containsKey('annonces'), isFalse);
   });
 
   group('comptage', () {

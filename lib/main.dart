@@ -190,7 +190,7 @@ class SizeProbeScreen extends StatelessWidget {
             'compact : ${m.isCompact}\n'
             'game-unit : ${m.gameUnit.toStringAsFixed(1)}\n'
             'carte Rami : ${m.ramiHandCardWidth.toStringAsFixed(1)}\n'
-            'carte Coinche : ${m.coincheCardWidth.toStringAsFixed(1)}',
+            'carte Belote : ${m.coincheCardWidth.toStringAsFixed(1)}',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.foreground,
