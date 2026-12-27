@@ -45,7 +45,7 @@ Toute autre paire lève `IllegalChallengeTransition`. Le test
 - **Annulation** : `cancelRoomPaid` (serveur). Si la partie a déjà démarré,
   il répond `started` et ne rembourse rien.
 - **Expiration** : la salle en attente est supprimée par
-  `cleanupStaleRooms` (toutes les 5 min), qui libère aussi les réservations
+  `cleanupStaleRooms` (toutes les 6 h), qui libère aussi les réservations
   restées sur des salles supprimées (`releaseHoldsForRooms`).
 - **Fermeture de l'écran d'attente** : `releaseWaitingRoom` annule la
   salle sans bloquer l'interface.

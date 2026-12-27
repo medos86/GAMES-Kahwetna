@@ -143,6 +143,8 @@ test('efface les salles du joueur avec leurs sous-collections de jeu', async () 
     'rooms/R1': { players: [alice, bob] },
     'rooms/R1/moves/m1': { by: alice },
     'rooms/R1/hands/alice': { cards: [] },
+    'rooms/R1/domino_moves/0': { playerId: alice },
+    'rooms/R1/acks/1_alice': { round: 1 },
     'rooms/R2': { players: [bob, carol] },
     'rooms/R2/moves/m1': { by: bob },
   });

@@ -22,7 +22,7 @@ test('salle existante : seuls les membres sont mis à jour', () => {
   ]);
 });
 
-test('salle supprimée : membres, coups, révélation, donne et accords sont effacés', () => {
+test('salle supprimée : membres, coups, révélation, donne, accords et présence sont effacés', () => {
   assert.deepEqual(rtdbAccessPlan('ROOM1', undefined), [
     { path: 'members/ROOM1', value: null },
     { path: 'moves/ROOM1', value: null },
@@ -30,5 +30,6 @@ test('salle supprimée : membres, coups, révélation, donne et accords sont eff
     { path: 'domino_moves/ROOM1', value: null },
     { path: 'deal/ROOM1', value: null },
     { path: 'acks/ROOM1', value: null },
+    { path: 'presence/ROOM1', value: null },
   ]);
 });

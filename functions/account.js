@@ -6,7 +6,7 @@
 // joueurs et les codes d'ami, d'où cette fonction côté serveur.
 
 const BATCH_LIMIT = 400;
-const ROOM_SUBCOLLECTIONS = ['moves', 'deal', 'reveal', 'hands'];
+const ROOM_SUBCOLLECTIONS = ['moves', 'domino_moves', 'deal', 'reveal', 'hands', 'acks'];
 
 /// Collecte toutes les références à effacer pour [uid], sans rien supprimer.
 async function collectAccountRefs(db, uid) {
