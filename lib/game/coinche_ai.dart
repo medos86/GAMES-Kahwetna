@@ -52,8 +52,10 @@ BidAction chooseBid(
   RandomDouble? random,
 ]) {
   final contract = round.contract;
-  if (contract != null && teamOf(contract.seat) == teamOf(seat))
+  if (contract != null &&
+      (contract.multiplier != 1 || teamOf(contract.seat) == teamOf(seat))) {
     return const PassBid();
+  }
 
   final hand = round.hands[seat]!;
   Suit? bestSuit;

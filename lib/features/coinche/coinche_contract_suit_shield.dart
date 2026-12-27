@@ -1,3 +1,4 @@
+import 'coinche_bid_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/coinche.dart';
@@ -56,7 +57,7 @@ class CoincheContractSuitShield extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '$value',
+                      coincheValueText(value),
                       style: const TextStyle(
                         fontFamily: 'Bangers',
                         fontSize: 11,

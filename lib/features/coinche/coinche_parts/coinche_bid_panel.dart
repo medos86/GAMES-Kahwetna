@@ -18,7 +18,7 @@ class _BidPanel extends StatelessWidget {
     final choiceMode = controller.choiceMode;
     final canAnnounce = choiceMode != null &&
         choiceValue != null &&
-        choiceValue >= controller.minValue;
+        controller.canChooseValue(choiceValue);
     final preview = coincheBidPreview(choiceMode, choiceValue);
 
     Widget suitTile(Suit suit) {
@@ -118,11 +118,11 @@ class _BidPanel extends StatelessWidget {
             crossAxisSpacing: 6,
             childAspectRatio: 1.6,
             children: [
-              for (var value = minBid; value <= maxBid; value += 10)
+              for (final value in controller.bidValues)
                 _ChoiceButton(
-                  label: '$value',
+                  label: coincheValueText(value),
                   selected: choiceValue == value,
-                  enabled: value >= controller.minValue,
+                  enabled: controller.canChooseValue(value),
                   textColor: _inkColor,
                   onTap: () => controller.setChoiceValue(value),
                 ),

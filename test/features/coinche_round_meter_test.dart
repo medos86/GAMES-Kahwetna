@@ -50,13 +50,13 @@ void main() {
     expect(p[Team.ns]!.points, 90);
     expect(p[Team.ns]!.goal, 90);
     expect(p[Team.ns]!.reached, isTrue);
-    // La défense doit alors ramasser 163 + 40 - 90.
-    expect(p[Team.ew]!.goal, 113);
+    // La défense doit alors ramasser 165 + 40 - 90.
+    expect(p[Team.ew]!.goal, 115);
   });
 
   test('défense : la chute attend que la belote ne soit plus possible', () {
     final hidden = roundProgress(_round(ew: 75))![Team.ew]!;
-    expect(hidden.goal, 73);
+    expect(hidden.goal, 75);
     expect(hidden.remaining, 0);
     expect(hidden.reached, isFalse);
     expect(
@@ -68,7 +68,7 @@ void main() {
   });
 
   test('le seuil de chute correspond au score final', () {
-    for (final ew in [72, 73]) {
+    for (final ew in [74, 75]) {
       final round = _round(
         ns: 152 - ew,
         ew: ew,
@@ -76,9 +76,9 @@ void main() {
         lastWinner: Seat.south,
         played: [_trumpKing],
       );
-      expect(scoreRound(round)!.made, ew < 73);
-      expect(roundProgress(round)![Team.ew]!.reached, ew >= 73);
-      expect(roundProgress(round)![Team.ns]!.reached, ew < 73);
+      expect(scoreRound(round)!.made, ew < 75);
+      expect(roundProgress(round)![Team.ew]!.reached, ew >= 75);
+      expect(roundProgress(round)![Team.ns]!.reached, ew < 75);
     }
   });
 
@@ -113,9 +113,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('54 / 90'), findsOneWidget);
-    expect(find.text('32 / 73'), findsOneWidget);
+    expect(find.text('32 / 75'), findsOneWidget);
     expect(find.text('Encore 36'), findsOneWidget);
-    expect(find.text('Chute : encore 41'), findsOneWidget);
+    expect(find.text('Chute : encore 43'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

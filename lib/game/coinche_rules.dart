@@ -90,6 +90,21 @@ CoincheMatch newMatch([int target = 1000]) => CoincheMatch(
       winner: null,
     );
 
+/// Roi et dame de [mode] dans la même main.
+bool holdsBelote(List<CoincheCard> hand, Suit mode) =>
+    hand.where((c) => c.suit == mode).any((c) => c.rank == CoincheRank.roi) &&
+    hand.where((c) => c.suit == mode).any((c) => c.rank == CoincheRank.dame);
+
+/// Le siège peut-il annoncer [value] à [mode] (tour mis à part) ?
+/// Après un contre, plus aucune annonce.
+bool canBid(RoundState round, Seat seat, int value, Suit mode) {
+  if ((round.contract?.multiplier ?? 1) != 1) return false;
+  if (value < minBidValue(round)) return false;
+  if (value == capotBid) return true;
+  if (value > maxBeloteBid || value % 10 != 0) return false;
+  return value <= maxBid || holdsBelote(round.hands[seat]!, mode);
+}
+
 int minBidValue(RoundState round) {
   final contract = round.contract;
   return contract == null ? minBid : contract.value + 10;
@@ -121,8 +136,7 @@ RoundState placeBid(RoundState round, Seat seat, BidAction action) {
       }
       return round.copyWith(calls: calls, passes: passes, turn: nextSeat(seat));
     case ValueBid(:final value, :final mode):
-      if (value < minBidValue(round) || value > maxBid || value % 10 != 0)
-        return round;
+      if (!canBid(round, seat, value, mode)) return round;
       return round.copyWith(
         calls: calls,
         contract: Contract(seat: seat, value: value, mode: mode, multiplier: 1),
@@ -274,47 +288,69 @@ RoundState collectTrick(RoundState round) {
   );
 }
 
+/// Arrondi à la dizaine, 5 vers le haut.
+int roundCardPoints(int points) => (points + 5) ~/ 10 * 10;
+
+/// Score d'une donne, règles tunisiennes : la défense est arrondie, le preneur a le reste
+/// de 160. Contrat réussi : le preneur ajoute sa mise. Chute : la défense prend 160 + mise
+/// et la belote du preneur. Contre : le gagnant prend tout, multiplié ; la belote et les
+/// annonces ne sont jamais multipliées.
 CoincheRoundResult? scoreRound(RoundState round) {
   final contract = round.contract;
   if (round.phase != CoinchePhase.done || contract == null) return null;
 
   final attack = teamOf(contract.seat);
   final defense = _otherTeam(attack);
-  int beloteOf(Team team) => round.belote == team ? belotePoints : 0;
-  final capot = round.tricksWon[attack] == handSize;
+  int bonusOf(Team team) =>
+      (round.belote == team ? belotePoints : 0) + round.annonces[team]!;
+  final attackCapot = round.tricksWon[attack] == handSize;
+  final defenseCapot = round.tricksWon[defense] == handSize;
 
-  final points = <Team, int>{
-    Team.ns: round.pointsWon[Team.ns]!,
-    Team.ew: round.pointsWon[Team.ew]!,
-  };
   final last = round.lastWinner;
-  if (last != null) {
-    points[teamOf(last)] = points[teamOf(last)]! + dixDeDerPoints;
-  }
-  if (capot) {
-    points[attack] = capotPoints;
-    points[defense] = 0;
-  }
-  points[Team.ns] = points[Team.ns]! + beloteOf(Team.ns);
-  points[Team.ew] = points[Team.ew]! + beloteOf(Team.ew);
-  points[Team.ns] = points[Team.ns]! + round.annonces[Team.ns]!;
-  points[Team.ew] = points[Team.ew]! + round.annonces[Team.ew]!;
-
-  final bonus = contract.value * contract.multiplier;
-  final made = points[attack]! >= contract.value;
-  final awarded = <Team, int>{Team.ns: 0, Team.ew: 0};
-  if (made) {
-    awarded[attack] = points[attack]! + bonus;
-    awarded[defense] = points[defense]!;
+  final defenseRaw = round.pointsWon[defense]! +
+      (last != null && teamOf(last) == defense ? dixDeDerPoints : 0);
+  final cards = <Team, int>{};
+  if (attackCapot || defenseCapot) {
+    cards[attack] = attackCapot ? capotPoints : 0;
+    cards[defense] = defenseCapot ? capotPoints : 0;
   } else {
-    awarded[defense] =
-        totalCardPoints + beloteOf(defense) + bonus + round.annonces[defense]!;
+    cards[defense] = math.min(roundedCardPoints, roundCardPoints(defenseRaw));
+    cards[attack] = roundedCardPoints - cards[defense]!;
+  }
+  final points = <Team, int>{
+    for (final team in Team.values) team: cards[team]! + bonusOf(team),
+  };
+
+  final capotContract = contract.value == capotBid;
+  final made = capotContract ? attackCapot : points[attack]! >= contract.value;
+  final m = contract.multiplier;
+  // Mise en jeu pour le gagnant : cartes de la donne + mise annoncée.
+  final int stake;
+  if (capotContract) {
+    stake = made ? capotBid : capotFailPoints;
+  } else {
+    final capot = attackCapot || defenseCapot;
+    stake = (capot ? capotPoints : roundedCardPoints) + contract.value;
+  }
+
+  final awarded = <Team, int>{Team.ns: 0, Team.ew: 0};
+  if (!made) {
+    final lostBelote = round.belote == attack ? belotePoints : 0;
+    awarded[defense] = stake * m + bonusOf(defense) + lostBelote;
+  } else if (m > 1) {
+    awarded[attack] = stake * m + bonusOf(attack);
+    awarded[defense] = bonusOf(defense);
+  } else {
+    awarded[attack] = capotContract
+        ? capotBid + bonusOf(attack)
+        : points[attack]! + contract.value;
+    awarded[defense] = points[defense]!;
   }
 
   return CoincheRoundResult(
     contract: contract,
     made: made,
-    capot: capot,
+    capot: attackCapot,
     points: points,
     awarded: awarded,
   );
@@ -381,9 +417,29 @@ Map<Team, TeamProgress>? roundProgress(RoundState round) {
       round.pointsWon[team]! +
       (last != null && teamOf(last) == team ? dixDeDerPoints : 0);
 
+  // Capot annoncé : l'objectif se compte en plis.
+  if (contract.value == capotBid) {
+    return {
+      attack: TeamProgress(
+        attack: true,
+        points: round.tricksWon[attack]!,
+        bonus: 0,
+        goal: handSize,
+        reached: round.tricksWon[attack] == handSize,
+      ),
+      defense: TeamProgress(
+        attack: false,
+        points: round.tricksWon[defense]!,
+        bonus: 0,
+        goal: 1,
+        reached: round.tricksWon[defense]! > 0,
+      ),
+    };
+  }
+
   final attackPoints = cardsOf(attack) + bonusOf(attack);
-  // Le contrat chute si preneur < valeur, soit défense > 162 + bonus preneur - valeur.
-  final goal = totalCardPoints + 1 + bonusOf(attack) - contract.value;
+  // Avec l'arrondi, le contrat chute dès que la défense a 165 + bonus preneur - valeur.
+  final goal = roundedCardPoints + 5 + bonusOf(attack) - contract.value;
   // Une belote reste possible tant que ni le roi ni la dame d'atout ne sont tombés.
   final beloteHidden = round.belote == null &&
       ![...round.played, for (final play in round.trick) play.card].any(
@@ -399,7 +455,8 @@ Map<Team, TeamProgress>? roundProgress(RoundState round) {
       points: attackPoints,
       bonus: bonusOf(attack),
       goal: contract.value,
-      reached: attackPoints >= contract.value,
+      reached:
+          attackPoints >= contract.value || (scoreRound(round)?.made ?? false),
     ),
     defense: TeamProgress(
       attack: false,

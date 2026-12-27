@@ -362,6 +362,7 @@ const Map<String, String> arTexts = {
   'coincheSurcontre': 'مضاعف مرتين',
   'coincheContre': 'مضاعف',
   'coincheBids': 'المزايدة',
+  'coincheCapot': 'كابو',
   'coincheBelote': 'بلوت',
   'coincheWin': 'فوز!',
   'coincheDefeat': 'هزيمة',

@@ -1,3 +1,4 @@
+import 'coinche_bid_summary.dart';
 import 'package:flutter/animation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,7 @@ List<Seat> coincheTeamSeats(Team team) => [
 /// Titre du coin d'annonce : « Enchères » tant qu'aucun contrat n'est posé (#1005).
 String coincheCornerTitle(Contract? contract) => contract == null
     ? t('coincheBids')
-    : '${contract.value} ${coincheSuitSymbol(contract.mode)}';
+    : '${coincheValueText(contract.value)} ${coincheSuitSymbol(contract.mode)}';
 
 /// Taille des avatars des coins : un peu plus grands qu'avant, le joueur actif encore plus (#1006).
 double coincheAvatarSize({required bool active}) => active ? 44 : 32;
