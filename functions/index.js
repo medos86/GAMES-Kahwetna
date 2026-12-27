@@ -18,6 +18,7 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
 const { deleteStaleRooms } = require('./room_cleanup');
+const { deleteExpiredData } = require('./expiry');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
@@ -110,9 +111,12 @@ exports.cleanupStaleRooms = onSchedule(
   { schedule: 'every 6 hours', region: 'europe-west1', timeoutSeconds: 540 },
   async () => {
     const db = getFirestore();
-    const ids = await deleteStaleRooms(db, Date.now(), (ms) => Timestamp.fromMillis(ms));
+    const toTimestamp = (ms) => Timestamp.fromMillis(ms);
+    const ids = await deleteStaleRooms(db, Date.now(), toTimestamp);
     // Les réservations pointant vers ces salles sont levées aussi (#1979).
     await rooms.releaseHoldsForRooms(db, ids);
+    // Invitations, demandes d'ami, débits, pubs et réservations expirés (#1941).
+    await deleteExpiredData(db, Date.now(), toTimestamp);
   },
 );
 
