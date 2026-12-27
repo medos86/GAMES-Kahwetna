@@ -371,6 +371,7 @@ class DominoChain extends StatefulWidget {
     required this.rightOpen,
     required this.onEndTap,
     this.openingId,
+    this.litId,
     this.landing = const <String>{},
     this.keyOf,
   });
@@ -382,6 +383,9 @@ class DominoChain extends StatefulWidget {
 
   /// Id de la première pierre posée. Sans lui (partie rechargée), la pierre du milieu sert de centre.
   final String? openingId;
+
+  /// Pierre à éclairer (dernier coup de la manche, #2249).
+  final String? litId;
 
   /// Pierres en route vers la chaîne : leur case reste vide jusqu'à l'arrivée (#1380).
   final Set<String> landing;
@@ -467,7 +471,7 @@ class _DominoChainState extends State<DominoChain> {
                 length: length,
                 turn: slot.vertical,
                 reverse: slot.reverse,
-                highlight: onTap != null,
+                highlight: onTap != null || chain[i].id == widget.litId,
                 onTap: onTap,
               ),
             ),

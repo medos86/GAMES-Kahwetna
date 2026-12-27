@@ -57,6 +57,11 @@ class DominoController extends PersistentGameController {
 
   String? get openingId => _openingId;
 
+  // Dernière pierre posée : éclairée quand la manche se termine (#2249).
+  String? _lastPlacedId;
+
+  String? get lastPlacedId => _lastPlacedId;
+
   List<DominoTile> get playable => playableTiles(_game, Player.player);
 
   /// Pierre à poser signalée (mode aidé, après [hintDelay] d'inactivité) ; null sinon.
@@ -235,6 +240,13 @@ class DominoController extends PersistentGameController {
   }
 
   void _trackOpening(DominoState prev, DominoState next) {
+    if (next.chain.length > prev.chain.length) {
+      final before = {for (final tile in prev.chain) tile.id};
+      _lastPlacedId =
+          next.chain.firstWhere((tile) => !before.contains(tile.id)).id;
+    } else if (next.chain.isEmpty) {
+      _lastPlacedId = null;
+    }
     if (next.chain.isEmpty) {
       _openingId = null;
     } else if (prev.chain.isEmpty) {

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../widgets/round_end_reveal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -104,7 +105,7 @@ class _CoincheScreenState extends State<CoincheScreen>
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
-      _endSeq.start(InterstitialService.instance.onGameFinished);
+      _endSeq.arm(InterstitialService.instance.onGameFinished);
     },
   );
 
@@ -313,6 +314,15 @@ class _CoincheScreenState extends State<CoincheScreen>
     );
   }
 
+  /// Annonce de fin de manche (#2249) : victoire ou défaite de l'équipe du joueur.
+  String _endBurst(CoincheController c) {
+    final winner = c.match.winner;
+    if (winner != null) return winner == Team.ns ? t('endWon') : t('endLost');
+    final summary = c.summary!;
+    final ours = teamOf(summary.contract.seat) == teamOf(Seat.south);
+    return summary.made == ours ? t('endWon') : t('endLost');
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -331,11 +341,17 @@ class _CoincheScreenState extends State<CoincheScreen>
             overlays: [
               if (c.summary != null)
                 Positioned.fill(
-                  child: _SummaryDialog(
-                    revealed: _endSeq.revealed,
-                    controller: c,
-                    avatarIds: _avatarIds,
-                    onMenu: () => Navigator.of(context).maybePop(),
+                  child: RoundEndReveal(
+                    key: ObjectKey(c.summary),
+                    burst: _endBurst(c),
+                    hold: const Duration(milliseconds: 600),
+                    onRevealed: _endSeq.boardSettled,
+                    child: _SummaryDialog(
+                      revealed: _endSeq.revealed,
+                      controller: c,
+                      avatarIds: _avatarIds,
+                      onMenu: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
                 ),
             ],

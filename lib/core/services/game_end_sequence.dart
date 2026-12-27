@@ -14,6 +14,22 @@ class GameEndSequence {
   /// `true` quand l'écran de fin (et son animation) peut être affiché.
   ValueListenable<bool> get revealed => _revealed;
 
+  Future<Object?> Function()? _pendingAd;
+
+  /// Fin de partie détectée : la pub attendra que le plateau ait fini de
+  /// montrer le dernier coup ([boardSettled], #2249).
+  void arm(Future<Object?> Function() showAd) {
+    _revealed.value = false;
+    _pendingAd = showAd;
+  }
+
+  /// Le menu de fin apparaît : lance la pub armée, s'il y en a une.
+  void boardSettled() {
+    final ad = _pendingAd;
+    _pendingAd = null;
+    if (ad != null) start(ad);
+  }
+
   /// Lance la pub puis révèle la fin. Ne se termine pas toujours tout de suite.
   void start(Future<Object?> Function() showAd) {
     _revealed.value = false;
@@ -31,7 +47,10 @@ class GameEndSequence {
   }
 
   /// Remet la séquence à zéro (nouvelle partie).
-  void reset() => _revealed.value = false;
+  void reset() {
+    _pendingAd = null;
+    _revealed.value = false;
+  }
 
   void dispose() => _revealed.dispose();
 }

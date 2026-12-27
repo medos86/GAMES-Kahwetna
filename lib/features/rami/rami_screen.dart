@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/round_end_reveal.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +32,6 @@ import 'rami_hand_spread.dart';
 import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
 import 'rami_score_table.dart';
-import 'rami_round_reveal.dart';
 import 'rami_controller.dart';
 import 'rami_joker_zones.dart';
 import '../../core/strings.dart';
@@ -123,7 +123,7 @@ class _RamiScreenState extends State<RamiScreen>
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
-      _endSeq.start(InterstitialService.instance.onGameFinished);
+      _endSeq.arm(InterstitialService.instance.onGameFinished);
     },
   );
 
@@ -500,9 +500,10 @@ class _RamiScreenState extends State<RamiScreen>
             overlays: [
               if (g.phase == rules.RamiPhase.end && g.roundResult != null)
                 Positioned.fill(
-                  child: RamiRoundReveal(
+                  child: RoundEndReveal(
                     key: ValueKey('end-${g.round}'),
                     burst: _revealBurst(g),
+                    onRevealed: _endSeq.boardSettled,
                     child: _summary(g),
                   ),
                 ),

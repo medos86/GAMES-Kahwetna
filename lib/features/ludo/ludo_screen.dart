@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../widgets/round_end_reveal.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -155,7 +156,7 @@ class _LudoScreenState extends State<LudoScreen> {
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
-      _endSeq.start(InterstitialService.instance.onGameFinished);
+      _endSeq.arm(InterstitialService.instance.onGameFinished);
     },
   );
 
@@ -205,9 +206,20 @@ class _LudoScreenState extends State<LudoScreen> {
             overlays: [
               if (c.roundOver)
                 Positioned.fill(
-                  child: _EndDialog(
-                    revealed: _endSeq.revealed,
-                    controller: c,
+                  child: RoundEndReveal(
+                    key: const ValueKey('ludo-end'),
+                    burst: c.humans.contains(c.game.rankings.first)
+                        ? t('endWon')
+                        : t('endLost'),
+                    // Tous les humains arrivés : les pions dorés ont déjà été montrés.
+                    hold: c.humansDone
+                        ? Duration.zero
+                        : const Duration(milliseconds: 1100),
+                    onRevealed: _endSeq.boardSettled,
+                    child: _EndDialog(
+                      revealed: _endSeq.revealed,
+                      controller: c,
+                    ),
                   ),
                 ),
               if (c.choiceOpen)
