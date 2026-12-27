@@ -110,22 +110,68 @@ class _BidPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          GridView.count(
-            crossAxisCount: 5,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 1.6,
+          // Raccourcis en un tap (#1522).
+          Row(
             children: [
-              for (final value in controller.bidValues)
-                _ChoiceButton(
-                  label: coincheValueText(value),
-                  selected: choiceValue == value,
-                  enabled: controller.canChooseValue(value),
-                  textColor: _inkColor,
-                  onTap: () => controller.setChoiceValue(value),
+              for (final value in controller.quickBidValues)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: SizedBox(
+                      height: 44,
+                      child: _ChoiceButton(
+                        key: Key('coincheBidQuick-$value'),
+                        label: coincheValueText(value),
+                        selected: choiceValue == value,
+                        enabled: controller.canChooseValue(value),
+                        textColor: _inkColor,
+                        onTap: () => controller.setChoiceValue(value),
+                      ),
+                    ),
+                  ),
                 ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // Stepper − / + de 10 en 10, valeur en gros au centre (#1522).
+          Row(
+            children: [
+              SizedBox(
+                width: 64,
+                height: 48,
+                child: _ChoiceButton(
+                  key: const Key('coincheBidMinus'),
+                  label: '−',
+                  selected: false,
+                  enabled: controller.steppedValue(-1) != null,
+                  textColor: _inkColor,
+                  onTap: () => controller.stepChoiceValue(-1),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  choiceValue == null ? '—' : coincheValueText(choiceValue),
+                  key: const Key('coincheBidValue'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: _inkColor,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                height: 48,
+                child: _ChoiceButton(
+                  key: const Key('coincheBidPlus'),
+                  label: '+',
+                  selected: false,
+                  enabled: controller.steppedValue(1) != null,
+                  textColor: _inkColor,
+                  onTap: () => controller.stepChoiceValue(1),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -183,6 +229,7 @@ class _BidPanel extends StatelessWidget {
 
 class _ChoiceButton extends StatelessWidget {
   const _ChoiceButton({
+    super.key,
     required this.label,
     required this.selected,
     required this.textColor,

@@ -157,6 +157,26 @@ class CoincheController extends PersistentGameController {
     notifyListeners();
   }
 
+  /// Valeurs en raccourci dans le panneau d'annonce (#1522).
+  List<int> get quickBidValues => bidValues.take(4).toList();
+
+  /// Valeur atteinte par le bouton − ([delta] = -1) ou + (1), null si aucune (#1522).
+  int? steppedValue(int delta) {
+    final values = bidValues.where(canChooseValue).toList();
+    if (values.isEmpty) return null;
+    final current = _choiceValue;
+    final index = current == null ? -1 : values.indexOf(current);
+    // Sans choix valable : + donne la plus petite annonce possible.
+    if (index < 0) return delta > 0 ? values.first : null;
+    final next = index + delta;
+    return next < 0 || next >= values.length ? null : values[next];
+  }
+
+  void stepChoiceValue(int delta) {
+    final value = steppedValue(delta);
+    if (value != null) setChoiceValue(value);
+  }
+
   /// Annonce de l'humain : passe, contre, surcoinche, ou valeur + atout choisis.
   void callBid(BidAction action) {
     _choiceMode = null;
