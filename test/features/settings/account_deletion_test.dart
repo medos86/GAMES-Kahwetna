@@ -21,6 +21,8 @@ Widget _host(AccountDeleter deleter) {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('annuler ne supprime rien', (tester) async {
     var calls = 0;
     await tester.pumpWidget(_host(() async => calls++));
