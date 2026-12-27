@@ -6,6 +6,8 @@ const { HOUR_MS } = require('./rate_limit');
 const DAY_MS = 24 * HOUR_MS;
 const FRIEND_REQUEST_TTL_MS = 15 * DAY_MS;
 const AD_REWARD_TTL_MS = 15 * DAY_MS;
+// Le solde vit dans wallets/{uid} : purger l'historique ne change pas les pièces (#1942).
+const LEDGER_TTL_MS = 60 * DAY_MS;
 const BATCH_LIMIT = 400;
 
 /// Supprime, par lots, tous les documents renvoyés par la requête. Renvoie leur nombre.
@@ -47,6 +49,7 @@ async function deleteExpiredData(db, now, toTimestamp) {
     ),
     rateLimits: await deleteByQuery(db, db.collection('rateLimits').where('windowStart', '<=', now - HOUR_MS)),
     adRewards: await deleteByQuery(db, db.collection('adRewards').where('createdAt', '<', now - AD_REWARD_TTL_MS)),
+    ledger: await deleteByQuery(db, db.collectionGroup('ledger').where('createdAt', '<', now - LEDGER_TTL_MS)),
     holds: await releaseExpiredHolds(db, now),
   };
 }
@@ -57,4 +60,5 @@ module.exports = {
   deleteExpiredData,
   FRIEND_REQUEST_TTL_MS,
   AD_REWARD_TTL_MS,
+  LEDGER_TTL_MS,
 };
