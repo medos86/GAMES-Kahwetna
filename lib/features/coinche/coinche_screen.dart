@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../widgets/round_end_reveal.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -22,6 +23,7 @@ import 'coinche_throw_motion.dart';
 import 'coinche_bid_summary.dart';
 import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
+import 'coinche_frame_gauge.dart';
 import 'coinche_round_meter.dart';
 import '../../widgets/comic_button.dart';
 import '../../core/services/ad_free_service.dart';
@@ -99,12 +101,14 @@ class _CoincheScreenState extends State<CoincheScreen>
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.match.winner != null,
     onEnded: () {
-      recordGameEnd(coincheRecord(
-        winner: _controller.match.winner,
-        scores: _controller.match.scores,
-        difficulty: widget.difficulty.name,
-        at: DateTime.now(),
-      ));
+      recordGameEnd(
+        coincheRecord(
+          winner: _controller.match.winner,
+          scores: _controller.match.scores,
+          difficulty: widget.difficulty.name,
+          at: DateTime.now(),
+        ),
+      );
       _endSeq.arm(InterstitialService.instance.onGameFinished);
     },
   );
@@ -361,7 +365,6 @@ class _CoincheScreenState extends State<CoincheScreen>
                 children: [
                   _Header(controller: c, difficulty: widget.difficulty),
                   const SizedBox(height: 8),
-                  CoincheRoundMeter(round: c.round),
                   Expanded(
                     child: _Table(
                       controller: c,
