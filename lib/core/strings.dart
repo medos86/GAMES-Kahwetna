@@ -101,6 +101,7 @@ abstract final class Strings {
   static String get levelHard => t('levelHard');
   static String get levelHardDetail => t('levelHardDetail');
   static String get splashTap => t('splashTap');
+  static String get splashSubtitle => t('splashSubtitle');
   static String get adLabel => t('adLabel');
   static String get adTitle => t('adTitle');
   static String get adSponsored => t('adSponsored');
