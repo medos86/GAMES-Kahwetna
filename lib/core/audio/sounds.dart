@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
+import '../services/feedback_settings.dart';
+
 /// Effets sonores du jeu (issue #820). Domino : assets/sounds/domino/ ;
 /// capture et dé : assets/sounds/common/ ; menu, cartes et pions : leurs dossiers.
 enum Sfx {
@@ -125,9 +127,15 @@ class Sounds {
     _dealTimers.clear();
   }
 
+  /// Chargement du moteur audio, remplaçable en test.
+  @visibleForTesting
+  static Future<void> Function() loader = preload;
+
   static Future<void> play(Sfx sfx) async {
+    // Réglage « Sons » (#2244).
+    if (!soundEnabled.value) return;
     try {
-      if (!_ready) await preload();
+      if (!_ready) await loader();
       final source = _sources[sfx];
       if (source == null) return;
       SoLoud.instance.play(source);

@@ -156,6 +156,8 @@ const Map<String, String> frTexts = {
   'settingsTitle': 'Paramètres',
   'settingsDisplay': 'Affichage',
   'settingsLanguage': 'Langue',
+  'settingsSound': 'Sons',
+  'settingsVibration': 'Vibrations',
   'settingsCardAnimations': 'Animations des cartes',
   'settingsReactionStickers': 'Réactions BD',
   'langFrench': 'Français',

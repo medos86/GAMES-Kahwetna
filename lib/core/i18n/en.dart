@@ -156,6 +156,8 @@ const Map<String, String> enTexts = {
   'settingsTitle': 'Settings',
   'settingsDisplay': 'Display',
   'settingsLanguage': 'Language',
+  'settingsSound': 'Sounds',
+  'settingsVibration': 'Vibration',
   'settingsCardAnimations': 'Card animations',
   'settingsReactionStickers': 'Comic reactions',
   'langFrench': 'Français',
