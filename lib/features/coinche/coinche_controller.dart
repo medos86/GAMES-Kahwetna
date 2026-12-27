@@ -26,6 +26,9 @@ class CoincheController extends PersistentGameController {
   /// Durée d'une animation de passe ou d'annonce (#2102).
   static const callFxDuration = Duration(milliseconds: 900);
 
+  /// Inactivité après laquelle la dernière carte du joueur part seule (#1146).
+  static const lastCardDelay = Duration(seconds: 2);
+
   /// Profil de chaque bot (#1459) : sud est le joueur humain, sans profil.
   static const _profiles = {
     Seat.west: CoincheProfile.prudent,
@@ -267,7 +270,14 @@ class CoincheController extends PersistentGameController {
           return;
         }
         final turn = round.turn;
-        if (turn == null || turn == Seat.south) return;
+        if (turn == null) return;
+        if (turn == Seat.south) {
+          final cards = round.hands[Seat.south]!;
+          if (cards.length == 1) {
+            _timer = Timer(lastCardDelay, () => playHuman(cards.first.id));
+          }
+          return;
+        }
         _timer = Timer(const Duration(milliseconds: 900), () {
           _setRound(
             playCard(
