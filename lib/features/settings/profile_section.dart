@@ -15,7 +15,10 @@ import 'pseudo_messages.dart';
 /// Section « Profil » (issue #547) : avatar cliquable qui ouvre la grille de choix (#548).
 /// Le pseudo est définitif (#2243) : il n'est saisissable que tant qu'il est vide.
 class ProfileSection extends StatefulWidget {
-  const ProfileSection({super.key});
+  const ProfileSection({super.key, this.showTitle = true});
+
+  /// Faux quand l'écran fournit déjà le titre de section (#2245).
+  final bool showTitle;
 
   @override
   State<ProfileSection> createState() => _ProfileSectionState();
@@ -88,15 +91,17 @@ class _ProfileSectionState extends State<ProfileSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          Strings.profileSection.toUpperCase(),
-          style: const TextStyle(
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1,
-            color: ComicPalette.ink,
+        if (widget.showTitle) ...[
+          Text(
+            Strings.profileSection.toUpperCase(),
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+              color: ComicPalette.ink,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
+          const SizedBox(height: 8),
+        ],
         Row(
           children: [
             Pressable(
