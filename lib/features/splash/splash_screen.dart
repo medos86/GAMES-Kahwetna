@@ -8,13 +8,13 @@ import '../../core/theme/comic_palette.dart';
 import '../../widgets/game_safe_area.dart';
 import 'splash_scene.dart';
 
-/// Écran d'ouverture statique : fond désert (sans iguanes), titre et message, puis passage au widget `next`.
-/// Aucune animation sur l'écran. Un appui sur l'écran passe directement à la suite.
+/// Écran d'ouverture : fond fixe aux iguanes, titre qui rebondit une fois, puis passage au widget `next`.
+/// Un appui sur l'écran passe directement à la suite.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     required this.next,
-    this.duration = const Duration(milliseconds: 2400),
+    this.duration = const Duration(milliseconds: 1500),
   });
 
   final Widget next;
@@ -54,34 +54,47 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  /// Titre BD, même style que le menu principal : Bangers jaune à contour d'encre.
-  Widget _comicTitle(double size) {
+  /// Texte BD : Bangers à contour d'encre, comme le titre du menu principal.
+  Widget _comicText(String text, double size, Color fill) {
     final base = TextStyle(
       fontFamily: 'Bangers',
       fontSize: size,
-      height: 1,
+      height: 1.1,
       letterSpacing: 1,
     );
     return Stack(
       alignment: Alignment.center,
       children: [
         Text(
-          kAppName,
+          text,
           textAlign: TextAlign.center,
           style: base.copyWith(
             foreground: Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = size * 0.12
+              ..strokeWidth = size * 0.14
               ..strokeJoin = StrokeJoin.round
               ..color = ComicPalette.ink,
           ),
         ),
         Text(
-          kAppName,
+          text,
           textAlign: TextAlign.center,
-          style: base.copyWith(color: ComicPalette.yellow),
+          style: base.copyWith(color: fill),
         ),
       ],
+    );
+  }
+
+  /// Rebond joué une seule fois ; absent si les animations sont désactivées.
+  Widget _popIn(BuildContext context, Widget child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('splash_pop'),
+      tween: Tween(begin: 0.4, end: 1),
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutBack,
+      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+      child: child,
     );
   }
 
@@ -114,19 +127,28 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               GameSafeArea(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _comicTitle(64),
+                    const SizedBox(height: 24),
+                    _popIn(
+                      context,
+                      Column(
+                        children: [
+                          _comicText(kAppName, 64, ComicPalette.yellow),
+                          _comicText(
+                            Strings.splashSubtitle,
+                            22,
+                            ComicPalette.yellow,
+                          ),
+                        ],
+                      ),
+                    ),
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
-                      child: Text(
+                      child: _comicText(
                         Strings.splashTap,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xCCFFFFFF),
-                        ),
+                        24,
+                        ComicPalette.yellow,
                       ),
                     ),
                     const Padding(

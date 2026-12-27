@@ -35,6 +35,7 @@ void main() {
     expect(Strings.levelHard, isNotEmpty);
     expect(Strings.levelHardDetail, isNotEmpty);
     expect(Strings.splashTap, isNotEmpty);
+    expect(Strings.splashSubtitle, isNotEmpty);
     expect(Strings.adLabel, isNotEmpty);
     expect(Strings.adTitle, isNotEmpty);
     expect(Strings.adSponsored, isNotEmpty);
