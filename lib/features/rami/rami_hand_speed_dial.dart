@@ -2,8 +2,8 @@
 // déroule Trier, Lier et Délier en colonne. Remplace l'anneau circulaire autour de l'avatar.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../core/services/feedback_settings.dart';
 import '../../core/theme/comic_palette.dart';
 
 class RamiHandSpeedDial extends StatefulWidget {
@@ -50,7 +50,7 @@ class _RamiHandSpeedDialState extends State<RamiHandSpeedDial> {
   bool _open = false;
 
   void _toggle() {
-    HapticFeedback.selectionClick();
+    selectionHaptic();
     setState(() => _open = !_open);
   }
 

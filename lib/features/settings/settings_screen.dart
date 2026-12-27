@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/legal/legal_texts.dart';
 import '../../core/services/card_animations.dart';
+import '../../core/services/feedback_settings.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
@@ -121,6 +122,28 @@ class SettingsScreen extends StatelessWidget {
                             selected: {language},
                             onSelectionChanged: (selection) =>
                                 setLanguage(selection.first),
+                          ),
+                        ),
+                        _SettingRow(
+                          label: t('settingsSound'),
+                          trailing: ValueListenableBuilder<bool>(
+                            valueListenable: soundEnabled,
+                            builder: (context, on, _) => Switch(
+                              key: const Key('settings-sound'),
+                              value: on,
+                              onChanged: setSoundEnabled,
+                            ),
+                          ),
+                        ),
+                        _SettingRow(
+                          label: t('settingsVibration'),
+                          trailing: ValueListenableBuilder<bool>(
+                            valueListenable: vibrationEnabled,
+                            builder: (context, on, _) => Switch(
+                              key: const Key('settings-vibration'),
+                              value: on,
+                              onChanged: setVibrationEnabled,
+                            ),
                           ),
                         ),
                         // Animations de cartes (#224) : activées par défaut (#900).

@@ -153,6 +153,8 @@ const Map<String, String> arTexts = {
   'settingsTitle': 'الإعدادات',
   'settingsDisplay': 'العرض',
   'settingsLanguage': 'اللغة',
+  'settingsSound': 'الأصوات',
+  'settingsVibration': 'الاهتزاز',
   'settingsCardAnimations': 'حركة البطاقات',
   'settingsReactionStickers': 'ردود الفعل المصورة',
   'langFrench': 'الفرنسية',

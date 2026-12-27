@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderStack;
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 
+import '../../core/services/feedback_settings.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
@@ -348,7 +348,7 @@ class _RamiScreenState extends State<RamiScreen>
       press.holdTimer = Timer(ramiHoldDelay, () {
         if (_press != press || press.active) return;
         press.held = true;
-        HapticFeedback.selectionClick();
+        selectionHaptic();
         // Sélection à l'appui long : une carte déjà sélectionnée le reste.
         _c.selectHeld(id);
         press.keepSelected = {..._c.selected}..remove(id);

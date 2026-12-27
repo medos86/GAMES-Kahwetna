@@ -27,6 +27,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/comic_theme.dart';
 import 'core/theme/game_style.dart';
 import 'features/comic_demo/comic_demo_screen.dart';
+import 'core/services/feedback_settings.dart';
 import 'features/menu/main_menu_screen.dart';
 import 'features/friends/friend_request_feed.dart';
 import 'features/friends/invite_feed.dart';
@@ -61,6 +62,8 @@ Future<void> main() async {
   await loadCardAnimations();
   // Réglage des réactions BD relu avant le premier écran (#762).
   await loadReactionStickers();
+  // Réglages Sons et Vibrations relus avant le premier écran (#2244).
+  await loadFeedbackSettings();
   // Échéance du mode sans pub relue avant le premier écran : pas de bannière qui clignote au démarrage.
   await AdFreeService.instance.load();
   // Ancien pseudo en ligne repris par le profil, une seule fois (#1634).

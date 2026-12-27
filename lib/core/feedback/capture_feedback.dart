@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../audio/sounds.dart';
+import '../services/feedback_settings.dart';
 
 /// Retour tactile et sonore d'une capture (#913).
 ///
@@ -25,11 +26,13 @@ class CaptureFeedback {
     // Le retour haptique n'est pas disponible partout (ex. tests sans binding) : jamais bloquant.
     try {
       if (!special) {
-        await vibrate();
+        if (vibrationEnabled.value) await vibrate();
         return;
       }
-      await vibrate();
-      await pulse();
+      if (vibrationEnabled.value) {
+        await vibrate();
+        await pulse();
+      }
       await playSound(Sfx.capture);
     } catch (e) {
       debugPrint('Retour de capture indisponible : $e');

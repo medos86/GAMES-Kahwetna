@@ -1,9 +1,9 @@
 // Toggle de la main Rami (#2211) : une ou deux rangées, choix mémorisé.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/services/feedback_settings.dart';
 import '../../core/strings.dart';
 import '../../core/theme/comic_palette.dart';
 import 'rami_hand_speed_dial.dart';
@@ -43,7 +43,7 @@ class RamiHandRowsToggle extends StatelessWidget {
           key: const Key('ramiRowsToggle'),
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            HapticFeedback.selectionClick();
+            selectionHaptic();
             onTap();
           },
           child: Container(
