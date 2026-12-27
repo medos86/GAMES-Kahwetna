@@ -12,6 +12,8 @@ import '../../game/common.dart';
 /// Logique commune aux deux contrôleurs de Chkobba : solo (IA) et en ligne (#1570).
 /// Ce qui diffère (adversaire, sauvegarde, manche suivante) passe par les méthodes abstraites.
 
+/// Pause avant le ramassage des dernières cartes du tapis (#2250).
+const Duration chkobbaSweepDelay = Duration(milliseconds: 600);
 const Duration chkobbaHayaDuration = Duration(milliseconds: 1000);
 const Duration chkobbaMissedBlinkInterval = Duration(milliseconds: 150);
 const int chkobbaMissedBlinkToggles = 8;
@@ -591,6 +593,12 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
           _dealt = true;
           _update();
         });
+      } else if (state.table.isNotEmpty && state.lastCapturer != null) {
+        // Les cartes restantes partent au dernier preneur, sous les yeux (#2250).
+        replaceTimer(chkobbaSweepDelay, () {
+          if (_motionCount > 0) return;
+          _sweepTable();
+        });
       } else {
         replaceTimer(const Duration(milliseconds: 1500), () {
           if (_motionCount > 0) return;
@@ -611,6 +619,23 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
 
     if (!isOpponentThinking) return;
     scheduleOpponentTurn();
+  }
+
+  /// Ramasse le tapis avant le décompte : mêmes points que [scoreRound], qui
+  /// fait sinon ce transfert au moment d'afficher le tableau (#2250).
+  void _sweepTable() {
+    final taker = _game.lastCapturer!;
+    _litCaptureIds = {for (final c in _game.table) c.id};
+    _game = _game.copyWith(
+      won: {
+        ..._game.won,
+        taker: [..._game.won[taker]!, ..._game.table],
+      },
+      table: [],
+    );
+    Sounds.play(Sfx.place);
+    _update();
+    _litCaptureIds = const {};
   }
 
   @override
