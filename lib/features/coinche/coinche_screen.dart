@@ -82,10 +82,23 @@ class CoincheScreen extends StatefulWidget {
 class _CoincheScreenState extends State<CoincheScreen>
     with CardMotionMixin<CoincheScreen> {
   // Avatars des 4 sièges, indexés par Seat (issue #554) ; 0 = joueur.
-  List<String> _avatarIds = [defaultAvatar.id, ...tableAiAvatarIds];
+  // Portés par le contrôleur pour être sauvegardés avec la partie (#1027).
+  List<String> get _avatarIds =>
+      _controller.avatarIds ?? [defaultAvatar.id, ...tableAiAvatarIds];
+
+  // Prénoms tirés au hasard tant que les avatars ne sont pas connus (#770).
+  final Map<Seat, String> _fallbackNames =
+      pickCoincheOpponentNames(math.Random());
 
   // Prénoms des adversaires : pseudo fixe de l'avatar de chaque siège (#770).
-  Map<Seat, String> _seatNames = pickCoincheOpponentNames(math.Random());
+  Map<Seat, String> get _seatNames {
+    final ids = _controller.avatarIds;
+    if (ids == null) return _fallbackNames;
+    return {
+      for (final seat in const [Seat.north, Seat.west, Seat.east])
+        seat: pseudoForAvatar(ids[seat.index]),
+    };
+  }
 
   // Pseudo du joueur (sud), tiré du profil local, « Toi » par défaut (#838).
   String _myName = 'Toi';
@@ -135,16 +148,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     super.initState();
     InterstitialService.instance.preload();
     loadGameAvatars(seats: 4).then((ids) {
-      if (mounted) {
-        setState(() {
-          _avatarIds = ids;
-          _seatNames = {
-            Seat.north: pseudoForAvatar(ids[Seat.north.index]),
-            Seat.west: pseudoForAvatar(ids[Seat.west.index]),
-            Seat.east: pseudoForAvatar(ids[Seat.east.index]),
-          };
-        });
-      }
+      if (mounted) _controller.seatAvatars(ids);
     });
     loadProfile().then((profile) {
       if (mounted && profile.name.trim().isNotEmpty) {

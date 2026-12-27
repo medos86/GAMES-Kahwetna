@@ -63,6 +63,19 @@ class CoincheController extends PersistentGameController {
   Timer? _fxTimer;
   int _fxSerial = 0;
 
+  List<String>? _avatarIds;
+
+  /// Avatars des 4 sièges (indexés par Seat), null tant qu'ils ne sont pas tirés.
+  List<String>? get avatarIds => _avatarIds;
+
+  /// Tirage de l'écran : ignoré si des avatars sont déjà là (partie reprise, #1027).
+  void seatAvatars(List<String> drawn) {
+    final kept = _avatarIds;
+    // Le siège du joueur suit toujours le profil courant.
+    _avatarIds = kept == null ? drawn : [drawn.first, ...kept.skip(1)];
+    notifyListeners();
+  }
+
   CoincheMatch get match => _match;
   RoundState get round => _round;
 
@@ -300,12 +313,21 @@ class CoincheController extends PersistentGameController {
   @override
   Map<String, dynamic>? snapshot() => _match.winner != null
       ? null
-      : {'match': _match.toJson(), 'round': _round.toJson()};
+      : {
+          'match': _match.toJson(),
+          'round': _round.toJson(),
+          if (_avatarIds != null) 'avatars': _avatarIds,
+        };
 
   @override
   void applySnapshot(Map<String, dynamic> json) {
     _match = CoincheMatch.fromJson(json['match'] as Map<String, dynamic>);
     _round = RoundState.fromJson(json['round'] as Map<String, dynamic>);
+    final saved = (json['avatars'] as List<dynamic>?)?.cast<String>().toList();
+    if (saved != null && saved.length == Seat.values.length) {
+      // Le joueur garde l'avatar de son profil s'il est déjà connu.
+      _avatarIds = [_avatarIds?.first ?? saved.first, ...saved.skip(1)];
+    }
     _clearCallFx();
   }
 
