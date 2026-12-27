@@ -58,6 +58,10 @@ BidAction chooseBid(
   }
 
   final hand = round.hands[seat]!;
+  // Difficile : avec une main complète, on simule.
+  if (level == AiLevel.difficile && hand.length == handSize) {
+    return _mcBid(round, seat);
+  }
   Suit? bestSuit;
   var bestStrength = 0;
   for (final suit in _suits) {
@@ -185,6 +189,11 @@ BidAction chooseCounterBid(
   final contract = round.contract;
   if (contract == null || round.phase != CoinchePhase.bidding) {
     return const PassBid();
+  }
+  if (level == AiLevel.difficile &&
+      round.hands[seat]?.length == handSize &&
+      contract.value >= minBid) {
+    return _mcCounter(round, seat);
   }
   final hand = round.hands[seat] ?? const <CoincheCard>[];
   final mode = contract.mode;
@@ -338,7 +347,21 @@ String chooseCard(
     return moves[(draw() * moves.length).floor()].id;
   }
 
-  final mode = contract.mode;
+  final simple = _heuristicCard(round, seat, level);
+  if (level == AiLevel.difficile && _completeDeal(round)) {
+    return _mcCard(round, seat, simple);
+  }
+  return simple;
+}
+
+/// Jeu simple : règles de bon sens, sans simulation.
+String _heuristicCard(
+  RoundState round,
+  Seat seat, [
+  AiLevel level = AiLevel.moyen,
+]) {
+  final moves = legalCards(round, seat);
+  final mode = round.contract!.mode;
   int compare(CoincheCard a, CoincheCard b) {
     final byPoints = cardPoints(a, mode) - cardPoints(b, mode);
     return byPoints != 0 ? byPoints : _power(a, mode) - _power(b, mode);
