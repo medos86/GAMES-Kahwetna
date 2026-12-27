@@ -42,8 +42,21 @@ CoincheRank rankFromLabel(String label) =>
 const Object _unset = Object();
 
 const firstDealer = Seat.east;
-const minBid = 80;
+// Règles tunisiennes (https://9hiwa.tn/rules/belote).
+const minBid = 90;
 const maxBid = 160;
+
+/// Plafond avec le roi et la dame d'atout en main (170 et 180).
+const maxBeloteBid = 180;
+
+/// Valeur de l'annonce « Capot » : les huit plis. C'est aussi ses points.
+const capotBid = 500;
+
+/// Points de la défense quand un capot annoncé chute.
+const capotFailPoints = 410;
+
+/// Points d'une donne hors capot, après arrondi.
+const roundedCardPoints = 160;
 const handSize = 8;
 const totalCardPoints = 162;
 const capotPoints = 250;
@@ -52,7 +65,7 @@ const dixDeDerPoints = 10;
 const bidThreshold = 36;
 
 /// Difficile : seuil abaissé (sait gérer ses atouts, voir règle des trois atouts).
-const difficileBidThreshold = 32;
+const difficileBidThreshold = 34;
 
 const trumpOrder = [
   CoincheRank.seven,

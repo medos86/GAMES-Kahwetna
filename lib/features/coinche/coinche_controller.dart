@@ -132,8 +132,23 @@ class CoincheController extends PersistentGameController {
         teamOf(contract.seat) == Team.ns;
   }
 
+  /// Valeurs proposées : 170 et 180 seulement avec la belote de la couleur choisie.
+  List<int> get bidValues {
+    final mode = _choiceMode;
+    final belote = mode != null && holdsBelote(_round.hands[Seat.south]!, mode);
+    return [
+      for (var v = minBid; v <= (belote ? maxBeloteBid : maxBid); v += 10) v,
+      capotBid,
+    ];
+  }
+
+  bool canChooseValue(int value) =>
+      value >= minValue && (_round.contract?.multiplier ?? 1) == 1;
+
   void setChoiceMode(Suit mode) {
     _choiceMode = mode;
+    final value = _choiceValue;
+    if (value != null && !bidValues.contains(value)) _choiceValue = null;
     notifyListeners();
   }
 

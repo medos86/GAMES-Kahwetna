@@ -370,6 +370,7 @@ const Map<String, String> enTexts = {
   'coincheContre': 'doubled',
   'coincheBids': 'Bidding',
   'coincheBelote': 'belote',
+  'coincheCapotBid': 'Capot',
   'coincheWin': 'Victory!',
   'coincheDefeat': 'Defeat',
   'coincheCapot': 'Capot!',

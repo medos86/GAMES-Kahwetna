@@ -168,7 +168,8 @@ class _SummaryDialog extends StatelessWidget {
         ? ' ×${summary.contract.multiplier}'
         : '';
     final suit = coincheSuitSymbol(summary.contract.mode);
-    final contract = '${summary.contract.value} $suit$multiplier';
+    final contract =
+        '${coincheValueText(summary.contract.value)} $suit$multiplier';
     final contractTeam = teamOf(summary.contract.seat);
     final subtitle = '$contract · ${_teamLabel[contractTeam]}';
     // Manche gagnée : équipe du contrat si réussi, l'autre sinon (#526).

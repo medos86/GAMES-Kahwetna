@@ -1,4 +1,5 @@
 // Animation BD des annonces de la Belote : passe, valeur, contre (#2102).
+import 'coinche_bid_summary.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,7 @@ String coincheCallLabel(BidAction call) => switch (call) {
       ContreBid() => 'Contre !',
       SurcoincheBid() => 'Surcoinche !',
       ValueBid(:final value, :final mode) =>
-        '$value ${coincheSuitSymbol(mode)}',
+        '${coincheValueText(value)} ${coincheSuitSymbol(mode)}',
     };
 
 /// Position du tampon d'une annonce, près de la place de son auteur (#2102).

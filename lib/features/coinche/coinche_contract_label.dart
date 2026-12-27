@@ -1,4 +1,5 @@
 // Libellé de l'annonce en cours de la Belote (issue #774).
+import 'coinche_bid_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../game/coinche.dart';
@@ -17,7 +18,7 @@ String coincheBidderContractLabel(
       : (contract.seat == Seat.south ? t('coincheYou') : contract.seat.name);
   final suit = coincheSuitSymbol(contract.mode);
   return tf('coincheCurrent', {
-    'v': '${contract.value}',
+    'v': coincheValueText(contract.value),
     'suit': suit,
     'bidder': bidder,
   });
@@ -48,4 +49,4 @@ Color coincheBidderRingColor(Seat bidder) {
 /// Taux de l'annonce en cours (#1186) : le pseudo est remplacé par l'avatar de l'annonceur.
 String coincheContractValueLabel(Contract? contract) => contract == null
     ? 'Aucune annonce'
-    : 'Actuel : ${contract.value} ${coincheSuitSymbol(contract.mode)}';
+    : 'Actuel : ${coincheValueText(contract.value)} ${coincheSuitSymbol(contract.mode)}';

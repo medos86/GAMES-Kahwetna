@@ -253,7 +253,7 @@ class _SeatInfo extends StatelessWidget {
 String coincheContractLabel(Contract contract) {
   final mult = contract.multiplier > 1 ? ' ×${contract.multiplier}' : '';
   final team = teamOf(contract.seat) == Team.ns ? 'Nous' : 'Eux';
-  return '${contract.value} ${coincheSuitSymbol(contract.mode)}$mult · $team';
+  return '${coincheValueText(contract.value)} ${coincheSuitSymbol(contract.mode)}$mult · $team';
 }
 
 class _TrickArea extends StatelessWidget {

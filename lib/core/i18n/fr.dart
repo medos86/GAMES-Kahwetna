@@ -376,6 +376,7 @@ const Map<String, String> frTexts = {
   'coincheContre': 'contré',
   'coincheBids': 'Enchères',
   'coincheBelote': 'belote',
+  'coincheCapotBid': 'Capot',
   'coincheWin': 'Victoire !',
   'coincheDefeat': 'Défaite',
   'coincheCapot': 'Capot !',

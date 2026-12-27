@@ -117,7 +117,7 @@ void main() {
       round = placeBid(
         round,
         Seat.south,
-        const ValueBid(80, Suit.deniers),
+        const ValueBid(90, Suit.deniers),
       );
       round = placeBid(round, Seat.west, const PassBid());
       round = placeBid(round, Seat.north, const PassBid());
@@ -134,7 +134,7 @@ void main() {
         round = placeBid(
           round,
           Seat.south,
-          const ValueBid(80, Suit.deniers),
+          const ValueBid(90, Suit.deniers),
         );
         round = placeBid(round, Seat.west, const PassBid());
         // Nord est dans l'équipe du preneur : contre refusé.
@@ -309,7 +309,7 @@ void main() {
     });
 
     test(
-      'chute contrée avec belote : la défense reçoit 162 + belote + valeur × 2',
+      'chute contrée avec belote : la défense reçoit (160 + valeur) × 2 + belote',
       () {
         final round = makeRound(
           phase: CoinchePhase.done,
@@ -328,7 +328,8 @@ void main() {
         final result = scoreRound(round)!;
         expect(result.made, isFalse);
         expect(result.capot, isFalse);
-        expect(result.awarded[Team.ew], totalCardPoints + belotePoints + 200);
+        expect(result.awarded[Team.ew],
+            (roundedCardPoints + 100) * 2 + belotePoints);
         expect(result.awarded[Team.ns], 0);
       },
     );
@@ -513,7 +514,7 @@ void main() {
     });
 
     test('surenchère quand la force de la main justifie le minimum (#730)', () {
-      // Même main face à un contrat de 80 : minimum 90, valeur justifiée 90.
+      // Même main face à un contrat de 90 : minimum 100, valeur justifiée 100.
       final hand = [
         card(Suit.coupes, CoincheRank.valet),
         card(Suit.coupes, CoincheRank.nine),
@@ -523,19 +524,19 @@ void main() {
         hands: {Seat.south: hand},
         contract: Contract(
           seat: Seat.west,
-          value: 80,
+          value: 90,
           mode: Suit.coupes,
           multiplier: 1,
         ),
       );
       final action = chooseBid(round, Seat.south, AiLevel.moyen);
       expect(action, isA<ValueBid>());
-      expect((action as ValueBid).value, 90);
+      expect((action as ValueBid).value, 100);
     });
 
     test('difficile annonce avec une force de 32 (moyen passe, #730)', () {
       // Valet 20 + neuf 14 + sept 0 = 34 à trois atouts : entre le seuil difficile (32)
-      // et le seuil moyen (36). Pas de contrat : la valeur justifiée est 80.
+      // et le seuil moyen (36). Pas de contrat : la valeur justifiée est 90.
       final hand = [
         card(Suit.coupes, CoincheRank.valet),
         card(Suit.coupes, CoincheRank.nine),
@@ -548,7 +549,7 @@ void main() {
       );
       final action = chooseBid(round, Seat.south, AiLevel.difficile);
       expect(action, isA<ValueBid>());
-      expect((action as ValueBid).value, 80);
+      expect((action as ValueBid).value, 90);
     });
   });
 
