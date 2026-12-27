@@ -224,6 +224,7 @@ const Map<String, String> frTexts = {
   'welcomeEdit': 'Modifier',
   'profileSection': 'Profil',
   'profileName': 'Pseudo',
+  'pseudoLocked': 'Pseudo définitif',
   'profileSave': 'Enregistrer',
   'profileChangeAvatar': 'Changer d\'avatar',
   'pickerTitle': 'Choisis ton avatar',
@@ -233,8 +234,7 @@ const Map<String, String> frTexts = {
   'pickerTaken': 'Pris',
   'avatarUpdated': 'Avatar mis à jour',
   'setupTitle': 'Bienvenue ! Comment tu t\'appelles ?',
-  'setupBody':
-      'Choisis ton pseudo. Tu pourras le changer plus tard dans Profil.',
+  'setupBody': 'Choisis bien ton pseudo : il est définitif.',
   'setupStart': 'Commencer',
   'menuOpenProfile': 'Ouvrir mon profil',
   'pickerCancel': 'Annuler',

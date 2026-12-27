@@ -5,7 +5,7 @@ import 'package:kahwetne/widgets/avatar_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Issue #547 : pseudo modifiable et validé, avatar cliquable.
+/// Issue #547 : pseudo définitif (#2243) et validé, avatar cliquable.
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({
@@ -28,23 +28,39 @@ void main() {
     expect(find.text('Sfaxi_Lion'), findsOneWidget);
   });
 
-  testWidgets('pseudo invalide : erreur, rien de sauvé', (tester) async {
+  testWidgets('pseudo déjà saisi : lecture seule, avec cadenas', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Enregistrer'), findsNothing);
+    expect(find.text('Pseudo définitif'), findsOneWidget);
+    expect(find.byIcon(Icons.lock), findsOneWidget);
+  });
+
+  testWidgets('sans pseudo : un nom invalide est refusé', (tester) async {
+    SharedPreferences.setMockInitialValues({profileAvatarPrefsKey: 'lion'});
     await pump(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ab');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(find.textContaining('trop court'), findsOneWidget);
-    expect((await loadProfile()).name, 'Sfaxi_Lion');
+    expect((await loadProfile()).name, '');
   });
 
-  testWidgets('un pseudo valide est sauvegardé', (tester) async {
+  testWidgets('sans pseudo : la première saisie est sauvée puis verrouillée', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({profileAvatarPrefsKey: 'lion'});
     await pump(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Tigre_Brave');
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect((await loadProfile()).name, 'Tigre_Brave');
+    expect(find.byType(TextField), findsNothing);
   });
 
   testWidgets('tap sur l\'avatar ouvre la grille, Valider sauvegarde', (

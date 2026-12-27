@@ -12,8 +12,8 @@ import '../../widgets/pressable.dart';
 import 'avatar_picker.dart';
 import 'pseudo_messages.dart';
 
-/// Section « Profil » des Paramètres (issue #547) : pseudo éditable, avatar cliquable
-/// qui ouvre la grille de choix (issue #548).
+/// Section « Profil » (issue #547) : avatar cliquable qui ouvre la grille de choix (#548).
+/// Le pseudo est définitif (#2243) : il n'est saisissable que tant qu'il est vide.
 class ProfileSection extends StatefulWidget {
   const ProfileSection({super.key});
 
@@ -46,7 +46,7 @@ class _ProfileSectionState extends State<ProfileSection> {
 
   Future<void> _save() async {
     final profile = _profile;
-    if (profile == null) return;
+    if (profile == null || profile.name.isNotEmpty) return;
     final name = _controller.text.trim();
     final error = validatePseudo(name);
     if (error != null) {
@@ -109,21 +109,63 @@ class _ProfileSectionState extends State<ProfileSection> {
               ),
             ),
             const SizedBox(width: 16),
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                maxLength: pseudoMaxLength,
-                decoration: InputDecoration(
-                  labelText: Strings.profileName,
-                  errorText: _error,
-                  counterText: '',
+            if (profile.name.isEmpty) ...[
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  maxLength: pseudoMaxLength,
+                  decoration: InputDecoration(
+                    labelText: Strings.profileName,
+                    helperText: Strings.pseudoLocked,
+                    errorText: _error,
+                    counterText: '',
+                  ),
+                  onEditingComplete: () => _save(),
                 ),
-                onEditingComplete: () => _save(),
               ),
-            ),
-            TextButton(
-              onPressed: () => _save(),
-              child: Text(Strings.profileSave),
+              TextButton(
+                onPressed: () => _save(),
+                child: Text(Strings.profileSave),
+              ),
+            ] else
+              Expanded(child: _LockedName(name: profile.name)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Pseudo en lecture seule, avec un cadenas (#2243).
+class _LockedName extends StatelessWidget {
+  const _LockedName({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name,
+          key: const Key('profile-name'),
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 22,
+            color: ComicPalette.ink,
+          ),
+        ),
+        Row(
+          children: [
+            const Icon(Icons.lock, size: 14, color: ComicPalette.ink),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                Strings.pseudoLocked,
+                style: const TextStyle(fontSize: 12, color: ComicPalette.ink),
+              ),
             ),
           ],
         ),
