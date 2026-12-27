@@ -2,9 +2,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/app/fresh_start.dart';
 import '../../core/i18n/app_language.dart';
-
-import '../../core/services/profile_store.dart';
+import '../../core/services/local_data.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
@@ -19,11 +19,12 @@ Future<void> deleteMyAccount() async {
   await FirebaseAuth.instance.signOut();
 }
 
-/// Demande confirmation, supprime le compte, puis revient à l'accueil.
-/// Renvoie true si le compte a été supprimé.
+/// Demande confirmation, supprime le compte, efface les données locales, puis
+/// repart sur l'écran du pseudo. Renvoie true si le compte a été supprimé.
 Future<bool> confirmAndDeleteAccount(
   BuildContext context, {
   AccountDeleter deleter = deleteMyAccount,
+  Future<void> Function() clearData = clearPlayerData,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -41,12 +42,8 @@ Future<bool> confirmAndDeleteAccount(
     );
     return false;
   }
-  await clearProfile();
-  if (!context.mounted) return true;
-  await _showMessage(context, t('deleteDone'));
-  if (context.mounted) {
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
+  await clearData();
+  onFreshStart?.call();
   return true;
 }
 

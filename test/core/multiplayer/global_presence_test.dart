@@ -68,6 +68,16 @@ void main() {
       expect(store.ops.where((o) => o.endsWith('=online')), hasLength(2));
     });
 
+    test('detach cesse de publier sans rien écrire', () async {
+      final store = _FakeStore();
+      final presence = GlobalPresence(store: store, uid: 'abc');
+      await presence.start();
+      await presence.detach();
+      store.setConnected(true);
+      await Future<void>.delayed(Duration.zero);
+      expect(store.ops, isEmpty);
+    });
+
     test('stop passe hors ligne et ne réagit plus', () async {
       final store = _FakeStore();
       final presence = GlobalPresence(store: store, uid: 'abc');

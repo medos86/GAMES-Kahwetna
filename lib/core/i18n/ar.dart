@@ -269,7 +269,6 @@ const Map<String, String> arTexts = {
   'invitesEmpty': 'لا توجد دعوات معلّقة.',
   'inviteJoin': 'انضمام',
   'deleteFailed': 'تعذّر حذف الحساب حاليًا. حاول مرة أخرى.',
-  'deleteDone': 'تم حذف حسابك.',
   'deleteTitle': 'حذف حسابي؟',
   'deleteBody': 'سيتم مسح أصدقائك ودعواتك وبيانات ألعابك. هذا الإجراء نهائي.',
   'deleteConfirm': 'الحذف نهائيًا',
