@@ -1,7 +1,7 @@
 // Tests de la durée de vie des documents temporaires (issue #1941).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { deleteExpiredData, FRIEND_REQUEST_TTL_MS, AD_REWARD_TTL_MS } = require('../expiry');
+const { deleteExpiredData, FRIEND_REQUEST_TTL_MS, AD_REWARD_TTL_MS, LEDGER_TTL_MS } = require('../expiry');
 
 const NOW = 1_000_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -55,7 +55,7 @@ test('supprime ce qui a dépassé sa durée de vie et garde le reste', async () 
 
   const counts = await deleteExpiredData(db, NOW, (ms) => ms);
 
-  assert.deepEqual(counts, { invites: 1, friendRequests: 1, rateLimits: 1, adRewards: 1, holds: 1 });
+  assert.deepEqual(counts, { invites: 1, friendRequests: 1, rateLimits: 1, adRewards: 1, ledger: 0, holds: 1 });
   assert.deepEqual([...db.store.keys()].filter((k) => k.endsWith('vieille')), []);
   assert.equal(db.store.has('rateLimits/a_invite'), false);
   assert.deepEqual(db.store.get('wallets/a'), { balance: 30, hold: null });
@@ -69,4 +69,16 @@ test('supprime plus d\'un lot de 400 documents', async () => {
   const counts = await deleteExpiredData(db, NOW, (ms) => ms);
   assert.equal(counts.adRewards, 901);
   assert.equal(db.store.size, 0);
+});
+
+test('historique des pièces : 60 jours gardés, solde intact', async () => {
+  const db = fakeDb({
+    'wallets/a': { balance: 30 },
+    'wallets/a/ledger/vieille': { createdAt: NOW - LEDGER_TTL_MS - 1 },
+    'wallets/a/ledger/limite': { createdAt: NOW - LEDGER_TTL_MS },
+  });
+  const counts = await deleteExpiredData(db, NOW, (ms) => ms);
+  assert.equal(counts.ledger, 1);
+  assert.deepEqual([...db.store.keys()], ['wallets/a', 'wallets/a/ledger/limite']);
+  assert.equal(db.store.get('wallets/a').balance, 30);
 });
