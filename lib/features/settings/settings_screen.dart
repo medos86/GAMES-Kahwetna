@@ -1,23 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n/app_language.dart';
-import '../../core/legal/legal_texts.dart';
 import '../../core/services/card_animations.dart';
 import '../../core/services/feedback_settings.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/game_style.dart';
 import '../../widgets/comic/comic_back_leading.dart';
-import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic/halftone_overlay.dart';
-import '../terms/legal_screen.dart';
 import 'account_deletion.dart';
 import 'profile_section.dart';
+import 'settings_about.dart';
+import 'settings_rows.dart';
 
-/// Écran Paramètres (issue #116) : langue et animations de cartes, ainsi que le profil. Accessible depuis le bouton Configuration du menu principal.
+/// Écran Paramètres (issue #116). Accessible depuis le bouton Configuration du menu principal.
 /// Le choix est sauvegardé et appliqué tout de suite.
 ///
-/// Réglages regroupés par thème (issue #636) : Profil, Compte, Affichage.
+/// Réglages regroupés par thème (#636, #2245) : Profil, Son, Affichage, Aide, Compte.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -63,126 +62,73 @@ class SettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   children: [
                     // Profil en tête des réglages (#547) : pseudo et avatar.
-                    const ProfileSection(),
-                    const SizedBox(height: 24),
-                    _SettingsGroup(
-                      title: 'Compte',
-                      children: [
-                        _SettingRow(
-                          label: 'Supprimer mon compte',
-                          trailing: TextButton(
-                            key: const Key('delete-account'),
-                            onPressed: () => confirmAndDeleteAccount(context),
-                            child: const Text(
-                              'Supprimer',
-                              style: TextStyle(
-                                color: ComicPalette.dangerRed,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
+                    SettingsGroup(
+                      title: t('profileSection'),
+                      children: const [
+                        Padding(
+                          padding: EdgeInsets.all(12),
+                          child: ProfileSection(showTitle: false),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    _SettingsGroup(
+                    SettingsGroup(
+                      title: t('settingsAudio'),
+                      children: [
+                        SettingsSwitchRow(
+                          icon: Icons.volume_up,
+                          label: t('settingsSound'),
+                          setting: soundEnabled,
+                          onChanged: setSoundEnabled,
+                          switchKey: const Key('settings-sound'),
+                        ),
+                        SettingsSwitchRow(
+                          icon: Icons.vibration,
+                          label: t('settingsVibration'),
+                          setting: vibrationEnabled,
+                          onChanged: setVibrationEnabled,
+                          switchKey: const Key('settings-vibration'),
+                        ),
+                      ],
+                    ),
+                    SettingsGroup(
                       title: t('settingsDisplay'),
                       children: [
-                        _SettingRow(
-                          label: t('settingsLanguage'),
-                          trailing: SegmentedButton<AppLanguage>(
-                            showSelectedIcon: false,
-                            style: SegmentedButton.styleFrom(
-                              backgroundColor: ComicPalette.paper,
-                              foregroundColor: ComicPalette.ink,
-                              selectedBackgroundColor: ComicPalette.yellow,
-                              selectedForegroundColor: ComicPalette.ink,
-                              side: const BorderSide(
-                                color: ComicPalette.ink,
-                                width: 2,
-                              ),
-                              textStyle: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            segments: [
-                              ButtonSegment(
-                                value: AppLanguage.fr,
-                                label: Text(t('langFrench')),
-                              ),
-                              ButtonSegment(
-                                value: AppLanguage.en,
-                                label: Text(t('langEnglish')),
-                              ),
-                              ButtonSegment(
-                                value: AppLanguage.ar,
-                                label: Text(t('langArabic')),
-                              ),
-                            ],
-                            selected: {language},
-                            onSelectionChanged: (selection) =>
-                                setLanguage(selection.first),
-                          ),
-                        ),
-                        _SettingRow(
-                          label: t('settingsSound'),
-                          trailing: ValueListenableBuilder<bool>(
-                            valueListenable: soundEnabled,
-                            builder: (context, on, _) => Switch(
-                              key: const Key('settings-sound'),
-                              value: on,
-                              onChanged: setSoundEnabled,
-                            ),
-                          ),
-                        ),
-                        _SettingRow(
-                          label: t('settingsVibration'),
-                          trailing: ValueListenableBuilder<bool>(
-                            valueListenable: vibrationEnabled,
-                            builder: (context, on, _) => Switch(
-                              key: const Key('settings-vibration'),
-                              value: on,
-                              onChanged: setVibrationEnabled,
-                            ),
-                          ),
-                        ),
                         // Animations de cartes (#224) : activées par défaut (#900).
-                        _SettingRow(
+                        SettingsSwitchRow(
+                          icon: Icons.style,
                           label: t('settingsCardAnimations'),
-                          trailing: ValueListenableBuilder<bool>(
-                            valueListenable: cardAnimations,
-                            builder: (context, on, _) => Switch(
-                              value: on,
-                              onChanged: setCardAnimations,
-                            ),
-                          ),
+                          setting: cardAnimations,
+                          onChanged: setCardAnimations,
                         ),
                         // Réactions BD à côté des avatars (#762) : activées par défaut.
-                        _SettingRow(
+                        SettingsSwitchRow(
+                          icon: Icons.emoji_emotions_outlined,
                           label: t('settingsReactionStickers'),
-                          trailing: ValueListenableBuilder<bool>(
-                            valueListenable: reactionStickers,
-                            builder: (context, on, _) => Switch(
-                              value: on,
-                              onChanged: setReactionStickers,
-                            ),
-                          ),
+                          setting: reactionStickers,
+                          onChanged: setReactionStickers,
+                        ),
+                        SettingsRow(
+                          icon: Icons.language,
+                          label: t('settingsLanguage'),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                          child: _LanguagePicker(language: language),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    _SettingsGroup(
-                      title: t('legalSection'),
+                    const AboutSection(),
+                    // Compte en dernier : action rare et définitive.
+                    SettingsGroup(
+                      title: t('settingsAccount'),
                       children: [
-                        for (final doc in LegalDocument.values)
-                          _SettingRow(
-                            label: legalTitle(doc),
-                            trailing: TextButton(
-                              key: Key('settings-legal-${doc.name}'),
-                              onPressed: () => openLegal(context, doc),
-                              child: Text(t('legalOpen')),
-                            ),
-                          ),
+                        SettingsRow(
+                          key: const Key('delete-account'),
+                          icon: Icons.delete_outline,
+                          label: t('settingsDeleteAccount'),
+                          color: ComicPalette.dangerRed,
+                          onTap: () => confirmAndDeleteAccount(context),
+                        ),
                       ],
                     ),
                   ],
@@ -196,65 +142,31 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// Groupe de réglages : titre en capitales, puis les lignes dans une case BD (issue #636).
-class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.title, required this.children});
+/// Choix de la langue, sur toute la largeur.
+class _LanguagePicker extends StatelessWidget {
+  const _LanguagePicker({required this.language});
 
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title.toUpperCase(),
-          style: const TextStyle(
-            fontFamily: 'Bangers',
-            fontSize: 22,
-            letterSpacing: 1,
-            color: ComicPalette.ink,
-          ),
-        ),
-        const SizedBox(height: 8),
-        ComicPanel(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Ligne de réglage : au moins 48 px de haut, valeur à droite (règles UI de #116).
-class _SettingRow extends StatelessWidget {
-  const _SettingRow({required this.label, required this.trailing});
-
-  final String label;
-  final Widget trailing;
+  final AppLanguage language;
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: ComicPalette.ink,
-              ),
-            ),
-          ),
-          trailing,
-        ],
+    return SegmentedButton<AppLanguage>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        backgroundColor: ComicPalette.paper,
+        foregroundColor: ComicPalette.ink,
+        selectedBackgroundColor: ComicPalette.yellow,
+        selectedForegroundColor: ComicPalette.ink,
+        side: const BorderSide(color: ComicPalette.ink, width: 2),
+        textStyle: const TextStyle(fontWeight: FontWeight.w900),
       ),
+      segments: [
+        ButtonSegment(value: AppLanguage.fr, label: Text(t('langFrench'))),
+        ButtonSegment(value: AppLanguage.en, label: Text(t('langEnglish'))),
+        ButtonSegment(value: AppLanguage.ar, label: Text(t('langArabic'))),
+      ],
+      selected: {language},
+      onSelectionChanged: (selection) => setLanguage(selection.first),
     );
   }
 }
