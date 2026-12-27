@@ -43,7 +43,8 @@ CoincheRank rankFromLabel(String label) =>
 
 const Object _unset = Object();
 
-const firstDealer = Seat.east;
+/// Le joueur (sud) parle en premier : le donneur est à sa gauche.
+const firstDealer = Seat.west;
 // Règles tunisiennes (https://9hiwa.tn/rules/belote).
 const minBid = 90;
 const maxBid = 160;
@@ -78,18 +79,6 @@ const trumpOrder = [
   CoincheRank.ace,
   CoincheRank.nine,
   CoincheRank.valet,
-];
-
-/// Ordre des suites d'annonce (#1456) : 7, 8, 9, 10, valet, dame, roi, as.
-const sequenceOrder = [
-  CoincheRank.seven,
-  CoincheRank.eight,
-  CoincheRank.nine,
-  CoincheRank.ten,
-  CoincheRank.valet,
-  CoincheRank.dame,
-  CoincheRank.roi,
-  CoincheRank.ace,
 ];
 
 const plainOrder = [
@@ -272,8 +261,6 @@ class RoundState {
     required this.lastWinner,
     required this.belote,
     this.played = const <CoincheCard>[],
-    this.annonces = const {Team.ns: 0, Team.ew: 0},
-    this.annonced = const <Seat>{},
     this.lastTrick = const <Play>[],
   });
 
@@ -307,10 +294,6 @@ class RoundState {
         played: json['played'] == null
             ? const <CoincheCard>[]
             : _cardsFromJson(json['played']),
-        annonces: json['annonces'] == null
-            ? const {Team.ns: 0, Team.ew: 0}
-            : _teamCountsFromJson(json['annonces']),
-        annonced: _seatSetFromJson(json['annonced']),
         lastTrick: _playsFromJson(json['lastTrick']),
       );
 
@@ -330,12 +313,6 @@ class RoundState {
 
   /// Cartes des plis terminés (#440 : compte des atouts tombés). Vide si absent du JSON.
   final List<CoincheCard> played;
-
-  /// Points d'annonces (tierce, carrés...) par équipe (#1456). Ils comptent pour le contrat.
-  final Map<Team, int> annonces;
-
-  /// Sièges ayant déjà annoncé (une seule annonce par siège et par manche).
-  final Set<Seat> annonced;
 
   /// Dernier pli terminé, avec les sièges : sert à répondre aux appels du partenaire (#1472).
   /// Voyage dans l'état de manche déjà envoyé à chaque coup, sans requête réseau en plus.
@@ -357,8 +334,6 @@ class RoundState {
     Object? lastWinner = _unset,
     Object? belote = _unset,
     List<CoincheCard>? played,
-    Map<Team, int>? annonces,
-    Set<Seat>? annonced,
     List<Play>? lastTrick,
   }) {
     return RoundState(
@@ -378,8 +353,6 @@ class RoundState {
           identical(lastWinner, _unset) ? this.lastWinner : lastWinner as Seat?,
       belote: identical(belote, _unset) ? this.belote : belote as Team?,
       played: played ?? this.played,
-      annonces: annonces ?? this.annonces,
-      annonced: annonced ?? this.annonced,
       lastTrick: lastTrick ?? this.lastTrick,
     );
   }
@@ -402,8 +375,6 @@ class RoundState {
         'lastWinner': lastWinner?.name,
         'belote': belote?.name,
         'played': [for (final c in played) c.toJson()],
-        'annonces': _teamCountsToJson(annonces),
-        'annonced': [for (final s in annonced) s.name],
         'lastTrick': [for (final p in lastTrick) p.toJson()],
       };
 }
@@ -489,11 +460,6 @@ List<Play> _playsFromJson(Object? raw) {
   return [
     for (final p in raw as List) Play.fromJson(p as Map<String, dynamic>),
   ];
-}
-
-Set<Seat> _seatSetFromJson(Object? raw) {
-  if (raw == null) return const <Seat>{};
-  return {for (final n in raw as List) Seat.values.byName(n as String)};
 }
 
 List<CoincheCard> _cardsFromJson(Object? raw) => [

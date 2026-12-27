@@ -140,7 +140,7 @@ const gameEntries = <GameEntry>[
     edgeColor: Color(0xFF92264C),
     iconAsset: 'assets/icons/game_belote.svg',
     route: '/coinche',
-    targets: [500, 1000],
+    targets: [1000, 2000],
     defaultTarget: 1000,
     photoAsset: 'assets/images/mascots/belote.png',
     backgroundAsset: 'assets/images/game_bg/rays_belote.webp',

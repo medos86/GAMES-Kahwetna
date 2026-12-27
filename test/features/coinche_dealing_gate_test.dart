@@ -18,12 +18,12 @@ void main() {
       c.setDealing(true);
       expect(c.dealing, isTrue);
       expect(c.callsBusy, isTrue);
-      c.callBid(const PassBid()); // l'humain passe : tour de l'ouest
-      expect(c.round.turn, Seat.west);
+      c.callBid(const PassBid()); // l'humain passe : tour de l'est
+      expect(c.round.turn, Seat.east);
       // Seule l'animation de l'annonce de l'humain tourne : aucun bot ne joue.
       async.elapse(const Duration(seconds: 5));
-      expect(c.round.calls[Seat.west], isNull);
-      expect(c.round.turn, Seat.west);
+      expect(c.round.calls[Seat.east], isNull);
+      expect(c.round.turn, Seat.east);
       c.dispose();
     });
   });
@@ -37,7 +37,7 @@ void main() {
       expect(c.dealing, isFalse);
       expect(async.pendingTimers, isNotEmpty);
       async.elapse(const Duration(milliseconds: 900));
-      expect(c.round.calls[Seat.west], isNotNull);
+      expect(c.round.calls[Seat.east], isNotNull);
       c.dispose();
     });
   });

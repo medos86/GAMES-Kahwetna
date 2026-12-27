@@ -10,7 +10,7 @@ CoincheCard card(Suit suit, CoincheRank rank) =>
 
 /// Construit une manche précise, sans tirage aléatoire.
 RoundState makeRound({
-  Seat dealer = Seat.east,
+  Seat dealer = firstDealer,
   CoinchePhase phase = CoinchePhase.bidding,
   Map<Seat, List<CoincheCard>>? hands,
   Seat? turn,
@@ -45,7 +45,7 @@ RoundState makeRound({
 void main() {
   group('donne et sièges', () {
     test('dealRound distribue 8 cartes par siège, sans doublon', () {
-      final round = dealRound(Seat.east, () => 0.5);
+      final round = dealRound(firstDealer, () => 0.5);
       for (final seat in Seat.values) {
         expect(round.hands[seat], hasLength(handSize));
       }
@@ -94,18 +94,18 @@ void main() {
     test('jouer hors de son tour renvoie l\'instance reçue', () {
       final round = makeRound();
       expect(
-        identical(placeBid(round, Seat.west, const PassBid()), round),
+        identical(placeBid(round, Seat.east, const PassBid()), round),
         isTrue,
       );
     });
 
     test('quatre passes sans contrat : nouvelle donne (redeal)', () {
       var round = makeRound();
-      for (final seat in [Seat.south, Seat.west, Seat.north]) {
+      for (final seat in [Seat.south, Seat.east, Seat.north]) {
         round = placeBid(round, seat, const PassBid());
       }
       expect(round.phase, CoinchePhase.bidding);
-      round = placeBid(round, Seat.east, const PassBid());
+      round = placeBid(round, Seat.west, const PassBid());
       expect(round.phase, CoinchePhase.redeal);
       expect(round.turn, isNull);
     });
@@ -119,9 +119,9 @@ void main() {
         Seat.south,
         const ValueBid(90, Suit.deniers),
       );
-      round = placeBid(round, Seat.west, const PassBid());
-      round = placeBid(round, Seat.north, const PassBid());
       round = placeBid(round, Seat.east, const PassBid());
+      round = placeBid(round, Seat.north, const PassBid());
+      round = placeBid(round, Seat.west, const PassBid());
       expect(round.phase, CoinchePhase.playing);
       expect(round.turn, Seat.south);
       expect(round.contract?.seat, Seat.south);
@@ -136,15 +136,15 @@ void main() {
           Seat.south,
           const ValueBid(90, Suit.deniers),
         );
-        round = placeBid(round, Seat.west, const PassBid());
+        round = placeBid(round, Seat.east, const PassBid());
         // Nord est dans l'équipe du preneur : contre refusé.
         expect(
           identical(placeBid(round, Seat.north, const ContreBid()), round),
           isTrue,
         );
-        // Est est dans l'autre équipe : contre accepté.
+        // Ouest est dans l'autre équipe : contre accepté.
         final next = placeBid(round, Seat.north, const PassBid());
-        final contred = placeBid(next, Seat.east, const ContreBid());
+        final contred = placeBid(next, Seat.west, const ContreBid());
         expect(contred.contract?.multiplier, 2);
         expect(contred.turn, Seat.south);
       },
@@ -279,7 +279,7 @@ void main() {
       );
       final next = playCard(round, Seat.south, 'coupes-R');
       expect(next.belote, Team.ns);
-      expect(next.turn, Seat.west);
+      expect(next.turn, Seat.east);
       expect(next.hands[Seat.south], hasLength(2));
       // Un joueur hors tour ne peut pas jouer.
       expect(identical(playCard(round, Seat.west, 'coupes-R'), round), isTrue);
@@ -836,95 +836,6 @@ void main() {
     });
   });
 
-  group('annonces (#1456)', () {
-    test('suite de trois cartes de même couleur : tierce, 20 points', () {
-      final hand = [
-        card(Suit.coupes, CoincheRank.seven),
-        card(Suit.coupes, CoincheRank.eight),
-        card(Suit.coupes, CoincheRank.nine),
-      ];
-      expect(annonceValue(hand), 20);
-    });
-
-    test('suite de quatre et de cinq cartes : 50 puis 100 points', () {
-      final four = [
-        card(Suit.epees, CoincheRank.ten),
-        card(Suit.epees, CoincheRank.valet),
-        card(Suit.epees, CoincheRank.dame),
-        card(Suit.epees, CoincheRank.roi),
-      ];
-      final five = [...four, card(Suit.epees, CoincheRank.ace)];
-      expect(annonceValue(four), 50);
-      expect(annonceValue(five), 100);
-    });
-
-    test('carré de valets : 200 points, carré de 9 : 150, autre : 100', () {
-      final valets = [
-        for (final s in Suit.values) card(s, CoincheRank.valet),
-      ];
-      final neufs = [
-        for (final s in Suit.values) card(s, CoincheRank.nine),
-      ];
-      final rois = [
-        for (final s in Suit.values) card(s, CoincheRank.roi),
-      ];
-      expect(annonceValue(valets), 200);
-      expect(annonceValue(neufs), 150);
-      expect(annonceValue(rois), 100);
-    });
-
-    test('main sans suite ni carré : aucune annonce', () {
-      final hand = [
-        card(Suit.coupes, CoincheRank.seven),
-        card(Suit.epees, CoincheRank.eight),
-      ];
-      expect(annonceValue(hand), 0);
-    });
-
-    test('declareAnnonce ajoute à l\'équipe une seule fois par siège', () {
-      final hand = [
-        card(Suit.coupes, CoincheRank.seven),
-        card(Suit.coupes, CoincheRank.eight),
-        card(Suit.coupes, CoincheRank.nine),
-      ];
-      final round = makeRound(
-        phase: CoinchePhase.playing,
-        turn: Seat.south,
-        hands: {Seat.south: hand},
-        contract: Contract(
-          seat: Seat.west,
-          value: 80,
-          mode: Suit.coupes,
-          multiplier: 1,
-        ),
-      );
-      final once = declareAnnonce(round, Seat.south);
-      final twice = declareAnnonce(once, Seat.south);
-      expect(once.annonces[Team.ns], 20);
-      expect(identical(twice, once), isTrue);
-    });
-
-    test('une annonce compte pour réussir le contrat', () {
-      RoundState done(int annonce) {
-        final round = makeRound(
-          phase: CoinchePhase.done,
-          contract: Contract(
-            seat: Seat.south,
-            value: 80,
-            mode: Suit.coupes,
-            multiplier: 1,
-          ),
-          pointsWon: {Team.ns: 60, Team.ew: 102},
-          tricksWon: {Team.ns: 4, Team.ew: 4},
-        );
-        return round.copyWith(annonces: {Team.ns: annonce, Team.ew: 0});
-      }
-
-      expect(scoreRound(done(0))!.made, isFalse);
-      expect(scoreRound(done(20))!.made, isTrue);
-    });
-  });
-
   group('appels au partenaire (#1457)', () {
     final contract = Contract(
       seat: Seat.west,
@@ -1008,52 +919,6 @@ void main() {
       );
       final move = chooseCard(round, Seat.south, false, null, level);
       expect(move, dix.id);
-    });
-  });
-
-  group('annonce du joueur humain (#1473)', () {
-    final hand = [
-      card(Suit.coupes, CoincheRank.seven),
-      card(Suit.coupes, CoincheRank.eight),
-      card(Suit.coupes, CoincheRank.nine),
-    ];
-    final playing = Contract(
-      seat: Seat.west,
-      value: 80,
-      mode: Suit.coupes,
-      multiplier: 1,
-    );
-
-    test('le joueur peut annoncer à son tour, au premier pli', () {
-      final round = makeRound(
-        phase: CoinchePhase.playing,
-        turn: Seat.south,
-        hands: {Seat.south: hand},
-        contract: playing,
-      );
-      expect(canDeclareAnnonce(round, Seat.south), isTrue);
-      final after = declareAnnonce(round, Seat.south);
-      expect(canDeclareAnnonce(after, Seat.south), isFalse);
-      expect(after.annonces[Team.ns], 20);
-    });
-
-    test('pas d\'annonce hors de son tour ou sans annonce possible', () {
-      final notMyTurn = makeRound(
-        phase: CoinchePhase.playing,
-        turn: Seat.west,
-        hands: {Seat.south: hand},
-        contract: playing,
-      );
-      final nothing = makeRound(
-        phase: CoinchePhase.playing,
-        turn: Seat.south,
-        hands: {
-          Seat.south: [card(Suit.coupes, CoincheRank.seven)],
-        },
-        contract: playing,
-      );
-      expect(canDeclareAnnonce(notMyTurn, Seat.south), isFalse);
-      expect(canDeclareAnnonce(nothing, Seat.south), isFalse);
     });
   });
 }

@@ -172,17 +172,6 @@ class CoincheController extends PersistentGameController {
     callBid(ValueBid(value, mode));
   }
 
-  /// Annonce possible du joueur maintenant (#1473), et sa valeur, pour le bouton.
-  bool get canAnnounce => canDeclareAnnonce(_round, Seat.south);
-
-  int get announceValue => annonceValue(_round.hands[Seat.south]!);
-
-  /// Le joueur déclare son annonce au premier pli, avant sa carte (#1473).
-  void declareHumanAnnonce() {
-    if (!canAnnounce) return;
-    _setRound(declareAnnonce(_round, Seat.south));
-  }
-
   void playHuman(String cardId) {
     final next = playCard(_round, Seat.south, cardId);
     if (!identical(next, _round)) Sounds.play(Sfx.place);
@@ -280,11 +269,6 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         if (turn == null || turn == Seat.south) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
-          // Annonce du bot au premier pli, avant sa première carte (#1456).
-          if (_round.tricksPlayed == 0 && !_round.annonced.contains(turn)) {
-            _setRound(declareAnnonce(_round, turn));
-            return;
-          }
           _setRound(
             playCard(
               _round,

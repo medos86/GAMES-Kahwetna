@@ -1,6 +1,6 @@
 part of 'coinche.dart';
 
-// IA Coinche : enchères, annonces et choix des cartes (partie de la bibliothèque coinche.dart, #1489).
+// IA Coinche : enchères et choix des cartes (partie de la bibliothèque coinche.dart, #1489).
 
 // ---------------------------------------------------------------------------
 // IA (même logique que le source ; seul le jeu de carte change avec la difficulté)
@@ -109,70 +109,6 @@ BidAction chooseBid(
     return const PassBid();
   }
   return ValueBid(strengthValue, bestSuit);
-}
-
-/// Valeur de l'annonce la plus forte d'une main (#1456) : carrés (valets 200, neuf 150,
-/// autres 100) puis suite de même couleur (3 : 20, 4 : 50, 5 : 100, 6 et plus : 150).
-int annonceValue(List<CoincheCard> hand) {
-  var best = 0;
-  for (final rank in CoincheRank.values) {
-    if (hand.where((c) => c.rank == rank).length != 4) continue;
-    final value = switch (rank) {
-      CoincheRank.valet => 200,
-      CoincheRank.nine => 150,
-      _ => 100,
-    };
-    best = math.max(best, value);
-  }
-  for (final suit in _suits) {
-    final ranks = {
-      for (final c in hand)
-        if (c.suit == suit) c.rank
-    };
-    var run = 0;
-    var longest = 0;
-    int? previous;
-    for (var i = 0; i < sequenceOrder.length; i++) {
-      if (!ranks.contains(sequenceOrder[i])) continue;
-      run = previous != null && i == previous + 1 ? run + 1 : 1;
-      previous = i;
-      longest = math.max(longest, run);
-    }
-    final value = switch (longest) {
-      >= 6 => 150,
-      5 => 100,
-      4 => 50,
-      3 => 20,
-      _ => 0,
-    };
-    best = math.max(best, value);
-  }
-  return best;
-}
-
-/// Le siège peut-il annoncer maintenant (#1473) : son tour, premier pli, pas encore annoncé,
-/// et une annonce possible dans sa main.
-bool canDeclareAnnonce(RoundState round, Seat seat) {
-  if (round.phase != CoinchePhase.playing || round.tricksPlayed != 0) {
-    return false;
-  }
-  if (round.turn != seat || round.annonced.contains(seat)) return false;
-  return annonceValue(round.hands[seat] ?? const <CoincheCard>[]) > 0;
-}
-
-/// Annonce du siège (#1456) : ajoute la valeur de sa meilleure annonce à son équipe.
-/// Une seule fois par siège, et seulement pendant le premier pli.
-RoundState declareAnnonce(RoundState round, Seat seat) {
-  if (round.phase != CoinchePhase.playing || round.tricksPlayed != 0) {
-    return round;
-  }
-  if (round.annonced.contains(seat)) return round;
-  final team = teamOf(seat);
-  final value = annonceValue(round.hands[seat] ?? const <CoincheCard>[]);
-  return round.copyWith(
-    annonced: {...round.annonced, seat},
-    annonces: {...round.annonces, team: round.annonces[team]! + value},
-  );
 }
 
 /// Contre et surcoinche des bots (#1455).

@@ -25,7 +25,6 @@ import 'coinche_controller.dart';
 import 'coinche_opponent_names.dart';
 import 'coinche_frame_gauge.dart';
 import 'coinche_round_meter.dart';
-import '../../widgets/comic_button.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/services/game_end_watcher.dart';

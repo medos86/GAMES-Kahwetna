@@ -107,7 +107,7 @@ const Map<String, String> frTexts = {
   'bidPickHint': 'Choisis une couleur et une valeur',
   'bidPreview': 'Tu annonces {a}',
   'contre': 'Contre ×2',
-  'surcoinche': 'Surcoinche ×4',
+  'surcoinche': 'Surcontre ×4',
   'nextRound': 'Manche suivante',
   'endWon': 'GAGNÉ !',
   'endLost': 'PERDU !',

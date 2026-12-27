@@ -10,7 +10,6 @@ RoundState _round({
   int ns = 0,
   int ew = 0,
   Team? belote,
-  Map<Team, int> annonces = const {Team.ns: 0, Team.ew: 0},
   List<CoincheCard> played = const [],
   CoinchePhase phase = CoinchePhase.playing,
   Seat? lastWinner,
@@ -25,7 +24,6 @@ RoundState _round({
       ),
       pointsWon: {Team.ns: ns, Team.ew: ew},
       belote: belote,
-      annonces: annonces,
       played: played,
       lastWinner: lastWinner,
     );
@@ -43,15 +41,15 @@ void main() {
     expect(roundProgress(dealRound(Seat.east, () => 0.5)), isNull);
   });
 
-  test('preneur : objectif = contrat, belote et annonces comptent', () {
+  test('preneur : objectif = contrat, la belote compte', () {
     final p = roundProgress(
-      _round(ns: 50, belote: Team.ns, annonces: {Team.ns: 20, Team.ew: 0}),
+      _round(ns: 70, belote: Team.ns),
     )!;
     expect(p[Team.ns]!.points, 90);
     expect(p[Team.ns]!.goal, 90);
     expect(p[Team.ns]!.reached, isTrue);
-    // La défense doit alors ramasser 165 + 40 - 90.
-    expect(p[Team.ew]!.goal, 115);
+    // La défense doit alors ramasser 165 + 20 - 90.
+    expect(p[Team.ew]!.goal, 95);
   });
 
   test('défense : la chute attend que la belote ne soit plus possible', () {

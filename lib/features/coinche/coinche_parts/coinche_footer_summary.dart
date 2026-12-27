@@ -45,15 +45,6 @@ class _HandFooter extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (controller.canAnnounce)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: ComicButton(
-                label: 'Annoncer ${controller.announceValue}',
-                variant: ComicButtonVariant.primary,
-                onPressed: controller.declareHumanAnnonce,
-              ),
-            ),
           LayoutBuilder(
             builder: (context, constraints) {
               final n = hand.length;

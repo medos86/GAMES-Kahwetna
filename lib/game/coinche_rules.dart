@@ -1,6 +1,6 @@
 part of 'coinche.dart';
 
-// Règles de base de la Coinche : plis, scores, annonces (partie de coinche.dart, #1489).
+// Règles de base de la Coinche : plis, scores (partie de coinche.dart, #1489).
 
 // ---------------------------------------------------------------------------
 // Règles de base
@@ -9,7 +9,8 @@ part of 'coinche.dart';
 final _suits = Suit.values;
 final _ranks = CoincheRank.values;
 
-Seat nextSeat(Seat seat) => Seat.values[(seat.index + 1) % Seat.values.length];
+/// Siège suivant : vers la droite (sens inverse des aiguilles d'une montre).
+Seat nextSeat(Seat seat) => Seat.values[(seat.index + 3) % Seat.values.length];
 
 Team teamOf(Seat seat) =>
     seat == Seat.south || seat == Seat.north ? Team.ns : Team.ew;
@@ -293,16 +294,15 @@ int roundCardPoints(int points) => (points + 5) ~/ 10 * 10;
 
 /// Score d'une donne, règles tunisiennes : la défense est arrondie, le preneur a le reste
 /// de 160. Contrat réussi : le preneur ajoute sa mise. Chute : la défense prend 160 + mise
-/// et la belote du preneur. Contre : le gagnant prend tout, multiplié ; la belote et les
-/// annonces ne sont jamais multipliées.
+/// et la belote du preneur. Contre : le gagnant prend tout, multiplié ; la belote n'est
+/// jamais multipliée.
 CoincheRoundResult? scoreRound(RoundState round) {
   final contract = round.contract;
   if (round.phase != CoinchePhase.done || contract == null) return null;
 
   final attack = teamOf(contract.seat);
   final defense = _otherTeam(attack);
-  int bonusOf(Team team) =>
-      (round.belote == team ? belotePoints : 0) + round.annonces[team]!;
+  int bonusOf(Team team) => round.belote == team ? belotePoints : 0;
   final attackCapot = round.tricksWon[attack] == handSize;
   final defenseCapot = round.tricksWon[defense] == handSize;
 
@@ -383,11 +383,11 @@ class TeamProgress {
   /// true : équipe qui a pris le contrat.
   final bool attack;
 
-  /// Points qui comptent pour l'objectif : cartes + belote + annonces pour le preneur,
+  /// Points qui comptent pour l'objectif : cartes + belote pour le preneur,
   /// cartes seules pour la défense (son bonus ne fait pas chuter).
   final int points;
 
-  /// Belote et annonces de l'équipe.
+  /// Belote de l'équipe.
   final int bonus;
 
   /// Valeur du contrat (preneur) ou points à ramasser pour faire chuter (défense).
@@ -410,8 +410,7 @@ Map<Team, TeamProgress>? roundProgress(RoundState round) {
   }
   final attack = teamOf(contract.seat);
   final defense = _otherTeam(attack);
-  int bonusOf(Team team) =>
-      (round.belote == team ? belotePoints : 0) + round.annonces[team]!;
+  int bonusOf(Team team) => round.belote == team ? belotePoints : 0;
   final last = round.phase == CoinchePhase.done ? round.lastWinner : null;
   int cardsOf(Team team) =>
       round.pointsWon[team]! +

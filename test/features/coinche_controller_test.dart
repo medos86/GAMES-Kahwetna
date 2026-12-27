@@ -25,14 +25,14 @@ void main() {
   test('l\'IA annonce 900 ms après son tour', () {
     fakeAsync((async) {
       final c = makeController();
-      c.callBid(const PassBid()); // l\'humain passe : tour de l\'ouest
-      expect(c.round.turn, Seat.west);
+      c.callBid(const PassBid()); // l\'humain passe : tour de l\'est
+      expect(c.round.turn, Seat.east);
 
       async.elapse(const Duration(milliseconds: 899));
-      expect(c.round.calls.containsKey(Seat.west), isFalse);
+      expect(c.round.calls.containsKey(Seat.east), isFalse);
 
       async.elapse(const Duration(milliseconds: 1));
-      expect(c.round.calls.containsKey(Seat.west), isTrue);
+      expect(c.round.calls.containsKey(Seat.east), isTrue);
       c.dispose();
     });
   });

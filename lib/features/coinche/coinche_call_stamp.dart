@@ -17,7 +17,7 @@ const _redColor = Color(0xFFE63946);
 String coincheCallLabel(BidAction call) => switch (call) {
       PassBid() => 'Passe',
       ContreBid() => 'Contre !',
-      SurcoincheBid() => 'Surcoinche !',
+      SurcoincheBid() => 'Surcontre !',
       ValueBid(:final value, :final mode) =>
         '${coincheValueText(value)} ${coincheSuitSymbol(mode)}',
     };
