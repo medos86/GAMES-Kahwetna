@@ -14,6 +14,8 @@ part 'coinche_ai.dart';
 
 part 'coinche_rules.dart';
 
+part 'coinche_mc.dart';
+
 enum Seat { south, west, north, east }
 
 enum Team { ns, ew }
