@@ -142,7 +142,8 @@ class _SummaryDialog extends StatelessWidget {
                   avatarId: _teamAvatar(Team.ew),
                 ),
               ],
-              prefix: t('coincheBelote'),
+              // Nom de dossier d'assets : jamais traduit (#1766).
+              prefix: 'belote',
               revealed: revealed,
               onReplay: controller.restart,
             ),
