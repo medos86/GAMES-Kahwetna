@@ -17,7 +17,7 @@ const { onDocumentCreated, onDocumentDeleted, onDocumentWritten } = require('fir
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { deleteAccountData } = require('./account');
 const { consumeInTransaction, RateLimitError } = require('./rate_limit');
-const { staleCutoffMs } = require('./room_cleanup');
+const { deleteStaleRooms } = require('./room_cleanup');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
@@ -104,26 +104,13 @@ exports.checkFriendAction = onCall({ region: 'europe-west1' }, async (request) =
   }
 });
 
-// Supprime les salles abandonnées en attente (issue #1883). Passe admin : les règles
+// Supprime les salles périmées (issues #1883, #1940). Passe admin : les règles
 // Firestore ne s'appliquent pas, la suppression n'est donc pas bloquée.
 exports.cleanupStaleRooms = onSchedule(
-  { schedule: 'every 5 minutes', region: 'europe-west1' },
+  { schedule: 'every 6 hours', region: 'europe-west1', timeoutSeconds: 540 },
   async () => {
     const db = getFirestore();
-    // Requête ciblée : seules les salles en attente depuis plus de 10 min sont lues (issue #1920).
-    const cutoff = Timestamp.fromMillis(staleCutoffMs(Date.now()));
-    const snap = await db
-      .collection('rooms')
-      .where('status', '==', 'waiting')
-      .where('createdAt', '<', cutoff)
-      .get();
-    const ids = snap.docs.map((doc) => doc.id);
-    // Un batch Firestore accepte au plus 500 écritures.
-    for (let i = 0; i < ids.length; i += 400) {
-      const batch = db.batch();
-      ids.slice(i, i + 400).forEach((id) => batch.delete(db.collection('rooms').doc(id)));
-      await batch.commit();
-    }
+    const ids = await deleteStaleRooms(db, Date.now(), (ms) => Timestamp.fromMillis(ms));
     // Les réservations pointant vers ces salles sont levées aussi (#1979).
     await rooms.releaseHoldsForRooms(db, ids);
   },
