@@ -8,6 +8,7 @@ InviteRefusal? check({
   bool blocked = false,
   bool pending = false,
   bool online = true,
+  bool busy = false,
 }) {
   return inviteRefusal(
     senderUid: sender,
@@ -16,12 +17,18 @@ InviteRefusal? check({
     targetBlockedSender: blocked,
     pendingForSameGame: pending,
     targetOnline: online,
+    targetBusy: busy,
   );
 }
 
 void main() {
   test('une invitation entre amis est acceptée', () {
     expect(check(), isNull);
+  });
+
+  test('ami en partie : refus targetBusy (#2137)', () {
+    expect(check(busy: true), InviteRefusal.targetBusy);
+    expect(check(online: false, busy: true), InviteRefusal.targetOffline);
   });
 
   test('on ne s\'invite pas soi-même', () {

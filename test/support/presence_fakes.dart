@@ -8,6 +8,9 @@ class AlwaysOnlinePresence implements PresenceReader {
 
   @override
   Future<bool> isOnline(String uid) async => true;
+
+  @override
+  Future<bool> isBusy(String uid) async => false;
 }
 
 /// Refus simulé sans effet : pour les tests qui ne portent pas sur le refus (#1975).

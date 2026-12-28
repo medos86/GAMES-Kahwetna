@@ -1,5 +1,12 @@
 {
   "rules": {
+    "busy": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && (newData.val() === 'playing' || newData.val() === 'free')"
+      }
+    },
     "status": {
       "$uid": {
         ".read": "auth != null",
