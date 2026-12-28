@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/card_animations.dart';
-import '../../core/strings.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../core/theme/scoba_palette.dart';
 import '../../game/chkobba.dart';
