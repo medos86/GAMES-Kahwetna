@@ -165,7 +165,7 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
   String get _glyph => switch (widget.trophy) {
         ChkobbaTrophy.cards => '🂠',
         ChkobbaTrophy.deniers => '♦',
-        ChkobbaTrophy.bermila => widget.progress.sixes ? '6' : '7',
+        ChkobbaTrophy.bermila => widget.progress.sixes ? '×6' : '×7',
         ChkobbaTrophy.haya => '7♦',
       };
 
