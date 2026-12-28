@@ -34,7 +34,8 @@ void main() {
     expect(ramiJokerSides(scene(run), 'j3', 'R'), (left: true, right: true));
   });
 
-  test('à droite : le joker prend la place du 7, les autres ne bougent pas', () {
+  test('à droite : le joker prend la place du 7, les autres ne bougent pas',
+      () {
     final next = layOff(scene(run), 'j3', 'R');
     expect(ids(next.table.single.cards), ['j1', 'b4', 'j2', 'b6', 'j3']);
   });
