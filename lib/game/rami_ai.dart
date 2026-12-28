@@ -71,16 +71,27 @@ List<List<RamiCard>> _runCandidates(List<RamiCard> hand) {
 
 /// Plan jouable : une pose ne peut pas vider la main (#496). Si le plan couvre toute la main,
 /// on retire sa dernière combinaison pour garder une carte à défausser.
-List<List<RamiCard>> _usablePlan(List<RamiCard> hand, [String? firstId]) {
-  final plan = _planMelds(hand, firstId);
+List<List<RamiCard>> _usablePlan(
+  List<RamiCard> hand, [
+  String? firstId,
+  bool saveJokers = false,
+]) {
+  final plan = _planMelds(hand, firstId, saveJokers);
   final covered = plan.fold<int>(0, (sum, cards) => sum + cards.length);
   if (plan.isEmpty || covered < hand.length) return plan;
   return plan.sublist(0, plan.length - 1);
 }
 
-List<List<RamiCard>> _planMelds(List<RamiCard> hand, [String? firstId]) {
+List<List<RamiCard>> _planMelds(
+  List<RamiCard> hand, [
+  String? firstId,
+  bool saveJokers = false,
+]) {
   final sorted = sortedStable(
-    [..._setCandidates(hand), ..._runCandidates(hand)],
+    [
+      for (final cards in [..._setCandidates(hand), ..._runCandidates(hand)])
+        if (!saveJokers || !_redundantJoker(cards)) cards,
+    ],
     // À points égaux, la combinaison avec le moins de jokers passe en premier (#1533).
     (a, b) => pointsOf(b) - pointsOf(a) != 0
         ? pointsOf(b) - pointsOf(a)
@@ -108,6 +119,48 @@ List<List<RamiCard>> _planMelds(List<RamiCard> hand, [String? firstId]) {
 }
 
 int _jokerCount(List<RamiCard> cards) => cards.where((c) => c.isJoker).length;
+
+/// Vrai si la combinaison reste valide sans son joker : il n'y sert à rien.
+bool _redundantJoker(List<RamiCard> cards) =>
+    _jokerCount(cards) > 0 &&
+    isValidMeld([
+      for (final card in cards)
+        if (!card.isJoker) card,
+    ]);
+
+/// Difficile (#2290): un adversaire avec ce nombre de cartes ou moins menace de finir.
+const int ramiJokerDangerHand = 3;
+
+/// Vrai si l'IA garde ses jokers : en difficile, hors fin de manche et hors menace adverse,
+/// où un joker resté en main coûte 20 points.
+bool _savesJokers(RamiState state, int seat, AiLevel level) {
+  if (level != AiLevel.difficile || state.hands[seat].length <= 2) return false;
+  for (var i = 0; i < state.hands.length; i++) {
+    final size = state.hands[i].length;
+    if (i != seat && size > 0 && size <= ramiJokerDangerHand) return false;
+  }
+  return true;
+}
+
+/// Plan de pose selon le niveau. Le difficile ne complète pas avec un joker une combinaison
+/// déjà valide, sauf si l'ouverture n'est pas possible sans lui.
+List<List<RamiCard>> _aiPlan(
+  RamiState state,
+  AiLevel level,
+  List<RamiCard> hand, [
+  String? firstId,
+]) {
+  final full = _usablePlan(hand, firstId);
+  if (!_savesJokers(state, state.turn, level)) return full;
+  final frugal = _usablePlan(hand, firstId, true);
+  bool carries(List<List<RamiCard>> plan) =>
+      plan.any((cards) => cards.any((card) => card.id == firstId));
+  // La carte prise à la défausse doit rester posable.
+  if (carries(full) && !carries(frugal)) return full;
+  if (state.opened[state.turn]) return frugal;
+  final total = frugal.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
+  return total >= _aiOpenMin(state, level) ? frugal : full;
+}
 
 int _planValue(List<RamiCard> cards) =>
     _planMelds(cards).fold<int>(0, (sum, meld) => sum + pointsOf(meld));
@@ -150,12 +203,15 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
 ({String cardId, String meldId})? _findLayOff(
   RamiState state,
   int seat,
-  String? onlyCardId,
-) {
+  String? onlyCardId, {
+  bool saveJokers = false,
+}) {
   // Les combinaisons avec un joker passent en premier : reprendre le joker est prioritaire (#1594).
   for (final withJoker in const [true, false]) {
     for (final card in state.hands[seat]) {
       if (onlyCardId != null && card.id != onlyCardId) continue;
+      // Un joker pris à la défausse doit être posé ce tour.
+      if (saveJokers && card.isJoker && card.id != state.takenId) continue;
       for (final meld in state.table) {
         if (meld.cards.any((item) => item.isJoker) != withJoker) continue;
         // Même test que layOff (arrangeMeld), et seulement sur la combinaison que layOff retrouve par son id (#450).
@@ -164,8 +220,10 @@ String _newMeldId(List<Meld> table, List<RamiCard> cards) {
         final extendsKeepingJokers =
             isValidMeld(cards) && jokerKeepsPlace(meld.cards, cards);
         // Une carte qui reprend le joker à sa place est un coup valable (cas A1 : 9 sur 7-J-J-10).
-        final takesJoker =
-            !identical(takeJoker(state, card.id, meld.id), state);
+        final takesJoker = !identical(
+          takeJoker(state, card.id, meld.id),
+          state,
+        );
         if (extendsKeepingJokers || takesJoker)
           return (cardId: card.id, meldId: meld.id);
       }
@@ -243,7 +301,7 @@ int _aiOpenMin(RamiState state, AiLevel level) =>
 bool _aiCanUseTop(RamiState state, RamiCard top, AiLevel level) {
   if (state.opened[state.turn]) return true;
   final hand = state.hands[state.turn];
-  final plan = _usablePlan([...hand, top], top.id);
+  final plan = _aiPlan(state, level, [...hand, top], top.id);
   final total = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
   return total >= _aiOpenMin(state, level);
 }
@@ -405,7 +463,7 @@ RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
     final direct = _directNext(state, seat);
     if (direct != null) return direct;
   }
-  final plan = _usablePlan(state.hands[seat], state.takenId);
+  final plan = _aiPlan(state, level, state.hands[seat], state.takenId);
   final planTotal = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
   final openMin = _aiOpenMin(state, level);
   final taken = state.takenId;
@@ -427,7 +485,12 @@ RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
     if (state.opened[seat])
       () {
         // Le facile pose toujours quand c'est légal : pas d'oubli volontaire (#281).
-        final lay = _findLayOff(state, seat, null);
+        final lay = _findLayOff(
+          state,
+          seat,
+          null,
+          saveJokers: _savesJokers(state, seat, level),
+        );
         return lay == null ? state : layOff(state, lay.cardId, lay.meldId);
       },
     () => _aiDiscard(state, seat, level),
