@@ -418,8 +418,9 @@ class RamiController extends PersistentGameController {
     notifyListeners();
   }
 
-  /// Paquet posé pendant le tour, repris en main tant que le tour n'est pas fini (#661).
-  bool canTakeBack(String meldId) => canPlay && rules.isTurnMeld(_game, meldId);
+  /// Paquet posé pendant le tour, repris en main avant ouverture seulement (#661, #1355).
+  bool canTakeBack(String meldId) =>
+      canPlay && !opened && rules.isTurnMeld(_game, meldId);
 
   /// Action d'appui long sur un paquet : null hors du tour ou si rien n'est repris.
   void Function()? takeBackAction(String meldId) =>

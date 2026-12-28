@@ -871,7 +871,12 @@ int _turnPoints(RamiState state) {
 
 /// Reprend une carte d'un paquet posé pendant le tour, dans la main (#661).
 /// Le paquet restant doit rester valide (3 cartes au moins). Un joker ne se reprend pas ici.
-RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
+/// Plus aucune reprise en main après ouverture (#1355).
+RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) =>
+    state.opened[state.turn] ? state : _takeFromMeld(state, cardId, meldId);
+
+/// Sort la carte du paquet, aussi utilisé par le déplacement entre paquets.
+RamiState _takeFromMeld(RamiState state, String cardId, String meldId) {
   final seat = state.turn;
   // Joker caché (#1392) : on ne reprend rien tant qu'il n'est pas remis à sa place par l'annulation.
   if (state.phase != RamiPhase.play ||
@@ -920,7 +925,7 @@ RamiState takeBackFromMeld(RamiState state, String cardId, String meldId) {
 }
 
 /// Déplace une carte d'un paquet posé pendant le tour vers un autre paquet (#898).
-/// Reprise puis pose : mêmes règles que [takeBackFromMeld] et [layOff]. Sans effet si refusé.
+/// La carte reste sur la table (permis après ouverture). Sans effet si refusé.
 RamiState moveBetweenMelds(
   RamiState state,
   String cardId,
@@ -928,7 +933,7 @@ RamiState moveBetweenMelds(
   String toMeldId,
 ) {
   if (fromMeldId == toMeldId) return state;
-  final taken = takeBackFromMeld(state, cardId, fromMeldId);
+  final taken = _takeFromMeld(state, cardId, fromMeldId);
   if (identical(taken, state)) return state;
   final placed = layOff(taken, cardId, toMeldId);
   return identical(placed, taken) ? state : placed;
@@ -939,6 +944,7 @@ RamiState takeBackMeld(RamiState state, String meldId) {
   final seat = state.turn;
   // Joker caché (#1392) : reprendre le paquet entier ferait perdre le joker.
   if (state.phase != RamiPhase.play ||
+      state.opened[seat] ||
       state.firstTour ||
       _lastCardInHand(state) ||
       state.hiddenJokers.isNotEmpty ||
@@ -957,14 +963,10 @@ RamiState takeBackMeld(RamiState state, String meldId) {
         if (id != meldId) id,
     ],
   );
-  if (!state.opened[seat]) {
-    final stagedIndex = _stagedGroupIndex(state, meldId);
-    if (stagedIndex < 0) return state;
-    final staged = [...state.staged]..removeAt(stagedIndex);
-    next = next.copyWith(staged: staged);
-  } else if (state.turnOpenMin > 0 && _turnPoints(next) < state.turnOpenMin) {
-    return state; // l'ouverture du tour ne tiendrait plus
-  }
+  final stagedIndex = _stagedGroupIndex(state, meldId);
+  if (stagedIndex < 0) return state;
+  final staged = [...state.staged]..removeAt(stagedIndex);
+  next = next.copyWith(staged: staged);
   return _setHand(next, seat, [...state.hands[seat], ...meld.cards]);
 }
 
