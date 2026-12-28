@@ -10,6 +10,7 @@ rules.RamiCard card(rules.Suit suit, int rank) =>
 RamiController controllerWith({
   required List<rules.RamiCard> meldCards,
   int turn = 0,
+  bool opened = false,
 }) {
   final base = rules.dealRound([0, 0, 0, 0], 3, 1, 100, () => 0.0);
   final state = base.copyWith(
@@ -21,8 +22,8 @@ RamiController controllerWith({
       for (final seat in [1, 2, 3]) base.hands[seat],
     ],
     table: [rules.Meld(id: 'A', cards: meldCards, owner: 0)],
-    opened: [true, false, false, false],
-    staged: const [],
+    opened: [opened, false, false, false],
+    staged: opened ? const [] : [meldCards],
     turnMeldIds: const ['A'],
     turnOpenMin: 0,
   );
@@ -62,6 +63,14 @@ void main() {
     final c = controllerWith(meldCards: meldA, turn: 1);
     expect(c.canPlay, isFalse);
     expect(c.canMoveFromMeld('epees-10', 'A', toHand), isFalse);
+    c.dispose();
+  });
+
+  test('après ouverture : aucune reprise vers la main (#1355)', () {
+    final c = controllerWith(meldCards: meldA, opened: true);
+    expect(c.canMoveFromMeld('epees-10', 'A', toHand), isFalse);
+    expect(c.canTakeBack('A'), isFalse);
+    expect(c.takeBackAction('A'), isNull);
     c.dispose();
   });
 
