@@ -33,6 +33,8 @@ import '../../core/services/game_end_sequence.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/turn_avatar.dart';
 import 'coinche_avatars.dart';
+import 'coinche_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/game_rays_background.dart';
@@ -110,6 +112,7 @@ class _CoincheScreenState extends State<CoincheScreen>
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
   final GameEndSequence _endSeq = GameEndSequence();
+  final GameReactions _reactions = GameReactions();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.match.winner != null,
     onEnded: () {
@@ -157,6 +160,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     });
     _controller.addListener(_endWatcher.check);
     _controller.addListener(_onChanged);
+    _reactions.watch(_controller, () => _controller.round, coincheReactions);
     _controller.restore().then((_) {
       if (!mounted) return;
       _ready = true;
@@ -174,6 +178,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
     _controller.removeListener(_onChanged);
+    _reactions.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -341,7 +346,9 @@ class _CoincheScreenState extends State<CoincheScreen>
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
-          return GameScaffold(
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
             showAd: !_adFree.value,
             // Fond rayons propre à la Belote (#807).
             background: const GameRaysBackground(gameName: 'Belote'),
@@ -390,6 +397,7 @@ class _CoincheScreenState extends State<CoincheScreen>
                 ],
               ),
             ),
+          ),
           );
         },
       ),

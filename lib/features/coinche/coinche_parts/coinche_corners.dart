@@ -19,7 +19,7 @@ class _CornerAvatar extends StatelessWidget {
     final active = round.turn == seat &&
         (round.phase == CoinchePhase.bidding ||
             round.phase == CoinchePhase.playing);
-    return TurnAvatar(
+    return ReactionAnchor(seat: seat.index, onLeft: seat == Seat.east, child: TurnAvatar(
       tone: coincheSeatRingColor(seat),
       active: active,
       avatarId: avatarId,
@@ -31,7 +31,7 @@ class _CornerAvatar extends StatelessWidget {
       semanticLabel: name,
       baseSize: coincheAvatarSize(active: false),
       activeSize: coincheAvatarSize(active: true),
-    );
+    ),);
   }
 }
 
