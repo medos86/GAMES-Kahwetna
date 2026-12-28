@@ -1,9 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// Petite plaque « RAMI DIRECTE » (#1331) : affichée quand le joueur pose des paquets
-/// avant d'avoir atteint le minimum. Discrète, passive (aucun clic).
+import '../../core/theme/comic_palette.dart';
+
+/// Petite plaque lumineuse « RAMI DIRECTE » (#1331) : accrochée au coin haut gauche du tapis
+/// quand le joueur pose des paquets avant d'avoir atteint le minimum. Passive (aucun clic).
+/// Le halo clignote [pulses] fois à l'apparition puis reste allumé.
 class RamiDirectPlate extends StatelessWidget {
   const RamiDirectPlate({super.key});
+
+  static const int pulses = 3;
 
   static const String label = 'RAMI DIRECTE';
 
@@ -20,67 +27,57 @@ class RamiDirectPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Animations réduites : plaque allumée fixe.
+    final still = MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
       child: Semantics(
         label: label,
         excludeSemantics: true,
-        child: Container(
-          key: const Key('ramiDirectPlate'),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: const Color(0x99000000),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFC9A24A), width: 1),
-          ),
-          child: const Text(
-            label,
-            style: TextStyle(
-              color: Color(0xFFFFF4C2),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Filigrane « RAMI DIRECTE » en fond de tout le tapis (#1676) : texte doré incliné, traversant
-/// le tapis en diagonale pour rester lisible même quand beaucoup de paquets sont posés.
-/// Passif (aucun clic), sous les cartes.
-class RamiDirectWatermark extends StatelessWidget {
-  const RamiDirectWatermark({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Semantics(
-        label: RamiDirectPlate.label,
-        excludeSemantics: true,
-        child: Center(
-          child: Transform.rotate(
-            angle: -0.25,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                key: const Key('ramiDirectWatermark'),
-                RamiDirectPlate.label,
-                style: const TextStyle(
-                  color: Color(0x80F2C94C),
-                  fontSize: 56,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 3,
-                  shadows: [
-                    Shadow(
-                      color: Color(0x59000000),
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
-                    ),
-                  ],
-                ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: still ? Duration.zero : const Duration(milliseconds: 2400),
+          builder: (context, t, child) {
+            // 1 au repos, creux à chaque pulsation.
+            final glow = 1 - math.sin(t * pulses * math.pi).abs();
+            return DecoratedBox(
+              key: const Key('ramiDirectGlow'),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: ComicPalette.yellowGlow,
+                    blurRadius: 4 + 10 * glow,
+                    spreadRadius: 2 * glow,
+                  ),
+                ],
               ),
+              child: child,
+            );
+          },
+          child: Container(
+            key: const Key('ramiDirectPlate'),
+            padding: const EdgeInsets.fromLTRB(6, 3, 9, 3),
+            decoration: BoxDecoration(
+              color: ComicPalette.yellow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: ComicPalette.ink, width: 2),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bolt, size: 14, color: ComicPalette.ink),
+                SizedBox(width: 2),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontFamily: 'Bangers',
+                    color: ComicPalette.ink,
+                    fontSize: 14,
+                    height: 1.1,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
