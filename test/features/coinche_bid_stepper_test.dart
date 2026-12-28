@@ -36,7 +36,10 @@ void main() {
       ),
     );
     // Fin de la distribution : le panneau d'annonce apparaît.
-    await tester.pumpAndSettle();
+    // Pas de pumpAndSettle : l'avatar actif « respire » sans fin.
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     String shown() =>
         tester.widget<Text>(find.byKey(const Key('coincheBidValue'))).data!;
@@ -53,5 +56,9 @@ void main() {
     expect(shown(), '120');
     await tap('coincheBidMinus');
     expect(shown(), '110');
+
+    // Démontage : coupe les minuteurs et l'animation de l'écran.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 }
