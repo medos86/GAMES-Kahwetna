@@ -349,55 +349,56 @@ class _CoincheScreenState extends State<CoincheScreen>
           return ReactionScope(
             reactions: _reactions,
             child: GameScaffold(
-            showAd: !_adFree.value,
-            // Fond rayons propre à la Belote (#807).
-            background: const GameRaysBackground(gameName: 'Belote'),
-            overlays: [
-              if (c.summary != null)
-                Positioned.fill(
-                  child: RoundEndReveal(
-                    key: ObjectKey(c.summary),
-                    burst: _endBurst(c),
-                    hold: const Duration(milliseconds: 600),
-                    onRevealed: _endSeq.boardSettled,
-                    child: _SummaryDialog(
-                      revealed: _endSeq.revealed,
-                      controller: c,
-                      avatarIds: _avatarIds,
-                      onMenu: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                ),
-            ],
-            child: Padding(
-              padding: coincheTablePadding,
-              child: Column(
-                children: [
-                  _Header(controller: c, difficulty: widget.difficulty),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: _Table(
-                      controller: c,
-                      cardWidth: metrics.coincheCardWidth * coincheTrickScale,
-                      keyOf: _key,
-                      landing: landing,
-                      avatarIds: _avatarIds,
-                      seatNames: _seatNames,
-                      me: _myName,
-                      // Main du joueur dans le même tapis (#838).
-                      footer: _HandFooter(
+              showAd: !_adFree.value,
+              // Fond rayons propre à la Belote (#807).
+              background: const GameRaysBackground(gameName: 'Belote'),
+              overlays: [
+                if (c.summary != null)
+                  Positioned.fill(
+                    child: RoundEndReveal(
+                      key: ObjectKey(c.summary),
+                      burst: _endBurst(c),
+                      hold: const Duration(milliseconds: 600),
+                      onRevealed: _endSeq.boardSettled,
+                      child: _SummaryDialog(
+                        revealed: _endSeq.revealed,
                         controller: c,
-                        // Cartes du joueur agrandies (#831).
-                        cardWidth: metrics.coincheCardWidth * coincheHandScale,
-                        keyOf: _key,
-                        landing: landing,
+                        avatarIds: _avatarIds,
+                        onMenu: () => Navigator.of(context).maybePop(),
                       ),
                     ),
                   ),
-                ],
+              ],
+              child: Padding(
+                padding: coincheTablePadding,
+                child: Column(
+                  children: [
+                    _Header(controller: c, difficulty: widget.difficulty),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: _Table(
+                        controller: c,
+                        cardWidth: metrics.coincheCardWidth * coincheTrickScale,
+                        keyOf: _key,
+                        landing: landing,
+                        avatarIds: _avatarIds,
+                        seatNames: _seatNames,
+                        me: _myName,
+                        // Main du joueur dans le même tapis (#838).
+                        footer: _HandFooter(
+                          controller: c,
+                          // Cartes du joueur agrandies (#831).
+                          cardWidth:
+                              metrics.coincheCardWidth * coincheHandScale,
+                          keyOf: _key,
+                          landing: landing,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           );
         },
       ),
