@@ -26,6 +26,8 @@ import '../../widgets/pressable.dart';
 import '../../widgets/texture_patterns.dart';
 import '../../core/menu/menu_models.dart';
 import 'domino_controller.dart';
+import 'domino_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import 'domino_round_stats.dart';
 import 'domino_tiles.dart';
 import '../../core/services/ad_free_service.dart';
@@ -122,9 +124,12 @@ class _DominoScreenState extends State<DominoScreen>
     },
   );
 
+  final GameReactions _reactions = GameReactions();
+
   @override
   void initState() {
     super.initState();
+    _reactions.watch(_controller, () => _controller.game, dominoReactions);
     InterstitialService.instance.preload();
     loadGameAvatars(seats: 2).then((ids) {
       if (mounted) setState(() => _avatarIds = ids);
@@ -146,6 +151,7 @@ class _DominoScreenState extends State<DominoScreen>
 
   @override
   void dispose() {
+    _reactions.dispose();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
@@ -316,7 +322,9 @@ class _DominoScreenState extends State<DominoScreen>
           final idle = game.roundWinner == null;
           final playerTurn = game.turn == Player.player && idle;
           final opponentTurn = game.turn == Player.opponent && idle;
-          return GameScaffold(
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
             showAd: !_adFree.value,
             // Trames du fond : points 4px (opacité 0.2) et rayures verticales 11px (opacité 0.1 × 0.2).
             // Fond rayons propre au Domino (#806).
@@ -486,6 +494,7 @@ class _DominoScreenState extends State<DominoScreen>
                   ),
                 ),
             ],
+          ),
           );
         },
       ),

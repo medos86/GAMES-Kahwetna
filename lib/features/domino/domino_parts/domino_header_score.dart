@@ -128,7 +128,10 @@ class _ScoreBox extends StatelessWidget {
       activeSize: _seatAvatarActiveSize,
     );
     // Anneau 3D couleur du joueur, comme au Chkobba.
-    final ring = PlayerRing(color: color, child: avatar);
+    final ring = ReactionAnchor(
+      seat: label == t('you') ? 0 : 1,
+      child: PlayerRing(color: color, child: avatar),
+    );
     return Semantics(
       container: true,
       label: tf('sScoreOf', {
