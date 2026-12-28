@@ -19,6 +19,13 @@ void main() {
     // Overflow de police de test sur le menu : sans effet réel.
     tester.takeException();
 
+    // Premier lancement : choix du pseudo avant le menu.
+    await tester.enterText(find.byType(TextField), 'Sfaxi_Lion');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(seconds: 1));
+    tester.takeException();
+
     final banner = find.byType(WelcomeBanner);
     expect(banner, findsOneWidget);
     expect(tester.getBottomLeft(banner).dy, lessThan(844 / 2));
