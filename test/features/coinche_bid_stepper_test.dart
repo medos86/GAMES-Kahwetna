@@ -38,9 +38,8 @@ void main() {
     // Fin de la distribution : le panneau d'annonce apparaît.
     await tester.pumpAndSettle();
 
-    String shown() => tester
-        .widget<Text>(find.byKey(const Key('coincheBidValue')))
-        .data!;
+    String shown() =>
+        tester.widget<Text>(find.byKey(const Key('coincheBidValue'))).data!;
     Future<void> tap(String key) async {
       await tester.tap(find.byKey(Key(key)));
       await tester.pump();
