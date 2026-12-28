@@ -12,6 +12,8 @@ import '../../core/avatars/game_avatars.dart';
 import '../../game/ludo.dart';
 import '../../core/menu/menu_models.dart';
 import 'ludo_controller.dart';
+import 'ludo_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import 'ludo_layout.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
@@ -162,9 +164,12 @@ class _LudoScreenState extends State<LudoScreen> {
 
   static AiLevel _aiLevel(Difficulty d) => aiLevelFor(AiLevel.values, d);
 
+  final GameReactions _reactions = GameReactions();
+
   @override
   void initState() {
     super.initState();
+    _reactions.watch(_controller, () => _controller.game, ludoReactions);
     InterstitialService.instance.preload();
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarByColor = ludoAvatarByColor(ids));
@@ -178,6 +183,7 @@ class _LudoScreenState extends State<LudoScreen> {
 
   @override
   void dispose() {
+    _reactions.dispose();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
@@ -199,7 +205,9 @@ class _LudoScreenState extends State<LudoScreen> {
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
-          return GameScaffold(
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
             showAd: !_adFree.value,
             // Fond rayons propre au Ludo (#808).
             background: const GameRaysBackground(gameName: 'Ludo'),
@@ -300,6 +308,7 @@ class _LudoScreenState extends State<LudoScreen> {
                 ],
               ),
             ),
+          ),
           );
         },
       ),
