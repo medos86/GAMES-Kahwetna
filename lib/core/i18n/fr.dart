@@ -317,6 +317,7 @@ const Map<String, String> frTexts = {
   'chkobbaTurnCountdown': '{who}, {s} secondes',
   'ludoNoMoveNote': 'Précédent : {c} n’avait aucun coup possible',
   'ludoThreeSixes': '{c} : trois 6 de suite, tour perdu',
+  'ludoBoom': 'BOUM !',
   'ludoCaptured': 'Capture : {victims} renvoyé(s) à la base',
   'ludoFinished': '{c} arrive {place} !',
   'ludoFirst': '1er',

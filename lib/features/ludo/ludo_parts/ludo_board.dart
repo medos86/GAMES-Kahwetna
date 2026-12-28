@@ -101,6 +101,13 @@ class _Board extends StatelessWidget {
                         ),
                       ),
                     Positioned.fill(
+                      child: LudoBoomLayer(
+                        game: controller.game,
+                        unit: u,
+                        delayMs: controller.victimDelayMs,
+                      ),
+                    ),
+                    Positioned.fill(
                       child: _FinishBursts(
                         rankings: controller.game.rankings,
                         unit: u,
