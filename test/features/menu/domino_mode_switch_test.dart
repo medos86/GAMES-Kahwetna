@@ -2,6 +2,7 @@
 // première ouverture, puis gardé.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/features/menu/main_menu_screen.dart';
 import 'package:kahwetne/features/menu/online/online_room_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,9 +25,15 @@ void main() {
       tester.takeException();
     }
 
-    await tester.pumpWidget(MaterialApp(home: MainMenuScreen(onPlay: (_) {})));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MainMenuScreen(
+          onPlay: (_) {},
+          initialGame: gameEntries.firstWhere((game) => game.name == 'Domino'),
+        ),
+      ),
+    );
     await step();
-    await tester.ensureVisible(find.text('Domino').first);
     await tester.tap(find.text('Domino').first);
     await step();
 
