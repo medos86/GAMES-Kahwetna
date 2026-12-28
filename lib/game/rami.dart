@@ -808,7 +808,7 @@ RamiState layOff(RamiState state, String cardId, String meldId,
       !isSet && (left ? meld.cards.last.isJoker : meld.cards.first.isJoker);
   final extended = arrangeMeld(extendMeld(meld.cards, card, left: left));
   final extendsKeepingJoker = isValidMeld(extended) &&
-      (!card.isJoker || _jokerSideOk(extended, left)) &&
+      (!card.isJoker || _jokerSideOk(extended, card, left)) &&
       jokerKeepsPlace(meld.cards, extended);
   if (!(awayFromJoker && extendsKeepingJoker)) {
     final taken = takeJoker(state, cardId, meldId);
@@ -817,7 +817,7 @@ RamiState layOff(RamiState state, String cardId, String meldId,
 
   final cards = extended;
   if (!isValidMeld(cards)) return state;
-  if (card.isJoker && !_jokerSideOk(cards, left)) return state;
+  if (card.isJoker && !_jokerSideOk(cards, card, left)) return state;
   if (!jokerKeepsPlace(meld.cards, cards)) return state;
 
   final table = [

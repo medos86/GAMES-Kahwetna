@@ -30,8 +30,10 @@ List<RamiCard>? _runOrder(List<RamiCard> cards) => _runSpan(cards)?.order;
     final lowest = math.max(1, slots.last.pos - len + 1);
     final highest = math.min(slots.first.pos, _aceHigh + 1 - len);
     if (lowest > highest) continue;
-    // Joker posé à droite de la suite (dernier de la liste) : il prend la place la plus haute (#838).
-    final low = cards.last.isJoker ? highest : lowest;
+    // Joker posé à droite de la suite (dernier de la liste) : il prend la place la plus haute (#838),
+    // sauf si l'ordre reçu forme déjà la suite : les jokers gardent alors leur place (#2292).
+    final low =
+        cards.last.isJoker ? _orderedLow(cards, lowest, highest) : lowest;
 
     final order = <RamiCard>[];
     var joker = 0;
@@ -47,9 +49,25 @@ List<RamiCard>? _runOrder(List<RamiCard> cards) => _runSpan(cards)?.order;
   return null;
 }
 
-/// Vrai si le joker d'un paquet trié est bien du côté demandé, ou comble un trou au milieu (#1092).
-bool _jokerSideOk(List<RamiCard> arranged, bool left) {
-  final at = arranged.indexWhere((c) => c.isJoker);
+/// Position de la première carte si [cards] est déjà dans l'ordre d'une suite, sinon [highest].
+int _orderedLow(List<RamiCard> cards, int lowest, int highest) {
+  int? low;
+  for (var i = 0; i < cards.length; i++) {
+    final card = cards[i];
+    if (card.isJoker) continue;
+    // Un As placé après la tête de suite est un As haut.
+    var start = card.rank - i;
+    if (card.rank == 1 && start < 1) start = _aceHigh - i;
+    if (low != null && start != low) return highest;
+    low = start;
+  }
+  return low != null && low >= lowest && low <= highest ? low : highest;
+}
+
+/// Vrai si le joker posé est bien du côté demandé, ou comble un trou au milieu (#1092).
+/// Les jokers déjà sur le paquet ne comptent pas (#2292).
+bool _jokerSideOk(List<RamiCard> arranged, RamiCard joker, bool left) {
+  final at = arranged.indexWhere((c) => c.id == joker.id);
   if (at < 0) return true;
   if (at == 0) return left;
   if (at == arranged.length - 1) return !left;
