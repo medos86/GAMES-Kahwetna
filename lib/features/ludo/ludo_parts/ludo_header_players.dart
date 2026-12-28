@@ -283,19 +283,22 @@ class _PlayerCard extends StatelessWidget {
           children: [
             // Un seul avatar, entouré de la couleur du joueur (#621).
             // Le nom reste accessible (lecteur d'écran) mais n'est plus affiché.
-            ReactionAnchor(seat: color.index, child: TurnAvatar(
-              tone: tone,
-              active: active,
-              baseSize: ludoAvatarSize,
-              activeSize: ludoActiveAvatarSize,
-              avatarId: avatarId,
-              state: gameAvatarState(
-                seat: color.index,
-                finished: finished,
-                winners: winners,
+            ReactionAnchor(
+              seat: color.index,
+              child: TurnAvatar(
+                tone: tone,
+                active: active,
+                baseSize: ludoAvatarSize,
+                activeSize: ludoActiveAvatarSize,
+                avatarId: avatarId,
+                state: gameAvatarState(
+                  seat: color.index,
+                  finished: finished,
+                  winners: winners,
+                ),
+                semanticLabel: _colorName(color, controller.solo),
               ),
-              semanticLabel: _colorName(color, controller.solo),
-            ),),
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Column(
