@@ -779,7 +779,7 @@ class _RamiScreenState extends State<RamiScreen>
         g.scores.where((x) => x == lowest).length == 1;
   }
 
-  /// Filigrane RAMI DIRECTE : seulement en posant sous la mise min (#1671).
+  /// Plaque RAMI DIRECTE : seulement en posant sous la mise min (#1671).
   bool _directVisible(rules.RamiState g) => RamiDirectPlate.visible(
         myTurn: g.turn == 0,
         hasLayOff: g.layOffs.isNotEmpty,
@@ -831,9 +831,8 @@ class _RamiScreenState extends State<RamiScreen>
                 );
                 return Stack(
                   fit: StackFit.expand,
+                  clipBehavior: Clip.none,
                   children: [
-                    if (_directVisible(g))
-                      Positioned.fill(child: const RamiDirectWatermark()),
                     Positioned.fill(
                       child: _tableCards(
                         meldWidth,
@@ -863,6 +862,13 @@ class _RamiScreenState extends State<RamiScreen>
                         child: _piles(pileWidth, g),
                       ),
                     ),
+                    // Rami directe : plaque à cheval sur le cadre, au-dessus des cartes.
+                    if (_directVisible(g))
+                      const Positioned(
+                        left: 0,
+                        top: -14,
+                        child: RamiDirectPlate(),
+                      ),
                   ],
                 );
               },
