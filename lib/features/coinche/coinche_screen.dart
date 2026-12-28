@@ -33,6 +33,8 @@ import '../../core/services/game_end_sequence.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../widgets/turn_avatar.dart';
 import 'coinche_avatars.dart';
+import 'coinche_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/game_rays_background.dart';
@@ -110,6 +112,7 @@ class _CoincheScreenState extends State<CoincheScreen>
   );
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
   final GameEndSequence _endSeq = GameEndSequence();
+  final GameReactions _reactions = GameReactions();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
     isEnded: () => _controller.match.winner != null,
     onEnded: () {
@@ -157,6 +160,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     });
     _controller.addListener(_endWatcher.check);
     _controller.addListener(_onChanged);
+    _reactions.watch(_controller, () => _controller.round, coincheReactions);
     _controller.restore().then((_) {
       if (!mounted) return;
       _ready = true;
@@ -174,6 +178,7 @@ class _CoincheScreenState extends State<CoincheScreen>
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
     _controller.removeListener(_onChanged);
+    _reactions.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -341,53 +346,57 @@ class _CoincheScreenState extends State<CoincheScreen>
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
-          return GameScaffold(
-            showAd: !_adFree.value,
-            // Fond rayons propre à la Belote (#807).
-            background: const GameRaysBackground(gameName: 'Belote'),
-            overlays: [
-              if (c.summary != null)
-                Positioned.fill(
-                  child: RoundEndReveal(
-                    key: ObjectKey(c.summary),
-                    burst: _endBurst(c),
-                    hold: const Duration(milliseconds: 600),
-                    onRevealed: _endSeq.boardSettled,
-                    child: _SummaryDialog(
-                      revealed: _endSeq.revealed,
-                      controller: c,
-                      avatarIds: _avatarIds,
-                      onMenu: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                ),
-            ],
-            child: Padding(
-              padding: coincheTablePadding,
-              child: Column(
-                children: [
-                  _Header(controller: c, difficulty: widget.difficulty),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: _Table(
-                      controller: c,
-                      cardWidth: metrics.coincheCardWidth * coincheTrickScale,
-                      keyOf: _key,
-                      landing: landing,
-                      avatarIds: _avatarIds,
-                      seatNames: _seatNames,
-                      me: _myName,
-                      // Main du joueur dans le même tapis (#838).
-                      footer: _HandFooter(
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
+              showAd: !_adFree.value,
+              // Fond rayons propre à la Belote (#807).
+              background: const GameRaysBackground(gameName: 'Belote'),
+              overlays: [
+                if (c.summary != null)
+                  Positioned.fill(
+                    child: RoundEndReveal(
+                      key: ObjectKey(c.summary),
+                      burst: _endBurst(c),
+                      hold: const Duration(milliseconds: 600),
+                      onRevealed: _endSeq.boardSettled,
+                      child: _SummaryDialog(
+                        revealed: _endSeq.revealed,
                         controller: c,
-                        // Cartes du joueur agrandies (#831).
-                        cardWidth: metrics.coincheCardWidth * coincheHandScale,
-                        keyOf: _key,
-                        landing: landing,
+                        avatarIds: _avatarIds,
+                        onMenu: () => Navigator.of(context).maybePop(),
                       ),
                     ),
                   ),
-                ],
+              ],
+              child: Padding(
+                padding: coincheTablePadding,
+                child: Column(
+                  children: [
+                    _Header(controller: c, difficulty: widget.difficulty),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: _Table(
+                        controller: c,
+                        cardWidth: metrics.coincheCardWidth * coincheTrickScale,
+                        keyOf: _key,
+                        landing: landing,
+                        avatarIds: _avatarIds,
+                        seatNames: _seatNames,
+                        me: _myName,
+                        // Main du joueur dans le même tapis (#838).
+                        footer: _HandFooter(
+                          controller: c,
+                          // Cartes du joueur agrandies (#831).
+                          cardWidth:
+                              metrics.coincheCardWidth * coincheHandScale,
+                          keyOf: _key,
+                          landing: landing,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
