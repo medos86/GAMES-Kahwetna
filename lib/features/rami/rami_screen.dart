@@ -33,6 +33,8 @@ import 'rami_end_title.dart';
 import 'rami_round_summary.dart';
 import 'rami_score_table.dart';
 import 'rami_controller.dart';
+import 'rami_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import 'rami_joker_zones.dart';
 import '../../core/strings.dart';
 import '../../widgets/game_end_card.dart';
@@ -127,9 +129,12 @@ class _RamiScreenState extends State<RamiScreen>
     },
   );
 
+  final GameReactions _reactions = GameReactions();
+
   @override
   void initState() {
     super.initState();
+    _reactions.watch(_c, () => _c.game, ramiReactions);
     InterstitialService.instance.preload();
     loadRamiTwoRows().then((value) {
       if (mounted) setState(() => _twoRows = value);
@@ -168,6 +173,7 @@ class _RamiScreenState extends State<RamiScreen>
 
   @override
   void dispose() {
+    _reactions.dispose();
     Sounds.cancelDeal();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
@@ -493,7 +499,9 @@ class _RamiScreenState extends State<RamiScreen>
         listenable: _c,
         builder: (context, _) {
           final g = _c.game;
-          return GameScaffold(
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
             showAd: !_adFree.value,
             // Fond rayons propre au Rami (#809).
             background: const GameRaysBackground(gameName: 'Rami'),
@@ -531,6 +539,7 @@ class _RamiScreenState extends State<RamiScreen>
                 _dragOverlay(handWidth),
               ],
             ),
+          ),
           );
         },
       ),
@@ -625,7 +634,7 @@ class _RamiScreenState extends State<RamiScreen>
                 builder: (ctx) => GestureDetector(
                   behavior: HitTestBehavior.translucent,
                   onPanUpdate: (d) => _dragSeat(seat, d.delta, ctx),
-                  child: RamiSeatBadge(
+                  child: ReactionAnchor(seat: seat, onLeft: seat == 3, child: RamiSeatBadge(
                     key: _key('dest:$seat'),
                     name: _nameOf(seat),
                     cards: g.hands[seat].length,
@@ -634,7 +643,7 @@ class _RamiScreenState extends State<RamiScreen>
                     quarterTurns: ramiSeatQuarterTurns(seat),
                     active: g.turn == seat && g.phase != rules.RamiPhase.end,
                     onTap: () => _showSeatInfo(seat),
-                  ),
+                  ),),
                 ),
               ),
             ),
@@ -871,7 +880,7 @@ class _RamiScreenState extends State<RamiScreen>
             child: Center(
               child: Transform.translate(
                 offset: ramiMySeatOffset(),
-                child: RamiSeatBadge(
+                child: ReactionAnchor(seat: 0, child: RamiSeatBadge(
                   key: _key('dest:0'),
                   name: _nameOf(0),
                   cards: g.hands[0].length,
@@ -880,7 +889,7 @@ class _RamiScreenState extends State<RamiScreen>
                   active: _c.myTurn,
                   replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                   pointsChip: _stagedPointsChip(),
-                ),
+                ),),
               ),
             ),
           ),
