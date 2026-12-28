@@ -62,7 +62,8 @@ void main() {
     ));
     final size = tester.getSize(find.byKey(const Key('ramiDirectPlate')));
     expect(size.height, lessThanOrEqualTo(28));
-    expect(size.width, lessThanOrEqualTo(150));
+    // La police de test (un carré par lettre) est plus large que Bangers.
+    expect(size.width, lessThanOrEqualTo(220));
   });
 
   testWidgets('le halo pulse puis reste allumé', (tester) async {
