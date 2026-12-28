@@ -9,10 +9,11 @@ class _Board extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final side = math.min(constraints.maxWidth, constraints.maxHeight);
+        final outer = math.min(constraints.maxWidth, constraints.maxHeight);
+        final side = outer - 2 * ludoGaugeMargin;
         final u = side / ludoBoardUnits;
         final legal = controller.legalIds;
-        return Semantics(
+        final board = Semantics(
           label: t('ludoBoard'),
           child: SizedBox(
             width: side,
@@ -109,6 +110,22 @@ class _Board extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        );
+        return SizedBox(
+          width: outer,
+          height: outer,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: LudoFrameGauge(
+                  game: controller.game,
+                  colors: kLudoFills,
+                ),
+              ),
+              board,
+            ],
           ),
         );
       },
