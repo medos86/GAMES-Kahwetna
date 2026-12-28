@@ -1,5 +1,4 @@
 import '../../core/reactions/reaction_mood.dart';
-import '../../game/common.dart';
 import '../../game/domino.dart';
 
 /// Réactions du Domino (#763) : joueur bloqué et double posé.
