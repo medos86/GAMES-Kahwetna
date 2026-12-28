@@ -20,7 +20,8 @@ void main() {
       dominoReactions(start, start.copyWith(chain: [tile(6, 6)])),
       {0: ReactionMood.laugh},
     );
-    expect(dominoReactions(start, start.copyWith(chain: [tile(6, 5)])), isEmpty);
+    expect(
+        dominoReactions(start, start.copyWith(chain: [tile(6, 5)])), isEmpty);
     expect(dominoReactions(start, start), isEmpty);
   });
 }

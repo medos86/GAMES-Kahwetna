@@ -325,176 +325,176 @@ class _DominoScreenState extends State<DominoScreen>
           return ReactionScope(
             reactions: _reactions,
             child: GameScaffold(
-            showAd: !_adFree.value,
-            // Trames du fond : points 4px (opacité 0.2) et rayures verticales 11px (opacité 0.1 × 0.2).
-            // Fond rayons propre au Domino (#806).
-            background: const GameRaysBackground(gameName: 'Domino'),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Column(
-                children: [
-                  _Header(
-                    difficulty: widget.difficulty,
-                    unit: unit,
-                    round: game.round,
-                    target: game.targetScore,
-                    onMenu: () => Navigator.of(context).maybePop(),
-                    onScores: () => showGameScores(
-                      context,
-                      target: game.targetScore,
+              showAd: !_adFree.value,
+              // Trames du fond : points 4px (opacité 0.2) et rayures verticales 11px (opacité 0.1 × 0.2).
+              // Fond rayons propre au Domino (#806).
+              background: const GameRaysBackground(gameName: 'Domino'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Column(
+                  children: [
+                    _Header(
                       difficulty: widget.difficulty,
-                      rows: [
-                        GameScoreRow(
-                          label: t('you'),
-                          value: game.scores[Player.player]!,
-                          rounds: [
-                            for (final r in game.roundHistory)
-                              r[Player.player]!,
-                          ],
-                        ),
-                        GameScoreRow(
-                          label: t('opponent'),
-                          value: game.scores[Player.opponent]!,
-                          rounds: [
-                            for (final r in game.roundHistory)
-                              r[Player.opponent]!,
-                          ],
-                        ),
-                      ],
-                      onStats: () => openGameStats(
+                      unit: unit,
+                      round: game.round,
+                      target: game.targetScore,
+                      onMenu: () => Navigator.of(context).maybePop(),
+                      onScores: () => showGameScores(
                         context,
-                        game: 'domino',
-                        title: 'Domino',
+                        target: game.targetScore,
+                        difficulty: widget.difficulty,
+                        rows: [
+                          GameScoreRow(
+                            label: t('you'),
+                            value: game.scores[Player.player]!,
+                            rounds: [
+                              for (final r in game.roundHistory)
+                                r[Player.player]!,
+                            ],
+                          ),
+                          GameScoreRow(
+                            label: t('opponent'),
+                            value: game.scores[Player.opponent]!,
+                            rounds: [
+                              for (final r in game.roundHistory)
+                                r[Player.opponent]!,
+                            ],
+                          ),
+                        ],
+                        onStats: () => openGameStats(
+                          context,
+                          game: 'domino',
+                          title: 'Domino',
+                        ),
                       ),
                     ),
-                  ),
-                  // Paysage : espacement réduit pour tenir dans la hauteur (#344).
-                  SizedBox(
-                    height: sm ? unit * 0.25 : (compact ? unit * 0.5 : unit),
-                  ),
-                  Expanded(
-                    child: Container(
-                      key: const ValueKey('domino-felt'),
-                      margin: EdgeInsets.fromLTRB(
-                        4,
-                        compact ? 2 : 6,
-                        4,
-                        compact ? 2 : 6,
-                      ),
-                      padding: EdgeInsets.all(compact ? 2 : 6),
-                      decoration: BoxDecoration(
-                        color: ComicPalette.tableWood,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: Colors.black, width: 3),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: DecoratedBox(
-                          decoration: ScobaPalette.tapisPremiumDecoration,
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: unit * (sm || compact ? 0.2 : 0.6),
-                              ),
-                              _OpponentHand(
-                                key: _key('opp'),
-                                unit: unit,
-                                // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
-                                count: dominoOpponentShownCount(
-                                  game.hands[Player.opponent]!.length,
-                                  landing,
+                    // Paysage : espacement réduit pour tenir dans la hauteur (#344).
+                    SizedBox(
+                      height: sm ? unit * 0.25 : (compact ? unit * 0.5 : unit),
+                    ),
+                    Expanded(
+                      child: Container(
+                        key: const ValueKey('domino-felt'),
+                        margin: EdgeInsets.fromLTRB(
+                          4,
+                          compact ? 2 : 6,
+                          4,
+                          compact ? 2 : 6,
+                        ),
+                        padding: EdgeInsets.all(compact ? 2 : 6),
+                        decoration: BoxDecoration(
+                          color: ComicPalette.tableWood,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(color: Colors.black, width: 3),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: DecoratedBox(
+                            decoration: ScobaPalette.tapisPremiumDecoration,
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: unit * (sm || compact ? 0.2 : 0.6),
                                 ),
-                                seat: _ScoreBox(
-                                  label: t('opponentShort'),
-                                  value: game.scores[Player.opponent]!,
-                                  color: const Color(0xFFB91C1C),
-                                  active: opponentTurn,
+                                _OpponentHand(
+                                  key: _key('opp'),
                                   unit: unit,
-                                  horizontal: true,
-                                  avatarId: _avatarIds[Player.opponent.index],
-                                  avatarState: dominoAvatarState(
-                                    game,
-                                    Player.opponent,
+                                  // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
+                                  count: dominoOpponentShownCount(
+                                    game.hands[Player.opponent]!.length,
+                                    landing,
+                                  ),
+                                  seat: _ScoreBox(
+                                    label: t('opponentShort'),
+                                    value: game.scores[Player.opponent]!,
+                                    color: const Color(0xFFB91C1C),
+                                    active: opponentTurn,
+                                    unit: unit,
+                                    horizontal: true,
+                                    avatarId: _avatarIds[Player.opponent.index],
+                                    avatarState: dominoAvatarState(
+                                      game,
+                                      Player.opponent,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              SizedBox(
-                                height: unit * (sm || compact ? 0.2 : 0.6),
-                              ),
-                              Expanded(
-                                child: _Table(
+                                SizedBox(
+                                  height: unit * (sm || compact ? 0.2 : 0.6),
+                                ),
+                                Expanded(
+                                  child: _Table(
+                                    unit: unit,
+                                    sm: sm,
+                                    controller: _controller,
+                                    landing: landing,
+                                    keyOf: _key,
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: unit * (sm || compact ? 0.2 : 0.6),
+                                ),
+                                _Footer(
                                   unit: unit,
                                   sm: sm,
                                   controller: _controller,
                                   landing: landing,
                                   keyOf: _key,
-                                ),
-                              ),
-                              SizedBox(
-                                height: unit * (sm || compact ? 0.2 : 0.6),
-                              ),
-                              _Footer(
-                                unit: unit,
-                                sm: sm,
-                                controller: _controller,
-                                landing: landing,
-                                keyOf: _key,
-                                pile: DominoPile(
-                                  unit: unit,
-                                  count: game.boneyard.length,
-                                  bounce: _controller.mustDraw &&
-                                      game.boneyard.isNotEmpty,
-                                  tileKey: _key('pile'),
-                                ),
-                                seat: _ScoreBox(
-                                  label: t('you'),
-                                  value: game.scores[Player.player]!,
-                                  color: const Color(0xFF047857),
-                                  active: playerTurn,
-                                  unit: unit,
-                                  horizontal: true,
-                                  avatarId: _avatarIds[Player.player.index],
-                                  avatarState: dominoAvatarState(
-                                    game,
-                                    Player.player,
+                                  pile: DominoPile(
+                                    unit: unit,
+                                    count: game.boneyard.length,
+                                    bounce: _controller.mustDraw &&
+                                        game.boneyard.isNotEmpty,
+                                    tileKey: _key('pile'),
                                   ),
-                                  footer: widget.wallet == null
-                                      ? null
-                                      : OwnCoinsBadge(wallet: widget.wallet!),
+                                  seat: _ScoreBox(
+                                    label: t('you'),
+                                    value: game.scores[Player.player]!,
+                                    color: const Color(0xFF047857),
+                                    active: playerTurn,
+                                    unit: unit,
+                                    horizontal: true,
+                                    avatarId: _avatarIds[Player.player.index],
+                                    avatarState: dominoAvatarState(
+                                      game,
+                                      Player.player,
+                                    ),
+                                    footer: widget.wallet == null
+                                        ? null
+                                        : OwnCoinsBadge(wallet: widget.wallet!),
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            overlays: [
-              if (game.roundWinner != null || game.matchWinner != null)
-                Positioned.fill(
-                  child: RoundEndReveal(
-                    key: ValueKey('end-${game.round}'),
-                    burst: _endBurst(game),
-                    hold: const Duration(milliseconds: 1400),
-                    onRevealed: _endSeq.boardSettled,
-                    child: DominoRoundOverlay(
-                      revealed: _endSeq.revealed,
-                      game: game,
-                      avatarIds: _avatarIds,
-                      onNext: _controller.startNextRound,
-                      // En ligne, « Rejouer » revient au menu pour relancer un défi.
-                      onRestart: widget.online == null
-                          ? _controller.restart
-                          : () => Navigator.of(context).maybePop(),
-                      onMenu: () => Navigator.of(context).maybePop(),
+              overlays: [
+                if (game.roundWinner != null || game.matchWinner != null)
+                  Positioned.fill(
+                    child: RoundEndReveal(
+                      key: ValueKey('end-${game.round}'),
+                      burst: _endBurst(game),
+                      hold: const Duration(milliseconds: 1400),
+                      onRevealed: _endSeq.boardSettled,
+                      child: DominoRoundOverlay(
+                        revealed: _endSeq.revealed,
+                        game: game,
+                        avatarIds: _avatarIds,
+                        onNext: _controller.startNextRound,
+                        // En ligne, « Rejouer » revient au menu pour relancer un défi.
+                        onRestart: widget.online == null
+                            ? _controller.restart
+                            : () => Navigator.of(context).maybePop(),
+                        onMenu: () => Navigator.of(context).maybePop(),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           );
         },
       ),

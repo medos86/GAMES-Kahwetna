@@ -9,9 +9,8 @@ Map<int, ReactionMood> coincheReactions(RoundState before, RoundState now) {
     if (winners.isEmpty) return const {};
     return {
       for (final seat in Seat.values)
-        seat.index: winners.contains(seat.index)
-            ? ReactionMood.kiss
-            : ReactionMood.cry,
+        seat.index:
+            winners.contains(seat.index) ? ReactionMood.kiss : ReactionMood.cry,
     };
   }
   final contract = now.contract;
