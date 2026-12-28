@@ -1,7 +1,7 @@
 // Forfait en Domino en ligne : annonce à celui qui reste, signal de celui qui sort.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/multiplayer/domino_move_sync.dart';

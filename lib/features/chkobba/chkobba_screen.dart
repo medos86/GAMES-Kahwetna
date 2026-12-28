@@ -934,7 +934,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     required Player player,
     required String name,
     required Color color,
-    Widget? footer,
   }) {
     // Minuteur en ligne : anneau autour de l'avatar du joueur dont c'est le tour.
     final online = widget.online;
@@ -952,7 +951,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
         avatarKey: _key('won:${player.name}'),
         countdown: online != null && active ? online.turnSecondsLeft : null,
         countdownMine: online?.isMyTurn ?? false,
-        footer: footer,
       ),
     );
   }

@@ -20,11 +20,7 @@ class _SidePanel extends StatelessWidget {
     required this.avatarKey,
     this.countdown,
     this.countdownMine = false,
-    this.footer,
   });
-
-  /// Contenu sous le score (en ligne : mes pièces). Null hors ligne.
-  final Widget? footer;
 
   final ChkobbaState game;
   final Player player;
@@ -108,7 +104,6 @@ class _SidePanel extends StatelessWidget {
           avatarSlot,
           const SizedBox(height: 4),
           ScorePill(score: score, color: color),
-          if (footer != null) ...[const SizedBox(height: 4), footer!],
         ],
       ),
     );
