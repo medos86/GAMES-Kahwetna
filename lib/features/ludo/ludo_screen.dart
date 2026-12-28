@@ -13,6 +13,7 @@ import '../../game/ludo.dart';
 import '../../core/menu/menu_models.dart';
 import 'fx/ludo_frame_gauge.dart';
 import 'fx/ludo_score.dart';
+import 'fx/ludo_score_pop.dart';
 import 'ludo_controller.dart';
 import 'ludo_reactions.dart';
 import '../../widgets/game_reactions.dart';
