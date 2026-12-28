@@ -552,17 +552,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                   ),
                 ),
               ),
-              // Bandeau de bienvenue en superposition : il ne pousse pas la mise en page (#546).
-              if (_justCreated && _profile != null)
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 24,
-                  child: WelcomeBanner(
-                    name: _profile!.name,
-                    onEdit: _openProfile,
-                  ),
-                ),
               GameSafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
@@ -601,6 +590,17 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                     pendingRequests: snap.data?.length ?? 0,
                                   ),
                                 ),
+                                // Bienvenue sous l'en-tête, dans la mise en page (#2090).
+                                if (_justCreated &&
+                                    _profile != null &&
+                                    _screen == _MenuScreen.menu)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: WelcomeBanner(
+                                      name: _profile!.name,
+                                      onEdit: _openProfile,
+                                    ),
+                                  ),
                                 Expanded(
                                   child: _screen == _MenuScreen.menu
                                       ? _buildMenu(vw: vw, sm: sm, md: md)
