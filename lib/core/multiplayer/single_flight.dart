@@ -3,6 +3,6 @@
 Future<T> Function() singleFlight<T>(Future<T> Function() action) {
   Future<T>? pending;
   return () => pending ??= action().whenComplete(() {
-    pending = null;
-  });
+        pending = null;
+      });
 }
