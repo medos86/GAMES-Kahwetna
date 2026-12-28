@@ -71,13 +71,17 @@ void main() {
     expect(find.text('…'), findsOneWidget);
   });
 
-  testWidgets('erreur de lecture : pas de pastille', (tester) async {
+  testWidgets('erreur de lecture : pseudo gardé, solde « … »', (tester) async {
     await tester.pumpWidget(_host(CoinBalancePill(
       wallet: _ErrorWallet(),
+      name: 'Sfaxi',
+      avatarId: 'lion',
+      onProfileTap: () {},
       onTap: () {},
     )));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('profile-wallet-balance')), findsNothing);
+    expect(find.text('SFAXI'), findsOneWidget);
+    expect(find.text('…'), findsOneWidget);
   });
 
   testWidgets('gros solde : pas de débordement', (tester) async {
