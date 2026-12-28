@@ -134,7 +134,8 @@ class _DominoScreenState extends State<DominoScreen>
       return;
     }
     _forfeited = true;
-    await match.stop();
+    // Sans attendre : l'annonce ne doit pas dépendre du réseau.
+    unawaited(match.stop());
     if (!mounted) return;
     await showForfeitDialog(context, won: winnerUid == match.myUid);
     if (mounted) Navigator.of(context).pop();
