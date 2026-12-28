@@ -20,6 +20,10 @@ void main() {
     tester.takeException();
 
     // Premier lancement : choix du pseudo avant le menu.
+    for (var i = 0; i < 10 && find.byType(TextField).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      tester.takeException();
+    }
     await tester.enterText(find.byType(TextField), 'Sfaxi_Lion');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(milliseconds: 500));
