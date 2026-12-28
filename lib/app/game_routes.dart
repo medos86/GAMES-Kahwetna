@@ -6,6 +6,7 @@
 // Router (/game?difficulty=facile&target=11), donc un passage à go_router reste
 // possible sans changer les écrans.
 
+import '../core/multiplayer/in_game_status.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/chkobba/chkobba_controller.dart';
@@ -97,6 +98,6 @@ Route<void>? buildGameRoute(String? name) {
   if (screen == null) return null;
   return MaterialPageRoute<void>(
     settings: RouteSettings(name: name),
-    builder: (_) => screen,
+    builder: (_) => InGame(child: screen),
   );
 }

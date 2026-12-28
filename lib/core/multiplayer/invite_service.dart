@@ -93,6 +93,7 @@ class InviteService {
       final friends = await invites.isFriend(fromUid, targetUid);
       // Ami hors ligne : on s'arrête avant toute écriture, donc aucune réservation (#1973).
       final online = friends && await presence.isOnline(targetUid);
+      final busy = online && await presence.isBusy(targetUid);
       final refusal = inviteRefusal(
         senderUid: fromUid,
         targetUid: targetUid,
@@ -100,6 +101,7 @@ class InviteService {
         targetBlockedSender: false,
         pendingForSameGame: false,
         targetOnline: online,
+        targetBusy: busy,
       );
       if (refusal != null) return refusal;
 

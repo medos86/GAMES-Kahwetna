@@ -422,6 +422,7 @@ const Map<String, String> enTexts = {
   'walletNotEnough': 'Not enough coins: you need 10 to play.',
   'inviteNotSent': 'Invitation not sent. Try again in a moment.',
   'targetOffline': 'Player is offline',
+  'targetBusy': 'Player is busy',
   'inviteNotFriends': 'You are no longer friends.',
   'connectionLost': 'Connection lost. Try again.',
   'challengeTitle': 'Challenge sent!',

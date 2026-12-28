@@ -16,6 +16,7 @@ import 'core/services/card_animations.dart';
 import 'core/multiplayer/device_token_registration.dart';
 import 'core/multiplayer/firebase_anonymous.dart';
 import 'core/multiplayer/global_presence_boot.dart';
+import 'core/multiplayer/in_game_status.dart';
 import 'core/multiplayer/presence_rtdb.dart';
 import 'core/services/firebase_bootstrap.dart';
 import 'core/services/profile_store.dart';
@@ -89,6 +90,13 @@ void _startServices() {
       signIn: firebaseAnonymousSignIn,
       store: RtdbPresenceStore(db: FirebaseDatabase.instance),
     );
+    // « En partie » (#2137) : publié pour le même compte que la présence.
+    unawaited(
+      _presence!.then((presence) async {
+        if (presence == null) return;
+        await InGameStatus.instance.attach(presence.store, presence.uid);
+      }),
+    );
     // Jeton push enregistré au lancement si la permission est déjà accordée (#2193) :
     // le destinataire d'une invitation est notifié même sans ouvrir l'écran Amis.
     unawaited(registerPushAtLaunch(signIn: firebaseAnonymousSignIn));
@@ -107,6 +115,7 @@ Future<GlobalPresence?>? _presence;
 /// rouvre le menu, qui affiche aussitôt l'écran du pseudo.
 void _freshStart() {
   unawaited(_presence?.then((presence) => presence?.detach()));
+  unawaited(InGameStatus.instance.detach());
   resetLiveInviteFeed();
   resetLiveIncomingRequests();
   resetLiveWalletSource();

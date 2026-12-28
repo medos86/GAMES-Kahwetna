@@ -1,3 +1,4 @@
+import '../../core/multiplayer/in_game_status.dart';
 import '../../core/app/app_identity.dart';
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
@@ -484,12 +485,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DominoScreen(
-            difficulty: Difficulty.moyen,
-            targetScore: match.roomState.targetScore,
-            mode: DominoMode.defi,
-            online: match,
-            wallet: widget.wallet,
+          builder: (_) => InGame(
+            child: DominoScreen(
+              difficulty: Difficulty.moyen,
+              targetScore: match.roomState.targetScore,
+              mode: DominoMode.defi,
+              online: match,
+              wallet: widget.wallet,
+            ),
           ),
         ),
       ),

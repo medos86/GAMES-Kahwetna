@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/multiplayer/in_game_status.dart';
 import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
@@ -264,12 +265,14 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     final controller = _controller;
     if (controller != null) {
       // Même écran que le solo : seule la source de la partie change.
-      return ChkobbaScreen(
-        online: controller,
-        targetScore: controller.targetScore,
-        mode: controller.mode,
-        opponentName: _opponentName,
-        wallet: widget.wallet,
+      return InGame(
+        child: ChkobbaScreen(
+          online: controller,
+          targetScore: controller.targetScore,
+          mode: controller.mode,
+          opponentName: _opponentName,
+          wallet: widget.wallet,
+        ),
       );
     }
     final showCode = _effectivePhase == OnlinePhase.waitingOpponent;

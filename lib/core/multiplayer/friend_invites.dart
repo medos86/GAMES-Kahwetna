@@ -27,6 +27,9 @@ enum InviteRefusal {
   /// Le destinataire n'est pas connecté : rien n'est créé (#1973).
   targetOffline,
 
+  /// Le destinataire est déjà en partie (#2137).
+  targetBusy,
+
   /// Une invitation pour ce jeu est déjà en attente.
   alreadyPending,
 }
@@ -39,11 +42,13 @@ InviteRefusal? inviteRefusal({
   required bool targetBlockedSender,
   required bool pendingForSameGame,
   bool targetOnline = true,
+  bool targetBusy = false,
 }) {
   if (senderUid == targetUid) return InviteRefusal.self;
   if (!areFriends) return InviteRefusal.notFriends;
   if (targetBlockedSender) return InviteRefusal.blockedByTarget;
   if (!targetOnline) return InviteRefusal.targetOffline;
+  if (targetBusy) return InviteRefusal.targetBusy;
   if (pendingForSameGame) return InviteRefusal.alreadyPending;
   return null;
 }

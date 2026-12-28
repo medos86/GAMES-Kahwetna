@@ -21,7 +21,11 @@ class _FakeDecliner implements RoomDecliner {
 /// Présence simulée : [online] décide si l'ami est connecté.
 class _FakePresence implements PresenceReader {
   bool online = true;
+  bool busy = false;
   int calls = 0;
+
+  @override
+  Future<bool> isBusy(String uid) async => busy;
 
   @override
   Future<bool> isOnline(String uid) async {
@@ -287,6 +291,20 @@ void main() {
       game: 'rami',
     );
     expect(refusal, InviteRefusal.targetOffline);
+    expect(rooms.players, isEmpty);
+    expect(invites.stored, isEmpty);
+  });
+
+  test('ami en partie : refus, aucune salle ni invitation (#2137)', () async {
+    presence.busy = true;
+    final refusal = await service.send(
+      fromUid: 'alice',
+      playerId: 'p1',
+      name: 'Alice',
+      targetUid: 'bob',
+      game: 'rami',
+    );
+    expect(refusal, InviteRefusal.targetBusy);
     expect(rooms.players, isEmpty);
     expect(invites.stored, isEmpty);
   });

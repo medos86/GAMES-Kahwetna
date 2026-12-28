@@ -6,6 +6,7 @@ import '../../core/strings.dart';
 String inviteRefusalText(InviteRefusal refusal) {
   return switch (refusal) {
     InviteRefusal.targetOffline => Strings.targetOffline,
+    InviteRefusal.targetBusy => Strings.targetBusy,
     InviteRefusal.notFriends => Strings.inviteNotFriends,
     InviteRefusal.alreadyPending => Strings.invitePending,
     InviteRefusal.blockedByTarget => Strings.inviteNotSent,

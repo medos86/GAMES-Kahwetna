@@ -78,6 +78,7 @@ abstract final class Strings {
   static String get walletNotEnough => t('walletNotEnough');
   static String get inviteNotSent => t('inviteNotSent');
   static String get targetOffline => t('targetOffline');
+  static String get targetBusy => t('targetBusy');
   static String get inviteGone => t('inviteGone');
   static String get inviteNotFriends => t('inviteNotFriends');
   static String get connectionLost => t('connectionLost');
