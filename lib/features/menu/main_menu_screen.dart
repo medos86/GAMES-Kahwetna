@@ -491,7 +491,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               targetScore: match.roomState.targetScore,
               mode: DominoMode.defi,
               online: match,
-              wallet: widget.wallet,
             ),
           ),
         ),
@@ -777,7 +776,6 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             child: OnlineRoomPanel(
                               openRoomCode: _openInviteCode,
                               onRoomOpened: _clearOpenInvite,
-                              wallet: widget.wallet,
                             ),
                           ),
                         if (!((isChkobba && _chkobbaOnline) ||

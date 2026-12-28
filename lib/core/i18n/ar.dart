@@ -111,6 +111,8 @@ const Map<String, String> arTexts = {
   'endRound': 'انتهت الجولة',
   'endBlocked': 'مسدود!',
   'endSkip': 'المس للمتابعة',
+  'forfeitWon': 'اللاعب الآخر غادر اللعبة. ربحت!',
+  'forfeitLost': 'انقطع اتصالك: خسرت اللعبة.',
   'domDomino': 'دومينو!',
   'domBlocked': 'مسدود',
   'domPipsLeft': '{n} نقطة في اليد',

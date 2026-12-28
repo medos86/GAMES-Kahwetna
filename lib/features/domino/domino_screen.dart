@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import '../../widgets/round_end_reveal.dart';
@@ -35,6 +36,7 @@ import '../../core/services/game_end_watcher.dart';
 import '../../core/services/interstitial_service.dart';
 import '../../core/services/game_end_sequence.dart';
 import '../../widgets/exit_guard.dart';
+import '../../widgets/forfeit_dialog.dart';
 import '../../core/services/saved_game_store.dart';
 import '../../widgets/resume_game.dart';
 import '../../widgets/difficulty_chip.dart';
@@ -42,9 +44,7 @@ import '../../widgets/trophy_badge.dart';
 import '../../widgets/game_header.dart';
 import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
-import '../../core/wallet/wallet_source.dart';
 import '../../widgets/turn_avatar.dart';
-import '../wallet/own_coins_badge.dart';
 import '../../widgets/game_scaffold.dart';
 import '../../widgets/dialog_button.dart';
 import '../../widgets/round_result_panel.dart';
@@ -74,11 +74,7 @@ class DominoScreen extends StatefulWidget {
     required this.targetScore,
     this.mode = DominoMode.aide,
     this.online,
-    this.wallet,
   });
-
-  /// Portefeuille en ligne : mes pièces sous mon score (#2149). Null : rien.
-  final WalletSource? wallet;
 
   final Difficulty difficulty;
   final int targetScore;
@@ -126,6 +122,24 @@ class _DominoScreenState extends State<DominoScreen>
 
   final GameReactions _reactions = GameReactions();
 
+  StreamSubscription<String?>? _forfeitSub;
+  bool _forfeited = false;
+
+  /// La salle annonce un forfait : prévient le joueur puis revient au menu.
+  Future<void> _onForfeit(String? winnerUid) async {
+    final match = widget.online!;
+    if (winnerUid == null ||
+        _forfeited ||
+        match.roomState.matchWinner != null) {
+      return;
+    }
+    _forfeited = true;
+    await match.stop();
+    if (!mounted) return;
+    await showForfeitDialog(context, won: winnerUid == match.myUid);
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -139,6 +153,10 @@ class _DominoScreenState extends State<DominoScreen>
     _controller.addListener(_onGameChanged);
     if (widget.online != null) {
       widget.online!.start();
+      _forfeitSub = widget.online!.forfeitWinner?.listen(
+        _onForfeit,
+        onError: (Object error) => debugPrint('Suivi du forfait ($error)'),
+      );
     } else {
       _controller.restore().then((_) {
         _motionGame = _controller.game;
@@ -151,6 +169,12 @@ class _DominoScreenState extends State<DominoScreen>
 
   @override
   void dispose() {
+    _forfeitSub?.cancel();
+    final match = widget.online;
+    // Sortie en cours de partie : forfait pour l'adversaire.
+    if (match != null && !_forfeited && match.roomState.matchWinner == null) {
+      unawaited(match.leave?.call());
+    }
     _reactions.dispose();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
@@ -458,9 +482,6 @@ class _DominoScreenState extends State<DominoScreen>
                                       game,
                                       Player.player,
                                     ),
-                                    footer: widget.wallet == null
-                                        ? null
-                                        : OwnCoinsBadge(wallet: widget.wallet!),
                                   ),
                                 ),
                               ],

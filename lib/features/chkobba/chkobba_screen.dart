@@ -40,9 +40,7 @@ import 'chkobba_table.dart';
 import 'chkobba_shared_rows.dart';
 import 'chkobba_table_layout.dart';
 import '../../widgets/exit_guard.dart';
-import '../../core/wallet/wallet_source.dart';
 import '../../widgets/avatar_view.dart';
-import '../wallet/own_coins_badge.dart';
 import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_end_card.dart';
 import '../../widgets/game_scaffold.dart';
@@ -82,12 +80,7 @@ class ChkobbaScreen extends StatefulWidget {
     this.mode = ChkobbaMode.automatique,
     this.online,
     this.opponentName,
-    this.wallet,
   });
-
-  /// Portefeuille du joueur en ligne : affiche mes pièces et le « + » pub (#2149).
-  /// Null : rien (solo).
-  final WalletSource? wallet;
 
   /// Partie en ligne pilotée par la salle. Null : partie solo locale (IA, sauvegarde).
   final OnlineChkobbaController? online;
@@ -781,9 +774,6 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                             game: game,
                             player: Player.player,
                             name: _playerName,
-                            footer: widget.wallet == null
-                                ? null
-                                : OwnCoinsBadge(wallet: widget.wallet!),
                             color: ScobaPalette.blueText,
                           ),
                           hand: ChkobbaHand(
