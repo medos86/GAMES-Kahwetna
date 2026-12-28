@@ -305,6 +305,7 @@ class _PlayerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  LudoScore(game: game, color: color, fill: tone),
                   if (place.isNotEmpty)
                     Text(
                       place,
