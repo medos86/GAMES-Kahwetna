@@ -101,4 +101,15 @@ void main() {
       expect(moved.opened[0], isFalse);
     });
   });
+
+  group('après ouverture (#1355)', () {
+    test('une carte du tour ne revient pas en main', () {
+      final state = scene(
+        handSeat0: [c(Suit.coupes, 9), c(Suit.deniers, 12)],
+        meldA: meldA,
+      );
+      expect(identical(takeBackFromMeld(state, 'epees-7', 'A'), state), isTrue);
+      expect(identical(takeBackMeld(state, 'A'), state), isTrue);
+    });
+  });
 }
