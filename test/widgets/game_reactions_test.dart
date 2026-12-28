@@ -42,14 +42,27 @@ void main() {
         ),
       ),
     );
-    reactions.show(0, ReactionMood.cry);
-    await tester.pump();
-    expect(find.byType(ReactionSticker), findsNothing);
     reactions.show(1, ReactionMood.laugh);
     await tester.pump();
     expect(find.byType(ReactionSticker), findsOneWidget);
     await tester.pump(reactionShowDuration);
     expect(find.byType(ReactionSticker), findsNothing);
+    reactions.dispose();
+  });
+
+  testWidgets('une seule réaction à la fois, les autres attendent', (
+    tester,
+  ) async {
+    final reactions = GameReactions()
+      ..show(0, ReactionMood.laugh)
+      ..show(1, ReactionMood.angry);
+    expect(reactions.moodOf(0), ReactionMood.laugh);
+    expect(reactions.moodOf(1), isNull);
+    await tester.pump(reactionShowDuration);
+    expect(reactions.moodOf(0), isNull);
+    expect(reactions.moodOf(1), ReactionMood.angry);
+    await tester.pump(reactionShowDuration);
+    expect(reactions.moodOf(1), isNull);
     reactions.dispose();
   });
 
@@ -65,6 +78,7 @@ void main() {
       );
     controller.bump();
     expect(reactions.moodOf(1), ReactionMood.kiss);
+    reactions.clear();
     reactionStickers.value = false;
     controller.bump();
     expect(reactions.moodOf(2), isNull);

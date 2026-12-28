@@ -30,4 +30,4 @@
 
 - Les composants shadcn/ui (licence MIT) ne sont pas utilisés dans le Flutter.
 
-- **Stickers de réaction** (`assets/images/reactions/*.png`, 9 bouches BD avec onomatopées) : découpés depuis une image fournie par le porteur du projet (#758). Origine et licence de l'image source à confirmer avant publication.
+- **Réactions iguane** (`assets/images/iguane/*.webp`, 3 animations) : découpées depuis un GIF fourni par le porteur du projet. Origine et licence de l'image source à confirmer avant publication.

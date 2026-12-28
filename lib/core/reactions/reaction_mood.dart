@@ -1,6 +1,6 @@
-/// Humeurs des stickers de réaction BD (#759).
+/// Humeurs des réactions de l'iguane (#759).
 ///
-/// Chaque humeur correspond à un sticker PNG transparent (#758).
+/// Chaque humeur correspond à une des trois animations WebP transparentes.
 enum ReactionMood {
   angry,
   laugh,
@@ -13,21 +13,21 @@ enum ReactionMood {
   shush,
 }
 
-/// Nom de fichier (sans extension) du sticker de chaque humeur.
+/// Nom de fichier (sans extension) de l'animation de chaque humeur.
 const Map<ReactionMood, String> reactionAssetNames = {
-  ReactionMood.angry: 'grrr',
-  ReactionMood.laugh: 'hahaha',
-  ReactionMood.cry: 'boouhou',
-  ReactionMood.surprise: 'oh_wow',
-  ReactionMood.kiss: 'kiss',
-  ReactionMood.disgust: 'beerk',
-  ReactionMood.thinking: 'eum_hm',
-  ReactionMood.shock: 'aaah_eek',
-  ReactionMood.shush: 'chut_shh',
+  ReactionMood.angry: 'fache',
+  ReactionMood.laugh: 'content',
+  ReactionMood.cry: 'fache',
+  ReactionMood.surprise: 'surpris',
+  ReactionMood.kiss: 'content',
+  ReactionMood.disgust: 'fache',
+  ReactionMood.thinking: 'surpris',
+  ReactionMood.shock: 'surpris',
+  ReactionMood.shush: 'surpris',
 };
 
 extension ReactionMoodAsset on ReactionMood {
-  /// Chemin de l'image du sticker, déclarée dans le pubspec.
+  /// Chemin de l'animation, déclarée dans le pubspec.
   String get assetPath =>
-      'assets/images/reactions/${reactionAssetNames[this]}.png';
+      'assets/images/iguane/${reactionAssetNames[this]}.webp';
 }

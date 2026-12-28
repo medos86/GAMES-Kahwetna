@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,24 +11,53 @@ import 'reaction_sticker.dart';
 /// Durée d'affichage d'une réaction près d'un avatar (#763).
 const Duration reactionShowDuration = Duration(seconds: 2);
 
-/// Réactions en cours, par siège (#763).
+/// Réactions par siège (#763) : une seule affichée à la fois, les autres
+/// attendent leur tour.
 class GameReactions extends ChangeNotifier {
-  final Map<int, ReactionMood> _moods = {};
-  final Map<int, Timer> _timers = {};
+  /// Sièges en attente, dans l'ordre d'arrivée.
+  final LinkedHashMap<int, ReactionMood> _pending = LinkedHashMap();
+  int? _seat;
+  ReactionMood? _mood;
+  Timer? _timer;
   VoidCallback? _unwatch;
 
-  ReactionMood? moodOf(int seat) => _moods[seat];
+  ReactionMood? moodOf(int seat) => seat == _seat ? _mood : null;
 
   /// Montre [mood] près du siège [seat], sauf si le réglage BD est coupé.
   void show(int seat, ReactionMood mood) {
     if (!reactionStickers.value) return;
-    _timers[seat]?.cancel();
-    _moods[seat] = mood;
-    _timers[seat] = Timer(reactionShowDuration, () {
-      _moods.remove(seat);
-      notifyListeners();
-    });
+    if (_seat == null || _seat == seat) {
+      _display(seat, mood);
+    } else {
+      _pending[seat] = mood;
+    }
+  }
+
+  /// Retire la réaction affichée et celles en attente.
+  void clear() {
+    _timer?.cancel();
+    _pending.clear();
+    if (_seat == null) return;
+    _seat = null;
+    _mood = null;
     notifyListeners();
+  }
+
+  void _display(int seat, ReactionMood mood) {
+    _timer?.cancel();
+    _seat = seat;
+    _mood = mood;
+    _timer = Timer(reactionShowDuration, _next);
+    notifyListeners();
+  }
+
+  void _next() {
+    if (_pending.isEmpty || !reactionStickers.value) {
+      clear();
+      return;
+    }
+    final seat = _pending.keys.first;
+    _display(seat, _pending.remove(seat)!);
   }
 
   /// Compare l'état avant / après chaque notification de [controller].
@@ -45,6 +75,7 @@ class GameReactions extends ChangeNotifier {
       before = now;
       if (jump != controller.jumpRevision) {
         jump = controller.jumpRevision;
+        clear();
         return;
       }
       detect(previous, now).forEach(show);
@@ -57,9 +88,7 @@ class GameReactions extends ChangeNotifier {
   @override
   void dispose() {
     _unwatch?.call();
-    for (final timer in _timers.values) {
-      timer.cancel();
-    }
+    _timer?.cancel();
     super.dispose();
   }
 }
@@ -86,7 +115,7 @@ class ReactionAnchor extends StatelessWidget {
   final int seat;
   final Widget child;
 
-  /// Sticker à gauche : pour un avatar collé au bord droit.
+  /// Bulle tournée vers la gauche : pour un avatar collé au bord droit.
   final bool onLeft;
 
   @override
@@ -101,9 +130,9 @@ class ReactionAnchor extends StatelessWidget {
         child,
         if (mood != null)
           Positioned(
-            top: -18,
-            left: onLeft ? -22 : null,
-            right: onLeft ? null : -22,
+            top: -24,
+            // La bulle grandit vers le centre de l'écran.
+            right: onLeft ? -6 : -28,
             child: ReactionSticker(mood: mood),
           ),
       ],

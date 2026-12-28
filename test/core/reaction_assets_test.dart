@@ -2,32 +2,26 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Les 9 stickers de réaction BD (#758) : présents, déclarés dans le pubspec.
+/// Les 3 animations de l'iguane : présentes, déclarées dans le pubspec.
 const List<String> reactionAssetNames = [
-  'grrr',
-  'hahaha',
-  'boouhou',
-  'oh_wow',
-  'kiss',
-  'beerk',
-  'eum_hm',
-  'aaah_eek',
-  'chut_shh',
+  'content',
+  'fache',
+  'surpris',
 ];
 
 void main() {
-  test('chaque sticker de réaction existe', () {
+  test('chaque animation de réaction existe', () {
     for (final name in reactionAssetNames) {
       expect(
-        File('assets/images/reactions/$name.png').existsSync(),
+        File('assets/images/iguane/$name.webp').existsSync(),
         isTrue,
-        reason: '$name.png manquant',
+        reason: '$name.webp manquant',
       );
     }
   });
 
-  test('le dossier reactions est déclaré dans le pubspec', () {
+  test('le dossier iguane est déclaré dans le pubspec', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains('assets/images/reactions/'));
+    expect(pubspec, contains('assets/images/iguane/'));
   });
 }
