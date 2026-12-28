@@ -24,6 +24,9 @@ abstract final class ComicPalette {
   /// Bouton d'action destructive (suppression de compte, #1743).
   static const Color dangerRed = Color(0xFFB91C1C);
 
+  /// Voile du halo de la plaque « RAMI DIRECTE » (jaune, alpha 80 %).
+  static const Color yellowGlow = Color(0xCCFFD60A);
+
   static const Color seatGreen = Color(0xFF2E9E5B);
 
   /// Tapis de jeu (Rami, Coinche, Chkobba) : vert BD (#634), contour encre.

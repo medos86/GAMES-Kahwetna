@@ -39,6 +39,7 @@ import 'chkobba_seat_info.dart';
 import 'chkobba_table.dart';
 import 'chkobba_shared_rows.dart';
 import 'chkobba_table_layout.dart';
+import 'chkobba_trophy_board.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/avatar_view.dart';
 import '../../widgets/round_result_panel.dart';
@@ -783,7 +784,21 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                             height: playerHandHeight * 1.15,
                             builder: (card) => _playerHandCard(card, canPlay),
                           ),
-                          right: const SizedBox.shrink(),
+                          right: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ChkobbaTrophyBoard(
+                              // Une carte encore en vol ne compte pas (#354).
+                              won: {
+                                for (final p in Player.values)
+                                  p: [
+                                    for (final c in game.won[p] ?? const [])
+                                      if (!_capturing.contains(c.id)) c,
+                                  ],
+                              },
+                              visibleByDefault:
+                                  widget.difficulty != Difficulty.difficile,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 6),
                       ],
