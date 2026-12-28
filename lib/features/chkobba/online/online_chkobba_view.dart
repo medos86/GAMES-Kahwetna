@@ -8,13 +8,13 @@ import '../../../core/multiplayer/in_game_status.dart';
 import '../../../core/multiplayer/forfeit.dart';
 import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
-import '../../../core/wallet/wallet_source.dart';
 import '../chkobba_screen.dart';
 import 'online_chkobba_controller.dart';
 import 'online_phase.dart';
 import 'waiting_countdown.dart';
 import '../../../core/i18n/app_language.dart';
 import '../../../widgets/comic/comic_back_leading.dart';
+import '../../../widgets/forfeit_dialog.dart';
 
 /// Écran de la Chkobba en ligne : attente, tour du joueur, fin de partie (issue #1348).
 ///
@@ -33,11 +33,7 @@ class OnlineChkobbaView extends StatefulWidget {
     this.onCancel,
     this.autoShare = false,
     this.myUid,
-    this.wallet,
   });
-
-  /// Mon portefeuille : mes pièces s'affichent pendant la partie (#2149).
-  final WalletSource? wallet;
 
   final String roomCode;
 
@@ -80,6 +76,8 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
   bool _starting = false;
   String? _startError;
   OnlineChkobbaController? _controller;
+  // Forfait reçu avant que la partie soit prête : appliqué dès son arrivée.
+  String? _forfeitWinner;
   // Fermeture en cours (expiration, refus) : évite une double fermeture.
   bool _closing = false;
 
@@ -155,7 +153,10 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
       (snapshot) {
         // Forfait annoncé par la salle (#1688) : transmis même après le démarrage.
         final winner = snapshot?.forfeitWinnerUid;
-        if (winner != null) _controller?.onForfeit(winner);
+        if (winner != null) {
+          _forfeitWinner = winner;
+          _applyForfeit();
+        }
         // Salle supprimée pendant l'attente : l'ami a refusé, ou l'invitation a expiré (#1917).
         if (snapshot == null &&
             !_started &&
@@ -177,6 +178,15 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
         debugPrint('Salle ${widget.roomCode} : suivi interrompu ($error)');
       },
     );
+  }
+
+  /// Termine la partie et prévient le joueur, une seule fois (#1688).
+  void _applyForfeit() {
+    final winner = _forfeitWinner;
+    if (winner == null || !mounted) return;
+    if (_controller?.onForfeit(winner) ?? false) {
+      unawaited(showForfeitDialog(context, won: winner == widget.myUid));
+    }
   }
 
   /// Pseudo réel de l'adversaire, lu dans la salle (null si absent).
@@ -205,6 +215,7 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
             _controller = controller;
             _starting = false;
           });
+          _applyForfeit();
         },
         onError: (Object error) {
           debugPrint(
@@ -271,7 +282,6 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
           targetScore: controller.targetScore,
           mode: controller.mode,
           opponentName: _opponentName,
-          wallet: widget.wallet,
         ),
       );
     }

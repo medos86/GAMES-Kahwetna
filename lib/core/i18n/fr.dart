@@ -114,6 +114,8 @@ const Map<String, String> frTexts = {
   'endRound': 'MANCHE FINIE',
   'endBlocked': 'BLOQUÉ !',
   'endSkip': 'Touchez pour continuer',
+  'forfeitWon': 'L\'autre joueur a quitté la partie. Tu gagnes !',
+  'forfeitLost': 'Tu as été déconnecté : partie perdue.',
   'domDomino': 'Domino !',
   'domBlocked': 'Bloqué',
   'domPipsLeft': '{n} pts en main',

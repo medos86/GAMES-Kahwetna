@@ -114,6 +114,8 @@ const Map<String, String> enTexts = {
   'endRound': 'ROUND OVER',
   'endBlocked': 'BLOCKED!',
   'endSkip': 'Tap to continue',
+  'forfeitWon': 'The other player left the game. You win!',
+  'forfeitLost': 'You were disconnected: game lost.',
   'domDomino': 'Domino!',
   'domBlocked': 'Blocked',
   'domPipsLeft': '{n} pips in hand',

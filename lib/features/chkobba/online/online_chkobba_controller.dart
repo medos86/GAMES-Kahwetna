@@ -204,11 +204,11 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
 
   /// La salle annonce un forfait (#1688) : la partie est finie, avec le gagnant
   /// désigné, et l'écran de fin est affiché comme pour une fin de partie normale.
-  /// Ne s'applique qu'une fois.
-  void onForfeit(String winnerUid) {
-    if (_forfeitShown || _disposed || match.state.winner != null) return;
+  /// Ne s'applique qu'une fois. Renvoie vrai si le forfait vient d'être appliqué.
+  bool onForfeit(String winnerUid) {
+    if (_forfeitShown || _disposed || match.state.winner != null) return false;
     final winner = match.seats[winnerUid];
-    if (winner == null) return;
+    if (winner == null) return false;
     _forfeitShown = true;
     _turnTimer?.cancel();
     _ticker?.cancel();
@@ -221,6 +221,7 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
       points: const {Player.player: [], Player.opponent: []},
     );
     showRoundSummary(_viewRound(ended));
+    return true;
   }
 
   /// L'adversaire joue par la salle : rien à programmer localement.

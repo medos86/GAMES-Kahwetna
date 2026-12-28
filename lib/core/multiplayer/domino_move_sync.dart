@@ -103,6 +103,12 @@ class DominoOnlineMatch {
   /// Appelé après chaque changement d'état, local ou reçu.
   void Function()? onChanged;
 
+  /// Gagnant par forfait annoncé par la salle (null tant qu'il n'y en a pas).
+  Stream<String?>? forfeitWinner;
+
+  /// Quitte la partie en cours : forfait immédiat pour l'adversaire.
+  Future<void> Function()? leave;
+
   /// Ordre de la première donne (commun aux deux appareils) : les manches
   /// suivantes en sont dérivées, sans aucune lecture ni écriture Firebase.
   final String _dealKey;
