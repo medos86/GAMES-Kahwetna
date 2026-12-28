@@ -100,6 +100,15 @@ class _Board extends StatelessWidget {
                               controller.humans.contains(placed.token.color),
                         ),
                       ),
+                    if (controller.humanTurn)
+                      Positioned.fill(
+                        child: LudoGhosts(
+                          game: controller.game,
+                          legalIds: legal,
+                          unit: u,
+                          colors: kLudoFills,
+                        ),
+                      ),
                     Positioned.fill(
                       child: LudoBoomLayer(
                         game: controller.game,

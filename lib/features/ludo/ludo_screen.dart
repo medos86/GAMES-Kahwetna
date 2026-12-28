@@ -17,6 +17,7 @@ import 'fx/ludo_score_pop.dart';
 import 'fx/ludo_crown.dart';
 import 'fx/ludo_boom.dart';
 import 'fx/ludo_six_flame.dart';
+import 'fx/ludo_ghosts.dart';
 import 'ludo_controller.dart';
 import 'ludo_reactions.dart';
 import '../../widgets/game_reactions.dart';
