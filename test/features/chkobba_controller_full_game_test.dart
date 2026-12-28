@@ -1,4 +1,5 @@
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/features/chkobba/chkobba_controller.dart';
 import 'package:kahwetne/game/chkobba.dart';
@@ -7,6 +8,12 @@ import 'package:kahwetne/game/common.dart';
 /// Partie complète du contrôleur (issue #20) : le joueur humain joue automatiquement
 /// (première carte, première capture proposée, récapitulatifs validés) jusqu'à la fin.
 void main() {
+  // debugPrint régule son débit avec un Timer : muet ici, pour que seuls les
+  // minuteurs du contrôleur soient comptés.
+  final original = debugPrint;
+  setUp(() => debugPrint = (String? message, {int? wrapWidth}) {});
+  tearDown(() => debugPrint = original);
+
   for (final level in AiLevel.values) {
     test(
       'partie complète contre l\'IA ${level.name} : se termine sans exception, sans minuteur restant',
