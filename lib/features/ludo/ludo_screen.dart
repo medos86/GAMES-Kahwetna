@@ -12,6 +12,8 @@ import '../../core/avatars/game_avatars.dart';
 import '../../game/ludo.dart';
 import '../../core/menu/menu_models.dart';
 import 'ludo_controller.dart';
+import 'ludo_reactions.dart';
+import '../../widgets/game_reactions.dart';
 import 'ludo_layout.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
@@ -162,9 +164,12 @@ class _LudoScreenState extends State<LudoScreen> {
 
   static AiLevel _aiLevel(Difficulty d) => aiLevelFor(AiLevel.values, d);
 
+  final GameReactions _reactions = GameReactions();
+
   @override
   void initState() {
     super.initState();
+    _reactions.watch(_controller, () => _controller.game, ludoReactions);
     InterstitialService.instance.preload();
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarByColor = ludoAvatarByColor(ids));
@@ -178,6 +183,7 @@ class _LudoScreenState extends State<LudoScreen> {
 
   @override
   void dispose() {
+    _reactions.dispose();
     _endSeq.dispose();
     _adFree.removeListener(_onAdFreeChanged);
     _controller.removeListener(_endWatcher.check);
@@ -199,105 +205,108 @@ class _LudoScreenState extends State<LudoScreen> {
         listenable: _controller,
         builder: (context, _) {
           final c = _controller;
-          return GameScaffold(
-            showAd: !_adFree.value,
-            // Fond rayons propre au Ludo (#808).
-            background: const GameRaysBackground(gameName: 'Ludo'),
-            overlays: [
-              if (c.roundOver)
-                Positioned.fill(
-                  child: RoundEndReveal(
-                    key: const ValueKey('ludo-end'),
-                    burst: c.humans.contains(c.game.rankings.first)
-                        ? t('endWon')
-                        : t('endLost'),
-                    // Tous les humains arrivés : les pions dorés ont déjà été montrés.
-                    hold: c.humansDone
-                        ? Duration.zero
-                        : const Duration(milliseconds: 1100),
-                    onRevealed: _endSeq.boardSettled,
-                    child: _EndDialog(
-                      revealed: _endSeq.revealed,
-                      controller: c,
+          return ReactionScope(
+            reactions: _reactions,
+            child: GameScaffold(
+              showAd: !_adFree.value,
+              // Fond rayons propre au Ludo (#808).
+              background: const GameRaysBackground(gameName: 'Ludo'),
+              overlays: [
+                if (c.roundOver)
+                  Positioned.fill(
+                    child: RoundEndReveal(
+                      key: const ValueKey('ludo-end'),
+                      burst: c.humans.contains(c.game.rankings.first)
+                          ? t('endWon')
+                          : t('endLost'),
+                      // Tous les humains arrivés : les pions dorés ont déjà été montrés.
+                      hold: c.humansDone
+                          ? Duration.zero
+                          : const Duration(milliseconds: 1100),
+                      onRevealed: _endSeq.boardSettled,
+                      child: _EndDialog(
+                        revealed: _endSeq.revealed,
+                        controller: c,
+                      ),
                     ),
                   ),
-                ),
-              if (c.choiceOpen)
-                Positioned.fill(
-                  child: _ChoiceDialog(
-                    onFinish: c.finishGame,
-                    onShowEnd: c.showEnd,
+                if (c.choiceOpen)
+                  Positioned.fill(
+                    child: _ChoiceDialog(
+                      onFinish: c.finishGame,
+                      onShowEnd: c.showEnd,
+                    ),
                   ),
-                ),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Column(
-                children: [
-                  _Header(controller: c, difficulty: widget.difficulty),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: landscapeShort
-                        ? Row(
-                            children: [
-                              Expanded(
-                                child: Center(
-                                  child: _Board(controller: c),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              SizedBox(
-                                width: size.width * ludoSideColumnFraction,
-                                // Défilable : sur paysage court, la colonne
-                                // déborderait (#340).
-                                child: SingleChildScrollView(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      _PlayerRow(
-                                        controller: c,
-                                        top: true,
-                                        avatarIds: _avatarByColor,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      _PlayerRow(
-                                        controller: c,
-                                        top: false,
-                                        avatarIds: _avatarByColor,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      _Footer(controller: c),
-                                    ],
+              ],
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Column(
+                  children: [
+                    _Header(controller: c, difficulty: widget.difficulty),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: landscapeShort
+                          ? Row(
+                              children: [
+                                Expanded(
+                                  child: Center(
+                                    child: _Board(controller: c),
                                   ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              _PlayerRow(
-                                controller: c,
-                                top: true,
-                                avatarIds: _avatarByColor,
-                              ),
-                              const SizedBox(height: 8),
-                              Expanded(
-                                child: Center(
-                                  child: _Board(controller: c),
+                                const SizedBox(width: 12),
+                                SizedBox(
+                                  width: size.width * ludoSideColumnFraction,
+                                  // Défilable : sur paysage court, la colonne
+                                  // déborderait (#340).
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _PlayerRow(
+                                          controller: c,
+                                          top: true,
+                                          avatarIds: _avatarByColor,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _PlayerRow(
+                                          controller: c,
+                                          top: false,
+                                          avatarIds: _avatarByColor,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        _Footer(controller: c),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              _PlayerRow(
-                                controller: c,
-                                top: false,
-                                avatarIds: _avatarByColor,
-                              ),
-                              const SizedBox(height: 8),
-                              _Footer(controller: c),
-                            ],
-                          ),
-                  ),
-                ],
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                _PlayerRow(
+                                  controller: c,
+                                  top: true,
+                                  avatarIds: _avatarByColor,
+                                ),
+                                const SizedBox(height: 8),
+                                Expanded(
+                                  child: Center(
+                                    child: _Board(controller: c),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                _PlayerRow(
+                                  controller: c,
+                                  top: false,
+                                  avatarIds: _avatarByColor,
+                                ),
+                                const SizedBox(height: 8),
+                                _Footer(controller: c),
+                              ],
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
