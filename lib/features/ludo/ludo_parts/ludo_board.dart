@@ -199,6 +199,7 @@ Positioned _cornerHouse(LudoColor color, double u) {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: _brown, width: 2),
             ),
+            child: const CustomPaint(painter: LudoNestPainter()),
           ),
         ),
       ),
@@ -222,9 +223,12 @@ Positioned _trackCell(int index, Cell cell, double u) {
         border: Border.all(color: ludoGridLineColor),
       ),
       // Étoile dorée qui occupe toute la case, avec un reflet (#623).
-      child: isSafe && starter == null
-          ? CustomPaint(painter: const _SafeStarPainter())
-          : null,
+      child: starter != null
+          ? null
+          : CustomPaint(
+              painter: const LudoScalePainter(),
+              foregroundPainter: isSafe ? const _SafeStarPainter() : null,
+            ),
     ),
   );
 }
@@ -285,7 +289,10 @@ class _CenterPiece extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: const _GoalPainter());
+    return const CustomPaint(
+      painter: _GoalPainter(),
+      foregroundPainter: LudoEyePainter(),
+    );
   }
 }
 
