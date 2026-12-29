@@ -182,6 +182,7 @@ const Map<String, String> frTexts = {
   'settingsShareText': 'Viens jouer avec moi sur Kahwetne !',
   'settingsVersion': 'Version',
   'settingsSound': 'Sons',
+  'settingsBoardLights': 'Lumières du plateau',
   'settingsVibration': 'Vibrations',
   'settingsCardAnimations': 'Animations des cartes',
   'settingsReactionStickers': 'Réactions BD',

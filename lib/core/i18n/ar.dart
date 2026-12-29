@@ -179,6 +179,7 @@ const Map<String, String> arTexts = {
   'settingsShareText': 'تعال العب معي على Kahwetne!',
   'settingsVersion': 'الإصدار',
   'settingsSound': 'الأصوات',
+  'settingsBoardLights': 'أضواء اللوحة',
   'settingsVibration': 'الاهتزاز',
   'settingsCardAnimations': 'حركة البطاقات',
   'settingsReactionStickers': 'ردود الفعل المصورة',
