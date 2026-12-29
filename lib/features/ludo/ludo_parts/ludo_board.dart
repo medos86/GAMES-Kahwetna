@@ -110,6 +110,13 @@ class _Board extends StatelessWidget {
                         ),
                       ),
                     Positioned.fill(
+                      child: LudoDanger(
+                        game: controller.game,
+                        watched: controller.humans,
+                        unit: u,
+                      ),
+                    ),
+                    Positioned.fill(
                       child: LudoBoomLayer(
                         game: controller.game,
                         unit: u,
