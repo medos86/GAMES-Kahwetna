@@ -2,13 +2,13 @@
 // Hors shards de test/ : les PNG sont générés par la CI, pas en local.
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/i18n/app_language.dart';
 import 'package:kahwetne/core/stats/game_record.dart';
 import 'package:kahwetne/core/stats/game_stats_store.dart';
 import 'package:kahwetne/features/stats/game_stats_screen.dart';
-import 'package:material_ui/material_ui.dart';
 
 class _FakeStore implements GameStatsStore {
   @override

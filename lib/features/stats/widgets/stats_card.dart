@@ -27,7 +27,7 @@ class StatsCard extends StatelessWidget {
       shadowOffset: statsShadow,
       outlineWidth: 2,
       padding: padding,
-      child: child,
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }

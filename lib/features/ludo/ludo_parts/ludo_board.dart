@@ -155,6 +155,14 @@ class _Board extends StatelessWidget {
                   ),
                 ),
                 board,
+                // Au-dessus du cadre, sans toucher aux cases ni aux taps.
+                Positioned.fill(
+                  child: LudoFrameEffects(
+                    game: controller.game,
+                    colors: kLudoFills,
+                    captureDelayMs: controller.victimDelayMs,
+                  ),
+                ),
               ],
             ),
           ),

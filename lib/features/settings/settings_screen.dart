@@ -107,6 +107,13 @@ class SettingsScreen extends StatelessWidget {
                           setting: reactionStickers,
                           onChanged: setReactionStickers,
                         ),
+                        SettingsSwitchRow(
+                          icon: Icons.lightbulb_outline,
+                          label: t('settingsBoardLights'),
+                          setting: boardLights,
+                          onChanged: setBoardLights,
+                          switchKey: const Key('settings-board-lights'),
+                        ),
                         SettingsRow(
                           icon: Icons.language,
                           label: t('settingsLanguage'),

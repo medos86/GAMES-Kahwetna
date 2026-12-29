@@ -7,6 +7,10 @@ import '../feedback/haptics.dart';
 final ValueNotifier<bool> soundEnabled = ValueNotifier(true);
 final ValueNotifier<bool> vibrationEnabled = ValueNotifier(true);
 
+/// Effets lumineux des plateaux, activés par défaut.
+final ValueNotifier<bool> boardLights = ValueNotifier(true);
+
+const boardLightsPrefsKey = 'kahwetne.board_lights';
 const soundEnabledPrefsKey = 'kahwetne.sound';
 const vibrationEnabledPrefsKey = 'kahwetne.vibration';
 
@@ -16,9 +20,11 @@ Future<void> loadFeedbackSettings() async {
     final prefs = await SharedPreferences.getInstance();
     soundEnabled.value = prefs.getBool(soundEnabledPrefsKey) ?? true;
     vibrationEnabled.value = prefs.getBool(vibrationEnabledPrefsKey) ?? true;
+    boardLights.value = prefs.getBool(boardLightsPrefsKey) ?? true;
   } catch (_) {
     soundEnabled.value = true;
     vibrationEnabled.value = true;
+    boardLights.value = true;
   }
 }
 
@@ -32,6 +38,11 @@ Future<void> setVibrationEnabled(bool enabled) async {
   // Aperçu immédiat à l'activation (#2316).
   if (enabled) await GameHaptics.play(Haptic.select);
   await _save(vibrationEnabledPrefsKey, enabled);
+}
+
+Future<void> setBoardLights(bool enabled) async {
+  boardLights.value = enabled;
+  await _save(boardLightsPrefsKey, enabled);
 }
 
 Future<void> _save(String key, bool value) async {

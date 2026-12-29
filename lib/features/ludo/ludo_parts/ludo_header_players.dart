@@ -96,10 +96,14 @@ class _PlayerRow extends StatelessWidget {
     required this.controller,
     required this.top,
     required this.avatarIds,
+    this.faceToFace = false,
   });
 
   final LudoController controller;
   final bool top;
+
+  /// Tourne les cartes des joueurs humains de cette rangée (#2345).
+  final bool faceToFace;
 
   /// Avatar par couleur (issue #553).
   final Map<LudoColor, String> avatarIds;
@@ -125,6 +129,7 @@ class _PlayerRow extends StatelessWidget {
                 controller: controller,
                 color: color,
                 top: top,
+                turned: faceToFace && controller.humans.contains(color),
                 avatarId: avatarIds[color] ?? defaultAvatar.id,
               ),
             ),
@@ -141,12 +146,14 @@ class _PlayerSlot extends StatelessWidget {
     required this.controller,
     required this.color,
     required this.top,
+    required this.turned,
     required this.avatarId,
   });
 
   final LudoController controller;
   final LudoColor color;
   final bool top;
+  final bool turned;
   final String avatarId;
 
   @override
@@ -168,12 +175,13 @@ class _PlayerSlot extends StatelessWidget {
         ),
       ),
     );
-    // Cartes du haut : pas de rotation (#124), le texte reste lisible pour tous les joueurs.
-    final turned = card;
+    // Face à face (#2345) : la carte se lit depuis le côté d'en face. Le RotatedBox reste
+    // toujours présent pour que la bascule ne recrée pas la carte (ni ne rejoue le dé).
+    final facing = RotatedBox(quarterTurns: turned ? 2 : 0, child: card);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: top ? [turned, arrow] : [arrow, turned],
+      children: top ? [facing, arrow] : [arrow, facing],
     );
   }
 }
