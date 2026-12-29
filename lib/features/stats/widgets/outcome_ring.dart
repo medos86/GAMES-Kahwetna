@@ -90,24 +90,75 @@ class OutcomeRing extends StatelessWidget {
           alignment: WrapAlignment.center,
           children: [
             for (final k in GameOutcomeKind.values)
-              ActionChip(
+              _LegendPill(
                 key: Key('stats-legend-${k.name}'),
-                avatar: CircleAvatar(
-                  backgroundColor: k.color,
-                  child: Icon(k.icon, size: 14, color: ComicPalette.ink),
-                ),
-                label: Text('${t(legendKey(k))} · ${_count(k)}'),
-                labelStyle: const TextStyle(
-                  color: ComicPalette.ink,
-                  fontWeight: FontWeight.w800,
-                ),
-                backgroundColor: ComicPalette.paper,
-                side: const BorderSide(color: ComicPalette.ink, width: 1.5),
-                onPressed: () => onSelect(k),
+                kind: k,
+                label: '${t(legendKey(k))} · ${_count(k)}',
+                onTap: () => onSelect(k),
               ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Puce de légende au style de l'app. Sans `ActionChip` : il exige les
+/// `MaterialLocalizations` de Flutter, absentes sous l'app (material_ui).
+class _LegendPill extends StatelessWidget {
+  const _LegendPill({
+    super.key,
+    required this.kind,
+    required this.label,
+    required this.onTap,
+  });
+
+  final GameOutcomeKind kind;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: ComicPalette.paper,
+        shape: const StadiumBorder(
+          side: BorderSide(color: ComicPalette.ink, width: 1.5),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: kind.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(kind.icon, size: 14, color: ComicPalette.ink),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: ComicPalette.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
