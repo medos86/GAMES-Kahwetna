@@ -11,6 +11,7 @@ import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../game/ludo.dart';
 import '../../core/menu/menu_models.dart';
+import 'fx/ludo_frame_gauge.dart';
 import 'ludo_controller.dart';
 import 'ludo_reactions.dart';
 import '../../widgets/game_reactions.dart';
