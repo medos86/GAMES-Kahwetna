@@ -103,6 +103,7 @@ const Map<String, String> frTexts = {
   'ludoBoard': 'Plateau de Ludo',
   'yourBid': 'Ton annonce',
   'pass': 'Passer',
+  'passBubble': 'PASSE !',
   'bid': 'Annoncer',
   'bidPickHint': 'Choisis une couleur et une valeur',
   'bidPreview': 'Tu annonces {a}',

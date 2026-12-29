@@ -28,6 +28,7 @@ import '../../widgets/texture_patterns.dart';
 import '../../core/menu/menu_models.dart';
 import 'domino_controller.dart';
 import 'domino_reactions.dart';
+import 'domino_state_effects.dart';
 import '../../widgets/game_reactions.dart';
 import 'domino_round_stats.dart';
 import 'domino_tiles.dart';
@@ -421,25 +422,29 @@ class _DominoScreenState extends State<DominoScreen>
                                 SizedBox(
                                   height: unit * (sm || compact ? 0.2 : 0.6),
                                 ),
-                                _OpponentHand(
-                                  key: _key('opp'),
-                                  unit: unit,
-                                  // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
-                                  count: dominoOpponentShownCount(
-                                    game.hands[Player.opponent]!.length,
-                                    landing,
-                                  ),
-                                  seat: _ScoreBox(
-                                    label: t('opponentShort'),
-                                    value: game.scores[Player.opponent]!,
-                                    color: const Color(0xFFB91C1C),
-                                    active: opponentTurn,
+                                DominoPassEffect(
+                                  game: game,
+                                  seat: Player.opponent,
+                                  child: _OpponentHand(
+                                    key: _key('opp'),
                                     unit: unit,
-                                    horizontal: true,
-                                    avatarId: _avatarIds[Player.opponent.index],
-                                    avatarState: dominoAvatarState(
-                                      game,
-                                      Player.opponent,
+                                    // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
+                                    count: dominoOpponentShownCount(
+                                      game.hands[Player.opponent]!.length,
+                                      landing,
+                                    ),
+                                    seat: _ScoreBox(
+                                      label: t('opponentShort'),
+                                      value: game.scores[Player.opponent]!,
+                                      color: const Color(0xFFB91C1C),
+                                      active: opponentTurn,
+                                      unit: unit,
+                                      horizontal: true,
+                                      avatarId: _avatarIds[Player.opponent.index],
+                                      avatarState: dominoAvatarState(
+                                        game,
+                                        Player.opponent,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -458,30 +463,34 @@ class _DominoScreenState extends State<DominoScreen>
                                 SizedBox(
                                   height: unit * (sm || compact ? 0.2 : 0.6),
                                 ),
-                                _Footer(
-                                  unit: unit,
-                                  sm: sm,
-                                  controller: _controller,
-                                  landing: landing,
-                                  keyOf: _key,
-                                  pile: DominoPile(
+                                DominoPassEffect(
+                                  game: game,
+                                  seat: Player.player,
+                                  child: _Footer(
                                     unit: unit,
-                                    count: game.boneyard.length,
-                                    bounce: _controller.mustDraw &&
-                                        game.boneyard.isNotEmpty,
-                                    tileKey: _key('pile'),
-                                  ),
-                                  seat: _ScoreBox(
-                                    label: t('you'),
-                                    value: game.scores[Player.player]!,
-                                    color: const Color(0xFF047857),
-                                    active: playerTurn,
-                                    unit: unit,
-                                    horizontal: true,
-                                    avatarId: _avatarIds[Player.player.index],
-                                    avatarState: dominoAvatarState(
-                                      game,
-                                      Player.player,
+                                    sm: sm,
+                                    controller: _controller,
+                                    landing: landing,
+                                    keyOf: _key,
+                                    pile: DominoPile(
+                                      unit: unit,
+                                      count: game.boneyard.length,
+                                      bounce: _controller.mustDraw &&
+                                          game.boneyard.isNotEmpty,
+                                      tileKey: _key('pile'),
+                                    ),
+                                    seat: _ScoreBox(
+                                      label: t('you'),
+                                      value: game.scores[Player.player]!,
+                                      color: const Color(0xFF047857),
+                                      active: playerTurn,
+                                      unit: unit,
+                                      horizontal: true,
+                                      avatarId: _avatarIds[Player.player.index],
+                                      avatarState: dominoAvatarState(
+                                        game,
+                                        Player.player,
+                                      ),
                                     ),
                                   ),
                                 ),
