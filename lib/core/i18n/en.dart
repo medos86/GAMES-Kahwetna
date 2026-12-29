@@ -315,6 +315,7 @@ const Map<String, String> enTexts = {
   'statsStreakWins': '{n} wins',
   'statsStreakLoss': '{n} loss',
   'statsStreakLosses': '{n} losses',
+  'statsStopped': 'Stopped',
   'statsActivityCaption': 'Activity over {weeks} weeks: {total} games',
   'menuPrevGame': 'Previous game',
   'menuNextGame': 'Next game',

@@ -1,3 +1,4 @@
+import '../../core/stats/game_result_mapping.dart';
 import '../../core/multiplayer/in_game_status.dart';
 import '../../core/app/app_identity.dart';
 import 'dart:async';
@@ -434,6 +435,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
   Future<void> _newSolo() async {
     final key = savedGameKeys[_selected.route];
     if (key != null) {
+      if (_soloSaved) {
+        recordGameEnd(abandonedRecord(
+          game: key,
+          difficulty: _savedDifficulty.name,
+          at: DateTime.now(),
+        ));
+      }
       await const SharedPreferencesSavedGameStore().clear(key);
     }
     if (!mounted) return;

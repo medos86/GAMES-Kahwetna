@@ -157,6 +157,23 @@ GameRecord dominoOnlineRecord({
       difficulty: difficulty,
     );
 
+/// Partie arrêtée avant la fin (#2349), quel que soit le jeu.
+GameRecord abandonedRecord({
+  required String game,
+  required DateTime at,
+  String? difficulty,
+  String mode = kStatsModeSolo,
+}) =>
+    GameRecord(
+      game: game,
+      playedAt: at,
+      won: false,
+      score: 0,
+      difficulty: difficulty,
+      mode: mode,
+      abandoned: true,
+    );
+
 /// Enregistre une partie terminée sans bloquer l'écran.
 /// Une erreur de stockage ne doit jamais bloquer le jeu.
 void recordGameEnd(GameRecord record) {

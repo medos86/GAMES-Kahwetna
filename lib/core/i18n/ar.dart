@@ -309,6 +309,7 @@ const Map<String, String> arTexts = {
   'statsStreakWins': '{n} انتصارات',
   'statsStreakLoss': '{n} خسارة',
   'statsStreakLosses': '{n} خسارات',
+  'statsStopped': 'متوقفة',
   'statsActivityCaption': 'النشاط خلال {weeks} أسبوعًا: {total} مباريات',
   'menuPrevGame': 'اللعبة السابقة',
   'menuNextGame': 'اللعبة التالية',
