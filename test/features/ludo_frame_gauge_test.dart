@@ -59,4 +59,32 @@ void main() {
     expect(find.byKey(const ValueKey('ludo-gauge:blue')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('ampoules allumées selon l avancée', () {
+    expect(ludoLitBulbs(0), 0);
+    expect(ludoLitBulbs(0.001), 1);
+    expect(ludoLitBulbs(0.5), ludoBulbsPerColor ~/ 2);
+    expect(ludoLitBulbs(0.999), ludoBulbsPerColor - 1);
+    expect(ludoLitBulbs(1), ludoBulbsPerColor);
+  });
+
+  testWidgets('le cadre dessine des ampoules rondes', (tester) async {
+    await _pump(
+      tester,
+      const CustomPaint(
+        key: ValueKey('bulbs'),
+        painter: LudoGaugePainter(
+          ratio: 1,
+          color: LudoColor.red,
+          fill: Color(0xFFFF0000),
+        ),
+      ),
+    );
+    expect(
+      find.byKey(const ValueKey('bulbs')),
+      paints
+        ..circle(radius: 4.5)
+        ..circle(color: const Color(0xFFFF0000)),
+    );
+  });
 }
