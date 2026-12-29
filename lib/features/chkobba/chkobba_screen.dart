@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../../widgets/round_end_reveal.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -325,12 +327,14 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       _endNotified = false;
     } else if (!_endNotified) {
       _endNotified = true;
-      recordGameEnd(chkobbaRecord(
-        winner: game.winner,
-        scores: game.scores,
-        difficulty: widget.difficulty.name,
-        at: DateTime.now(),
-      ));
+      recordGameEnd(
+        chkobbaRecord(
+          winner: game.winner,
+          scores: game.scores,
+          difficulty: widget.difficulty.name,
+          at: DateTime.now(),
+        ),
+      );
       _endSeq.arm(InterstitialService.instance.onGameFinished);
     }
     final beforeTable = _lastTable;
@@ -555,10 +559,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
     const background = GameRaysBackground(gameName: 'Chkobba');
 
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        _listen,
-        AdFreeService.instance.active,
-      ]),
+      listenable: Listenable.merge([_listen, AdFreeService.instance.active]),
       builder: (context, _) => ExitGuard(
         skipConfirm: () => _board.game.winner != null,
         child: GameScaffold(
@@ -648,7 +649,27 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               child: GameHeader(
                 unit: 14,
                 onMenu: () => Navigator.of(context).maybePop(),
-                center: const Expanded(child: SizedBox()),
+                // Barre de score hors du tapis : elle ne cache aucune carte (#2340).
+                center: Expanded(
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ChkobbaTrophyBoard(
+                        // Une carte encore en vol ne compte pas (#354).
+                        won: {
+                          for (final p in Player.values)
+                            p: [
+                              for (final c in game.won[p] ?? const [])
+                                if (!_capturing.contains(c.id)) c,
+                            ],
+                        },
+                        chkobbas: game.chkobbas,
+                        visibleByDefault:
+                            widget.difficulty != Difficulty.difficile,
+                      ),
+                    ),
+                  ),
+                ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -784,21 +805,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                             height: playerHandHeight * 1.15,
                             builder: (card) => _playerHandCard(card, canPlay),
                           ),
-                          right: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ChkobbaTrophyBoard(
-                              // Une carte encore en vol ne compte pas (#354).
-                              won: {
-                                for (final p in Player.values)
-                                  p: [
-                                    for (final c in game.won[p] ?? const [])
-                                      if (!_capturing.contains(c.id)) c,
-                                  ],
-                              },
-                              visibleByDefault:
-                                  widget.difficulty != Difficulty.difficile,
-                            ),
-                          ),
+                          right: const SizedBox.shrink(),
                         ),
                         const SizedBox(height: 6),
                       ],

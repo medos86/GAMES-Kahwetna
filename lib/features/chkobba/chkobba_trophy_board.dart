@@ -14,7 +14,7 @@ import '../../game/common.dart';
 /// Clé du choix « médaillons affichés » (#2296).
 const String kChkobbaTrophiesKey = 'chkobba_trophies_visible';
 
-const double _medal = 42;
+const Size _chip = Size(50, 40);
 
 Color _colorOf(Player p) =>
     p == Player.player ? ScobaPalette.blueText : ScobaPalette.redText;
@@ -27,13 +27,17 @@ Player? trophyLeader(TrophyProgress progress) =>
             ? Player.player
             : Player.opponent;
 
-/// Les 4 médaillons de la manche. Un tap les masque ou les réaffiche.
+/// La barre de score de la manche (#2340). Un tap les masque ou les réaffiche.
 class ChkobbaTrophyBoard extends StatefulWidget {
   const ChkobbaTrophyBoard({
     super.key,
     required this.won,
     required this.visibleByDefault,
+    this.chkobbas = const {},
   });
+
+  /// Chkobbas de la manche par joueur.
+  final Map<Player, int> chkobbas;
 
   /// Cartes arrivées au tas de chaque joueur.
   final Map<Player, List<ChkobbaCard>> won;
@@ -71,30 +75,21 @@ class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
     Widget medal(ChkobbaTrophy trophy) => ChkobbaTrophyMedal(
           key: ValueKey('trophy:${trophy.name}'),
           trophy: trophy,
-          progress: trophyProgress(trophy, widget.won),
+          progress:
+              trophyProgress(trophy, widget.won, chkobbas: widget.chkobbas),
         );
     return GestureDetector(
       key: const ValueKey('trophy-toggle'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _toggle(!visible),
       child: visible
-          ? Column(
+          ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final row in const [
-                  [ChkobbaTrophy.cards, ChkobbaTrophy.deniers],
-                  [ChkobbaTrophy.bermila, ChkobbaTrophy.haya],
-                ])
+                for (final trophy in ChkobbaTrophy.values)
                   Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        medal(row[0]),
-                        const SizedBox(width: 4),
-                        medal(row[1]),
-                      ],
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: medal(trophy),
                   ),
               ],
             )
@@ -102,7 +97,7 @@ class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
               button: true,
               label: t('trophyShow'),
               child: const Padding(
-                padding: EdgeInsets.all(12),
+                padding: EdgeInsets.all(6),
                 child: Icon(
                   Icons.emoji_events,
                   size: 30,
@@ -114,7 +109,7 @@ class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
   }
 }
 
-/// Un médaillon : duel bleu / rouge, rebond à chaque prise, pulsation près du
+/// Une pastille : duel bleu / rouge, rebond à chaque prise, pulsation près du
 /// but, éclat doré quand le point est assuré. Toutes les animations sont finies.
 class ChkobbaTrophyMedal extends StatefulWidget {
   const ChkobbaTrophyMedal({
@@ -183,19 +178,56 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
     super.dispose();
   }
 
-  String get _glyph => switch (widget.trophy) {
-        ChkobbaTrophy.cards => '🂠',
-        ChkobbaTrophy.deniers => '♦',
-        ChkobbaTrophy.bermila => widget.progress.sixes ? '×6' : '×7',
-        ChkobbaTrophy.haya => '7♦',
-      };
+  /// Titre en clair : « Les 7 », puis « Les 6 » quand les 7 sont à 2 partout.
+  String get _title => t(switch (widget.trophy) {
+        ChkobbaTrophy.cards => 'trophyCards',
+        ChkobbaTrophy.deniers => 'trophyDeniers',
+        ChkobbaTrophy.bermila =>
+          widget.progress.sixes ? 'trophySixes' : 'trophySevens',
+        ChkobbaTrophy.haya => 'trophyHayaShort',
+        ChkobbaTrophy.chkobba => 'trophyChkobba',
+      });
 
   String get _label => t(switch (widget.trophy) {
         ChkobbaTrophy.cards => 'trophyCards',
         ChkobbaTrophy.deniers => 'trophyDeniers',
         ChkobbaTrophy.bermila => 'trophyBermila',
         ChkobbaTrophy.haya => 'trophyHaya',
+        ChkobbaTrophy.chkobba => 'trophyChkobba',
       });
+
+  /// Point assuré : ✓ pour moi, ✗ pour l'adversaire. Sinon « moi - lui ».
+  Widget _value(Color ink) {
+    final p = widget.progress;
+    final style = TextStyle(
+      fontFamily: 'Bangers',
+      fontSize: 16,
+      height: 1.1,
+      color: ink,
+    );
+    if (p.owner != null) {
+      return Text(p.owner == Player.player ? '✓' : '✗', style: style);
+    }
+    if (p.draw) return Text('=', style: style);
+    if (widget.trophy == ChkobbaTrophy.haya) return Text('?', style: style);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '${p.player}',
+            style: TextStyle(color: _colorOf(Player.player)),
+          ),
+          const TextSpan(text: ' - '),
+          TextSpan(
+            text: '${p.opponent}',
+            style: TextStyle(color: _colorOf(Player.opponent)),
+          ),
+        ],
+      ),
+      textDirection: TextDirection.ltr,
+      style: style,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +236,9 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
     final ink = owner == null ? ComicPalette.ink : ComicPalette.white;
     return Semantics(
       container: true,
-      label: '$_label ${p.player} - ${p.opponent} / ${p.need}',
+      label: p.need == 0
+          ? '$_label ${p.player} - ${p.opponent}'
+          : '$_label ${p.player} - ${p.opponent} / ${p.need}',
       excludeSemantics: true,
       child: AnimatedBuilder(
         animation: Listenable.merge([_hit, _lock, _pulse, _lead]),
@@ -216,35 +250,33 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
           return Transform.scale(
             scale: scale,
             child: CustomPaint(
-              size: const Size.square(_medal),
+              size: _chip,
               painter: _MedalPainter(
                 progress: p,
                 burst: _lock.value,
                 lead: _lead.value,
               ),
-              child: SizedBox.square(
-                dimension: _medal,
+              child: SizedBox.fromSize(
+                size: _chip,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      _glyph,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                        color: ink,
+                    SizedBox(
+                      width: _chip.width - 6,
+                      height: 13,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _title,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: ink,
+                          ),
+                        ),
                       ),
                     ),
-                    Text(
-                      owner != null ? '✓' : '${p.player}·${p.opponent}',
-                      style: TextStyle(
-                        fontFamily: 'Bangers',
-                        fontSize: 11,
-                        height: 1.1,
-                        color: ink,
-                      ),
-                    ),
+                    _value(ink),
                   ],
                 ),
               ),
@@ -276,15 +308,19 @@ class _MedalPainter extends CustomPainter {
     final centre = size.center(Offset.zero);
     final radius = size.width / 2;
     final owner = progress.owner;
+    final box = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(10),
+    );
+    Paint stroke(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..color = color;
 
     // Rayons et onde dorés au verrouillage.
     if (burst > 0 && burst < 1) {
-      final fade = 1 - burst;
-      final gold = Paint()
-        ..color = ComicPalette.gold.withValues(alpha: fade)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round;
+      final gold = stroke(ComicPalette.gold.withValues(alpha: 1 - burst), 3);
       canvas.drawCircle(centre, radius * (1 + 1.4 * burst), gold);
       for (var i = 0; i < 10; i++) {
         final angle = i * math.pi / 5 + burst;
@@ -300,56 +336,37 @@ class _MedalPainter extends CustomPainter {
     // Halo à la couleur du meneur, et onde quand l'avantage change (#2333).
     final leader = owner == null ? trophyLeader(progress) : null;
     if (leader != null) {
-      canvas.drawCircle(
-        centre,
-        radius + 2.5,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..color = _colorOf(leader),
-      );
+      canvas.drawRRect(box.inflate(2), stroke(_colorOf(leader), 3));
       if (lead > 0 && lead < 1) {
-        canvas.drawCircle(
-          centre,
-          radius * (1 + lead),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 4 * (1 - lead)
-            ..color = _colorOf(leader).withValues(alpha: 1 - lead),
+        canvas.drawRRect(
+          box.inflate(12 * lead),
+          stroke(_colorOf(leader).withValues(alpha: 1 - lead), 4 * (1 - lead)),
         );
       }
     }
 
-    canvas.drawCircle(
-      centre,
-      radius,
+    canvas.drawRRect(
+      box,
       Paint()..color = owner == null ? ComicPalette.paper : _colorOf(owner),
     );
-    canvas.drawCircle(
-      centre,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = owner == null ? ComicPalette.ink : ComicPalette.gold,
+    canvas.drawRRect(
+      box,
+      stroke(owner == null ? ComicPalette.ink : ComicPalette.gold, 2),
     );
-    if (owner != null) return;
+    if (owner != null || progress.need == 0) return;
 
-    // Duel : bleu monte à gauche, rouge monte à droite.
-    final ring = Rect.fromCircle(center: centre, radius: radius - 3);
+    // Duel : bleu avance depuis la gauche, rouge depuis la droite.
+    final y = size.height - 3.5;
+    final half = size.width / 2 - 7;
     for (final p in Player.values) {
       final share = math.min(1.0, progress.of(p) / progress.need);
       if (share == 0) continue;
-      final sweep = math.pi * share * (p == Player.player ? 1 : -1);
-      canvas.drawArc(
-        ring,
-        math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..color = _colorOf(p),
+      final mine = p == Player.player;
+      final x = mine ? 7.0 : size.width - 7;
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + (mine ? half : -half) * share, y),
+        stroke(_colorOf(p), 3),
       );
     }
   }
