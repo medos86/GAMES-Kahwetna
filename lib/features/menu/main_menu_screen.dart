@@ -19,7 +19,7 @@ import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/exit_guard.dart';
 import '../../widgets/comic/halftone_overlay.dart';
 import '../../widgets/fade_slide_in.dart';
-import 'profile_sheet.dart';
+import '../settings/profile_screen.dart';
 import '../../core/wallet/wallet_source.dart';
 import '../friends/invite_banner.dart';
 import '../friends/invite_feed.dart';
@@ -291,10 +291,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  /// Ouvre la feuille Profil par-dessus l'accueil (#2184) : pas de changement d'écran.
+  /// Ouvre l'écran Profil (#2328) puis relit l'avatar et le pseudo.
   void _openProfile() {
     setState(() => _justCreated = false);
-    showProfileSheet(context).then((_) => _refreshProfile());
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => ProfileScreen(wallet: widget.wallet),
+          ),
+        )
+        .then((_) => _refreshProfile());
   }
 
   Future<void> _refreshProfile() async {
