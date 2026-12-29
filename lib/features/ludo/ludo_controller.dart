@@ -3,6 +3,7 @@ import '../../core/services/persistent_game_controller.dart';
 import 'dart:async';
 
 import '../../core/audio/sounds.dart';
+import '../../core/feedback/haptics.dart';
 import '../../game/common.dart';
 import '../../game/ludo.dart';
 import 'ludo_layout.dart';
@@ -216,12 +217,18 @@ class LudoController extends PersistentGameController {
     }
     final sfx = ludoMoveSfx(_game, next);
     if (sfx != null) Sounds.play(sfx);
+    final haptic = ludoMoveHaptic(_game, next, humans);
+    if (haptic != null) GameHaptics.play(haptic);
     _victimDelayMs = ludoVictimDelayFor(_game.tokens, next.tokens);
     if (next.note is CapturedNote) {
       _captureSfxTimer?.cancel();
+      final buzz = ludoCaptureHaptic(next.note! as CapturedNote, humans);
       _captureSfxTimer = Timer(
         Duration(milliseconds: _victimDelayMs),
-        () => Sounds.play(Sfx.capture),
+        () {
+          Sounds.play(Sfx.capture);
+          if (buzz != null) GameHaptics.play(buzz);
+        },
       );
     }
     final settle = ludoMoveSettleMs(_game.tokens, next.tokens);
@@ -326,4 +333,33 @@ Sfx? ludoMoveSfx(LudoState before, LudoState after) {
 bool _anyTokenMoved(List<Token> before, List<Token> after) {
   final oldProgress = {for (final t in before) t.id: t.progress};
   return after.any((t) => oldProgress[t.id] != t.progress);
+}
+
+/// Vibration d'un coup (#2317), pour les joueurs humains seulement : premier arrivé,
+/// couleur terminée, puis lancer du dé (6, sans coup, ou simple).
+Haptic? ludoMoveHaptic(
+  LudoState before,
+  LudoState after,
+  List<LudoColor> humans,
+) {
+  if (before.rankings.isEmpty && after.rankings.isNotEmpty) {
+    return humans.contains(after.rankings.first) ? Haptic.win : Haptic.lose;
+  }
+  final note = after.note;
+  if (note is FinishedNote &&
+      !identical(note, before.note) &&
+      humans.contains(note.color)) {
+    return Haptic.special;
+  }
+  if (after.rollId == before.rollId || !humans.contains(after.diceOwner)) {
+    return null;
+  }
+  if (note is NoMoveNote || note is ThreeSixesNote) return Haptic.invalid;
+  return after.dice == 6 ? Haptic.turn : Haptic.place;
+}
+
+/// Vibration d'une capture : fête pour le captureur humain, coup dur pour la victime.
+Haptic? ludoCaptureHaptic(CapturedNote note, List<LudoColor> humans) {
+  if (humans.contains(note.color)) return Haptic.special;
+  return note.victims.any(humans.contains) ? Haptic.lose : null;
 }
