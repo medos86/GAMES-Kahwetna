@@ -182,6 +182,7 @@ const Map<String, String> enTexts = {
   'settingsShareText': 'Come play with me on Kahwetne!',
   'settingsVersion': 'Version',
   'settingsSound': 'Sounds',
+  'settingsBoardLights': 'Board lights',
   'settingsVibration': 'Vibration',
   'settingsCardAnimations': 'Card animations',
   'settingsReactionStickers': 'Comic reactions',
