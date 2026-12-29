@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets('indicateurs globaux et détail par jeu (#2328)', (tester) async {
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     const store = SharedPreferencesGameStatsStore();
