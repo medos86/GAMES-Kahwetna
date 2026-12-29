@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../multiplayer/firebase_anonymous.dart';
 import 'replay_share.dart';
+import 'retry_stream.dart';
 import 'wallet_offline.dart';
 import 'wallet_state.dart';
 
@@ -11,14 +12,15 @@ abstract interface class WalletSource {
 }
 
 /// Solde lu dans Firestore (wallets/{uid}), mis à jour à chaque changement.
-/// [uid] vient de la connexion anonyme ; sans uid, le solde reste à zéro.
+/// L'uid vient de la connexion anonyme ; sans uid, le solde reste à zéro.
 class FirestoreWalletSource implements WalletSource {
-  FirestoreWalletSource({required this.uid, FirebaseFirestore? db})
+  FirestoreWalletSource({required this.signIn, FirebaseFirestore? db})
       : _db = db ?? FirebaseFirestore.instance {
-    _shared = ReplayShare<WalletState>(_open);
+    _shared = ReplayShare<WalletState>(() => retryOnError(_open));
   }
 
-  final Future<String?> uid;
+  /// Rappelé à chaque nouvelle tentative (premier lancement sans réseau).
+  final Future<String?> Function() signIn;
   final FirebaseFirestore _db;
 
   /// Un seul écouteur Firestore, partagé par la barre de solde, le
@@ -29,7 +31,7 @@ class FirestoreWalletSource implements WalletSource {
   Stream<WalletState> watch() => _shared.stream();
 
   Stream<WalletState> _open() async* {
-    final id = await uid;
+    final id = await signIn();
     if (id == null) {
       yield WalletState.empty;
       return;
@@ -51,4 +53,4 @@ void resetLiveWalletSource() => _liveWallet = null;
 
 /// Solde réel, branché sur Firestore et la connexion anonyme. Une seule instance.
 WalletSource liveWalletSource() =>
-    _liveWallet ??= FirestoreWalletSource(uid: firebaseAnonymousSignIn());
+    _liveWallet ??= FirestoreWalletSource(signIn: firebaseAnonymousSignIn);
