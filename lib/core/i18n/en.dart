@@ -103,6 +103,7 @@ const Map<String, String> enTexts = {
   'ludoBoard': 'Ludo board',
   'yourBid': 'Your bid',
   'pass': 'Pass',
+  'passBubble': 'PASS!',
   'bid': 'Bid',
   'bidPickHint': 'Choose a suit and a value',
   'bidPreview': 'You bid {a}',

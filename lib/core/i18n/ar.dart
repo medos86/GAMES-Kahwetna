@@ -100,6 +100,7 @@ const Map<String, String> arTexts = {
   'ludoBoard': 'لوحة اللودو',
   'yourBid': 'إعلانك',
   'pass': 'تمرير',
+  'passBubble': 'باس!',
   'bid': 'إعلان',
   'bidPickHint': 'اختر لونًا وقيمة',
   'bidPreview': 'تعلن {a}',
