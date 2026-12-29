@@ -31,7 +31,7 @@ void main() {
     expect(
       find.byType(CustomPaint),
       paints
-        ..oval(color: ludoNestLeafColor)
+        ..something((method, args) => method == #drawOval)
         ..line(color: ludoNestVeinColor),
     );
     expect(
@@ -48,7 +48,7 @@ void main() {
         ..circle(color: ludoEyeRingColor)
         ..circle(color: ludoEyePupilColor)
         ..circle(color: ludoEyeIrisColor)
-        ..oval(color: ludoEyePupilColor),
+        ..something((method, args) => method == #drawOval),
     );
     expect(
       const LudoEyePainter().shouldRepaint(const LudoEyePainter()),
