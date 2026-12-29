@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/i18n/app_language.dart';
 import '../../../core/theme/comic_palette.dart';
 
 /// Courbe d'évolution des scores, une valeur par partie (#1243).
-class ScoreLineChart extends StatelessWidget {
+class ScoreLineChart extends StatefulWidget {
   const ScoreLineChart({
     super.key,
     required this.values,
@@ -16,7 +17,18 @@ class ScoreLineChart extends StatelessWidget {
   final double height;
 
   @override
+  State<ScoreLineChart> createState() => _ScoreLineChartState();
+}
+
+class _ScoreLineChartState extends State<ScoreLineChart> {
+  /// Point touché (#2350) ; null tant qu'aucun appui.
+  int? _selected;
+
+  @override
   Widget build(BuildContext context) {
+    final values = widget.values;
+    final picked =
+        _selected != null && _selected! < values.length ? _selected : null;
     final summary = values.isEmpty
         ? 'Aucune partie'
         : 'Évolution des scores sur ${values.length} parties, '
@@ -25,18 +37,51 @@ class ScoreLineChart extends StatelessWidget {
     return Semantics(
       label: summary,
       excludeSemantics: true,
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _LinePainter(
-            values: values,
-            color: color ?? ComicPalette.gold,
-            gridColor: ComicPalette.ink.withAlpha(0x33),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => _pick(d.localPosition.dx, constraints.maxWidth),
+              onHorizontalDragUpdate: (d) =>
+                  _pick(d.localPosition.dx, constraints.maxWidth),
+              child: SizedBox(
+                height: widget.height,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _LinePainter(
+                    values: values,
+                    color: widget.color ?? ComicPalette.gold,
+                    gridColor: ComicPalette.ink.withAlpha(0x22),
+                    selected: picked,
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+          if (values.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              picked == null
+                  ? t('statsScoreHint')
+                  : tf('statsScorePoint', {
+                      'i': '${picked + 1}',
+                      'score': '${values[picked]}',
+                    }),
+              style: const TextStyle(color: ComicPalette.ink, fontSize: 12),
+            ),
+          ],
+        ],
       ),
     );
+  }
+
+  void _pick(double x, double width) {
+    final n = widget.values.length;
+    if (n == 0 || width <= 0) return;
+    final i = n == 1 ? 0 : (x / width * (n - 1)).round().clamp(0, n - 1);
+    if (i != _selected) setState(() => _selected = i);
   }
 }
 
@@ -45,7 +90,10 @@ class _LinePainter extends CustomPainter {
     required this.values,
     required this.color,
     required this.gridColor,
+    this.selected,
   });
+
+  final int? selected;
 
   final List<int> values;
   final Color color;
@@ -102,9 +150,17 @@ class _LinePainter extends CustomPainter {
       canvas.drawCircle(p, 5, dot);
       canvas.drawCircle(p, 5, ring);
     }
+    final i = selected;
+    if (i != null) {
+      canvas.drawCircle(points[i], 9, dot);
+      canvas.drawCircle(points[i], 9, ring);
+    }
   }
 
   @override
   bool shouldRepaint(_LinePainter old) =>
-      old.values != values || old.color != color || old.gridColor != gridColor;
+      old.values != values ||
+      old.selected != selected ||
+      old.color != color ||
+      old.gridColor != gridColor;
 }
