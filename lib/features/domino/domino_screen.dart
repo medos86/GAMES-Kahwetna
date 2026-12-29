@@ -426,7 +426,8 @@ class _DominoScreenState extends State<DominoScreen>
                                   game: game,
                                   seat: Player.opponent,
                                   child: DominoEndNearGlow(
-                                    active: dominoNearEnd(game, Player.opponent),
+                                    active:
+                                        dominoNearEnd(game, Player.opponent),
                                     child: _OpponentHand(
                                       key: _key('opp'),
                                       unit: unit,
@@ -492,7 +493,8 @@ class _DominoScreenState extends State<DominoScreen>
                                         active: playerTurn,
                                         unit: unit,
                                         horizontal: true,
-                                        avatarId: _avatarIds[Player.player.index],
+                                        avatarId:
+                                            _avatarIds[Player.player.index],
                                         avatarState: dominoAvatarState(
                                           game,
                                           Player.player,
