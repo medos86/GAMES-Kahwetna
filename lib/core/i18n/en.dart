@@ -320,6 +320,7 @@ const Map<String, String> enTexts = {
   'chkobbaTurnCountdown': '{who}, {s} seconds',
   'ludoNoMoveNote': 'Previous: {c} had no possible move',
   'ludoThreeSixes': '{c}: three 6s in a row, turn lost',
+  'ludoBoom': 'BOOM!',
   'ludoCaptured': 'Capture: {victims} sent back to base',
   'ludoFinished': '{c} finishes {place}!',
   'ludoFirst': '1st',

@@ -314,6 +314,7 @@ const Map<String, String> arTexts = {
   'chkobbaTurnCountdown': '{who}، {s} ثانية',
   'ludoNoMoveNote': 'السابق: {c} لم يكن لديه أي حركة ممكنة',
   'ludoThreeSixes': '{c}: ثلاث ستّات متتالية، خسر الدور',
+  'ludoBoom': 'بوم !',
   'ludoCaptured': 'أسر: {victims} أُعيد إلى القاعدة',
   'ludoFinished': '{c} يصل {place}!',
   'ludoFirst': 'الأول',
