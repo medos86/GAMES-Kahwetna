@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../stats/game_result_mapping.dart';
 import 'saved_game_store.dart';
 
 /// Base des contrôleurs de partie qui sauvegardent la partie en cours (#112).
@@ -94,6 +95,9 @@ abstract class PersistentGameController extends ChangeNotifier {
 
   /// « Nouvelle partie » : efface la sauvegarde de ce jeu et repart à zéro.
   Future<void> discardSaved() async {
+    if (_saved != null) {
+      recordGameEnd(abandonedRecord(game: gameKey, at: DateTime.now()));
+    }
     _saved = null;
     await store?.clear(gameKey);
     newGame();

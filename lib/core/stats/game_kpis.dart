@@ -9,6 +9,7 @@ class GameKpis {
     required this.bestWinStreak,
     this.bestScore,
     this.fastestWinSeconds,
+    this.abandoned = 0,
   });
 
   final int played;
@@ -25,6 +26,9 @@ class GameKpis {
 
   /// Victoire la plus rapide, en secondes ; null si aucune durée connue.
   final int? fastestWinSeconds;
+
+  /// Parties arrêtées avant la fin ; exclues de [played], des scores et des séries.
+  final int abandoned;
 
   int get losses => played - wins;
 
@@ -48,12 +52,17 @@ class GameKpis {
           r,
     ];
 
+    final finished = [
+      for (final r in filtered)
+        if (!r.abandoned) r,
+    ];
+
     var wins = 0;
     var bestStreak = 0;
     var run = 0;
     int? bestScore;
     int? fastest;
-    for (final r in filtered) {
+    for (final r in finished) {
       bestScore =
           bestScore == null || r.score > bestScore ? r.score : bestScore;
       if (r.won) {
@@ -68,7 +77,8 @@ class GameKpis {
     }
 
     return GameKpis(
-      played: filtered.length,
+      played: finished.length,
+      abandoned: filtered.length - finished.length,
       wins: wins,
       currentStreak: run,
       bestWinStreak: bestStreak,

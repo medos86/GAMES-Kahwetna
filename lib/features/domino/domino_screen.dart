@@ -52,6 +52,7 @@ import '../../widgets/round_result_panel.dart';
 import '../../widgets/game_end_card.dart';
 import '../../widgets/game_rays_background.dart';
 import '../../widgets/pulse_glow.dart';
+import '../../core/stats/game_record.dart';
 import '../../core/stats/game_result_mapping.dart';
 import '../stats/game_stats_entry.dart';
 import '../../widgets/score_pill.dart';
@@ -175,6 +176,12 @@ class _DominoScreenState extends State<DominoScreen>
     final match = widget.online;
     // Sortie en cours de partie : forfait pour l'adversaire.
     if (match != null && !_forfeited && match.roomState.matchWinner == null) {
+      recordGameEnd(abandonedRecord(
+        game: 'domino',
+        difficulty: widget.difficulty.name,
+        mode: kStatsModeOnline,
+        at: DateTime.now(),
+      ));
       unawaited(match.leave?.call());
     }
     _reactions.dispose();

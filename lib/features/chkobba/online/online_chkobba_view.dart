@@ -6,6 +6,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/multiplayer/in_game_status.dart';
 import '../../../core/multiplayer/forfeit.dart';
+import '../../../core/stats/game_record.dart';
+import '../../../core/stats/game_result_mapping.dart';
 import '../../../core/multiplayer/invite_text.dart';
 import '../../../core/multiplayer/room_snapshot.dart';
 import '../chkobba_screen.dart';
@@ -237,6 +239,11 @@ class _OnlineChkobbaViewState extends State<OnlineChkobbaView> {
     final leave = widget.onLeave;
     if (leave != null &&
         shouldLeaveForfeit(gameOver: _controller?.gameOver ?? false)) {
+      recordGameEnd(abandonedRecord(
+        game: 'chkobba',
+        mode: kStatsModeOnline,
+        at: DateTime.now(),
+      ));
       unawaited(leave());
     }
     _controller?.dispose();

@@ -68,6 +68,7 @@ class GameRecord {
     this.durationSeconds,
     this.mode = kStatsModeSolo,
     this.players = const [],
+    this.abandoned = false,
   });
 
   /// Identifiant du jeu : rami, coinche, domino, chkobba, ludo.
@@ -88,6 +89,9 @@ class GameRecord {
   /// Résultats par joueur (partie en ligne) ; vide en solo.
   final List<PlayerResult> players;
 
+  /// Partie arrêtée avant la fin (#2349) : ni victoire ni défaite.
+  final bool abandoned;
+
   bool get isOnline => mode == kStatsModeOnline;
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +100,7 @@ class GameRecord {
         'won': won,
         'score': score,
         'mode': mode,
+        if (abandoned) 'abandoned': true,
         if (difficulty != null) 'difficulty': difficulty,
         if (durationSeconds != null) 'durationSeconds': durationSeconds,
         if (players.isNotEmpty)
@@ -131,6 +136,7 @@ class GameRecord {
       durationSeconds: duration is int ? duration : null,
       mode: mode == kStatsModeOnline ? kStatsModeOnline : kStatsModeSolo,
       players: players,
+      abandoned: json['abandoned'] == true,
     );
   }
 
@@ -144,6 +150,7 @@ class GameRecord {
       other.difficulty == difficulty &&
       other.durationSeconds == durationSeconds &&
       other.mode == mode &&
+      other.abandoned == abandoned &&
       listEquals(other.players, players);
 
   @override
@@ -156,5 +163,6 @@ class GameRecord {
         durationSeconds,
         mode,
         Object.hashAll(players),
+        abandoned,
       );
 }

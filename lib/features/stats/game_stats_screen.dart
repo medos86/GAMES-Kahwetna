@@ -435,7 +435,7 @@ class _SummaryView extends StatelessWidget {
     final streak = kpis.currentStreak;
     final streakText = streakLabel(streak);
     final byDifficulty = <String, List<GameRecord>>{};
-    for (final r in records) {
+    for (final r in records.where((r) => !r.abandoned)) {
       final d = r.difficulty;
       if (d != null) byDifficulty.putIfAbsent(d, () => []).add(r);
     }
@@ -483,7 +483,10 @@ class _SummaryView extends StatelessWidget {
         const SizedBox(height: 8),
         _Frame(
           child: ScoreLineChart(
-            values: [for (final r in shown) r.score],
+            values: [
+              for (final r in shown)
+                if (!r.abandoned) r.score,
+            ],
             color: accent,
           ),
         ),
@@ -542,6 +545,11 @@ class _GamesView extends StatelessWidget {
       itemBuilder: (context, i) {
         final r = ordered[i];
         final d = r.playedAt;
+        final result = t(r.abandoned
+            ? 'statsStopped'
+            : r.won
+                ? 'statsWin'
+                : 'statsLoss');
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: _Frame(
@@ -556,9 +564,13 @@ class _GamesView extends StatelessWidget {
                     border: Border.all(color: ComicPalette.ink, width: 2.5),
                   ),
                   child: Icon(
-                    r.won ? Icons.emoji_events_outlined : Icons.close,
+                    r.abandoned
+                        ? Icons.pause
+                        : r.won
+                            ? Icons.emoji_events_outlined
+                            : Icons.close,
                     color: ComicPalette.ink,
-                    semanticLabel: r.won ? t('statsWin') : t('statsLoss'),
+                    semanticLabel: result,
                   ),
                 ),
                 SizedBox(width: 12),
@@ -567,7 +579,7 @@ class _GamesView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        r.won ? t('statsWin') : t('statsLoss'),
+                        result,
                         style: const TextStyle(
                           color: ComicPalette.ink,
                           fontWeight: FontWeight.w800,
@@ -583,7 +595,7 @@ class _GamesView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${r.score} pts',
+                  r.abandoned ? '—' : '${r.score} pts',
                   style: const TextStyle(
                     fontFamily: 'Bangers',
                     fontSize: 20,

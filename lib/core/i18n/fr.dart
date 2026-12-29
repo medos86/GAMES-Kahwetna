@@ -316,6 +316,7 @@ const Map<String, String> frTexts = {
   'statsStreakWins': '{n} victoires',
   'statsStreakLoss': '{n} défaite',
   'statsStreakLosses': '{n} défaites',
+  'statsStopped': 'Arrêtée',
   'statsActivityCaption': 'Activité sur {weeks} semaines : {total} parties',
   'menuPrevGame': 'Jeu précédent',
   'menuNextGame': 'Jeu suivant',
