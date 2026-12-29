@@ -240,6 +240,7 @@ const Map<String, String> enTexts = {
   'gameRami': 'Rami',
   'tagline': 'Lamma, laughter and Tunisian games',
   'ludoPlayerOne': '1 player',
+  'ludoFaceToFace': 'Face to face',
   'ludoPlayers': '{n} players',
   'pseudoTooShort': 'Name too short (3 characters minimum).',
   'pseudoTooLong': 'Name too long (14 characters maximum).',

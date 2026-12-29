@@ -242,6 +242,7 @@ const Map<String, String> frTexts = {
   'gameRami': 'Rami',
   'tagline': 'Lamma, rire et jeu tunisien',
   'ludoPlayerOne': '1 joueur',
+  'ludoFaceToFace': 'Face à face',
   'ludoPlayers': '{n} joueurs',
   'pseudoTooShort': 'Pseudo trop court (3 caractères minimum).',
   'pseudoTooLong': 'Pseudo trop long (14 caractères maximum).',

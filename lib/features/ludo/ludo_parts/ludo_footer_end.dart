@@ -1,9 +1,12 @@
 part of '../ludo_screen.dart';
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.controller});
+  const _Footer({required this.controller, this.toggle});
 
   final LudoController controller;
+
+  /// Bouton « face à face » (#2345), à partir de 2 joueurs humains.
+  final Widget? toggle;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +63,7 @@ class _Footer extends StatelessWidget {
               ],
             ),
           ),
+          if (toggle != null) ...[const SizedBox(width: 8), toggle!],
         ],
       ),
     );
