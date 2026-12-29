@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/audio/sounds.dart';
 import 'package:kahwetne/core/feedback/capture_feedback.dart';
+import 'package:kahwetne/core/feedback/haptics.dart';
 import 'package:kahwetne/core/services/feedback_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,8 +75,8 @@ void main() {
 
   test('capture Chkobba sans vibration : le son reste', () async {
     final calls = <String>[];
-    CaptureFeedback.vibrate = () async => calls.add('vibrate');
-    CaptureFeedback.pulse = () async => calls.add('pulse');
+    GameHaptics.impact = (_) async => calls.add('vibrate');
+    addTearDown(() => GameHaptics.impact = GameHaptics.systemImpact);
     CaptureFeedback.playSound = (_) async => calls.add('sound');
 
     vibrationEnabled.value = false;

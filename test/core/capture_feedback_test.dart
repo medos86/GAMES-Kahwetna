@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/audio/sounds.dart';
 import 'package:kahwetne/core/feedback/capture_feedback.dart';
+import 'package:kahwetne/core/feedback/haptics.dart';
 
 // Retour de capture (#913) : une vibration simple, double vibration + son pour Chkobba / 7AYA.
 void main() {
@@ -8,36 +9,33 @@ void main() {
 
   setUp(() {
     calls = [];
-    CaptureFeedback.vibrate = () async {
-      calls.add('vibrate');
-    };
-    CaptureFeedback.pulse = () async {
-      calls.add('pulse');
-    };
+    GameHaptics.impact = (impulse) async => calls.add(impulse.name);
+    GameHaptics.wait = (_) async {};
     CaptureFeedback.playSound = (sfx) async {
       calls.add('sound:${sfx.name}');
     };
   });
 
+  tearDown(() {
+    GameHaptics.impact = GameHaptics.systemImpact;
+    GameHaptics.wait = Future<void>.delayed;
+    CaptureFeedback.playSound = Sounds.play;
+  });
+
   test('capture simple : une seule petite vibration, pas de son', () async {
     await CaptureFeedback.onCapture(special: false);
 
-    expect(calls, ['vibrate']);
+    expect(calls, ['light']);
   });
 
-  test('Chkobba ou 7AYA : double vibration puis petit son', () async {
+  test('Chkobba ou 7AYA : petit son puis double vibration', () async {
     await CaptureFeedback.onCapture(special: true);
 
-    expect(calls, ['vibrate', 'pulse', 'sound:${Sfx.capture.name}']);
+    expect(calls, ['sound:${Sfx.capture.name}', 'medium', 'heavy']);
   });
 
   test("haptique indisponible : pas d'erreur propagée", () async {
-    CaptureFeedback.vibrate = () async {
-      throw StateError('no binding');
-    };
-    CaptureFeedback.pulse = () async {
-      throw StateError('no binding');
-    };
+    GameHaptics.impact = (_) async => throw StateError('no binding');
 
     await CaptureFeedback.onCapture(special: true);
     await CaptureFeedback.onCapture(special: false);
