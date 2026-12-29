@@ -13,6 +13,7 @@ class _Board extends StatelessWidget {
         final side = outer - 2 * ludoGaugeMargin;
         final u = side / ludoBoardUnits;
         final legal = controller.legalIds;
+        final placedTokens = layoutTokens(controller.game.tokens);
         final board = Semantics(
           label: t('ludoBoard'),
           child: SizedBox(
@@ -80,7 +81,7 @@ class _Board extends StatelessWidget {
                       size: 3 * u,
                       child: const _CenterPiece(),
                     ),
-                    for (final placed in layoutTokens(controller.game.tokens))
+                    for (final placed in ludoDrawOrder(placedTokens, legal))
                       Positioned(
                         key: ValueKey(
                           '${placed.token.id}-${controller.jumpRevision}',
@@ -135,20 +136,27 @@ class _Board extends StatelessWidget {
             ),
           ),
         );
-        return SizedBox(
-          width: outer,
-          height: outer,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(
-                child: LudoFrameGauge(
-                  game: controller.game,
-                  colors: kLudoFills,
+        return LudoPickArea(
+          margin: ludoGaugeMargin,
+          unit: u,
+          placed: placedTokens,
+          playable: legal,
+          onPick: controller.tapToken,
+          child: SizedBox(
+            width: outer,
+            height: outer,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: LudoFrameGauge(
+                    game: controller.game,
+                    colors: kLudoFills,
+                  ),
                 ),
-              ),
-              board,
-            ],
+                board,
+              ],
+            ),
           ),
         );
       },
@@ -542,7 +550,8 @@ class _HopTokenState extends State<_HopToken> with TickerProviderStateMixin {
         // Pion jouable : un peu plus grand, avec halo pulsé. Pendant le saut il garde
         // sa taille pleine et ne se réduit qu'à l'arrivée (#798).
         final base = ludoVisualBaseSize(_hop.isAnimating, placed.size);
-        final visual = base * widget.u * (widget.clickable ? 1.12 : 1);
+        final visual =
+            ludoPawnWidth(base, playable: widget.clickable) * widget.u;
         final bob = reduce ? 0.0 : ludoBobAt(_bob.value) * widget.u;
         return Transform.translate(
           offset: _offset() + Offset(0, bob),
@@ -604,37 +613,22 @@ class _TokenButton extends StatelessWidget {
     return Semantics(
       button: clickable,
       label: tf('sPawn', {'c': tone.name}) + (clickable ? t('sToMove') : ''),
+      // Le tap au doigt est géré par [LudoPickArea] ; ici, lecteur d'écran seul.
+      onTap: clickable ? onTap : null,
       child: Center(
         // La pointe du pion (bas du dessin) tombe au centre de la case (#837) :
         // on remonte le dessin de 0,6 × sa taille, soit la moitié de sa hauteur (1,2 × taille).
-        // La zone tactile suit le dessin remonté (et fait au moins 44 dp) : sinon le
-        // tap sur le corps du pion tombe à côté de la zone réactive.
         child: Transform.translate(
           offset: Offset(0, -visualSize * 0.6),
-          child: GestureDetector(
-            // Pion non jouable : transparent au tap, le pion jouable voisin le reçoit (#2221).
-            behavior: ludoTokenAbsorbsTaps(clickable)
-                ? HitTestBehavior.opaque
-                : HitTestBehavior.deferToChild,
-            onTap: clickable ? onTap : null,
-            child: Center(
-              child: SizedBox(
-                width: ludoTokenTapBox(visualSize).width,
-                height: ludoTokenTapBox(visualSize).height,
-                child: Center(
-                  child: SizedBox(
-                    width: visualSize,
-                    height: visualSize * 1.2,
-                    child: CustomPaint(
-                      painter: _PawnPainter(
-                        fill: fill,
-                        dark: dark,
-                        outline: ludoPawnOutline,
-                        outlineWidth: 2,
-                      ),
-                    ),
-                  ),
-                ),
+          child: SizedBox(
+            width: visualSize,
+            height: visualSize * 1.2,
+            child: CustomPaint(
+              painter: _PawnPainter(
+                fill: fill,
+                dark: dark,
+                outline: ludoPawnOutline,
+                outlineWidth: 2,
               ),
             ),
           ),
