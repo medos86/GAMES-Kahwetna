@@ -6,6 +6,7 @@ import 'dart:async';
 import '../../game/common.dart';
 import '../../game/rami.dart' as rules;
 import '../../core/audio/sounds.dart';
+import '../../core/feedback/haptics.dart';
 import 'rami_hand_links.dart';
 import 'rami_sounds.dart';
 import '../../core/strings.dart';
@@ -683,7 +684,10 @@ class RamiController extends PersistentGameController {
   /// Applique une action du joueur. Une action refusée renvoie le même état (identical) et prévient l'écran.
   void _apply(rules.RamiState next, [String? failure]) {
     if (identical(next, _game)) {
-      if (failure != null) onMessage?.call(failure);
+      if (failure != null) {
+        GameHaptics.play(Haptic.invalid);
+        onMessage?.call(failure);
+      }
       return;
     }
     _play(next);
@@ -696,6 +700,8 @@ class RamiController extends PersistentGameController {
   /// Passe à [next] et joue les sons de l'action (joueur ou adversaire) sans bloquer le tour.
   void _play(rules.RamiState next) {
     final sounds = ramiTransitionSounds(_game, next);
+    final haptic = ramiHaptic(_game, next);
+    if (haptic != null) GameHaptics.play(haptic);
     _game = next;
     for (final sfx in sounds) {
       Sounds.play(sfx);
@@ -762,4 +768,20 @@ class RamiController extends PersistentGameController {
     _timer = null;
     super.dispose();
   }
+}
+
+/// Vibration d'une action (#2321) : fin de manche, puis pioche et pose du joueur (siège 0).
+Haptic? ramiHaptic(rules.RamiState before, rules.RamiState after) {
+  if (identical(before, after) || after.round != before.round) return null;
+  final winner = after.roundResult?.winner;
+  if (before.roundResult == null && winner != null) {
+    return winner == 0 ? Haptic.win : Haptic.lose;
+  }
+  if (before.turn != 0) return null;
+  final now = after.hands[0].length;
+  final was = before.hands[0].length;
+  if (now > was) return Haptic.draw;
+  return now < was || after.table.length > before.table.length
+      ? Haptic.place
+      : null;
 }
