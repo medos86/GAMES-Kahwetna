@@ -59,6 +59,9 @@ class StatKpiCard extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 value,
+                // Une seule ligne : FittedBox réduit, et la hauteur reste juste.
+                maxLines: 1,
+                softWrap: false,
                 style: const TextStyle(
                   fontFamily: 'Bangers',
                   fontSize: 28,

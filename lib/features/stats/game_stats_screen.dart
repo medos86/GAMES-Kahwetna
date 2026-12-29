@@ -387,7 +387,10 @@ class _TabPills extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
+      // Les onglets passent à la ligne sur un petit écran.
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           _Pill(
             label: t('statsSummary'),
@@ -395,14 +398,12 @@ class _TabPills extends StatelessWidget {
             accent: accent,
             onTap: () => onTab(_StatsTab.summary),
           ),
-          SizedBox(width: 8),
           _Pill(
             label: t('statsGames'),
             selected: tab == _StatsTab.games,
             accent: accent,
             onTap: () => onTab(_StatsTab.games),
           ),
-          SizedBox(width: 8),
           _Pill(
             label: t('statsRecords'),
             selected: tab == _StatsTab.records,
