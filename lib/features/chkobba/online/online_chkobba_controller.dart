@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/audio/sounds.dart';
+import '../../../core/feedback/haptics.dart';
 import '../../../core/multiplayer/move_sync.dart';
 import '../../../core/multiplayer/online_link.dart';
 import '../../../core/multiplayer/reveal_sync.dart';
@@ -366,6 +367,8 @@ class OnlineChkobbaController extends ChangeNotifier with ChkobbaBoardLogic {
     final left = turnSecondsLeft ?? 0;
     if (left == chkobbaWarningSeconds && _lastSeconds != left) {
       Sounds.play(Sfx.uiClick);
+      // Alerte dans la main, pour le seul joueur qui doit jouer (#2319).
+      if (isMyTurn) GameHaptics.play(Haptic.turn);
     }
     _lastSeconds = left;
     notifyListeners();

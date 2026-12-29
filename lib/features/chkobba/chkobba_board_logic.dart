@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/audio/sounds.dart';
+import '../../core/feedback/haptics.dart';
 import '../../core/feedback/capture_feedback.dart';
 import '../../core/services/reaction_stickers.dart';
 import '../../game/chkobba.dart';
@@ -373,6 +374,8 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
 
   /// Applique un coup déjà joué, par le joueur local ou par l'autre : message, tapis, tas, son.
   void commitMove(Player who, String cardId, ChkobbaMoveResult result) {
+    final haptic = chkobbaMoveHaptic(who, result);
+    if (haptic != null) GameHaptics.play(haptic);
     if (result.missed) {
       _playMissed(who, cardId, result);
       return;
@@ -473,6 +476,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     if (summary.state.winner != null) {
       Sounds.play(
         summary.state.winner == Player.player ? Sfx.win : Sfx.lose,
+      );
+      GameHaptics.end(
+        won: summary.state.winner == Player.player,
       );
     }
     notifyListeners();
@@ -610,6 +616,9 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
             Sounds.play(
               result.state.winner == Player.player ? Sfx.win : Sfx.lose,
             );
+            GameHaptics.end(
+              won: result.state.winner == Player.player,
+            );
           }
           _update();
         });
@@ -647,4 +656,11 @@ mixin ChkobbaBoardLogic on ChangeNotifier {
     _showcaseTimer?.cancel();
     super.dispose();
   }
+}
+
+/// Vibration du coup du joueur (#2319). Les prises passent par [CaptureFeedback].
+Haptic? chkobbaMoveHaptic(Player who, ChkobbaMoveResult result) {
+  if (who != Player.player) return null;
+  if (result.missed) return Haptic.invalid;
+  return result.captured.isEmpty ? Haptic.place : null;
 }
