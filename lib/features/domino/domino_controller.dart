@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/multiplayer/domino_move_sync.dart';
 import '../../core/services/persistent_game_controller.dart';
 import '../../core/audio/sounds.dart';
+import '../../core/feedback/haptics.dart';
 import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../game/domino_ai.dart';
@@ -219,11 +220,13 @@ class DominoController extends PersistentGameController {
   int drawInvalidCount = 0;
 
   void flagDrawInvalid() {
+    GameHaptics.play(Haptic.invalid);
     drawInvalidCount++;
     notifyListeners();
   }
 
   void flagInvalid(String tileId) {
+    GameHaptics.play(Haptic.invalid);
     invalidTileId = tileId;
     invalidCount++;
     notifyListeners();
@@ -273,6 +276,8 @@ class DominoController extends PersistentGameController {
 
   /// Choisit le son selon ce qui a changé entre deux états.
   void _playSoundFor(DominoState prev, DominoState next) {
+    final haptic = dominoHaptic(prev, next);
+    if (haptic != null) GameHaptics.play(haptic);
     if (next.matchWinner != null && prev.matchWinner == null) {
       Sounds.play(next.matchWinner == Player.player ? Sfx.win : Sfx.lose);
     } else if (next.roundWinner != null && prev.roundWinner == null) {
@@ -342,4 +347,17 @@ class DominoController extends PersistentGameController {
     }
     super.dispose();
   }
+}
+
+/// Vibration d'un changement d'état (#2318) : fin de manche, puis les gestes du joueur.
+Haptic? dominoHaptic(DominoState prev, DominoState next) {
+  final winner = next.matchWinner ?? next.roundWinner;
+  if ((next.matchWinner != null && prev.matchWinner == null) ||
+      (next.roundWinner != null && prev.roundWinner == null)) {
+    return winner == Player.player ? Haptic.win : Haptic.lose;
+  }
+  if (next.round != prev.round || prev.turn != Player.player) return null;
+  if (next.chain.length > prev.chain.length) return Haptic.place;
+  if (next.boneyard.length < prev.boneyard.length) return Haptic.draw;
+  return null;
 }
