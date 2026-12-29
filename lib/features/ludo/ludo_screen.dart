@@ -21,6 +21,7 @@ import 'fx/ludo_six_flame.dart';
 import 'fx/ludo_ghosts.dart';
 import 'fx/ludo_danger.dart';
 import 'ludo_controller.dart';
+import 'ludo_face_to_face.dart';
 import 'ludo_reactions.dart';
 import '../../widgets/game_reactions.dart';
 import 'ludo_layout.dart';
@@ -151,6 +152,14 @@ class _LudoScreenState extends State<LudoScreen> {
   // Avatar de chaque couleur (issue #553), vide tant que le profil n'est pas lu.
   Map<LudoColor, String> _avatarByColor = const {};
 
+  /// Carte du joueur d'en face tournée (#2345).
+  bool _faceToFace = true;
+
+  void _toggleFaceToFace() {
+    setState(() => _faceToFace = !_faceToFace);
+    unawaited(saveLudoFaceToFace(_faceToFace));
+  }
+
   late final LudoController _controller = LudoController(
     store: const SharedPreferencesSavedGameStore(),
     playerCount: widget.players,
@@ -181,6 +190,9 @@ class _LudoScreenState extends State<LudoScreen> {
     super.initState();
     _reactions.watch(_controller, () => _controller.game, ludoReactions);
     InterstitialService.instance.preload();
+    loadLudoFaceToFace().then((value) {
+      if (mounted) setState(() => _faceToFace = value);
+    });
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) setState(() => _avatarByColor = ludoAvatarByColor(ids));
     });
@@ -297,6 +309,8 @@ class _LudoScreenState extends State<LudoScreen> {
                                   controller: c,
                                   top: true,
                                   avatarIds: _avatarByColor,
+                                  faceToFace:
+                                      _faceToFace && c.humans.length > 1,
                                 ),
                                 const SizedBox(height: 8),
                                 Expanded(
@@ -311,7 +325,15 @@ class _LudoScreenState extends State<LudoScreen> {
                                   avatarIds: _avatarByColor,
                                 ),
                                 const SizedBox(height: 8),
-                                _Footer(controller: c),
+                                _Footer(
+                                  controller: c,
+                                  toggle: c.humans.length > 1
+                                      ? LudoFaceToFaceToggle(
+                                          enabled: _faceToFace,
+                                          onTap: _toggleFaceToFace,
+                                        )
+                                      : null,
+                                ),
                               ],
                             ),
                     ),

@@ -235,6 +235,7 @@ const Map<String, String> arTexts = {
   'gameRami': 'رامي',
   'tagline': 'لمّـة، ضحكة ولعبة تونسية',
   'ludoPlayerOne': 'لاعب واحد',
+  'ludoFaceToFace': 'وجه لوجه',
   'ludoPlayers': '{n} لاعبين',
   'pseudoTooShort': 'الاسم قصير جدًا (3 أحرف على الأقل).',
   'pseudoTooLong': 'الاسم طويل جدًا (14 حرفًا كحد أقصى).',
