@@ -5,6 +5,7 @@ import 'dart:async';
 
 import '../../game/coinche.dart';
 import '../../core/audio/sounds.dart';
+import '../../core/feedback/haptics.dart';
 import '../../game/common.dart';
 import '../../core/menu/menu_models.dart';
 
@@ -238,6 +239,8 @@ class CoincheController extends PersistentGameController {
     final prev = _round;
     _round = next;
     _queueCallFx(prev, next);
+    final haptic = coincheHaptic(prev, next);
+    if (haptic != null) GameHaptics.play(haptic);
     _reschedule();
     notifyListeners();
   }
@@ -328,6 +331,8 @@ class CoincheController extends PersistentGameController {
           if (result == null) return;
           _match = applyRound(_match, result);
           _summary = result;
+          final winner = _match.winner;
+          if (winner != null) GameHaptics.end(won: winner == Team.ns);
           notifyListeners();
         });
         break;
@@ -376,4 +381,22 @@ class CoincheController extends PersistentGameController {
     _fxTimer = null;
     super.dispose();
   }
+}
+
+/// Vibration d'un changement de donne (#2320) : contre de n'importe qui, annonce et
+/// carte du joueur (sud), pli gagné par son équipe.
+Haptic? coincheHaptic(RoundState prev, RoundState next) {
+  final seat = prev.turn;
+  if (prev.phase == CoinchePhase.bidding && seat != null) {
+    final call = next.calls[seat];
+    if (call is ContreBid || call is SurcoincheBid) return Haptic.special;
+    return seat == Seat.south && call != null ? Haptic.select : null;
+  }
+  final winner = next.lastWinner;
+  if (prev.trick.length == 4 && next.trick.isEmpty && winner != null) {
+    return teamOf(winner) == Team.ns ? Haptic.capture : null;
+  }
+  return seat == Seat.south && next.trick.length > prev.trick.length
+      ? Haptic.place
+      : null;
 }
