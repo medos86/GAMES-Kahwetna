@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/theme/scoba_palette.dart';
+import 'package:kahwetne/core/theme/table_identity.dart';
 import 'package:kahwetne/features/chkobba/chkobba_card_face.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/features/chkobba/chkobba_table.dart';
@@ -77,9 +78,9 @@ void main() {
     final decorations = tester
         .widgetList<DecoratedBox>(boxes)
         .map((b) => b.decoration)
-        .whereType<BoxDecoration>();
+        .whereType<Decoration>();
     expect(
-      decorations.any((d) => d == ScobaPalette.tapisPremiumDecoration),
+      decorations.any((d) => d == TableIdentity.chkobbaCentre),
       isTrue,
     );
     expect(tester.takeException(), isNull);

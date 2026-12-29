@@ -23,6 +23,7 @@ import '../../core/strings.dart';
 import '../../widgets/game_scores_dialog.dart';
 import '../../widgets/difficulty_chip.dart';
 import '../../core/theme/scoba_palette.dart';
+import '../../core/theme/table_identity.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/chkobba.dart';
 import '../../game/chkobba_showcase.dart';
@@ -713,7 +714,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: DecoratedBox(
-                    decoration: ScobaPalette.tapisPremiumDecoration,
+                    decoration: TableIdentity.chkobba,
                     child: Column(
                       children: [
                         const SizedBox(height: 6),

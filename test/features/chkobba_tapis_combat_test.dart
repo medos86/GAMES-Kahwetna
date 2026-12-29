@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/profile_store.dart';
 import 'package:kahwetne/core/theme/comic_palette.dart';
 import 'package:kahwetne/core/theme/scoba_palette.dart';
+import 'package:kahwetne/core/theme/table_identity.dart';
 import 'package:kahwetne/features/chkobba/chkobba_opponent_name.dart';
 import 'package:kahwetne/features/chkobba/chkobba_screen.dart';
 import 'package:kahwetne/features/chkobba/chkobba_table.dart';
@@ -137,7 +138,7 @@ void main() {
       find.byWidgetPredicate(
         (w) =>
             w is DecoratedBox &&
-            w.decoration == ScobaPalette.tapisPremiumDecoration,
+            w.decoration == TableIdentity.chkobba,
       ),
       findsWidgets,
     );

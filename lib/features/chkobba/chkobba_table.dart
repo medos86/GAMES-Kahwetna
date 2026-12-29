@@ -3,7 +3,7 @@ import 'dart:ui' show Offset;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/game_style.dart';
-import '../../core/theme/scoba_palette.dart';
+import '../../core/theme/table_identity.dart';
 import '../../widgets/comic/action_burst.dart';
 import 'chkobba_card_face.dart' show chkobbaCardRadius;
 import 'chkobba_table_layout.dart';
@@ -42,8 +42,8 @@ class ChkobbaTable extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            DecoratedBox(
-              decoration: ScobaPalette.tapisPremiumDecoration,
+            const DecoratedBox(
+              decoration: TableIdentity.chkobbaCentre,
             ),
             LayoutBuilder(
               builder: (context, constraints) {
