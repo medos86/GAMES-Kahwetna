@@ -17,7 +17,8 @@ Widget _effect(DominoState game, Player seat) => MaterialApp(
     );
 
 void main() {
-  final start = newDominoRound(targetScore: 100, random: () => 0.5).copyWith(turn: Player.player);
+  final start = newDominoRound(targetScore: 100, random: () => 0.5)
+      .copyWith(turn: Player.player);
   final passed = start.copyWith(turn: Player.opponent, consecutivePasses: 1);
 
   testWidgets('#2334 : bulle chez celui qui passe, puis disparaît', (

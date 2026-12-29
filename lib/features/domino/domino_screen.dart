@@ -440,7 +440,8 @@ class _DominoScreenState extends State<DominoScreen>
                                       active: opponentTurn,
                                       unit: unit,
                                       horizontal: true,
-                                      avatarId: _avatarIds[Player.opponent.index],
+                                      avatarId:
+                                          _avatarIds[Player.opponent.index],
                                       avatarState: dominoAvatarState(
                                         game,
                                         Player.opponent,

@@ -35,9 +35,8 @@ class _DominoPassEffectState extends State<DominoPassEffect>
   @override
   void didUpdateWidget(DominoPassEffect old) {
     super.didUpdateWidget(old);
-    final passed =
-        widget.game.consecutivePasses > old.game.consecutivePasses &&
-            old.game.turn == widget.seat;
+    final passed = widget.game.consecutivePasses > old.game.consecutivePasses &&
+        old.game.turn == widget.seat;
     if (passed) _show.forward(from: 0);
   }
 
