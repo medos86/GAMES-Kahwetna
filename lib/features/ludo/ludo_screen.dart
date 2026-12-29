@@ -24,6 +24,7 @@ import 'ludo_controller.dart';
 import 'ludo_reactions.dart';
 import '../../widgets/game_reactions.dart';
 import 'ludo_layout.dart';
+import 'ludo_pick.dart';
 import '../../core/i18n/app_language.dart';
 import '../../core/services/ad_free_service.dart';
 import '../../core/services/game_end_watcher.dart';
