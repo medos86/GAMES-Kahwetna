@@ -50,7 +50,7 @@ class LudoFaceToFaceToggle extends StatelessWidget {
           constraints: const BoxConstraints(minWidth: 64, minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-            color: enabled ? const Color(0xFFFFD653) : Colors.transparent,
+            color: enabled ? ComicPalette.gold : ComicPalette.transparent,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: ComicPalette.ink, width: 1.5),
           ),
