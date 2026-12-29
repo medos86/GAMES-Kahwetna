@@ -8,3 +8,4 @@ const Color ludoEyeRingColor = Color(0xFF6CBB45);
 const Color ludoEyeIrisColor = Color(0xFFF6B52C);
 const Color ludoEyePupilColor = Color(0xFF2B1D12);
 const Color ludoEyeGlintColor = Color(0xFFFFFFFF);
+const Color ludoBulbGlintColor = Color(0xCCFFFFFF);

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/comic_palette.dart';
+import '../../../core/theme/ludo_iguana_colors.dart';
 import '../../../game/ludo.dart';
 
 /// Marge réservée autour du plateau pour le cadre-jauge (#2298).
@@ -16,6 +17,17 @@ int ludoColorCells(LudoState game, LudoColor color) => game.tokens
 /// Avancée d'une couleur, de 0 à 1.
 double ludoColorProgress(LudoState game, LudoColor color) =>
     ludoColorCells(game, color) / (4 * ludoFinish);
+
+/// Nombre d'ampoules par couleur sur le cadre.
+const ludoBulbsPerColor = 14;
+
+/// Ampoules allumées pour une avancée de 0 à 1 : au moins une dès le premier pas,
+/// toutes seulement à la fin.
+int ludoLitBulbs(double ratio) {
+  if (ratio <= 0) return 0;
+  if (ratio >= 1) return ludoBulbsPerColor;
+  return (ratio * ludoBulbsPerColor).ceil().clamp(1, ludoBulbsPerColor - 1);
+}
 
 /// Quart de cadre du côté de la maison de [color], dans le sens horaire :
 /// rouge en haut à gauche, puis vert, jaune et bleu.
@@ -57,7 +69,7 @@ Path ludoGaugePath(Size size, LudoColor color) {
     ..lineTo(end.dx, end.dy);
 }
 
-/// Cadre du plateau transformé en jauge à 4 couleurs.
+/// Cadre d'ampoules : jauge d'avancée à 4 couleurs, sans clignotement.
 class LudoFrameGauge extends StatelessWidget {
   const LudoFrameGauge({super.key, required this.game, required this.colors});
 
@@ -106,24 +118,35 @@ class LudoGaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = ludoGaugePath(size, color);
-    Paint stroke(Color c, double width) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = width
-      ..color = c;
-    // Rail encre, visible même vide.
-    canvas.drawPath(path, stroke(ComicPalette.halftone, 8));
-    if (ratio <= 0) return;
-    final metric = path.computeMetrics().first;
-    final length = metric.length * ratio.clamp(0.0, 1.0);
-    final filled = metric.extractPath(0, length);
-    canvas.drawPath(filled, stroke(ComicPalette.ink, 9));
-    canvas.drawPath(filled, stroke(fill, 6));
-    // Perle lumineuse en tête de jauge.
-    final head = metric.getTangentForOffset(length)!.position;
-    canvas.drawCircle(head, 7, Paint()..color = ComicPalette.ink);
-    canvas.drawCircle(head, 4.5, Paint()..color = ComicPalette.yellow);
+    final metric = ludoGaugePath(size, color).computeMetrics().first;
+    final lit = ludoLitBulbs(ratio);
+    for (var i = 0; i < ludoBulbsPerColor; i++) {
+      final at = metric
+          .getTangentForOffset(metric.length * (i + 0.5) / ludoBulbsPerColor)!
+          .position;
+      final on = i < lit;
+      // Seule la dernière ampoule allumée a un halo : le cadre reste calme.
+      if (i == lit - 1) {
+        canvas.drawCircle(
+          at,
+          6.5,
+          Paint()..color = ComicPalette.yellow.withValues(alpha: 0.55),
+        );
+      }
+      canvas.drawCircle(at, 4.5, Paint()..color = ComicPalette.ink);
+      canvas.drawCircle(
+        at,
+        3.2,
+        Paint()..color = on ? fill : ComicPalette.halftone,
+      );
+      if (on) {
+        canvas.drawCircle(
+          at + const Offset(-1, -1),
+          1,
+          Paint()..color = ludoBulbGlintColor,
+        );
+      }
+    }
   }
 
   @override
