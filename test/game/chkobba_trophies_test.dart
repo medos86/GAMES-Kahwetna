@@ -16,12 +16,16 @@ Map<Player, List<ChkobbaCard>> _won(
 void main() {
   test('cartes : assuré à 21, proche à 20', () {
     final deck = chkobbaOrderedDeck();
-    final near =
-        trophyProgress(ChkobbaTrophy.cards, _won(deck.take(20).toList()));
+    final near = trophyProgress(
+      ChkobbaTrophy.cards,
+      _won(deck.take(20).toList()),
+    );
     expect(near.near, isTrue);
     expect(near.owner, isNull);
-    final done =
-        trophyProgress(ChkobbaTrophy.cards, _won(deck.take(21).toList()));
+    final done = trophyProgress(
+      ChkobbaTrophy.cards,
+      _won(deck.take(21).toList()),
+    );
     expect(done.owner, Player.player);
   });
 
@@ -47,11 +51,7 @@ void main() {
     final sixes = trophyProgress(
       ChkobbaTrophy.bermila,
       _won(
-        [
-          _card(Suit.coupes, 7),
-          _card(Suit.batons, 7),
-          _card(Suit.coupes, 6),
-        ],
+        [_card(Suit.coupes, 7), _card(Suit.batons, 7), _card(Suit.coupes, 6)],
         [_card(Suit.epees, 7), _card(Suit.deniers, 7)],
       ),
     );
@@ -67,5 +67,19 @@ void main() {
       _won([_card(Suit.deniers, 7)]),
     );
     expect(taken.owner, Player.player);
+  });
+
+  test('#2340 : compteur de chkobbas, jamais verrouillé', () {
+    final p = trophyProgress(
+      ChkobbaTrophy.chkobba,
+      const {},
+      chkobbas: {Player.player: 1, Player.opponent: 3},
+    );
+    expect((p.player, p.opponent, p.owner, p.draw), (1, 3, null, false));
+  });
+
+  test('#2340 : égalité quand tout est pris', () {
+    const p = TrophyProgress(player: 5, opponent: 5, need: 6);
+    expect(p.draw, isTrue);
   });
 }

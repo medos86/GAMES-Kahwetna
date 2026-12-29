@@ -1,8 +1,8 @@
-// Course aux 4 trophées de la manche (#2296) : calcul pur à partir des cartes gagnées.
+// Course aux trophées de la manche (#2296) : calcul pur à partir des cartes gagnées.
 import 'chkobba.dart';
 import 'common.dart';
 
-enum ChkobbaTrophy { cards, deniers, bermila, haya }
+enum ChkobbaTrophy { cards, deniers, bermila, haya, chkobba }
 
 /// État d'un trophée : avancée de chaque joueur, objectif, et gagnant assuré.
 class TrophyProgress {
@@ -28,6 +28,9 @@ class TrophyProgress {
 
   int of(Player p) => p == Player.player ? player : opponent;
 
+  /// Toutes les cartes du point sont prises à égalité : personne ne marque.
+  bool get draw => need > 1 && player == opponent && player == need - 1;
+
   /// À une prise d'assurer le point (hors Haya, qui n'a qu'une carte).
   bool get near =>
       owner == null && need > 1 && (player == need - 1 || opponent == need - 1);
@@ -35,8 +38,9 @@ class TrophyProgress {
 
 TrophyProgress trophyProgress(
   ChkobbaTrophy trophy,
-  Map<Player, List<ChkobbaCard>> won,
-) {
+  Map<Player, List<ChkobbaCard>> won, {
+  Map<Player, int> chkobbas = const {},
+}) {
   int count(Player p, bool Function(ChkobbaCard) test) =>
       (won[p] ?? const <ChkobbaCard>[]).where(test).length;
 
@@ -72,5 +76,12 @@ TrophyProgress trophyProgress(
           : sevens;
     case ChkobbaTrophy.haya:
       return build((c) => c.isHaya, 1);
+    case ChkobbaTrophy.chkobba:
+      // Chaque chkobba vaut un point : un compteur, jamais verrouillé.
+      return TrophyProgress(
+        player: chkobbas[Player.player] ?? 0,
+        opponent: chkobbas[Player.opponent] ?? 0,
+        need: 0,
+      );
   }
 }

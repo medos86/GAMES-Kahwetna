@@ -8,6 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _haya = ChkobbaCard(suit: Suit.deniers, rank: 7, id: 'deniers-7');
 
+Widget _host(Widget child) => MaterialApp(
+      home: Scaffold(body: Center(child: child)),
+    );
+
 Widget _board(List<ChkobbaCard> mine, {bool visible = true}) => MaterialApp(
       home: Scaffold(
         body: Center(
@@ -24,10 +28,10 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => cardAnimations.value = true);
 
-  testWidgets('quatre médaillons, célébration au verrouillage', (tester) async {
+  testWidgets('cinq pastilles, célébration au verrouillage', (tester) async {
     cardAnimations.value = true;
     await tester.pumpWidget(_board(const []));
-    expect(find.byType(ChkobbaTrophyMedal), findsNWidgets(4));
+    expect(find.byType(ChkobbaTrophyMedal), findsNWidgets(5));
     await tester.pumpWidget(_board(const [_haya]));
     await tester.pump(const Duration(milliseconds: 300));
     final haya = tester.state<ChkobbaTrophyMedalState>(
@@ -53,8 +57,70 @@ void main() {
     expect(find.byType(ChkobbaTrophyMedal), findsNothing);
     await tester.tap(find.byKey(const ValueKey('trophy-toggle')));
     await tester.pumpAndSettle();
-    expect(find.byType(ChkobbaTrophyMedal), findsNWidgets(4));
+    expect(find.byType(ChkobbaTrophyMedal), findsNWidgets(5));
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(kChkobbaTrophiesKey), isTrue);
+  });
+
+  testWidgets('#2340 : ✗ quand le point est à l\'adversaire', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const ChkobbaTrophyBoard(
+          won: {
+            Player.player: [],
+            Player.opponent: [_haya],
+          },
+          visibleByDefault: true,
+        ),
+      ),
+    );
+    expect(find.text('✗'), findsOneWidget);
+    expect(find.text('✓'), findsNothing);
+  });
+
+  testWidgets('#2340 : compteur Chkobba et « Les 7 » puis « Les 6 »', (
+    tester,
+  ) async {
+    const sevens = [
+      ChkobbaCard(suit: Suit.epees, rank: 7, id: 'epees-7'),
+      ChkobbaCard(suit: Suit.batons, rank: 7, id: 'batons-7'),
+    ];
+    const others = [
+      ChkobbaCard(suit: Suit.coupes, rank: 7, id: 'coupes-7'),
+      _haya,
+    ];
+    Widget board(List<ChkobbaCard> theirs) => _host(
+          ChkobbaTrophyBoard(
+            won: {Player.player: sevens, Player.opponent: theirs},
+            chkobbas: const {Player.player: 2, Player.opponent: 1},
+            visibleByDefault: true,
+          ),
+        );
+    await tester.pumpWidget(board(const []));
+    expect(find.text('Les 7'), findsOneWidget);
+    expect(find.text('2 - 1', findRichText: true), findsOneWidget);
+    await tester.pumpWidget(board(others));
+    await tester.pumpAndSettle();
+    expect(find.text('Les 6'), findsOneWidget);
+  });
+
+  testWidgets('#2340 : aucun débordement avec un texte x2', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: Center(
+              child: ChkobbaTrophyBoard(
+                won: const {Player.player: [], Player.opponent: []},
+                chkobbas: const {Player.player: 12, Player.opponent: 10},
+                visibleByDefault: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
   });
 }
