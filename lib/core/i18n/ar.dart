@@ -116,7 +116,7 @@ const Map<String, String> arTexts = {
   'trophyHaya': 'السبعة الحية',
   'trophySevens': 'السبعات',
   'trophySixes': 'الستات',
-  'trophyHayaShort': '7♦',
+  'trophyHayaShort': 'الحيّة',
   'trophyChkobba': 'شكبة',
   'trophyShow': 'إظهار الجوائز',
   'endBlocked': 'مسدود!',

@@ -276,7 +276,15 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
                         ),
                       ),
                     ),
-                    _value(ink),
+                    // Toujours sur une ligne, même avec un grand texte (#2340).
+                    SizedBox(
+                      width: _chip.width - 6,
+                      height: 19,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _value(ink),
+                      ),
+                    ),
                   ],
                 ),
               ),

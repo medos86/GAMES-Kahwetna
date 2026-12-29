@@ -103,4 +103,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Les 6'), findsOneWidget);
   });
+
+  testWidgets('#2340 : aucun débordement avec un texte x2', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: Center(
+              child: ChkobbaTrophyBoard(
+                won: const {Player.player: [], Player.opponent: []},
+                chkobbas: const {Player.player: 12, Player.opponent: 10},
+                visibleByDefault: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
