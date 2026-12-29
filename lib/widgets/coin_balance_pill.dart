@@ -93,8 +93,8 @@ class CoinBalancePill extends StatelessWidget {
     return StreamBuilder<WalletState>(
       stream: source.watch(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const SizedBox.shrink();
-        final state = snapshot.data;
+        // Erreur de lecture : le pseudo reste, le solde attend la nouvelle tentative.
+        final state = snapshot.hasError ? null : snapshot.data;
         final amount = state == null ? '…' : '${state.balance}';
         final semantic =
             state == null ? '…' : '${state.balance} ${Strings.walletCoins}';

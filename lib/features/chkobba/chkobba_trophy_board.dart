@@ -19,6 +19,14 @@ const double _medal = 42;
 Color _colorOf(Player p) =>
     p == Player.player ? ScobaPalette.blueText : ScobaPalette.redText;
 
+/// Camp qui a strictement plus de cartes pour ce point ; null si égalité.
+Player? trophyLeader(TrophyProgress progress) =>
+    progress.player == progress.opponent
+        ? null
+        : progress.player > progress.opponent
+            ? Player.player
+            : Player.opponent;
+
 /// Les 4 médaillons de la manche. Un tap les masque ou les réaffiche.
 class ChkobbaTrophyBoard extends StatefulWidget {
   const ChkobbaTrophyBoard({
@@ -137,6 +145,14 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
     duration: const Duration(milliseconds: 1500),
   );
 
+  late final AnimationController _lead = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @visibleForTesting
+  bool get leadChanging => _lead.isAnimating;
+
   @visibleForTesting
   bool get celebrating => _lock.isAnimating;
 
@@ -151,6 +167,10 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
     } else if (now.player > before.player || now.opponent > before.opponent) {
       _hit.forward(from: 0);
     }
+    final leader = trophyLeader(now);
+    if (leader != null && leader != trophyLeader(before)) {
+      _lead.forward(from: 0);
+    }
     if (now.near && !before.near) _pulse.forward(from: 0);
   }
 
@@ -159,6 +179,7 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
     _hit.dispose();
     _lock.dispose();
     _pulse.dispose();
+    _lead.dispose();
     super.dispose();
   }
 
@@ -186,7 +207,7 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
       label: '$_label ${p.player} - ${p.opponent} / ${p.need}',
       excludeSemantics: true,
       child: AnimatedBuilder(
-        animation: Listenable.merge([_hit, _lock, _pulse]),
+        animation: Listenable.merge([_hit, _lock, _pulse, _lead]),
         builder: (context, _) {
           final scale = 1 +
               0.22 * math.sin(math.pi * _hit.value) +
@@ -196,7 +217,11 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
             scale: scale,
             child: CustomPaint(
               size: const Size.square(_medal),
-              painter: _MedalPainter(progress: p, burst: _lock.value),
+              painter: _MedalPainter(
+                progress: p,
+                burst: _lock.value,
+                lead: _lead.value,
+              ),
               child: SizedBox.square(
                 dimension: _medal,
                 child: Column(
@@ -232,7 +257,14 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
 }
 
 class _MedalPainter extends CustomPainter {
-  const _MedalPainter({required this.progress, required this.burst});
+  const _MedalPainter({
+    required this.progress,
+    required this.burst,
+    required this.lead,
+  });
+
+  /// Avancée de l'éclat « nouveau meneur » (0 = aucun).
+  final double lead;
 
   final TrophyProgress progress;
 
@@ -261,6 +293,29 @@ class _MedalPainter extends CustomPainter {
           centre + dir * radius * (1.1 + burst),
           centre + dir * radius * (1.5 + 1.4 * burst),
           gold,
+        );
+      }
+    }
+
+    // Halo à la couleur du meneur, et onde quand l'avantage change (#2333).
+    final leader = owner == null ? trophyLeader(progress) : null;
+    if (leader != null) {
+      canvas.drawCircle(
+        centre,
+        radius + 2.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = _colorOf(leader),
+      );
+      if (lead > 0 && lead < 1) {
+        canvas.drawCircle(
+          centre,
+          radius * (1 + lead),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4 * (1 - lead)
+            ..color = _colorOf(leader).withValues(alpha: 1 - lead),
         );
       }
     }
@@ -302,6 +357,7 @@ class _MedalPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MedalPainter old) =>
       old.burst != burst ||
+      old.lead != lead ||
       old.progress.player != progress.player ||
       old.progress.opponent != progress.opponent ||
       old.progress.owner != progress.owner;
