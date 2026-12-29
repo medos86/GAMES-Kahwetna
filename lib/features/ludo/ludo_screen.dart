@@ -12,6 +12,7 @@ import '../../core/avatars/game_avatars.dart';
 import '../../game/ludo.dart';
 import '../../core/menu/menu_models.dart';
 import 'fx/ludo_frame_gauge.dart';
+import 'fx/ludo_iguana_decor.dart';
 import 'fx/ludo_score.dart';
 import 'fx/ludo_score_pop.dart';
 import 'fx/ludo_crown.dart';
