@@ -44,12 +44,21 @@ class _RecentFormState extends State<RecentForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        // Toujours sur une seule ligne, même sur un petit écran.
+        Row(
           children: [
-            for (var i = 0; i < last.length; i++)
-              _dot(i, GameOutcomeKind.of(last[i])),
+            for (var i = 0; i < widget.count; i++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: i < last.length
+                        ? _dot(i, GameOutcomeKind.of(last[i]))
+                        : null,
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -71,8 +80,6 @@ class _RecentFormState extends State<RecentForm> {
         key: Key('stats-form-$i'),
         onTap: () => setState(() => _selected = i),
         child: Container(
-          width: 28,
-          height: 28,
           decoration: BoxDecoration(
             color: kind.color,
             shape: BoxShape.circle,
@@ -81,7 +88,7 @@ class _RecentFormState extends State<RecentForm> {
               width: _selected == i ? 3 : 1.5,
             ),
           ),
-          child: Icon(kind.icon, size: 15, color: ComicPalette.ink),
+          child: Icon(kind.icon, size: 14, color: ComicPalette.ink),
         ),
       ),
     );

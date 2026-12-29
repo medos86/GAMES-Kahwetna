@@ -100,6 +100,6 @@ void main() {
     addTearDown(tester.view.reset);
     await _pump(tester, [_rec(true, 50)]);
     expect(find.text('Daltonien'), findsNothing);
-    expect(find.text('● moyen'), findsOneWidget);
+    expect(find.text('● Moyen'), findsOneWidget);
   });
 }

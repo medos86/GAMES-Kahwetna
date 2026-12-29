@@ -316,6 +316,8 @@ const Map<String, String> frTexts = {
   'statsStreakWins': '{n} victoires',
   'statsStreakLoss': '{n} défaite',
   'statsStreakLosses': '{n} défaites',
+  'statsDays7': '7 j',
+  'statsDays30': '30 j',
   'statsStopped': 'Arrêtée',
   'statsWins': 'Victoires',
   'statsLosses': 'Défaites',

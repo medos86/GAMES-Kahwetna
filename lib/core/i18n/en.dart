@@ -314,6 +314,8 @@ const Map<String, String> enTexts = {
   'statsStreakWins': '{n} wins',
   'statsStreakLoss': '{n} loss',
   'statsStreakLosses': '{n} losses',
+  'statsDays7': '7 d',
+  'statsDays30': '30 d',
   'statsStopped': 'Stopped',
   'statsWins': 'Wins',
   'statsLosses': 'Losses',

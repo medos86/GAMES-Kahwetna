@@ -25,6 +25,14 @@ enum StatsPeriod { sevenDays, thirtyDays, all }
 /// Onglets du dashboard : résumé, parties et records.
 enum _StatsTab { summary, games, records }
 
+/// Niveau d'IA enregistré (« facile »…) traduit ; les autres restent tels quels.
+String difficultyLabel(String difficulty) => switch (difficulty) {
+      'facile' => t('levelEasy'),
+      'moyen' => t('levelMedium'),
+      'difficile' => t('levelHard'),
+      _ => difficulty,
+    };
+
 /// Dashboard d'un jeu en style cartoon (#1312) : cases BD, contours d'encre et
 /// couleur d'accent reprise du jeu. Le filtre daltonien a été retiré.
 /// Libellé de la série en cours : « 3 victoires », « 2 défaites » ou « — ».
@@ -220,15 +228,18 @@ class _Header extends StatelessWidget {
               shadowOffset: statsShadow,
               outlineWidth: 2,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Bangers',
-                  fontSize: 28,
-                  letterSpacing: 1,
-                  color: ComicPalette.ink,
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Bangers',
+                    fontSize: 28,
+                    letterSpacing: 1,
+                    color: ComicPalette.ink,
+                  ),
                 ),
               ),
             ),
@@ -323,13 +334,13 @@ class _Controls extends StatelessWidget {
         runSpacing: 8,
         children: [
           _Pill(
-            label: '7 j',
+            label: t('statsDays7'),
             selected: period == StatsPeriod.sevenDays,
             accent: accent,
             onTap: () => onPeriod(StatsPeriod.sevenDays),
           ),
           _Pill(
-            label: '30 j',
+            label: t('statsDays30'),
             selected: period == StatsPeriod.thirtyDays,
             accent: accent,
             onTap: () => onPeriod(StatsPeriod.thirtyDays),
@@ -349,7 +360,7 @@ class _Controls extends StatelessWidget {
             ),
             for (final d in difficulties)
               _Pill(
-                label: d,
+                label: difficultyLabel(d),
                 selected: difficulty == d,
                 accent: accent,
                 onTap: () => onDifficulty(d),
@@ -459,7 +470,7 @@ class _SummaryView extends StatelessWidget {
   static WinBarDatum _winDatum(MapEntry<String, List<GameRecord>> e) {
     final wins = e.value.where((r) => r.won).length;
     return WinBarDatum(
-      label: e.key,
+      label: difficultyLabel(e.key),
       ratio: wins / e.value.length,
       valueText: '$wins/${e.value.length}',
     );
@@ -703,7 +714,7 @@ class _GamesView extends StatelessWidget {
                       Text(
                         '${d.day.toString().padLeft(2, '0')}/'
                         '${d.month.toString().padLeft(2, '0')}/${d.year}'
-                        '${r.difficulty == null ? '' : ' · ${r.difficulty}'}',
+                        '${r.difficulty == null ? '' : ' · ${difficultyLabel(r.difficulty!)}'}',
                         style: const TextStyle(color: ComicPalette.ink),
                       ),
                     ],

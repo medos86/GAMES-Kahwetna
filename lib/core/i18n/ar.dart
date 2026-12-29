@@ -308,6 +308,8 @@ const Map<String, String> arTexts = {
   'statsStreakWins': '{n} انتصارات',
   'statsStreakLoss': '{n} خسارة',
   'statsStreakLosses': '{n} خسارات',
+  'statsDays7': '7 أيام',
+  'statsDays30': '30 يومًا',
   'statsStopped': 'متوقفة',
   'statsWins': 'انتصارات',
   'statsLosses': 'هزائم',
