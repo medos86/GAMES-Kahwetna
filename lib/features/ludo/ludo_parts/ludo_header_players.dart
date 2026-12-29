@@ -327,7 +327,10 @@ class _PlayerCard extends StatelessWidget {
                 ],
               ),
             ),
-            dieWidget,
+            LudoSixFlame(
+              sixes: active ? game.sixes : 0,
+              child: dieWidget,
+            ),
           ],
         ),
       ),
