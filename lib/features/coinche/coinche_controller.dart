@@ -4,6 +4,8 @@ import '../../core/services/saved_game_store.dart';
 import 'dart:async';
 
 import '../../game/coinche.dart';
+import '../../game/table_seats.dart';
+import 'coinche_seats.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/feedback/haptics.dart';
 import '../../game/common.dart';
@@ -30,7 +32,7 @@ class CoincheController extends PersistentGameController {
   /// Inactivité après laquelle la dernière carte du joueur part seule (#1146).
   static const lastCardDelay = Duration(seconds: 2);
 
-  /// Profil de chaque bot (#1459) : sud est le joueur humain, sans profil.
+  /// Profil de chaque bot (#1459). Sud n'en a pas : un bot qui y joue est équilibré.
   static const _profiles = {
     Seat.west: CoincheProfile.prudent,
     Seat.north: CoincheProfile.risque,
@@ -42,6 +44,7 @@ class CoincheController extends PersistentGameController {
     required this.difficulty,
     RandomDouble? random,
     SavedGameStore? store,
+    this.seats = TableSeats.solo,
   })  : _random = random,
         _match = newMatch(target),
         _round = dealRound(firstDealer, random),
@@ -51,6 +54,9 @@ class CoincheController extends PersistentGameController {
 
   final int target;
   final Difficulty difficulty;
+
+  /// Qui est à chaque siège (#2360) : en solo, le joueur au sud et trois bots.
+  final TableSeats seats;
   final RandomDouble? _random;
 
   CoincheMatch _match;
@@ -73,10 +79,13 @@ class CoincheController extends PersistentGameController {
   List<String>? get avatarIds => _avatarIds;
 
   /// Tirage de l'écran : ignoré si des avatars sont déjà là (partie reprise, #1027).
+  /// [drawn] est donné par position : le joueur local d'abord.
   void seatAvatars(List<String> drawn) {
     final kept = _avatarIds;
     // Le siège du joueur suit toujours le profil courant.
-    _avatarIds = kept == null ? drawn : [drawn.first, ...kept.skip(1)];
+    _avatarIds = kept == null
+        ? seats.bySeat(drawn)
+        : ([...kept]..[seats.local] = drawn.first);
     notifyListeners();
   }
 
@@ -120,17 +129,17 @@ class CoincheController extends PersistentGameController {
   AiLevel get aiLevel => aiLevelFor(AiLevel.values, difficulty);
 
   bool get isBiddingTurn =>
-      _round.phase == CoinchePhase.bidding && _round.turn == Seat.south;
+      _round.phase == CoinchePhase.bidding && _round.turn == seats.me;
 
   bool get isHumanPlayTurn =>
-      _round.phase == CoinchePhase.playing && _round.turn == Seat.south;
+      _round.phase == CoinchePhase.playing && _round.turn == seats.me;
 
   /// Main du joueur, triée comme le source.
-  List<CoincheCard> get hand => sortHand(_round.hands[Seat.south]!);
+  List<CoincheCard> get hand => sortHand(_round.hands[seats.me]!);
 
   /// Identifiants des cartes jouables au tour du joueur.
   Set<String> get legalIds => isHumanPlayTurn && !_dealing
-      ? legalCards(_round, Seat.south).map((card) => card.id).toSet()
+      ? legalCards(_round, seats.me).map((card) => card.id).toSet()
       : const <String>{};
 
   int get minValue => minBidValue(_round);
@@ -139,20 +148,20 @@ class CoincheController extends PersistentGameController {
     final contract = _round.contract;
     return contract != null &&
         contract.multiplier == 1 &&
-        teamOf(contract.seat) == Team.ew;
+        teamOf(contract.seat) == seats.theirTeam;
   }
 
   bool get canSurcoinche {
     final contract = _round.contract;
     return contract != null &&
         contract.multiplier == 2 &&
-        teamOf(contract.seat) == Team.ns;
+        teamOf(contract.seat) == seats.myTeam;
   }
 
   /// Valeurs proposées : 170 et 180 seulement avec la belote de la couleur choisie.
   List<int> get bidValues {
     final mode = _choiceMode;
-    final belote = mode != null && holdsBelote(_round.hands[Seat.south]!, mode);
+    final belote = mode != null && holdsBelote(_round.hands[seats.me]!, mode);
     return [
       for (var v = minBid; v <= (belote ? maxBeloteBid : maxBid); v += 10) v,
       capotBid,
@@ -198,7 +207,7 @@ class CoincheController extends PersistentGameController {
   void callBid(BidAction action) {
     _choiceMode = null;
     _choiceValue = null;
-    _setRound(placeBid(_round, Seat.south, action));
+    _setRound(placeBid(_round, seats.me, action));
   }
 
   /// Valide l'annonce construite dans le panneau (valeur + atout).
@@ -210,7 +219,7 @@ class CoincheController extends PersistentGameController {
   }
 
   void playHuman(String cardId) {
-    final next = playCard(_round, Seat.south, cardId);
+    final next = playCard(_round, seats.me, cardId);
     if (!identical(next, _round)) Sounds.play(Sfx.place);
     _setRound(next);
   }
@@ -239,7 +248,7 @@ class CoincheController extends PersistentGameController {
     final prev = _round;
     _round = next;
     _queueCallFx(prev, next);
-    final haptic = coincheHaptic(prev, next);
+    final haptic = coincheHaptic(prev, next, seats.me);
     if (haptic != null) GameHaptics.play(haptic);
     _reschedule();
     notifyListeners();
@@ -288,7 +297,8 @@ class CoincheController extends PersistentGameController {
     switch (round.phase) {
       case CoinchePhase.bidding:
         final turn = round.turn;
-        if (turn == null || turn == Seat.south) return;
+        // Seuls les bots sont joués ici : un joueur distant envoie ses coups.
+        if (turn == null || !seats.isBot(turn.index)) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
           final profile = _profiles[turn] ?? CoincheProfile.equilibre;
           final counter = chooseCounterBid(_round, turn, aiLevel, profile);
@@ -307,13 +317,14 @@ class CoincheController extends PersistentGameController {
         }
         final turn = round.turn;
         if (turn == null) return;
-        if (turn == Seat.south) {
-          final cards = round.hands[Seat.south]!;
+        if (turn == seats.me) {
+          final cards = round.hands[seats.me]!;
           if (cards.length == 1) {
             _timer = Timer(lastCardDelay, () => playHuman(cards.first.id));
           }
           return;
         }
+        if (!seats.isBot(turn.index)) return;
         _timer = Timer(const Duration(milliseconds: 900), () {
           _setRound(
             playCard(
@@ -332,7 +343,7 @@ class CoincheController extends PersistentGameController {
           _match = applyRound(_match, result);
           _summary = result;
           final winner = _match.winner;
-          if (winner != null) GameHaptics.end(won: winner == Team.ns);
+          if (winner != null) GameHaptics.end(won: winner == seats.myTeam);
           notifyListeners();
         });
         break;
@@ -361,7 +372,8 @@ class CoincheController extends PersistentGameController {
     final saved = (json['avatars'] as List<dynamic>?)?.cast<String>().toList();
     if (saved != null && saved.length == Seat.values.length) {
       // Le joueur garde l'avatar de son profil s'il est déjà connu.
-      _avatarIds = [_avatarIds?.first ?? saved.first, ...saved.skip(1)];
+      final mine = _avatarIds?[seats.local] ?? saved[seats.local];
+      _avatarIds = [...saved]..[seats.local] = mine;
     }
     _clearCallFx();
   }
@@ -384,19 +396,20 @@ class CoincheController extends PersistentGameController {
 }
 
 /// Vibration d'un changement de donne (#2320) : contre de n'importe qui, annonce et
-/// carte du joueur (sud), pli gagné par son équipe.
-Haptic? coincheHaptic(RoundState prev, RoundState next) {
+/// carte du joueur local ([me]), pli gagné par son équipe.
+Haptic? coincheHaptic(RoundState prev, RoundState next,
+    [Seat me = Seat.south]) {
   final seat = prev.turn;
   if (prev.phase == CoinchePhase.bidding && seat != null) {
     final call = next.calls[seat];
     if (call is ContreBid || call is SurcoincheBid) return Haptic.special;
-    return seat == Seat.south && call != null ? Haptic.select : null;
+    return seat == me && call != null ? Haptic.select : null;
   }
   final winner = next.lastWinner;
   if (prev.trick.length == 4 && next.trick.isEmpty && winner != null) {
-    return teamOf(winner) == Team.ns ? Haptic.capture : null;
+    return teamOf(winner) == teamOf(me) ? Haptic.capture : null;
   }
-  return seat == Seat.south && next.trick.length > prev.trick.length
+  return seat == me && next.trick.length > prev.trick.length
       ? Haptic.place
       : null;
 }

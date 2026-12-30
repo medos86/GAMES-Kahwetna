@@ -4,12 +4,15 @@ part of '../coinche_screen.dart';
 class _CornerAvatar extends StatelessWidget {
   const _CornerAvatar({
     required this.seat,
+    required this.screen,
     required this.round,
     required this.avatarId,
     required this.name,
   });
 
+  /// Siège logique, et sa position à l'écran (#2360).
   final Seat seat;
+  final Seat screen;
   final RoundState round;
   final String avatarId;
   final String name;
@@ -21,9 +24,9 @@ class _CornerAvatar extends StatelessWidget {
             round.phase == CoinchePhase.playing);
     return ReactionAnchor(
       seat: seat.index,
-      onLeft: seat == Seat.east,
+      onLeft: screen == Seat.east,
       child: TurnAvatar(
-        tone: coincheSeatRingColor(seat),
+        tone: coincheSeatRingColor(screen),
         active: active,
         avatarId: avatarId,
         state: gameAvatarState(

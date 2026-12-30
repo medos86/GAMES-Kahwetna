@@ -6,14 +6,18 @@ import '../../core/i18n/app_language.dart';
 import '../../core/theme/comic_palette.dart';
 import '../../game/coinche.dart';
 import 'coinche_score_pop.dart';
+import 'coinche_seats.dart';
 
 /// Score de manche (#2223) posé dans les deux coins hauts du plateau : points
 /// ramassés et objectif de chaque équipe. Masqué tant que le jeu n'a pas
 /// commencé ; le remplissage est dessiné par le cadre du plateau.
 class CoincheRoundMeter extends StatelessWidget {
-  const CoincheRoundMeter({super.key, required this.round});
+  const CoincheRoundMeter({super.key, required this.round, this.us = Team.ns});
 
   final RoundState round;
+
+  /// Équipe du joueur local : « Nous », à gauche (#2360).
+  final Team us;
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +33,12 @@ class CoincheRoundMeter extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final team in Team.values)
+            for (final team in [us, coincheOtherTeam(us)])
               SizedBox(
                 width: width,
                 child: _ScorePlaque(
                   key: ValueKey('meter:${team.name}'),
-                  team: team,
+                  ours: team == us,
                   progress: progress[team]!,
                   attackReached: attackReached,
                   contractSet: contractSet,
@@ -69,26 +73,26 @@ String coincheMeterStatus(
 class _ScorePlaque extends StatelessWidget {
   const _ScorePlaque({
     super.key,
-    required this.team,
+    required this.ours,
     required this.progress,
     required this.attackReached,
     required this.contractSet,
   });
 
-  final Team team;
+  final bool ours;
   final TeamProgress progress;
   final bool attackReached;
   final bool contractSet;
 
   @override
   Widget build(BuildContext context) {
-    final color = team == Team.ns ? ComicPalette.seatGreen : ComicPalette.red;
+    final color = ours ? ComicPalette.seatGreen : ComicPalette.red;
     final status = coincheMeterStatus(
       progress,
       attackReached: attackReached,
       contractSet: contractSet,
     );
-    final name = t(team == Team.ns ? 'coincheUs' : 'coincheThem');
+    final name = t(ours ? 'coincheUs' : 'coincheThem');
     const ink = ComicPalette.ink;
     final still = MediaQuery.disableAnimationsOf(context);
 
@@ -183,7 +187,7 @@ class _ScorePlaque extends StatelessWidget {
         alignment: Alignment.topCenter,
         children: [
           Transform.rotate(
-            angle: team == Team.ns ? -0.05 : 0.05,
+            angle: ours ? -0.05 : 0.05,
             // Coup de tampon quand l'objectif est atteint.
             child: TweenAnimationBuilder<double>(
               key: ValueKey(progress.reached),

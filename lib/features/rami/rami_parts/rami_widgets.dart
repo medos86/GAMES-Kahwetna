@@ -8,6 +8,7 @@ class _MeldView extends StatelessWidget {
     required this.cards,
     required this.cardWidth,
     this.owner = -1,
+    this.seats = TableSeats.solo,
     this.avatarId,
     this.avatarState = AvatarState.neutral,
     this.hot = false,
@@ -43,6 +44,9 @@ class _MeldView extends StatelessWidget {
   final String? avatarId;
   final AvatarState avatarState;
 
+  /// Table vue d'ici, pour la couleur du propriétaire (#2360).
+  final TableSeats seats;
+
   /// Cartes en route vers ce paquet (#878) : leur case reste vide jusqu'à leur arrivée.
   final Set<String> arriving;
   final bool hot;
@@ -75,7 +79,9 @@ class _MeldView extends StatelessWidget {
     final width = cardWidth + step * (cards.length - 1);
     final height = cardWidth * 1.4;
     final ownerName = ramiOwnerName(owner);
-    final ownerColor = ownerName == null ? Colors.white24 : _seatColors[owner];
+    final ownerColor = ownerName == null
+        ? Colors.white24
+        : _seatColors[seats.positionOf(owner)];
     final Color border = hot || eligible ? _goldColor : ownerColor;
 
     return GestureDetector(

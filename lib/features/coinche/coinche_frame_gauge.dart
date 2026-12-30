@@ -8,9 +8,12 @@ import '../../game/coinche.dart';
 /// Cadre du plateau transformé en jauge : moitié gauche « Nous », moitié droite
 /// « Eux », remplies du bas vers le haut ; en haut, l'objectif est atteint.
 class CoincheFrameGauge extends StatelessWidget {
-  const CoincheFrameGauge({super.key, required this.round});
+  const CoincheFrameGauge({super.key, required this.round, this.us = Team.ns});
 
   final RoundState round;
+
+  /// Équipe du joueur local : la moitié gauche (#2360).
+  final Team us;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +33,7 @@ class CoincheFrameGauge extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, value, _) => CustomPaint(
             key: ValueKey('gauge:${team.name}'),
-            painter: CoincheGaugePainter(ratio: value, left: team == Team.ns),
+            painter: CoincheGaugePainter(ratio: value, left: team == us),
           ),
         );
 

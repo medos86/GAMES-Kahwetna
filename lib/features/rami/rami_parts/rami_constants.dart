@@ -10,25 +10,26 @@ const _frameColor = ComicPalette.ink;
 const _goldColor = ComicPalette.gold;
 const _dragThreshold = 8.0;
 
-/// Pseudos des sièges : « Toi » pour le joueur, puis le pseudo fixe de l'avatar de chaque adversaire.
+/// Pseudos par siège : « Toi » pour le joueur local, le pseudo fixe de l'avatar pour les autres.
 /// Mis à jour quand les avatars de la partie sont connus (voir rami_screen.dart).
 List<String> _seatNames =
     seatNamesFromAvatars([defaultAvatar.id, ...tableAiAvatarIds]);
 
-/// Pseudos des sièges à partir des identifiants d'avatar : « Toi » puis le pseudo de chaque adversaire (#2106).
-List<String> seatNamesFromAvatars(List<String> avatarIds) {
+/// Pseudos des sièges à partir des identifiants d'avatar (rangés par siège) (#2106).
+List<String> seatNamesFromAvatars(List<String> avatarIds, [int local = 0]) {
   return [
-    'Toi',
-    for (var seat = 1; seat < 4; seat++) pseudoForAvatar(avatarIds[seat]),
+    for (var seat = 0; seat < 4; seat++)
+      seat == local ? 'Toi' : pseudoForAvatar(avatarIds[seat]),
   ];
 }
 
 /// Remplace les pseudos des sièges à partir de leurs identifiants d'avatar.
-void setRamiSeatNames(List<String> avatarIds) {
-  _seatNames = seatNamesFromAvatars(avatarIds);
+void setRamiSeatNames(List<String> avatarIds, [int local = 0]) {
+  _seatNames = seatNamesFromAvatars(avatarIds, local);
 }
 
-/// Couleur de chaque siège : bordure du paquet et étiquette du joueur qui l'a posé (#537).
+/// Couleur de chaque position à l'écran (la mienne en premier) : bordure du paquet
+/// et étiquette du joueur qui l'a posé (#537).
 const _seatColors = [
   Color(0xFF60A5FA), // Toi : bleu
   Color(0xFFF87171), // Ali : rouge

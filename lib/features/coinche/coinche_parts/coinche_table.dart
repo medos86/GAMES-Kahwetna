@@ -32,6 +32,12 @@ class _Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final round = controller.round;
+    final seats = controller.seats;
+    // Sièges logiques affichés en haut, à gauche, à droite et en bas (#2360).
+    final top = seats.seatOnScreen(Seat.north);
+    final left = seats.seatOnScreen(Seat.west);
+    final right = seats.seatOnScreen(Seat.east);
+    final mine = seats.me;
 
     return Container(
       key: keyOf('table'),
@@ -50,7 +56,9 @@ class _Table extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned.fill(child: CoincheFrameGauge(round: round)),
+          Positioned.fill(
+            child: CoincheFrameGauge(round: round, us: seats.myTeam),
+          ),
           Column(
             children: [
               Expanded(
@@ -61,12 +69,13 @@ class _Table extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: KeyedSubtree(
-                          key: keyOf('seat:north'),
+                          key: keyOf('seat:${top.name}'),
                           child: _SeatInfo(
-                            seat: Seat.north,
+                            seat: top,
+                            screen: Seat.north,
                             round: round,
-                            name: coincheSeatName(seatNames, Seat.north),
-                            avatarId: avatarIds[Seat.north.index],
+                            name: coincheSeatName(seatNames, top, me, mine),
+                            avatarId: avatarIds[top.index],
                           ),
                         ),
                       ),
@@ -83,12 +92,13 @@ class _Table extends StatelessWidget {
                           top: controller.isBiddingTurn ? 8 : 0,
                         ),
                         child: KeyedSubtree(
-                          key: keyOf('seat:west'),
+                          key: keyOf('seat:${left.name}'),
                           child: _SeatInfo(
-                            seat: Seat.west,
+                            seat: left,
+                            screen: Seat.west,
                             round: round,
-                            name: coincheSeatName(seatNames, Seat.west),
-                            avatarId: avatarIds[Seat.west.index],
+                            name: coincheSeatName(seatNames, left, me, mine),
+                            avatarId: avatarIds[left.index],
                           ),
                         ),
                       ),
@@ -103,12 +113,13 @@ class _Table extends StatelessWidget {
                           top: controller.isBiddingTurn ? 8 : 0,
                         ),
                         child: KeyedSubtree(
-                          key: keyOf('seat:east'),
+                          key: keyOf('seat:${right.name}'),
                           child: _SeatInfo(
-                            seat: Seat.east,
+                            seat: right,
+                            screen: Seat.east,
                             round: round,
-                            name: coincheSeatName(seatNames, Seat.east),
-                            avatarId: avatarIds[Seat.east.index],
+                            name: coincheSeatName(seatNames, right, me, mine),
+                            avatarId: avatarIds[right.index],
                           ),
                         ),
                       ),
@@ -116,6 +127,7 @@ class _Table extends StatelessWidget {
                     Center(
                       child: _TrickArea(
                         trick: round.trick,
+                        seats: seats,
                         trumpMode: round.contract?.mode,
                         cardWidth: cardWidth,
                         keyOf: keyOf,
@@ -129,14 +141,15 @@ class _Table extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           CoincheBidderTag(
-                            seat: Seat.south,
+                            seat: mine,
                             contract: round.contract,
                           ),
                           _CornerAvatar(
-                            seat: Seat.south,
+                            seat: mine,
+                            screen: Seat.south,
                             round: round,
-                            avatarId: avatarIds[Seat.south.index],
-                            name: coincheSeatName(seatNames, Seat.south, me),
+                            avatarId: avatarIds[mine.index],
+                            name: coincheSeatName(seatNames, mine, me, mine),
                           ),
                         ],
                       ),
@@ -146,13 +159,18 @@ class _Table extends StatelessWidget {
                       left: 12,
                       right: 12,
                       child: IgnorePointer(
-                        child: CoincheRoundMeter(round: round),
+                        child: CoincheRoundMeter(
+                          round: round,
+                          us: seats.myTeam,
+                        ),
                       ),
                     ),
                     // Annonce en cours d'animation, sur la place de son auteur (#2102).
                     if (controller.activeCallFx case final fx?)
                       Align(
-                        alignment: coincheCallStampAlignment(fx.seat),
+                        alignment: coincheCallStampAlignment(
+                          seats.screenSeat(fx.seat),
+                        ),
                         child: IgnorePointer(
                           child: CoincheCallStamp(
                             key: ValueKey('callFx:${fx.id}'),
@@ -193,12 +211,14 @@ class _Table extends StatelessWidget {
 class _SeatInfo extends StatelessWidget {
   const _SeatInfo({
     required this.seat,
+    required this.screen,
     required this.round,
     required this.name,
     required this.avatarId,
   });
 
   final Seat seat;
+  final Seat screen;
   final RoundState round;
 
   // Nom affiché sous l'avatar (issue #770).
@@ -220,6 +240,7 @@ class _SeatInfo extends StatelessWidget {
         children: [
           _CornerAvatar(
             seat: seat,
+            screen: screen,
             round: round,
             avatarId: avatarId,
             name: name,
@@ -263,15 +284,16 @@ class _SeatInfo extends StatelessWidget {
 }
 
 /// Libellé du contrat sur la place de l'annonceur (#733).
-String coincheContractLabel(Contract contract) {
+String coincheContractLabel(Contract contract, [Team us = Team.ns]) {
   final mult = contract.multiplier > 1 ? ' ×${contract.multiplier}' : '';
-  final team = teamOf(contract.seat) == Team.ns ? 'Nous' : 'Eux';
+  final team = _teamLabel(teamOf(contract.seat), us);
   return '${coincheValueText(contract.value)} ${coincheSuitSymbol(contract.mode)}$mult · $team';
 }
 
 class _TrickArea extends StatelessWidget {
   const _TrickArea({
     required this.trick,
+    required this.seats,
     this.trumpMode,
     required this.cardWidth,
     required this.keyOf,
@@ -279,6 +301,7 @@ class _TrickArea extends StatelessWidget {
   });
 
   final List<Play> trick;
+  final TableSeats seats;
 
   /// Couleur d'atout du contrat (#734), null tant qu'il n'y en a pas.
   final Suit? trumpMode;
@@ -296,7 +319,7 @@ class _TrickArea extends StatelessWidget {
         children: [
           for (final play in trick)
             Align(
-              alignment: _trickAlignment(play.seat),
+              alignment: _trickAlignment(seats.screenSeat(play.seat)),
               child: KeyedSubtree(
                 key: keyOf('trick:${play.card.id}'),
                 child: MaskedSlot(

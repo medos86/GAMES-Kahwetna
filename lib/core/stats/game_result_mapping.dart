@@ -7,20 +7,21 @@ import 'game_record.dart';
 import 'game_stats_store.dart';
 
 /// Traduit la fin de chaque jeu en [GameRecord] (#1242).
-/// Le joueur humain est la place 0 (Rami), Player.player (Domino, Chkobba),
-/// l'équipe Team.ns (Coinche), ou la meilleure couleur humaine (Ludo).
+/// Le joueur local est le siège `me` (Rami, 0 en solo), Player.player (Domino, Chkobba),
+/// l'équipe `us` (Coinche, Team.ns en solo), ou la meilleure couleur humaine (Ludo).
 
 GameRecord ramiRecord({
   required int? matchWinner,
   required List<int> scores,
   required DateTime at,
   String? difficulty,
+  int me = 0,
 }) =>
     GameRecord(
       game: 'rami',
       playedAt: at,
-      won: matchWinner == 0,
-      score: scores.isEmpty ? 0 : scores.first,
+      won: matchWinner == me,
+      score: scores.isEmpty ? 0 : scores[me],
       difficulty: difficulty,
     );
 
@@ -29,12 +30,13 @@ GameRecord coincheRecord({
   required Map<Team, int> scores,
   required DateTime at,
   String? difficulty,
+  Team us = Team.ns,
 }) =>
     GameRecord(
       game: 'coinche',
       playedAt: at,
-      won: winner == Team.ns,
-      score: scores[Team.ns] ?? 0,
+      won: winner == us,
+      score: scores[us] ?? 0,
       difficulty: difficulty,
     );
 
