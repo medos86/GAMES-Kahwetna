@@ -631,6 +631,8 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
       cards: slots,
       columns: columns,
       onEmptyTap: inManual ? _board.discardManual : null,
+      // Aucune carte sous la colonne de médaillons.
+      endInset: kChkobbaTrophyRail,
     );
     // Pas de barre de messages sous le tapis : le centre reste fixe quel que soit le mode.
     final Widget centre;
@@ -749,13 +751,9 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                                 alignment: Alignment.center,
                                 children: [
                                   Padding(
-                                    // Bord réservé à la colonne : aucune carte dessous.
-                                    padding:
-                                        const EdgeInsetsDirectional.fromSTEB(
-                                      4,
-                                      4,
-                                      kChkobbaTrophyRail,
-                                      4,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 4,
                                     ),
                                     child: Center(child: centre),
                                   ),

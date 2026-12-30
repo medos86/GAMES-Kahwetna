@@ -151,7 +151,7 @@ class _ToggleButton extends StatelessWidget {
             ),
             border: Border.all(color: ComicPalette.ink, width: 2.5),
             boxShadow: const [
-              BoxShadow(color: Colors.black45, offset: Offset(0, 3)),
+              BoxShadow(color: ComicPalette.ink, offset: Offset(0, 3)),
             ],
           ),
           child: Icon(
@@ -262,7 +262,11 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
       color: ink,
     );
     if (p.owner != null) {
-      return Text(p.owner == Player.player ? '✓' : '✗', style: style);
+      return Icon(
+        p.owner == Player.player ? Icons.check_rounded : Icons.close_rounded,
+        size: 20,
+        color: ink,
+      );
     }
     if (p.draw) return Text('=', style: style);
     if (widget.trophy == ChkobbaTrophy.haya) return Text('?', style: style);
@@ -413,7 +417,7 @@ class _MedalPainter extends CustomPainter {
     canvas.drawCircle(
       centre + const Offset(0, 3),
       radius,
-      Paint()..color = Colors.black45,
+      Paint()..color = ComicPalette.ink.withValues(alpha: 0.45),
     );
     final base = owner == null ? ComicPalette.paper : _colorOf(owner);
     canvas.drawCircle(
@@ -422,7 +426,7 @@ class _MedalPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-0.3, -0.4),
-          colors: [Color.lerp(base, Colors.white, 0.35)!, base],
+          colors: [Color.lerp(base, ComicPalette.white, 0.35)!, base],
         ).createShader(Offset.zero & size),
     );
     canvas.drawCircle(

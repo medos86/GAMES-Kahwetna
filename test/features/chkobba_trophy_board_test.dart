@@ -41,7 +41,7 @@ void main() {
     expect(haya.celebrating, isTrue);
     await tester.pumpAndSettle();
     expect(haya.celebrating, isFalse);
-    expect(find.text('✓'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
   testWidgets('animations coupées : aucun effet', (tester) async {
@@ -75,8 +75,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('✗'), findsOneWidget);
-    expect(find.text('✓'), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
   });
 
   testWidgets('#2340 : compteur Chkobba et « Les 7 » puis « Les 6 »', (
