@@ -28,3 +28,17 @@ Future<void> publishLocalName(String name) async {
     // Firebase indisponible : le pseudo sera publié à la prochaine tentative.
   }
 }
+
+/// Publie [name] (ce qui attribue le tag au besoin) puis renvoie le tag.
+/// Best effort : null si Firebase est indisponible.
+Future<String?> loadOwnTag(String name) async {
+  try {
+    final uid = await firebaseAnonymousSignIn();
+    if (uid == null) return null;
+    final names = FirestorePublicNames(db: FirebaseFirestore.instance);
+    await names.publish(uid, name);
+    return await names.tagOf(uid);
+  } catch (_) {
+    return null;
+  }
+}

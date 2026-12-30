@@ -7,6 +7,7 @@ import '../../core/wallet/wallet_state.dart';
 import '../wallet/watch_ad_for_coins.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/comic_button.dart';
+import '../../widgets/pseudo_tag_text.dart';
 
 /// Onglet « Amis » de l'écran Amis (issue #1741) : liste en direct des amis,
 /// avec un bouton pour défier (si [onInvite] est fourni) et un bouton pour
@@ -18,6 +19,7 @@ class FriendsTab extends StatelessWidget {
     this.onRemove,
     this.onInvite,
     this.nameOf,
+    this.tagOf,
     this.wallet,
     this.entryCost,
   });
@@ -31,6 +33,9 @@ class FriendsTab extends StatelessWidget {
 
   /// Pseudo d'un ami (issue #1802). Null ou pseudo inconnu : « Joueur ».
   final Future<String?> Function(String uid)? nameOf;
+
+  /// Tag affiché sous le pseudo. Null : pas de tag.
+  final Future<String?> Function(String uid)? tagOf;
 
   /// Flux des identifiants amis (voir FriendGraph.friendsOf).
   final Stream<List<String>> friends;
@@ -70,6 +75,7 @@ class FriendsTab extends StatelessWidget {
             return _FriendRow(
               uid: uid,
               nameOf: nameOf,
+              tagOf: tagOf,
               onRemove: onRemove == null ? null : () => onRemove!(uid),
               onInvite: onInvite == null ? null : () => onInvite!(uid),
               wallet: wallet,
@@ -87,6 +93,7 @@ class _FriendRow extends StatefulWidget {
     required this.uid,
     required this.onRemove,
     this.nameOf,
+    this.tagOf,
     this.onInvite,
     this.wallet,
     this.entryCost,
@@ -96,6 +103,7 @@ class _FriendRow extends StatefulWidget {
   final int? entryCost;
   final String uid;
   final Future<String?> Function(String uid)? nameOf;
+  final Future<String?> Function(String uid)? tagOf;
   final VoidCallback? onRemove;
   final VoidCallback? onInvite;
 
@@ -107,12 +115,14 @@ class _FriendRowState extends State<_FriendRow> {
   /// Pseudo lu une seule fois par ligne : une reconstruction ne relance pas la lecture
   /// (sinon « Joueur » réapparaît à chaque rafraîchissement de la liste, issue #1865).
   late Future<String?>? _name = widget.nameOf?.call(widget.uid);
+  late Future<String?>? _tag = widget.tagOf?.call(widget.uid);
 
   @override
   void didUpdateWidget(covariant _FriendRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.uid != widget.uid) {
       _name = widget.nameOf?.call(widget.uid);
+      _tag = widget.tagOf?.call(widget.uid);
     }
   }
 
@@ -127,21 +137,38 @@ class _FriendRowState extends State<_FriendRow> {
       child: Row(
         children: [
           Expanded(
-            child: FutureBuilder<String?>(
-              future: _name,
-              builder: (context, snapshot) {
-                final name = snapshot.data;
-                return Text(
-                  name == null || name.isEmpty ? t('friendDefaultName') : name,
-                  key: const Key('friend-name'),
-                  style: const TextStyle(
-                    fontFamily: 'Bangers',
-                    fontSize: 20,
-                    letterSpacing: 0.8,
-                    color: ComicPalette.ink,
-                  ),
-                );
-              },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FutureBuilder<String?>(
+                  future: _name,
+                  builder: (context, snapshot) {
+                    final name = snapshot.data;
+                    return Text(
+                      name == null || name.isEmpty
+                          ? t('friendDefaultName')
+                          : name,
+                      key: const Key('friend-name'),
+                      style: const TextStyle(
+                        fontFamily: 'Bangers',
+                        fontSize: 20,
+                        letterSpacing: 0.8,
+                        color: ComicPalette.ink,
+                      ),
+                    );
+                  },
+                ),
+                FutureBuilder<String?>(
+                  future: _tag,
+                  builder: (context, snapshot) {
+                    final tag = snapshot.data;
+                    return tag == null
+                        ? const SizedBox.shrink()
+                        : PseudoTagText(tag: tag);
+                  },
+                ),
+              ],
             ),
           ),
           if (widget.onInvite != null)
@@ -210,7 +237,8 @@ class _ChallengeAction extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => watchAdForCoins(
                   context,
-                  limitReached: state.adsTodayOn(parisDayKey(DateTime.now())) >=
+                  limitReached:
+                      state.adsTodayOn(parisDayKey(DateTime.now())) >=
                       kDailyAdLimit,
                 ),
                 child: SizedBox(

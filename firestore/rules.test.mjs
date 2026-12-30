@@ -449,6 +449,31 @@ describe('pseudo public (issue #1802)', () => {
 });
 
 
+describe('Tag du pseudo', () => {
+  const reserve = (uid, key) => setDoc(doc(as(uid), `pseudoTags/${key}`), { ownerUid: uid });
+  const publish = (uid, data) => setDoc(doc(as(uid), `publicProfiles/${uid}`), data);
+
+  it('une paire pseudo + tag ne se réserve qu\'une fois', async () => {
+    await assertSucceeds(reserve('bob', 'sami#4827'));
+    await assertFails(reserve('alice', 'sami#4827'));
+    await assertFails(reserve('alice', 'sami#48'));
+  });
+
+  it('le tag publié doit être réservé par le joueur, accents compris', async () => {
+    await reserve('bob', 'émile#0042');
+    await assertSucceeds(publish('bob', { name: 'Émile', tag: '0042' }));
+    await assertFails(publish('alice', { name: 'Émile', tag: '0042' }));
+  });
+
+  it('le tag attribué ne change plus', async () => {
+    await reserve('bob', 'sami#1111');
+    await reserve('bob', 'sami#2222');
+    await assertSucceeds(publish('bob', { name: 'Sami', tag: '1111' }));
+    await assertFails(publish('bob', { name: 'Sami', tag: '2222' }));
+    await assertFails(publish('bob', { name: 'Sami' }));
+  });
+});
+
 describe('compteurs de débit (issue #1740)', () => {
   it('le client ne lit ni n\'écrit les compteurs', async () => {
     await assertFails(getDoc(doc(as('alice'), 'rateLimits/alice_invite')));

@@ -165,6 +165,11 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
     setState(() => _code = next);
   }
 
+  Future<String?> Function(String uid)? get _tagOf {
+    final names = widget.publicNames;
+    return names is PseudoTags ? (names as PseudoTags).tagOf : null;
+  }
+
   /// Pseudo de l'expéditeur, ou « Joueur » si aucun n'est enregistré.
   Future<String> _displayName() async {
     final name = widget.loadName == null ? '' : await widget.loadName!();
@@ -192,11 +197,13 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       if (choice == null) return null;
       final picked = choice;
       // Le coût affiché sur la liste Amis suit le dernier choix.
-      setState(() => _entryCost = entryPayerAmount(
-            widget.game.id,
-            picked.target,
-            payAll: picked.payAll,
-          ));
+      setState(
+        () => _entryCost = entryPayerAmount(
+          widget.game.id,
+          picked.target,
+          payAll: picked.payAll,
+        ),
+      );
     }
     String? roomId;
     try {
@@ -401,6 +408,7 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
         friends: _friends,
         onInvite: canInvite ? _inviteFriend : null,
         nameOf: widget.publicNames?.nameOf,
+        tagOf: _tagOf,
         wallet: widget.wallet,
         entryCost: _entryCost ?? entryDefaultPayerAmount(widget.game.id),
       );
@@ -425,13 +433,13 @@ class _LiveFriendsScreenState extends State<LiveFriendsScreen> {
       code: _code,
       onRegenerate: _regenerate,
       onAddByCode: _addByCode,
-      onRemove: (friend) => unawaited(
-        service.removeFriend(uid: uid, friendUid: friend),
-      ),
+      onRemove: (friend) =>
+          unawaited(service.removeFriend(uid: uid, friendUid: friend)),
       onAccept: (from) => unawaited(service.accept(uid: uid, fromUid: from)),
       onDecline: (from) => unawaited(service.decline(uid: uid, fromUid: from)),
       onInvite: null,
       nameOf: widget.publicNames?.nameOf,
+      tagOf: _tagOf,
       invites: _gameInvites,
       onAcceptInvite: canAnswer ? _acceptFriendInvite : null,
       onDeclineInvite: canAnswer ? _declineFriendInvite : null,
@@ -486,12 +494,8 @@ Future<Widget> _buildLiveFriendsScreen(
   final db = FirebaseFirestore.instance;
   final uid = await firebaseAnonymousSignIn();
   if (uid == null) return _friendsError();
-  final service = FriendRequestService(
-    graph: FirestoreFriendGraph(db: db),
-  );
-  final codes = FriendCodeStore(
-    repo: FirestoreFriendCodeRepository(db: db),
-  );
+  final service = FriendRequestService(graph: FirestoreFriendGraph(db: db));
+  final codes = FriendCodeStore(repo: FirestoreFriendCodeRepository(db: db));
   final code = await codes.ensure(uid);
   final invites = InviteService(
     invites: FirestoreInviteGateway(db: db),
@@ -519,9 +523,7 @@ Future<Widget> _buildLiveFriendsScreen(
     connection: RtdbConnectionWatcher(db: FirebaseDatabase.instance),
     pushTokens: DeviceTokenService(
       gateway: FirebaseMessagingGateway(),
-      registry: DeviceTokenRegistry(
-        store: FirestoreDeviceTokenStore(db: db),
-      ),
+      registry: DeviceTokenRegistry(store: FirestoreDeviceTokenStore(db: db)),
     ),
     inviteFeed: liveInviteFeed(),
     loadName: () async => (await loadProfile()).name,

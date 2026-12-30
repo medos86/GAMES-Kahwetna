@@ -50,6 +50,9 @@ async function collectAccountRefs(db, uid) {
   // Codes d'ami du joueur.
   keepAll(await db.collection('friendCodes').where('ownerUid', '==', uid).get());
 
+  // Réservations pseudo + tag du joueur.
+  keepAll(await db.collection('pseudoTags').where('ownerUid', '==', uid).get());
+
   // Salles où le joueur est présent, avec leurs sous-collections de jeu.
   const rooms = await db.collection('rooms').where('players', 'array-contains', uid).get();
   for (const room of rooms.docs) {

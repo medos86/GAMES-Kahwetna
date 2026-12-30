@@ -171,13 +171,29 @@ service cloud.firestore {
     match /publicProfiles/{uid} {
       allow get: if signedIn();
       allow list: if false;
-      allow write: if signedIn()
+      // Tag facultatif : réservé par ce joueur pour ce pseudo, puis jamais modifié.
+      allow create, update: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.keys().hasOnly(['name', 'tag'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3
-        && request.resource.data.name.size() <= 14;
+        && request.resource.data.name.size() <= 14
+        && (!('tag' in request.resource.data)
+          || (request.resource.data.tag.matches('^[0-9]{4}$')
+            && get(/databases/$(database)/documents/pseudoTags/$(request.resource.data.name.lower() + '#' + request.resource.data.tag)).data.ownerUid == uid))
+        && (resource == null || !('tag' in resource.data)
+          || ('tag' in request.resource.data && request.resource.data.tag == resource.data.tag));
       allow delete: if false;
+    }
+
+    // Réservations pseudo + tag : créées une seule fois, jamais réattribuées.
+    match /pseudoTags/{key} {
+      allow get: if signedIn();
+      allow list, update, delete: if false;
+      allow create: if signedIn()
+        && key.matches('.+#[0-9]{4}')
+        && request.resource.data.keys().hasOnly(['ownerUid'])
+        && request.resource.data.ownerUid == request.auth.uid;
     }
 
     // Demandes d'ami (issue #1737). Identifiant de la demande = uid de l'expéditeur.
