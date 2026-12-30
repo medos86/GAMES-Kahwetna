@@ -15,7 +15,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter test --update-goldens test/tmpcap || true
+      - run: |
+          flutter test --update-goldens test/tmpcap || true
+          git fetch -q --depth=1 origin main
+          git checkout FETCH_HEAD -- lib
+          sed -i "s/'$name.png'/'main_$name.png'/" test/tmpcap/capture_test.dart
+          flutter test --update-goldens test/tmpcap || true
+          git reset -q HEAD . && git checkout -q -- lib test/tmpcap/capture_test.dart
       - run: |
           git config user.name ci && git config user.email ci@example.com
           git add -f test/tmpcap/*.png && git commit -m "captures [skip ci]" && git push
