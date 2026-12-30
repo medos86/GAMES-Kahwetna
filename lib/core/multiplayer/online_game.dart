@@ -20,9 +20,21 @@ class OnlineGame {
   /// Libellé arabe dans une phrase, ex. 'الشكوبة'.
   final String arabicLabel;
 
-  /// Nombre de joueurs par salle.
+  /// Nombre de joueurs par salle, par défaut.
   final int playerCount;
+
+  /// Tailles de salle acceptées par ce jeu.
+  List<int> get seatCounts => kGameSeatCounts[id] ?? [playerCount];
 }
+
+/// Places par jeu, source unique côté client (#2359). Coinche et Rami y figurent
+/// avant leur arrivée en ligne. Miroir de functions/seats.js (seats.test.js).
+const Map<String, List<int>> kGameSeatCounts = {
+  'chkobba': [2],
+  'domino': [2],
+  'coinche': [4],
+  'rami': [2, 3, 4],
+};
 
 const OnlineGame chkobbaGame = OnlineGame(
   id: 'chkobba',

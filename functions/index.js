@@ -198,6 +198,7 @@ exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
       gameId,
       target,
       payAll: request.data?.payAll === true,
+      ...seatingArgs(request.data),
       now: Date.now(),
       createdAt: FieldValue.serverTimestamp(),
     });
@@ -205,6 +206,14 @@ exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
     throw asHttpsError(err);
   }
 });
+
+/// Places demandées à la création (#2359). Absentes (anciens clients) : valeurs par défaut.
+function seatingArgs(data) {
+  const args = {};
+  if (data?.capacity !== undefined) args.capacity = Number(data.capacity);
+  if (data?.humans !== undefined) args.humans = Number(data.humans);
+  return args;
+}
 
 exports.cancelRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Connexion requise');

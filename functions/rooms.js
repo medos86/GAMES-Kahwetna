@@ -7,8 +7,7 @@
 
 const { debitEntry, reserveEntry, WalletError, ledgerEntry, writeLedger, ENTRY_COST } = require('./wallet');
 const { entryCostFor, defaultTargetFor } = require('./pricing');
-
-const ROOM_PLAYER_COUNT = 2;
+const { defaultCapacity, isValidSeating, expectedHumans, seatsOf, freeSeat } = require('./seats');
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_MIN = 4;
 const ROOM_CODE_MAX = 6;
@@ -25,10 +24,10 @@ function isValidRoomCode(raw) {
 }
 
 /// Même décision que decideJoin (Dart). [players] vaut null si la salle n'existe pas.
-function decideJoin(players, uid) {
+function decideJoin(players, uid, humans = 2) {
   if (players == null) return 'notFound';
   if (players.includes(uid)) return 'rejoined';
-  if (players.length >= ROOM_PLAYER_COUNT) return 'full';
+  if (players.length >= humans) return 'full';
   return 'joined';
 }
 
@@ -39,11 +38,14 @@ function decideJoin(players, uid) {
 const ONLINE_GAME_IDS = ['chkobba', 'domino'];
 const isOnlineGameId = (id) => ONLINE_GAME_IDS.includes(id);
 
-async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = defaultTargetFor(gameId), payAll = false }) {
+async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, gameId = 'chkobba', target = defaultTargetFor(gameId), payAll = false, capacity = defaultCapacity(gameId), humans = capacity }) {
+  if (!isValidSeating(gameId, capacity, humans)) {
+    throw new WalletError('invalid-argument', 'Nombre de places invalide pour ce jeu');
+  }
   // Coût selon l'objectif (11/21 Chkobba, 50/100 Domino). Objectif inconnu : PricingError.
   const cost = entryCostFor(gameId, target);
-  // payAll : l'invitant paie les deux parts (issue « invitant paie tout »). Réservé dès l'envoi.
-  const reserved = payAll ? cost * ROOM_PLAYER_COUNT : cost;
+  // payAll : l'invitant paie la part de chaque humain (les bots sont gratuits). Réservé dès l'envoi.
+  const reserved = payAll ? cost * humans : cost;
   const roomRef = db.collection('rooms').doc(code);
   const walletRef = db.collection('wallets').doc(uid);
   return db.runTransaction(async (tx) => {
@@ -61,57 +63,76 @@ async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, g
       target: Number(target),
       cost,
       payAll: payAll === true,
+      capacity,
+      humans,
+      seats: { [uid]: 0 },
     });
     return { outcome: 'created', balance };
   });
 }
 
-/// Rejoint une salle à une place libre (issue #1916). Une seule transaction débite les deux joueurs :
-/// l'ami qui rejoint, et l'expéditeur (players[0]) dont la réservation de cette salle est levée.
-/// Renvoie { outcome: 'joined' | 'rejoined' | 'full' | 'notFound', balance? }.
-/// Solde insuffisant de l'un des deux : WalletError, et rien n'est écrit.
+/// Rejoint une salle à une place libre (issues #1916, #2359). Tant que des humains manquent,
+/// le joueur est ajouté sans débit. L'arrivée du dernier débite tout le monde dans une seule
+/// transaction et lève la réservation de l'expéditeur (players[0]).
+/// Renvoie { outcome: 'joined' | 'rejoined' | 'full' | 'notFound', seat?, balance? }.
+/// Solde insuffisant de l'un des joueurs : WalletError, et rien n'est écrit.
 async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
   const roomRef = db.collection('rooms').doc(code);
-  const friendRef = db.collection('wallets').doc(uid);
   return db.runTransaction(async (tx) => {
     const room = await tx.get(roomRef);
     const data = room.exists ? room.data() : null;
     const players = data ? data.players ?? [] : null;
-    const decision = decideJoin(players, uid);
+    const humans = expectedHumans(data);
+    let decision = decideJoin(players, uid, humans);
+    // Une partie lancée ou terminée n'accepte plus personne.
+    if (decision === 'joined' && (data.status ?? 'waiting') !== 'waiting') decision = 'full';
+    if (decision === 'rejoined') return { outcome: decision, seat: seatsOf(data)[uid] };
     if (decision !== 'joined') return { outcome: decision };
 
-    const senderRef = db.collection('wallets').doc(players[0]);
-    const [friendSnap, senderSnap] = await Promise.all([tx.get(friendRef), tx.get(senderRef)]);
+    const seats = seatsOf(data);
+    const seat = freeSeat(seats, data.capacity ?? humans);
+    const everyone = [...players, uid];
+    const complete = everyone.length >= humans;
     const cost = data.cost ?? ENTRY_COST;
-    // Invitant qui paie tout : l'invité ne débite rien, l'expéditeur paie les deux parts.
+    // Invitant qui paie tout : les invités ne débitent rien.
     const payAll = data.payAll === true;
-    const friendCost = payAll ? 0 : cost;
-    const senderCost = payAll ? cost * ROOM_PLAYER_COUNT : cost;
-    const friend = debitEntry(friendSnap.exists ? friendSnap.data() : null, now, undefined, friendCost);
-    const sender = debitEntry(
-      senderSnap.exists ? senderSnap.data() : null,
-      now,
-      "Ton ami n'a plus assez de pièces.",
-      senderCost,
+    const dueBy = (player) => {
+      if (!payAll) return cost;
+      return player === players[0] ? cost * humans : 0;
+    };
+    const payers = complete ? everyone : [uid];
+    const wallets = await Promise.all(
+      payers.map((player) => tx.get(db.collection('wallets').doc(player))),
     );
-    const senderHold = senderSnap.exists ? senderSnap.data().hold : null;
-
-    tx.set(friendRef, friend.next);
-    tx.set(senderRef, {
-      ...sender.next,
-      hold: senderHold?.roomId === code ? null : senderHold ?? null,
+    // Tous les débits sont calculés avant la première écriture.
+    const debits = payers.map((player, index) => {
+      const current = wallets[index].exists ? wallets[index].data() : null;
+      const message = player === uid ? undefined : "Un des joueurs n'a plus assez de pièces.";
+      const hostMessage = player === players[0] ? "Ton ami n'a plus assez de pièces." : message;
+      return { player, current, due: dueBy(player), ...debitEntry(current, now, hostMessage, dueBy(player)) };
     });
-    if (friendCost > 0) {
-      writeLedger(db, tx, uid, ledgerEntry({ type: 'entry', amount: -friendCost, balance: friend.balance, now, roomId: code }));
+    const balance = debits.find((debit) => debit.player === uid).current?.balance ?? 0;
+
+    if (complete) {
+      for (const { player, current, due, next, balance: left } of debits) {
+        const hold = current?.hold;
+        tx.set(db.collection('wallets').doc(player), {
+          ...next,
+          ...(hold !== undefined && { hold: hold?.roomId === code ? null : hold }),
+        });
+        if (due > 0) {
+          writeLedger(db, tx, player, ledgerEntry({ type: 'entry', amount: -due, balance: left, now, roomId: code }));
+        }
+      }
     }
-    writeLedger(db, tx, players[0], ledgerEntry({ type: 'entry', amount: -senderCost, balance: sender.balance, now, roomId: code }));
     tx.update(roomRef, {
-      players: [...players, uid],
+      players: everyone,
       playerIds: [...(data.playerIds ?? []), playerId],
       names: [...(data.names ?? []), name],
-      status: 'playing',
+      seats: { ...seats, [uid]: seat },
+      status: complete ? 'playing' : 'waiting',
     });
-    return { outcome: 'joined', balance: friend.balance };
+    return { outcome: 'joined', seat, balance: complete ? balance - dueBy(uid) : balance };
   });
 }
 
@@ -205,7 +226,6 @@ module.exports = {
   releaseHoldsForRooms,
   cancelRoomPaid,
   declineRoomPaid,
-  ROOM_PLAYER_COUNT,
   normalizeRoomCode,
   isValidRoomCode,
   decideJoin,

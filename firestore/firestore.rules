@@ -19,7 +19,8 @@ service cloud.firestore {
     match /rooms/{roomId} {
       // Lecture d'un code libre (resource == null) : sert à vérifier qu'un code est pris.
       allow get: if signedIn()
-        && (resource == null || isMember(resource.data) || resource.data.players.size() < 2);
+        && (resource == null || isMember(resource.data)
+          || resource.data.players.size() < resource.data.get('humans', 2));
       allow list: if false;
 
       // Création et adhésion passent par les fonctions createRoomPaid / joinRoomPaid (#1905) :
@@ -30,10 +31,10 @@ service cloud.firestore {
       // l'état (tour, résultat, refus) est écrit par les fonctions serveur (Admin SDK, hors règles).
       // Un joueur ne peut donc ni modifier l'état de la partie ni changer la liste des joueurs (#1993).
       // Notice « pas assez de pièces » (#1919) : un non-membre écrit ce seul champ, une fois,
-      // sur une salle en attente à une place. Aucun autre champ ne change.
+      // sur une salle en attente où il reste une place humaine (#2359). Aucun autre champ ne change.
       allow update: if signedIn()
         && !(request.auth.uid in resource.data.players)
-        && resource.data.players.size() == 1
+        && resource.data.players.size() < resource.data.get('humans', 2)
         && resource.data.status == 'waiting'
         && !('notice' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notice'])
