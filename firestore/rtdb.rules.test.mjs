@@ -175,3 +175,48 @@ describe('liste des membres (members)', () => {
     await assertFails(set(ref(db, 'members/ROOM1/mallory'), true));
   });
 });
+
+describe('coups au format commun (game_moves)', () => {
+  const valid = {
+    index: 0,
+    playerId: 'alice',
+    seat: 0,
+    kind: 'pass',
+    payload: '{}',
+    auto: false,
+  };
+  const path = 'game_moves/ROOM1/000000';
+  const as = (uid) => env.authenticatedContext(uid).database();
+
+  it('un membre écrit puis lit un coup', async () => {
+    await assertSucceeds(set(ref(as('alice'), path), valid));
+    await assertSucceeds(get(ref(as('bob'), 'game_moves/ROOM1')));
+  });
+
+  it('un non-membre ne lit ni n écrit', async () => {
+    await assertFails(get(ref(as('mallory'), 'game_moves/ROOM1')));
+    await assertFails(set(ref(as('mallory'), path), { ...valid, playerId: 'mallory' }));
+  });
+
+  it('un index déjà pris est refusé', async () => {
+    await assertSucceeds(set(ref(as('alice'), path), valid));
+    await assertFails(set(ref(as('bob'), path), { ...valid, playerId: 'bob' }));
+  });
+
+  it('un coup écrit ne peut pas être effacé', async () => {
+    await assertSucceeds(set(ref(as('alice'), path), valid));
+    await assertFails(remove(ref(as('alice'), path)));
+  });
+
+  it('on ne signe pas un coup du nom d un autre', async () => {
+    await assertFails(set(ref(as('bob'), path), valid));
+  });
+
+  it('un coup mal formé est refusé', async () => {
+    const db = as('alice');
+    await assertFails(set(ref(db, path), { ...valid, seat: 4 }));
+    await assertFails(set(ref(db, path), { ...valid, payload: 'x'.repeat(2001) }));
+    await assertFails(set(ref(db, path), { ...valid, extra: 1 }));
+    await assertFails(set(ref(db, 'game_moves/ROOM1/1'), valid));
+  });
+});

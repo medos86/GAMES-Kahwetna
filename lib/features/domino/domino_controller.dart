@@ -152,9 +152,13 @@ class DominoController extends PersistentGameController {
       return;
     }
     unawaited(
-      match.play(tileId, side).then((reason) {
-        if (reason != null) flagInvalid(tileId);
-      }),
+      match.play(tileId, side).then(
+        (reason) {
+          if (reason != null) flagInvalid(tileId);
+        },
+        // Envoi échoué : le coup a été annulé, on le signale.
+        onError: (Object _) => flagInvalid(tileId),
+      ),
     );
   }
 
@@ -174,9 +178,12 @@ class DominoController extends PersistentGameController {
     if (match != null) {
       final pending = _game.boneyard.isNotEmpty ? match.draw() : match.pass();
       unawaited(
-        pending.then((reason) {
-          if (reason != null) flagDrawInvalid();
-        }),
+        pending.then(
+          (reason) {
+            if (reason != null) flagDrawInvalid();
+          },
+          onError: (Object _) => flagDrawInvalid(),
+        ),
       );
       return;
     }

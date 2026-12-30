@@ -28,6 +28,7 @@ test('salle supprimée : membres, coups, révélation, donne, accords et présen
     { path: 'moves/ROOM1', value: null },
     { path: 'reveal/ROOM1', value: null },
     { path: 'domino_moves/ROOM1', value: null },
+    { path: 'game_moves/ROOM1', value: null },
     { path: 'deal/ROOM1', value: null },
     { path: 'acks/ROOM1', value: null },
     { path: 'presence/ROOM1', value: null },

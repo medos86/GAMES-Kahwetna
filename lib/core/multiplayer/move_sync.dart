@@ -6,6 +6,7 @@ import '../../game/chkobba_online.dart';
 import '../../game/chkobba_turn_clock.dart';
 import '../../game/common.dart';
 import 'chkobba_online_rules.dart';
+import 'move_log.dart';
 import 'online_game_rules.dart';
 import 'reveal_sync.dart';
 import 'round_ack_sync.dart';
@@ -219,8 +220,12 @@ class OnlineMatch {
   /// Appelé après chaque coup appliqué, local ou reçu, avec sa place et son résultat (#1570).
   void Function(Player who, String cardId, ChkobbaMoveResult result)? onMove;
 
+  /// Ordre, rejeu et envoi, communs à tous les jeux (#2361).
+  final MoveLog _log = MoveLog();
+
   /// Nombre de coups déjà appliqués localement.
-  int applied = 0;
+  int get applied => _log.applied;
+  set applied(int value) => _log.applied = value;
 
   /// Joue un coup local : vérifié, appliqué, puis envoyé.
   /// Renvoie le motif de refus, ou null si le coup est parti.
@@ -253,32 +258,28 @@ class OnlineMatch {
     required bool auto,
   }) async {
     final previous = state;
-    final index = applied;
     final resolved = rules.apply(
       state,
       ChkobbaMove(who: me, cardId: cardId, tableIds: tableIds, auto: auto),
     );
     final result = _settle(resolved);
     state = result.state;
-    applied++;
     lastMoveAuto = auto;
-    // Affiché tout de suite (#1676) : l'écriture part ensuite, sans attendre le serveur.
-    onMove?.call(me, cardId, result);
-    try {
-      await store.append(MoveRecord(
+    // Coup non envoyé : on revient à l'état d'avant. L'écran se resynchronise
+    // avec [state] (voir OnlineChkobbaController).
+    final sent = _log.commit(
+      (index) => store.append(MoveRecord(
         index: index,
         playerId: myUid,
         cardId: cardId,
         tableIds: tableIds,
         auto: auto,
-      ));
-    } catch (_) {
-      // Coup non envoyé : on revient à l'état d'avant. L'écran se resynchronise
-      // avec [state] (voir OnlineChkobbaController).
-      state = previous;
-      applied--;
-      rethrow;
-    }
+      )),
+      undo: () => state = previous,
+    );
+    // Affiché tout de suite (#1676) : l'écriture part sans attendre le serveur.
+    onMove?.call(me, cardId, result);
+    await sent;
     return null;
   }
 
@@ -331,10 +332,7 @@ class OnlineMatch {
   /// Applique les coups reçus, dans l'ordre. Un trou dans les index attend le coup manquant.
   /// Un coup illégal est signalé et n'est pas appliqué.
   void receive(List<MoveRecord> moves) {
-    final sorted = [...moves]..sort((a, b) => a.index.compareTo(b.index));
-    for (final move in sorted) {
-      if (move.index < applied) continue;
-      if (move.index != applied) break;
+    _log.replay<MoveRecord>(moves, (m) => m.index, (move) {
       // Un coup de la manche suivante n'existe qu'après les deux accords : la donne part avant lui (#1844).
       advanceRound();
       final who = seats[move.playerId];
@@ -351,7 +349,7 @@ class OnlineMatch {
         );
         if (onIllegal != null) {
           onIllegal!(error);
-          return;
+          return false;
         }
         throw error;
       }
@@ -366,10 +364,10 @@ class OnlineMatch {
       );
       final result = _settle(resolved);
       state = result.state;
-      applied++;
       lastMoveAuto = move.auto;
       onMove?.call(who, move.cardId, result);
-    }
+      return true;
+    });
   }
 
   /// Écoute la salle et applique les coups adverses au fur et à mesure.
