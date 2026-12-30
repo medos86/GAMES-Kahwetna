@@ -38,7 +38,6 @@ class CoincheRoundMeter extends StatelessWidget {
                 width: width,
                 child: _ScorePlaque(
                   key: ValueKey('meter:${team.name}'),
-                  team: team,
                   ours: team == us,
                   progress: progress[team]!,
                   attackReached: attackReached,

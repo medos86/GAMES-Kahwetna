@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
 import 'package:kahwetne/core/services/saved_game_store.dart';
 import 'package:kahwetne/features/coinche/coinche_controller.dart';
+import 'package:kahwetne/features/coinche/coinche_seats.dart';
 import 'package:kahwetne/features/rami/rami_controller.dart';
 import 'package:kahwetne/game/coinche.dart';
 import 'package:kahwetne/game/rami.dart' as rules;
