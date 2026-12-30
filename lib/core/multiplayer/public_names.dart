@@ -33,7 +33,7 @@ abstract interface class PublicProfileRepository {
 /// Publication du pseudo et attribution unique du tag.
 class TaggedPublicNames implements PublicNames, PseudoTags {
   TaggedPublicNames({required this.repo, String Function()? generate})
-    : generate = generate ?? generatePseudoTag;
+      : generate = generate ?? generatePseudoTag;
 
   final PublicProfileRepository repo;
   final String Function() generate;
@@ -114,5 +114,5 @@ class FirestorePublicProfileRepository implements PublicProfileRepository {
 /// Profils publics branchés sur Firestore.
 class FirestorePublicNames extends TaggedPublicNames {
   FirestorePublicNames({required FirebaseFirestore db})
-    : super(repo: FirestorePublicProfileRepository(db: db));
+      : super(repo: FirestorePublicProfileRepository(db: db));
 }

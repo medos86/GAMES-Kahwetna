@@ -237,8 +237,7 @@ class _ChallengeAction extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => watchAdForCoins(
                   context,
-                  limitReached:
-                      state.adsTodayOn(parisDayKey(DateTime.now())) >=
+                  limitReached: state.adsTodayOn(parisDayKey(DateTime.now())) >=
                       kDailyAdLimit,
                 ),
                 child: SizedBox(
