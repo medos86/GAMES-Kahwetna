@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/chkobba/chkobba_trophy_board.dart';
 import 'package:kahwetne/game/chkobba.dart';
+import 'package:kahwetne/game/chkobba_trophies.dart';
 import 'package:kahwetne/game/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,7 +41,7 @@ void main() {
     expect(haya.celebrating, isTrue);
     await tester.pumpAndSettle();
     expect(haya.celebrating, isFalse);
-    expect(find.text('✓'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
   testWidgets('animations coupées : aucun effet', (tester) async {
@@ -74,8 +75,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('✗'), findsOneWidget);
-    expect(find.text('✓'), findsNothing);
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
   });
 
   testWidgets('#2340 : compteur Chkobba et « Les 7 » puis « Les 6 »', (
@@ -122,5 +123,26 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('colonne verticale, bouton rond masque puis réaffiche', (
+    tester,
+  ) async {
+    cardAnimations.value = true;
+    await tester.pumpWidget(_board(const []));
+    final centres = [
+      for (final m in ChkobbaTrophy.values)
+        tester.getCenter(find.byKey(ValueKey('trophy:${m.name}'))),
+    ];
+    expect(centres.map((c) => c.dx).toSet(), hasLength(1));
+    expect(find.byIcon(Icons.emoji_events), findsNothing);
+    final toggle = find.byKey(const ValueKey('trophy-toggle'));
+    expect(tester.getCenter(toggle).dy, greaterThan(centres.last.dy));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChkobbaTrophyMedal), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(ChkobbaTrophyMedal), findsNWidgets(5));
   });
 }
