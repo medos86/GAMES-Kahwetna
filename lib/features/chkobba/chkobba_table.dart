@@ -52,40 +52,40 @@ class ChkobbaTable extends StatelessWidget {
             Padding(
               padding: EdgeInsetsDirectional.only(end: endInset),
               child: LayoutBuilder(
-              builder: (context, constraints) {
-                final centre = Offset(
-                  constraints.maxWidth / 2,
-                  constraints.maxHeight / 2,
-                );
-                final targetWidth = chkobbaTableCardWidth(
-                  baseWidth: kChkobbaTableCardWidth,
-                  zoom: zoom,
-                  columns: columns,
-                  maxWidth: constraints.maxWidth,
-                );
-                // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
-                return TweenAnimationBuilder<double>(
-                  tween: Tween(begin: targetWidth, end: targetWidth),
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeInOut,
-                  builder: (context, width, _) => Stack(
-                    fit: StackFit.expand,
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (var i = 0; i < cards.length; i++)
-                        if (cards[i] != null)
-                          _placed(
-                            centre: centre,
-                            offset: chkobbaCellOffset(i, columns),
-                            width: width,
-                            height: width * 7 / 5,
-                            child: cards[i]!,
-                          ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                builder: (context, constraints) {
+                  final centre = Offset(
+                    constraints.maxWidth / 2,
+                    constraints.maxHeight / 2,
+                  );
+                  final targetWidth = chkobbaTableCardWidth(
+                    baseWidth: kChkobbaTableCardWidth,
+                    zoom: zoom,
+                    columns: columns,
+                    maxWidth: constraints.maxWidth,
+                  );
+                  // Zoom animé : la taille glisse au lieu de sauter quand une carte est ajoutée ou retirée.
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: targetWidth, end: targetWidth),
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeInOut,
+                    builder: (context, width, _) => Stack(
+                      fit: StackFit.expand,
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (var i = 0; i < cards.length; i++)
+                          if (cards[i] != null)
+                            _placed(
+                              centre: centre,
+                              offset: chkobbaCellOffset(i, columns),
+                              width: width,
+                              height: width * 7 / 5,
+                              child: cards[i]!,
+                            ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
             if (tableEmpty && emptyLabel != null)
               Center(
