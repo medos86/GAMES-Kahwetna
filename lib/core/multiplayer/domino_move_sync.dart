@@ -7,6 +7,7 @@ import '../../game/common.dart';
 import '../../game/domino.dart';
 import '../../game/domino_perspective.dart';
 import 'domino_online_rules.dart';
+import 'move_log.dart';
 
 /// Synchronisation des coups de Domino en ligne (#2079).
 ///
@@ -114,7 +115,9 @@ class DominoOnlineMatch {
   final String _dealKey;
 
   DominoState _state;
-  int _applied = 0;
+
+  /// Ordre, rejeu et envoi, communs à tous les jeux (#2361).
+  final MoveLog _log = MoveLog();
 
   /// Derniers coups reçus : rejoués après le passage à la manche suivante.
   List<DominoMoveRecord> _inbox = const [];
@@ -124,7 +127,7 @@ class DominoOnlineMatch {
   DominoState get roomState => _state;
 
   /// Nombre de coups déjà appliqués.
-  int get applied => _applied;
+  int get applied => _log.applied;
 
   /// Place de ce joueur dans le repère de la salle.
   Player get mySeat => seatOf(myUid);
@@ -141,7 +144,7 @@ class DominoOnlineMatch {
 
   /// Écoute la salle : chaque écriture relance la réception des coups manquants.
   void start() {
-    _sub ??= store.watchMovesFrom(_applied).listen(receive);
+    _sub ??= store.watchMovesFrom(_log.applied).listen(receive);
   }
 
   Future<void> stop() async {
@@ -178,19 +181,34 @@ class DominoOnlineMatch {
   Future<String?> _submit(DominoMove move, DominoMoveRecord record) async {
     final reason = dominoOnlineRules.validate(_state, move);
     if (reason != null) return reason;
-    final index = _applied;
+    final previous = _state;
     _state = dominoOnlineRules.apply(_state, move);
-    _applied++;
-    onChanged?.call();
-    await store.append(
-      DominoMoveRecord(
-        index: index,
-        playerId: record.playerId,
-        kind: record.kind,
-        tileId: record.tileId,
-        side: record.side,
+    final sent = _log.commit(
+      (index) => store.append(
+        DominoMoveRecord(
+          index: index,
+          playerId: record.playerId,
+          kind: record.kind,
+          tileId: record.tileId,
+          side: record.side,
+        ),
       ),
+      // Coup non envoyé : sans retour en arrière, les deux appareils divergeraient.
+      undo: () => _state = previous,
     );
+    onChanged?.call();
+    try {
+      await sent;
+    } catch (_) {
+      onChanged?.call();
+      // Le coup qui occupe cet index a pu arriver pendant l'envoi : on relit.
+      if (_sub != null) {
+        await stop();
+        _inbox = const [];
+        start();
+      }
+      rethrow;
+    }
     return null;
   }
 
@@ -222,25 +240,22 @@ class DominoOnlineMatch {
   /// dans les index attend le coup manquant.
   void receive(List<DominoMoveRecord> moves) {
     _inbox = moves;
-    final ordered = [...moves]..sort((a, b) => a.index.compareTo(b.index));
     var changed = false;
-    for (final record in ordered) {
-      if (record.index < _applied) continue;
-      if (record.index != _applied) break;
+    _log.replay<DominoMoveRecord>(moves, (m) => m.index, (record) {
       // Coup de la manche suivante : gardé jusqu'à ce que ce joueur y passe.
-      if (_state.roundWinner != null) break;
+      if (_state.roundWinner != null) return false;
       final move = _moveOf(record);
       final reason = move == null
           ? 'coup de domino inconnu'
           : dominoOnlineRules.validate(_state, move);
       if (move == null || reason != null) {
         onIllegal?.call(reason ?? 'coup de domino inconnu');
-        break;
+        return false;
       }
       _state = dominoOnlineRules.apply(_state, move);
-      _applied++;
       changed = true;
-    }
+      return true;
+    });
     if (changed) onChanged?.call();
   }
 

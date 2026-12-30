@@ -1,6 +1,7 @@
 import 'package:firebase_database/firebase_database.dart';
 
 import 'domino_move_sync.dart';
+import 'move_envelope.dart';
 import 'move_sync.dart';
 import 'reveal_sync.dart';
 
@@ -21,6 +22,9 @@ String rtdbMovesPath(String roomCode) => 'moves/$roomCode';
 
 /// Chemin RTDB des coups de Domino d'une salle : domino_moves/{code}/{index}.
 String rtdbDominoMovesPath(String roomCode) => 'domino_moves/$roomCode';
+
+/// Chemin RTDB des coups au format commun (#2361) : game_moves/{code}/{index}.
+String rtdbGameMovesPath(String roomCode) => 'game_moves/$roomCode';
 
 /// Chemin RTDB de la révélation courante d'une salle : reveal/{code}.
 String rtdbRevealPath(String roomCode) => 'reveal/$roomCode';
@@ -219,5 +223,36 @@ class RtdbDominoMoveStore implements DominoMoveStore {
       startAtKey: rtdbMoveKey(index),
     );
     return raw.map((data) => decodeRtdbDominoMoves(data, index));
+  }
+}
+
+/// Coups au format commun dans Realtime Database (#2361), pour les jeux branchés
+/// sur la synchronisation générique. Les règles refusent d'écraser un index.
+class RtdbEnvelopeStore implements MoveEnvelopeStore {
+  RtdbEnvelopeStore({required this.db, required this.roomCode});
+
+  final RtdbMoveDb db;
+  final String roomCode;
+
+  @override
+  Future<void> append(MoveEnvelope move) {
+    final path = '${rtdbGameMovesPath(roomCode)}/${rtdbMoveKey(move.index)}';
+    return db.set(path, move.toJson());
+  }
+
+  @override
+  Stream<List<MoveEnvelope>> watchMovesFrom(int index) {
+    final raw = db.watchChildren(
+      rtdbGameMovesPath(roomCode),
+      startAtKey: rtdbMoveKey(index),
+    );
+    return raw.map(
+      (data) => _decodeChildren<MoveEnvelope>(
+        data,
+        index,
+        MoveEnvelope.fromJson,
+        (move) => move.index,
+      ),
+    );
   }
 }

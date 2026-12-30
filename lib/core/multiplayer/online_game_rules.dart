@@ -1,3 +1,5 @@
+import 'move_envelope.dart';
+
 /// Règles d'un jeu en ligne, indépendantes du transport (#2045, #2051).
 ///
 /// [S] : état du jeu. [M] : coup joué. [R] : raison de refus d'un coup.
@@ -16,4 +18,24 @@ abstract interface class OnlineGameRules<S, M, R, E> {
 
   /// Vrai quand la partie est terminée.
   bool isOver(S state);
+}
+
+/// Règles d'un jeu à sièges branché sur la synchronisation générique (#2361).
+/// Le coup est une enveloppe et le résultat est le nouvel état.
+abstract class SeatGameRules<S>
+    implements OnlineGameRules<S, MoveEnvelope, String, S> {
+  const SeatGameRules();
+
+  /// Siège qui doit jouer, ou null si personne.
+  int? turnOf(S state);
+
+  /// Vrai si le siège [seat] peut jouer maintenant. Par défaut : à son tour.
+  bool canAct(S state, int seat) => turnOf(state) == seat;
+
+  /// Vrai quand la partie attend une étape propre à cet appareil (récapitulatif
+  /// de manche) : les coups reçus patientent jusqu'à [GameSync.resume].
+  bool isWaiting(S state) => false;
+
+  @override
+  S stateOf(S result) => result;
 }

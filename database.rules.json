@@ -54,6 +54,22 @@
         }
       }
     },
+    "game_moves": {
+      "$room": {
+        ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
+        "$index": {
+          ".write": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true && !data.exists() && newData.exists()",
+          ".validate": "$index.length === 6 && newData.hasChildren(['index', 'playerId', 'seat', 'kind', 'payload', 'auto']) && newData.child('index').isNumber() && newData.child('seat').isNumber() && newData.child('seat').val() >= 0 && newData.child('seat').val() <= 3 && newData.child('playerId').val() === auth.uid && newData.child('kind').isString() && newData.child('kind').val().length <= 32 && newData.child('payload').isString() && newData.child('payload').val().length <= 2000 && newData.child('auto').isBoolean()",
+          "index": {".validate": true},
+          "playerId": {".validate": true},
+          "seat": {".validate": true},
+          "kind": {".validate": true},
+          "payload": {".validate": true},
+          "auto": {".validate": true},
+          "$other": {".validate": false}
+        }
+      }
+    },
     "deal": {
       "$room": {
         ".read": "auth != null && root.child('members/' + $room + '/' + auth.uid).val() === true",
