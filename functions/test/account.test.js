@@ -189,3 +189,13 @@ test('efface le pseudo public et les jetons FCM des appareils (issue #2187)', as
     ['publicProfiles/bob', 'users/bob/devices/tokC'],
   );
 });
+
+test('efface les réservations pseudo + tag du joueur, pas celles des autres', async () => {
+  const db = new FakeDb({
+    'pseudoTags/sami#4827': { ownerUid: 'alice' },
+    'pseudoTags/sami#1093': { ownerUid: 'bob' },
+  });
+  await deleteAccountData(db, 'alice');
+  assert.equal(db.store.has('pseudoTags/sami#4827'), false);
+  assert.equal(db.store.has('pseudoTags/sami#1093'), true);
+});
