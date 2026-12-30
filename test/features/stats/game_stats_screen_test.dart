@@ -95,8 +95,11 @@ void main() {
   });
 
   testWidgets('daltonien retiré du dashboard', (tester) async {
+    tester.view.physicalSize = const Size(400, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await _pump(tester, [_rec(true, 50)]);
     expect(find.text('Daltonien'), findsNothing);
-    expect(find.text('● moyen'), findsOneWidget);
+    expect(find.text('● Moyen'), findsOneWidget);
   });
 }
