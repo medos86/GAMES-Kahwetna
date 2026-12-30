@@ -16,6 +16,7 @@ import '../../widgets/comic/comic_backdrop.dart';
 import '../../widgets/comic/comic_panel.dart';
 import '../../widgets/pressable.dart';
 import '../stats/game_stats_entry.dart';
+import '../stats/widgets/stats_card.dart';
 import '../stats/widgets/stat_kpi_card.dart';
 import '../wallet/wallet_screen.dart';
 import 'profile_section.dart';
@@ -212,6 +213,8 @@ class _Stats extends StatelessWidget {
             semanticLabel: entry.key.name,
             onTap: () => onOpen(entry.key),
             child: ComicPanel(
+              shadowOffset: statsShadow,
+              outlineWidth: 2,
               key: Key('profile-game-${entry.key.name}'),
               color: statsAccentFor(statsGameIdFor(entry.key.route)!),
               radius: 14,

@@ -8,6 +8,11 @@ import '../../core/stats/game_stats_store.dart';
 import '../../widgets/comic/comic_back_leading.dart';
 import '../../widgets/comic/comic_backdrop.dart';
 import '../../widgets/comic/comic_panel.dart';
+import '../../core/services/saved_game_store.dart';
+import 'widgets/outcome.dart';
+import 'widgets/outcome_ring.dart';
+import 'widgets/recent_form.dart';
+import 'widgets/stats_card.dart';
 import 'widgets/activity_heatmap.dart';
 import 'widgets/score_line_chart.dart';
 import 'widgets/stat_kpi_card.dart';
@@ -19,6 +24,14 @@ enum StatsPeriod { sevenDays, thirtyDays, all }
 
 /// Onglets du dashboard : résumé, parties et records.
 enum _StatsTab { summary, games, records }
+
+/// Niveau d'IA enregistré (« facile »…) traduit ; les autres restent tels quels.
+String difficultyLabel(String difficulty) => switch (difficulty) {
+      'facile' => t('levelEasy'),
+      'moyen' => t('levelMedium'),
+      'difficile' => t('levelHard'),
+      _ => difficulty,
+    };
 
 /// Dashboard d'un jeu en style cartoon (#1312) : cases BD, contours d'encre et
 /// couleur d'accent reprise du jeu. Le filtre daltonien a été retiré.
@@ -39,7 +52,11 @@ class GameStatsScreen extends StatefulWidget {
     required this.title,
     this.store = const SharedPreferencesGameStatsStore(),
     this.now = DateTime.now,
+    this.savedGames = const SharedPreferencesSavedGameStore(),
   });
+
+  /// Parties en pause (#2350).
+  final SavedGameStore savedGames;
 
   final String game;
   final String title;
@@ -55,6 +72,23 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
   StatsPeriod _period = StatsPeriod.all;
   String? _difficulty;
   _StatsTab _tab = _StatsTab.summary;
+  GameOutcomeKind? _filter;
+  bool _paused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPaused();
+  }
+
+  Future<void> _loadPaused() async {
+    try {
+      final saved = await widget.savedGames.load(widget.game);
+      if (mounted && saved != null) setState(() => _paused = true);
+    } on Object {
+      // Sauvegarde illisible : on n'affiche simplement pas la partie en pause.
+    }
+  }
 
   DateTime? _since(DateTime now) => switch (_period) {
         StatsPeriod.sevenDays => now.subtract(const Duration(days: 7)),
@@ -142,8 +176,18 @@ class _GameStatsScreenState extends State<GameStatsScreen> {
           kpis: kpis,
           now: now,
           accent: accent,
+          paused: _paused,
+          onSelect: (k) => setState(() {
+            _filter = k;
+            _tab = _StatsTab.games;
+          }),
         ),
-      _StatsTab.games => _GamesView(records: shown, accent: accent),
+      _StatsTab.games => _GamesView(
+          records: shown,
+          filter: _filter,
+          onFilter: (k) => setState(() => _filter = k),
+          accent: accent,
+        ),
       _StatsTab.records => _RecordsView(kpis: kpis, accent: accent),
     };
   }
@@ -181,17 +225,21 @@ class _Header extends StatelessWidget {
             child: ComicPanel(
               color: accent,
               radius: 14,
-              shadowOffset: const Offset(3, 4),
+              shadowOffset: statsShadow,
+              outlineWidth: 2,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Bangers',
-                  fontSize: 28,
-                  letterSpacing: 1,
-                  color: ComicPalette.ink,
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Bangers',
+                    fontSize: 28,
+                    letterSpacing: 1,
+                    color: ComicPalette.ink,
+                  ),
                 ),
               ),
             ),
@@ -226,7 +274,8 @@ class _Pill extends StatelessWidget {
       child: ComicPanel(
         color: selected ? accent : ComicPalette.white,
         radius: 999,
-        shadowOffset: const Offset(2, 3),
+        shadowOffset: statsShadow,
+        outlineWidth: 2,
         padding: EdgeInsets.zero,
         child: Material(
           color: Colors.transparent,
@@ -285,13 +334,13 @@ class _Controls extends StatelessWidget {
         runSpacing: 8,
         children: [
           _Pill(
-            label: '7 j',
+            label: t('statsDays7'),
             selected: period == StatsPeriod.sevenDays,
             accent: accent,
             onTap: () => onPeriod(StatsPeriod.sevenDays),
           ),
           _Pill(
-            label: '30 j',
+            label: t('statsDays30'),
             selected: period == StatsPeriod.thirtyDays,
             accent: accent,
             onTap: () => onPeriod(StatsPeriod.thirtyDays),
@@ -311,7 +360,7 @@ class _Controls extends StatelessWidget {
             ),
             for (final d in difficulties)
               _Pill(
-                label: d,
+                label: difficultyLabel(d),
                 selected: difficulty == d,
                 accent: accent,
                 onTap: () => onDifficulty(d),
@@ -338,7 +387,10 @@ class _TabPills extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
+      // Les onglets passent à la ligne sur un petit écran.
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           _Pill(
             label: t('statsSummary'),
@@ -346,14 +398,12 @@ class _TabPills extends StatelessWidget {
             accent: accent,
             onTap: () => onTab(_StatsTab.summary),
           ),
-          SizedBox(width: 8),
           _Pill(
             label: t('statsGames'),
             selected: tab == _StatsTab.games,
             accent: accent,
             onTap: () => onTab(_StatsTab.games),
           ),
-          SizedBox(width: 8),
           _Pill(
             label: t('statsRecords'),
             selected: tab == _StatsTab.records,
@@ -394,13 +444,7 @@ class _Frame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ComicPanel(
-      color: ComicPalette.white,
-      radius: 14,
-      shadowOffset: const Offset(4, 5),
-      padding: const EdgeInsets.all(14),
-      child: child,
-    );
+    return StatsCard(child: child);
   }
 }
 
@@ -411,8 +455,12 @@ class _SummaryView extends StatelessWidget {
     required this.kpis,
     required this.now,
     required this.accent,
+    required this.paused,
+    required this.onSelect,
   });
 
+  final bool paused;
+  final ValueChanged<GameOutcomeKind> onSelect;
   final List<GameRecord> records;
   final List<GameRecord> shown;
   final GameKpis kpis;
@@ -423,7 +471,7 @@ class _SummaryView extends StatelessWidget {
   static WinBarDatum _winDatum(MapEntry<String, List<GameRecord>> e) {
     final wins = e.value.where((r) => r.won).length;
     return WinBarDatum(
-      label: e.key,
+      label: difficultyLabel(e.key),
       ratio: wins / e.value.length,
       valueText: '$wins/${e.value.length}',
     );
@@ -431,7 +479,6 @@ class _SummaryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final winRate = kpis.winRate;
     final streak = kpis.currentStreak;
     final streakText = streakLabel(streak);
     final byDifficulty = <String, List<GameRecord>>{};
@@ -448,37 +495,54 @@ class _SummaryView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.35,
-          children: [
-            StatKpiCard(
-              label: t('statsGames'),
-              value: '${kpis.played}',
-              accent: accent,
-            ),
-            StatKpiCard(
-              label: t('statsWinRate'),
-              value: winRate == null ? '—' : '${(winRate * 100).round()} %',
-              accent: accent,
-            ),
-            StatKpiCard(
-              label: t('statsBestScore'),
-              value: kpis.bestScore?.toString() ?? '—',
-              accent: accent,
-            ),
-            StatKpiCard(
-              label: 'Série en cours',
-              value: streakText,
-              accent: accent,
-            ),
-          ],
+        _Frame(
+          child: OutcomeRing(
+            wins: kpis.wins,
+            losses: kpis.losses,
+            stopped: kpis.abandoned,
+            onSelect: onSelect,
+          ),
         ),
-        SizedBox(height: 22),
+        if (paused) ...[
+          const SizedBox(height: 10),
+          _Notice(icon: Icons.hourglass_bottom, text: t('statsPaused')),
+        ],
+        if (kpis.abandoned > 0) ...[
+          const SizedBox(height: 10),
+          _Notice(
+            icon: Icons.pause_circle_outline,
+            text: tf('statsStoppedInfo', {'n': '${kpis.abandoned}'}),
+          ),
+        ],
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, kpi) in [
+                (t('statsFinished'), '${kpis.played}'),
+                (t('statsBestScore'), kpis.bestScore?.toString() ?? '—'),
+                (t('statsCurrentStreak'), streakText),
+              ].indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: StatKpiCard(
+                    label: kpi.$1,
+                    value: kpi.$2,
+                    accent: accent,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (shown.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          _SectionTitle(t('statsRecentForm')),
+          const SizedBox(height: 8),
+          _Frame(child: RecentForm(records: shown)),
+        ],
+        const SizedBox(height: 18),
         _SectionTitle(t('statsScores')),
         const SizedBox(height: 8),
         _Frame(
@@ -519,67 +583,130 @@ class _SummaryView extends StatelessWidget {
   }
 }
 
+/// Message court : partie en pause ou parties arrêtées.
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return StatsCard(
+      color: ComicPalette.paper,
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          Icon(icon, color: ComicPalette.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: ComicPalette.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _GamesView extends StatelessWidget {
-  const _GamesView({required this.records, required this.accent});
+  const _GamesView({
+    required this.records,
+    required this.filter,
+    required this.onFilter,
+    required this.accent,
+  });
 
   final List<GameRecord> records;
+  final GameOutcomeKind? filter;
+  final ValueChanged<GameOutcomeKind?> onFilter;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    if (records.isEmpty) {
+    final ordered = [
+      for (final r in records.reversed)
+        if (filter == null || GameOutcomeKind.of(r) == filter) r,
+    ];
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Pill(
+                label: t('statsAll'),
+                selected: filter == null,
+                accent: accent,
+                onTap: () => onFilter(null),
+              ),
+              for (final k in GameOutcomeKind.values)
+                _Pill(
+                  label: t(OutcomeRing.legendKey(k)),
+                  selected: filter == k,
+                  accent: accent,
+                  onTap: () => onFilter(k),
+                ),
+            ],
+          ),
+        ),
+        Expanded(child: _list(ordered)),
+      ],
+    );
+  }
+
+  Widget _list(List<GameRecord> ordered) {
+    if (ordered.isEmpty) {
       return Center(
         child: Text(
           t('statsNoGame'),
-          style: TextStyle(
+          style: const TextStyle(
             color: ComicPalette.ink,
             fontWeight: FontWeight.w800,
           ),
         ),
       );
     }
-    final ordered = records.reversed.toList();
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: ordered.length,
       itemBuilder: (context, i) {
         final r = ordered[i];
         final d = r.playedAt;
-        final result = t(r.abandoned
-            ? 'statsStopped'
-            : r.won
-                ? 'statsWin'
-                : 'statsLoss');
+        final kind = GameOutcomeKind.of(r);
         return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: _Frame(
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: r.won ? accent : ComicPalette.paper,
+                    color: kind.color,
                     shape: BoxShape.circle,
-                    border: Border.all(color: ComicPalette.ink, width: 2.5),
+                    border: Border.all(color: ComicPalette.ink, width: 2),
                   ),
                   child: Icon(
-                    r.abandoned
-                        ? Icons.pause
-                        : r.won
-                            ? Icons.emoji_events_outlined
-                            : Icons.close,
+                    kind.icon,
                     color: ComicPalette.ink,
-                    semanticLabel: result,
+                    semanticLabel: t(kind.labelKey),
                   ),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        result,
+                        t(kind.labelKey),
                         style: const TextStyle(
                           color: ComicPalette.ink,
                           fontWeight: FontWeight.w800,
@@ -588,7 +715,7 @@ class _GamesView extends StatelessWidget {
                       Text(
                         '${d.day.toString().padLeft(2, '0')}/'
                         '${d.month.toString().padLeft(2, '0')}/${d.year}'
-                        '${r.difficulty == null ? '' : ' · ${r.difficulty}'}',
+                        '${r.difficulty == null ? '' : ' · ${difficultyLabel(r.difficulty!)}'}',
                         style: const TextStyle(color: ComicPalette.ink),
                       ),
                     ],

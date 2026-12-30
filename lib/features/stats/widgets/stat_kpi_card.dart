@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/comic_palette.dart';
-import '../../../widgets/comic/comic_panel.dart';
+import 'stats_card.dart';
 
 /// Carte KPI en case BD : libellé, valeur et variation optionnelle (#1243, #1244, #1312).
 class StatKpiCard extends StatelessWidget {
@@ -33,11 +33,8 @@ class StatKpiCard extends StatelessWidget {
           ? '$label : $value'
           : '$label : $value, variation $trendText',
       excludeSemantics: true,
-      child: ComicPanel(
-        color: ComicPalette.white,
-        shadowOffset: const Offset(3, 4),
-        radius: 14,
-        padding: const EdgeInsets.all(12),
+      child: StatsCard(
+        padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -58,13 +55,19 @@ class StatKpiCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              value,
-              style: const TextStyle(
-                fontFamily: 'Bangers',
-                fontSize: 30,
-                letterSpacing: 0.8,
-                color: ComicPalette.ink,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                // Une seule ligne : FittedBox réduit, et la hauteur reste juste.
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  fontFamily: 'Bangers',
+                  fontSize: 28,
+                  letterSpacing: 0.8,
+                  color: ComicPalette.ink,
+                ),
               ),
             ),
             if (trendText != null) ...[
