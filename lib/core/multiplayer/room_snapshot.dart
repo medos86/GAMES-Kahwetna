@@ -12,6 +12,9 @@ class RoomSnapshot {
     this.declined = false,
     this.gameId = 'chkobba',
     this.target,
+    this.capacity = kRoomPlayerCount,
+    this.humans = kRoomPlayerCount,
+    this.seats = const {},
   });
 
   final List<String> players;
@@ -32,8 +35,25 @@ class RoomSnapshot {
   /// Vrai quand le destinataire a refusé le défi (#1975). Distinct de la salle supprimée.
   final bool declined;
 
-  /// Vrai quand les deux places sont prises et la salle est passée en `playing`.
-  bool get started => players.length >= kRoomPlayerCount && status == 'playing';
+  /// Nombre total de places, bots compris (#2359).
+  final int capacity;
+
+  /// Nombre d'humains attendus avant le lancement.
+  final int humans;
+
+  /// Siège de chaque joueur, stable d'une reconnexion à l'autre.
+  final Map<String, int> seats;
+
+  /// Vrai quand tous les humains sont là et la salle est passée en `playing`.
+  bool get started => players.length >= humans && status == 'playing';
+
+  /// Siège de [uid], ou null s'il n'est pas dans la salle.
+  /// Salle ancienne sans sièges : l'ordre d'arrivée.
+  int? seatOf(String uid) {
+    final index = players.indexOf(uid);
+    if (index < 0) return null;
+    return seats[uid] ?? index;
+  }
 }
 
 /// Lit le document d'une salle. Renvoie null si le document n'existe pas.
@@ -49,6 +69,13 @@ RoomSnapshot? roomSnapshotFromData(Map<String, dynamic>? data) {
     declined: data['declined'] == true,
     gameId: data['gameId'] as String? ?? 'chkobba',
     target: (data['target'] as num?)?.toInt(),
+    capacity: (data['capacity'] as num?)?.toInt() ?? kRoomPlayerCount,
+    humans: (data['humans'] as num?)?.toInt() ?? kRoomPlayerCount,
+    seats: {
+      for (final entry
+          in (data['seats'] as Map<dynamic, dynamic>? ?? const {}).entries)
+        entry.key as String: (entry.value as num).toInt(),
+    },
   );
 }
 

@@ -721,3 +721,22 @@ describe('Coups de Domino en ligne (#2079)', () => {
     await assertFails(setDoc(doc(as('carol'), 'rooms/ROOM1/domino_moves/000000'), play('carol')));
   });
 });
+
+describe('Salles à plus de 2 joueurs (#2359)', () => {
+  const notice = () => ({ notice: { type: 'noCoins', at: serverTimestamp() } });
+  const seed = (players) => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'rooms/FOUR'), { players, status: 'waiting', capacity: 4, humans: 3 });
+  });
+
+  it('un invité lit la salle tant qu\'une place humaine reste libre', async () => {
+    await seed(['alice', 'bob']);
+    await assertSucceeds(getDoc(doc(as('carol'), 'rooms/FOUR')));
+    await assertSucceeds(updateDoc(doc(as('carol'), 'rooms/FOUR'), notice()));
+  });
+
+  it('une salle complète est fermée aux étrangers', async () => {
+    await seed(['alice', 'bob', 'dan']);
+    await assertFails(getDoc(doc(as('carol'), 'rooms/FOUR')));
+    await assertFails(updateDoc(doc(as('carol'), 'rooms/FOUR'), notice()));
+  });
+});
