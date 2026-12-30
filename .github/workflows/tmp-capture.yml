@@ -1,0 +1,21 @@
+name: tmp capture
+on:
+  push:
+    branches: ['tmp/capture-2357']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/tmpcap || true
+      - run: |
+          git config user.name ci && git config user.email ci@example.com
+          git add -f test/tmpcap/*.png && git commit -m "captures [skip ci]" && git push
