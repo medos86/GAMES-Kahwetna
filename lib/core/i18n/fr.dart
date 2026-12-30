@@ -121,6 +121,7 @@ const Map<String, String> frTexts = {
   'trophySixes': 'Les 6',
   'trophyHayaShort': '7♦',
   'trophyChkobba': 'Chkobba',
+  'trophyHide': 'Masquer les scores',
   'trophyShow': 'Afficher les trophées',
   'endBlocked': 'BLOQUÉ !',
   'endSkip': 'Touchez pour continuer',

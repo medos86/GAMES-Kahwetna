@@ -121,6 +121,7 @@ const Map<String, String> enTexts = {
   'trophySixes': '6s',
   'trophyHayaShort': '7♦',
   'trophyChkobba': 'Chkobba',
+  'trophyHide': 'Hide scores',
   'trophyShow': 'Show trophies',
   'endBlocked': 'BLOCKED!',
   'endSkip': 'Tap to continue',

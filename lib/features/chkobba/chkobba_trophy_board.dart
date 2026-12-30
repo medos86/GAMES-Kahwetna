@@ -10,11 +10,15 @@ import '../../core/theme/scoba_palette.dart';
 import '../../game/chkobba.dart';
 import '../../game/chkobba_trophies.dart';
 import '../../game/common.dart';
+import '../../widgets/pressable.dart';
 
 /// Clé du choix « médaillons affichés » (#2296).
 const String kChkobbaTrophiesKey = 'chkobba_trophies_visible';
 
-const Size _chip = Size(50, 40);
+const double _medal = 46;
+
+/// Largeur à réserver au bord du tapis pour la colonne (#2357).
+const double kChkobbaTrophyRail = _medal + 8;
 
 Color _colorOf(Player p) =>
     p == Player.player ? ScobaPalette.blueText : ScobaPalette.redText;
@@ -27,7 +31,7 @@ Player? trophyLeader(TrophyProgress progress) =>
             ? Player.player
             : Player.opponent;
 
-/// La barre de score de la manche (#2340). Un tap les masque ou les réaffiche.
+/// La colonne de médaillons de la manche ; le bouton rond du bas la masque ou la réaffiche.
 class ChkobbaTrophyBoard extends StatefulWidget {
   const ChkobbaTrophyBoard({
     super.key,
@@ -49,8 +53,22 @@ class ChkobbaTrophyBoard extends StatefulWidget {
   State<ChkobbaTrophyBoard> createState() => _ChkobbaTrophyBoardState();
 }
 
-class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
+class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard>
+    with SingleTickerProviderStateMixin {
   bool? _choice;
+
+  /// Apparition en cascade à la réouverture.
+  late final AnimationController _open = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 500),
+    value: 1,
+  );
+
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -65,6 +83,7 @@ class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
 
   Future<void> _toggle(bool visible) async {
     setState(() => _choice = visible);
+    if (visible && cardAnimations.value) _open.forward(from: 0);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(kChkobbaTrophiesKey, visible);
   }
@@ -78,38 +97,75 @@ class _ChkobbaTrophyBoardState extends State<ChkobbaTrophyBoard> {
           progress:
               trophyProgress(trophy, widget.won, chkobbas: widget.chkobbas),
         );
-    return GestureDetector(
-      key: const ValueKey('trophy-toggle'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _toggle(!visible),
-      child: visible
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final trophy in ChkobbaTrophy.values)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: medal(trophy),
+    const trophies = ChkobbaTrophy.values;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (visible)
+          for (final (i, trophy) in trophies.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ScaleTransition(
+                // La pastille du bas, près du bouton, sort la première.
+                scale: CurvedAnimation(
+                  parent: _open,
+                  curve: Interval(
+                    (trophies.length - 1 - i) * 0.1,
+                    (trophies.length - 1 - i) * 0.1 + 0.6,
+                    curve: Curves.easeOutBack,
                   ),
-              ],
-            )
-          : Semantics(
-              button: true,
-              label: t('trophyShow'),
-              child: const Padding(
-                padding: EdgeInsets.all(6),
-                child: Icon(
-                  Icons.emoji_events,
-                  size: 30,
-                  color: ComicPalette.gold,
                 ),
+                child: medal(trophy),
               ),
             ),
+        _ToggleButton(open: visible, onTap: () => _toggle(!visible)),
+      ],
     );
   }
 }
 
-/// Une pastille : duel bleu / rouge, rebond à chaque prise, pulsation près du
+/// Bouton rond masquer / afficher, dans le même style que les médaillons.
+class _ToggleButton extends StatelessWidget {
+  const _ToggleButton({required this.open, required this.onTap});
+
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: t(open ? 'trophyHide' : 'trophyShow'),
+      child: Pressable(
+        key: const ValueKey('trophy-toggle'),
+        onTap: onTap,
+        pressedScale: 0.9,
+        child: Container(
+          width: _medal,
+          height: _medal,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(
+              center: Alignment(-0.3, -0.4),
+              colors: [ComicPalette.paper, ComicPalette.gold],
+            ),
+            border: Border.all(color: ComicPalette.ink, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: Colors.black45, offset: Offset(0, 3)),
+            ],
+          ),
+          child: Icon(
+            open ? Icons.keyboard_arrow_down : Icons.leaderboard,
+            size: 28,
+            color: ComicPalette.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un médaillon : duel bleu / rouge, rebond à chaque prise, pulsation près du
 /// but, éclat doré quand le point est assuré. Toutes les animations sont finies.
 class ChkobbaTrophyMedal extends StatefulWidget {
   const ChkobbaTrophyMedal({
@@ -250,20 +306,20 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
           return Transform.scale(
             scale: scale,
             child: CustomPaint(
-              size: _chip,
+              size: const Size.square(_medal),
               painter: _MedalPainter(
                 progress: p,
                 burst: _lock.value,
                 lead: _lead.value,
               ),
-              child: SizedBox.fromSize(
-                size: _chip,
+              child: SizedBox.square(
+                dimension: _medal,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     SizedBox(
-                      width: _chip.width - 6,
-                      height: 13,
+                      width: _medal - 12,
+                      height: 12,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
@@ -278,8 +334,8 @@ class ChkobbaTrophyMedalState extends State<ChkobbaTrophyMedal>
                     ),
                     // Toujours sur une ligne, même avec un grand texte (#2340).
                     SizedBox(
-                      width: _chip.width - 6,
-                      height: 19,
+                      width: _medal - 12,
+                      height: 18,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: _value(ink),
@@ -316,10 +372,6 @@ class _MedalPainter extends CustomPainter {
     final centre = size.center(Offset.zero);
     final radius = size.width / 2;
     final owner = progress.owner;
-    final box = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(10),
-    );
     Paint stroke(Color color, double width) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
@@ -344,37 +396,54 @@ class _MedalPainter extends CustomPainter {
     // Halo à la couleur du meneur, et onde quand l'avantage change (#2333).
     final leader = owner == null ? trophyLeader(progress) : null;
     if (leader != null) {
-      canvas.drawRRect(box.inflate(2), stroke(_colorOf(leader), 3));
+      canvas.drawCircle(centre, radius + 2.5, stroke(_colorOf(leader), 3));
       if (lead > 0 && lead < 1) {
-        canvas.drawRRect(
-          box.inflate(12 * lead),
-          stroke(_colorOf(leader).withValues(alpha: 1 - lead), 4 * (1 - lead)),
+        canvas.drawCircle(
+          centre,
+          radius * (1 + lead),
+          stroke(
+            _colorOf(leader).withValues(alpha: 1 - lead),
+            4 * (1 - lead),
+          ),
         );
       }
     }
 
-    canvas.drawRRect(
-      box,
-      Paint()..color = owner == null ? ComicPalette.paper : _colorOf(owner),
+    // Ombre BD puis fond bombé : le médaillon se détache du tapis.
+    canvas.drawCircle(
+      centre + const Offset(0, 3),
+      radius,
+      Paint()..color = Colors.black45,
     );
-    canvas.drawRRect(
-      box,
-      stroke(owner == null ? ComicPalette.ink : ComicPalette.gold, 2),
+    final base = owner == null ? ComicPalette.paper : _colorOf(owner);
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.4),
+          colors: [Color.lerp(base, Colors.white, 0.35)!, base],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawCircle(
+      centre,
+      radius,
+      stroke(owner == null ? ComicPalette.ink : ComicPalette.gold, 2.5),
     );
     if (owner != null || progress.need == 0) return;
 
-    // Duel : bleu avance depuis la gauche, rouge depuis la droite.
-    final y = size.height - 3.5;
-    final half = size.width / 2 - 7;
+    // Duel : bleu monte à gauche, rouge monte à droite.
+    final ring = Rect.fromCircle(center: centre, radius: radius - 3);
     for (final p in Player.values) {
       final share = math.min(1.0, progress.of(p) / progress.need);
       if (share == 0) continue;
-      final mine = p == Player.player;
-      final x = mine ? 7.0 : size.width - 7;
-      canvas.drawLine(
-        Offset(x, y),
-        Offset(x + (mine ? half : -half) * share, y),
-        stroke(_colorOf(p), 3),
+      final sweep = math.pi * share * (p == Player.player ? 1 : -1);
+      canvas.drawArc(
+        ring,
+        math.pi / 2,
+        sweep,
+        false,
+        stroke(_colorOf(p), 4),
       );
     }
   }

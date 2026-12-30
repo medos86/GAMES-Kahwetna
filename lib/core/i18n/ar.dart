@@ -118,6 +118,7 @@ const Map<String, String> arTexts = {
   'trophySixes': 'الستات',
   'trophyHayaShort': 'الحيّة',
   'trophyChkobba': 'شكبة',
+  'trophyHide': 'إخفاء النتائج',
   'trophyShow': 'إظهار الجوائز',
   'endBlocked': 'مسدود!',
   'endSkip': 'المس للمتابعة',

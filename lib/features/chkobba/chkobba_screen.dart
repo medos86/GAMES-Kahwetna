@@ -649,27 +649,7 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
               child: GameHeader(
                 unit: 14,
                 onMenu: () => Navigator.of(context).maybePop(),
-                // Barre de score hors du tapis : elle ne cache aucune carte (#2340).
-                center: Expanded(
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ChkobbaTrophyBoard(
-                        // Une carte encore en vol ne compte pas (#354).
-                        won: {
-                          for (final p in Player.values)
-                            p: [
-                              for (final c in game.won[p] ?? const [])
-                                if (!_capturing.contains(c.id)) c,
-                            ],
-                        },
-                        chkobbas: game.chkobbas,
-                        visibleByDefault:
-                            widget.difficulty != Difficulty.difficile,
-                      ),
-                    ),
-                  ),
-                ),
+                center: const Expanded(child: SizedBox()),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -735,79 +715,115 @@ class _ChkobbaScreenState extends State<ChkobbaScreen>
                   borderRadius: BorderRadius.circular(16),
                   child: DecoratedBox(
                     decoration: ScobaPalette.tapisPremiumDecoration,
-                    child: Column(
+                    child: Stack(
                       children: [
-                        const SizedBox(height: 6),
-                        // Rangée de l'adversaire : pile et pioche à gauche, main, avatar à droite (#800).
-                        ChkobbaSeatRow(
-                          corner: corner,
-                          left: const SizedBox.shrink(),
-                          hand: KeyedSubtree(
-                            key: _key('opp-hand'),
-                            child: ChkobbaHand(
-                              cards: game.hands[Player.opponent]!,
-                              arc: true,
-                              mirror: true,
-                              width: cardWidth * 0.8,
-                              height: cardHeight * 0.8,
-                              builder: (card) => _opponentCard(card, revealed),
+                        Column(
+                          children: [
+                            const SizedBox(height: 6),
+                            // Rangée de l'adversaire : pile et pioche à gauche, main, avatar à droite (#800).
+                            ChkobbaSeatRow(
+                              corner: corner,
+                              left: const SizedBox.shrink(),
+                              hand: KeyedSubtree(
+                                key: _key('opp-hand'),
+                                child: ChkobbaHand(
+                                  cards: game.hands[Player.opponent]!,
+                                  arc: true,
+                                  mirror: true,
+                                  width: cardWidth * 0.8,
+                                  height: cardHeight * 0.8,
+                                  builder: (card) =>
+                                      _opponentCard(card, revealed),
+                                ),
+                              ),
+                              right: _avatarLane(
+                                game: game,
+                                player: Player.opponent,
+                                name: _opponentName,
+                                color: ScobaPalette.redText,
+                              ),
+                            ),
+                            // Tapis : toute la hauteur libre entre les deux rangées (#800).
+                            Expanded(
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Padding(
+                                    // Bord réservé à la colonne : aucune carte dessous.
+                                    padding:
+                                        const EdgeInsetsDirectional.fromSTEB(
+                                      4,
+                                      4,
+                                      kChkobbaTrophyRail,
+                                      4,
+                                    ),
+                                    child: Center(child: centre),
+                                  ),
+                                  ..._tableShowcase(),
+                                  // Point d'envol de la donne : toujours présent (#993), l'alerte ne s'affiche qu'à la fin de pioche.
+                                  Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: KeyedSubtree(
+                                        key: _key('deck'),
+                                        child: game.deck.isEmpty
+                                            ? const ChkobbaLastTurnAlert()
+                                            : const SizedBox(
+                                                width: 90, height: 28),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Rangée du joueur : avatar à gauche, main, pile et pioche à droite (#800).
+                            ChkobbaSeatRow(
+                              corner: corner,
+                              left: _avatarLane(
+                                game: game,
+                                player: Player.player,
+                                name: _playerName,
+                                color: ScobaPalette.blueText,
+                              ),
+                              hand: ChkobbaHand(
+                                cards: game.hands[Player.player]!,
+                                arc: true,
+                                width: playerHandHeight * 0.7 * 1.15,
+                                height: playerHandHeight * 1.15,
+                                builder: (card) =>
+                                    _playerHandCard(card, canPlay),
+                              ),
+                              right: const SizedBox.shrink(),
+                            ),
+                            const SizedBox(height: 6),
+                          ],
+                        ),
+                        // Médaillons en colonne, côté opposé à l'avatar : la main reste libre.
+                        PositionedDirectional(
+                          top: cardHeight * 0.8 + 40,
+                          end: 4,
+                          bottom: 8,
+                          child: Align(
+                            alignment: AlignmentDirectional.bottomEnd,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: ChkobbaTrophyBoard(
+                                // Une carte encore en vol ne compte pas (#354).
+                                won: {
+                                  for (final p in Player.values)
+                                    p: [
+                                      for (final c in game.won[p] ?? const [])
+                                        if (!_capturing.contains(c.id)) c,
+                                    ],
+                                },
+                                chkobbas: game.chkobbas,
+                                visibleByDefault:
+                                    widget.difficulty != Difficulty.difficile,
+                              ),
                             ),
                           ),
-                          right: _avatarLane(
-                            game: game,
-                            player: Player.opponent,
-                            name: _opponentName,
-                            color: ScobaPalette.redText,
-                          ),
                         ),
-                        // Tapis : toute la hauteur libre entre les deux rangées (#800).
-                        Expanded(
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 4,
-                                ),
-                                child: Center(child: centre),
-                              ),
-                              ..._tableShowcase(),
-                              // Point d'envol de la donne : toujours présent (#993), l'alerte ne s'affiche qu'à la fin de pioche.
-                              Align(
-                                alignment: Alignment.bottomCenter,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: KeyedSubtree(
-                                    key: _key('deck'),
-                                    child: game.deck.isEmpty
-                                        ? const ChkobbaLastTurnAlert()
-                                        : const SizedBox(width: 90, height: 28),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Rangée du joueur : avatar à gauche, main, pile et pioche à droite (#800).
-                        ChkobbaSeatRow(
-                          corner: corner,
-                          left: _avatarLane(
-                            game: game,
-                            player: Player.player,
-                            name: _playerName,
-                            color: ScobaPalette.blueText,
-                          ),
-                          hand: ChkobbaHand(
-                            cards: game.hands[Player.player]!,
-                            arc: true,
-                            width: playerHandHeight * 0.7 * 1.15,
-                            height: playerHandHeight * 1.15,
-                            builder: (card) => _playerHandCard(card, canPlay),
-                          ),
-                          right: const SizedBox.shrink(),
-                        ),
-                        const SizedBox(height: 6),
                       ],
                     ),
                   ),
