@@ -31,9 +31,12 @@ class _Header extends StatelessWidget {
               difficulty: difficulty,
               feltDecoration: BoxDecoration(gradient: coincheFeltGradient()),
               rows: [
-                for (final team in Team.values)
+                for (final team in [
+                  controller.seats.myTeam,
+                  controller.seats.theirTeam,
+                ])
                   GameScoreRow(
-                    label: _teamLabel[team]!,
+                    label: _teamLabel(team, controller.seats.myTeam),
                     value: controller.match.scores[team]!,
                     rounds: [
                       for (final r in controller.match.roundHistory)

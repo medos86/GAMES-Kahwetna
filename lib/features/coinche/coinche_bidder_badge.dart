@@ -14,17 +14,21 @@ class CoincheBidderBadge extends StatelessWidget {
     required this.seat,
     required this.avatarId,
     required this.name,
+    this.me = Seat.south,
   });
 
   final Seat seat;
   final String avatarId;
   final String name;
 
+  /// Siège du joueur local, pour la couleur de l'anneau (#2360).
+  final Seat me;
+
   static const double avatarSize = 30;
 
   @override
   Widget build(BuildContext context) {
-    final tone = coincheBidderRingColor(seat);
+    final tone = coincheBidderRingColor(seat, me);
     final light = Color.lerp(tone, ComicPalette.white, 0.45)!;
     final dark = Color.lerp(tone, ComicPalette.ink, 0.35)!;
     return Container(

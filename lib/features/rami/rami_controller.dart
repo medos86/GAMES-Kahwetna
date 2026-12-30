@@ -5,6 +5,7 @@ import 'dart:async';
 
 import '../../game/common.dart';
 import '../../game/rami.dart' as rules;
+import '../../game/table_seats.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/feedback/haptics.dart';
 import 'rami_hand_links.dart';
@@ -125,6 +126,7 @@ class RamiController extends PersistentGameController {
     this.onMessage,
     RandomDouble? random,
     SavedGameStore? store,
+    this.seats = TableSeats.solo,
   })  : _random = random,
         _game = rules.newMatch(targetScore, random),
         super(store: store, gameKey: 'rami') {
@@ -133,6 +135,12 @@ class RamiController extends PersistentGameController {
 
   final int targetScore;
   final rules.AiLevel difficulty;
+
+  /// Qui est à chaque siège (#2360) : en solo, le joueur au siège 0 et trois bots.
+  final TableSeats seats;
+
+  /// Siège du joueur de cet appareil.
+  int get me => seats.local;
 
   /// Message d'erreur ou d'information pour l'écran (un coup refusé).
   final void Function(String message)? onMessage;
@@ -148,15 +156,15 @@ class RamiController extends PersistentGameController {
 
   List<String> get selected => List.unmodifiable(_selected);
 
-  bool get myTurn => _game.turn == 0 && _game.phase != rules.RamiPhase.end;
+  bool get myTurn => _game.turn == me && _game.phase != rules.RamiPhase.end;
 
   bool get canDraw => myTurn && _game.phase == rules.RamiPhase.draw;
 
   bool get canPlay => myTurn && _game.phase == rules.RamiPhase.play;
 
-  bool get opened => _game.opened[0];
+  bool get opened => _game.opened[me];
 
-  List<rules.RamiCard> get hand => _game.hands[0];
+  List<rules.RamiCard> get hand => _game.hands[me];
 
   rules.RamiCard? get top => _game.discard.isEmpty ? null : _game.discard.last;
 
@@ -232,11 +240,10 @@ class RamiController extends PersistentGameController {
       canPlay &&
       (opened || _game.staged.isNotEmpty) &&
       _selected.length == 1 &&
-      _game.hands[_game.turn].length > 1;
+      hand.length > 1;
 
   /// Joker sélectionné : chaque paquet affiche alors ses zones gauche et droite (#1377).
-  bool get selectedIsJoker =>
-      ramiSelectedIsJoker(_selected, _game.hands[_game.turn]);
+  bool get selectedIsJoker => ramiSelectedIsJoker(_selected, hand);
 
   /// Id de la carte sélectionnée, si une seule carte l'est (#1935).
   String? get selectedCardId => _selected.length == 1 ? _selected.first : null;
@@ -466,7 +473,7 @@ class RamiController extends PersistentGameController {
       onMessage?.call(Strings.ramiSelectCardThenMeld);
       return;
     }
-    final card = _game.hands[_game.turn].where((c) => c.id == _selected.first);
+    final card = hand.where((c) => c.id == _selected.first);
     final isJoker = card.isNotEmpty && card.first.isJoker;
     layOffCard(_selected.first, meldId, left: isJoker && !right);
   }
@@ -699,8 +706,8 @@ class RamiController extends PersistentGameController {
 
   /// Passe à [next] et joue les sons de l'action (joueur ou adversaire) sans bloquer le tour.
   void _play(rules.RamiState next) {
-    final sounds = ramiTransitionSounds(_game, next);
-    final haptic = ramiHaptic(_game, next);
+    final sounds = ramiTransitionSounds(_game, next, me);
+    final haptic = ramiHaptic(_game, next, me);
     if (haptic != null) GameHaptics.play(haptic);
     _game = next;
     for (final sfx in sounds) {
@@ -712,8 +719,12 @@ class RamiController extends PersistentGameController {
   void _reschedule() {
     _timer?.cancel();
     _timer = null;
-    if (_disposed || _game.phase == rules.RamiPhase.end || _game.turn == 0)
+    // Seuls les bots sont joués ici : un joueur distant envoie ses coups.
+    if (_disposed ||
+        _game.phase == rules.RamiPhase.end ||
+        !seats.isBot(_game.turn)) {
       return;
+    }
     _timer = Timer(ramiAiDelay, _aiStep);
   }
 
@@ -770,16 +781,21 @@ class RamiController extends PersistentGameController {
   }
 }
 
-/// Vibration d'une action (#2321) : fin de manche, puis pioche et pose du joueur (siège 0).
-Haptic? ramiHaptic(rules.RamiState before, rules.RamiState after) {
+/// Vibration d'une action (#2321) : fin de manche, puis pioche et pose du joueur
+/// local (siège [me]).
+Haptic? ramiHaptic(
+  rules.RamiState before,
+  rules.RamiState after, [
+  int me = 0,
+]) {
   if (identical(before, after) || after.round != before.round) return null;
   final winner = after.roundResult?.winner;
   if (before.roundResult == null && winner != null) {
-    return winner == 0 ? Haptic.win : Haptic.lose;
+    return winner == me ? Haptic.win : Haptic.lose;
   }
-  if (before.turn != 0) return null;
-  final now = after.hands[0].length;
-  final was = before.hands[0].length;
+  if (before.turn != me) return null;
+  final now = after.hands[me].length;
+  final was = before.hands[me].length;
   if (now > was) return Haptic.draw;
   return now < was || after.table.length > before.table.length
       ? Haptic.place

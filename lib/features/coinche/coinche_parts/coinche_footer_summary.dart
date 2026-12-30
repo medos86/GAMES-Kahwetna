@@ -40,7 +40,7 @@ class _HandFooter extends StatelessWidget {
 
     // Main posée dans le grand tapis (#838) : pas de cadre ni de fond propres.
     return Container(
-      key: keyOf('seat:south'),
+      key: keyOf('seat:${controller.seats.me.name}'),
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -102,11 +102,14 @@ class _SummaryDialog extends StatelessWidget {
   final VoidCallback onMenu;
 
   /// Avatar de chaque siège, indexé par Seat (#628). Une équipe prend l'avatar de son représentant
-  /// (sud pour NS, ouest pour EW), comme dans le tableau de score.
+  /// (le joueur local pour la sienne, son voisin de gauche pour l'autre).
   final List<String> avatarIds;
 
   String? _teamAvatar(Team team) {
-    final seat = team == Team.ns ? Seat.south.index : Seat.west.index;
+    final seats = controller.seats;
+    final seat = team == seats.myTeam
+        ? seats.local
+        : seats.seatOnScreen(Seat.west).index;
     return seat < avatarIds.length ? avatarIds[seat] : null;
   }
 
@@ -116,30 +119,31 @@ class _SummaryDialog extends StatelessWidget {
     final match = controller.match;
     final winner = match.winner;
     final ended = winner != null;
+    final us = controller.seats.myTeam;
+    final them = controller.seats.theirTeam;
+    String side(Team team) => team == Team.ns ? 'Nord-Sud' : 'Est-Ouest';
     if (ended) {
       // Fin de partie (#1729) : gros score, gif, Rejouer / Quitter.
-      final me = teamOf(Seat.south);
-      final them = teamOf(Seat.west);
       return ColoredBox(
         color: Colors.black54,
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: GameEndCard(
-              won: winner == Team.ns,
-              score: '${match.scores[me]} – ${match.scores[them]}',
+              won: winner == us,
+              score: '${match.scores[us]} – ${match.scores[them]}',
               standings: [
                 GameEndStanding(
-                  name: 'Nous (Nord-Sud)',
-                  score: '${match.scores[me]}',
-                  winner: winner == Team.ns,
-                  avatarId: _teamAvatar(Team.ns),
+                  name: 'Nous (${side(us)})',
+                  score: '${match.scores[us]}',
+                  winner: winner == us,
+                  avatarId: _teamAvatar(us),
                 ),
                 GameEndStanding(
-                  name: 'Eux (Est-Ouest)',
+                  name: 'Eux (${side(them)})',
                   score: '${match.scores[them]}',
-                  winner: winner == Team.ew,
-                  avatarId: _teamAvatar(Team.ew),
+                  winner: winner == them,
+                  avatarId: _teamAvatar(them),
                 ),
               ],
               // Nom de dossier d'assets : jamais traduit (#1766).
@@ -152,7 +156,7 @@ class _SummaryDialog extends StatelessWidget {
       );
     }
     final title = ended
-        ? (winner == Team.ns ? t('coincheWin') : t('coincheDefeat'))
+        ? (winner == us ? t('coincheWin') : t('coincheDefeat'))
         : summary.made
             ? (summary.capot ? t('coincheCapot') : t('coincheMade'))
             : t('coincheFailed');
@@ -163,7 +167,7 @@ class _SummaryDialog extends StatelessWidget {
     final contract =
         '${coincheValueText(summary.contract.value)} $suit$multiplier';
     final contractTeam = teamOf(summary.contract.seat);
-    final subtitle = '$contract · ${_teamLabel[contractTeam]}';
+    final subtitle = '$contract · ${_teamLabel(contractTeam, us)}';
     // Manche gagnée : équipe du contrat si réussi, l'autre sinon (#526).
     final roundWinner = summary.made
         ? contractTeam
@@ -178,13 +182,13 @@ class _SummaryDialog extends StatelessWidget {
             title: title,
             badge: ended ? 'PARTIE TERMINÉE' : 'MANCHE ${match.round - 1}',
             subtitle: subtitle,
-            won: ended ? roundWinner == teamOf(Seat.south) : null,
+            won: ended ? roundWinner == us : null,
             revealed: revealed,
             rows: [
-              for (final team in Team.values)
+              for (final team in [us, them])
                 RoundResultRow(
-                  name: _teamLabel[team]!,
-                  color: RoundResultColors.seat(team.index),
+                  name: _teamLabel(team, us),
+                  color: RoundResultColors.seat(team == us ? 0 : 1),
                   avatarId: _teamAvatar(team),
                   value: '+${summary.awarded[team]}',
                   reason: 'Cartes ${summary.points[team]}',

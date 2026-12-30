@@ -61,6 +61,7 @@ import '../../widgets/game_header.dart';
 import 'rami_scores_overlay.dart';
 import 'rami_seat_badge.dart';
 import 'rami_seat_info.dart';
+import '../../game/table_seats.dart';
 import '../../core/stats/game_result_mapping.dart';
 
 part 'rami_parts/rami_constants.dart';
@@ -73,10 +74,14 @@ class RamiScreen extends StatefulWidget {
     super.key,
     required this.difficulty,
     required this.targetScore,
+    this.seats = TableSeats.solo,
   });
 
   final Difficulty difficulty;
   final int targetScore;
+
+  /// Qui est à chaque siège (#2360) ; solo par défaut.
+  final TableSeats seats;
 
   @override
   State<RamiScreen> createState() => _RamiScreenState();
@@ -84,8 +89,15 @@ class RamiScreen extends StatefulWidget {
 
 class _RamiScreenState extends State<RamiScreen>
     with CardMotionMixin<RamiScreen> {
+  TableSeats get _table => widget.seats;
+
+  /// Siège du joueur local.
+  int get _me => _table.local;
+
   late final RamiController _c = RamiController(
-    store: const SharedPreferencesSavedGameStore(),
+    // Seule la partie solo est sauvegardée sur l'appareil.
+    store: _table.isSolo ? const SharedPreferencesSavedGameStore() : null,
+    seats: _table,
     targetScore: widget.targetScore,
     difficulty: aiLevelFor(rules.AiLevel.values, widget.difficulty),
     onMessage: _showMessage,
@@ -109,11 +121,12 @@ class _RamiScreenState extends State<RamiScreen>
 
   /// Choix du joueur : grande main sur deux rangées (#2211).
   bool _twoRows = true;
-  // Pseudo du joueur (siège 0) : tiré du profil local, « Toi » par défaut (#838).
+  // Pseudo du joueur local : tiré du profil local, « Toi » par défaut (#838).
   String _myName = 'Toi';
 
-  // Avatars des 4 sièges, siège 0 = joueur (issue #552).
-  List<String> _avatarIds = [defaultAvatar.id, ...tableAiAvatarIds];
+  // Avatars des 4 sièges, rangés par siège (issue #552).
+  late List<String> _avatarIds =
+      _table.bySeat([defaultAvatar.id, ...tableAiAvatarIds]);
   final ValueListenable<bool> _adFree = AdFreeService.instance.active;
   final GameEndSequence _endSeq = GameEndSequence();
   late final GameEndWatcher _endWatcher = GameEndWatcher(
@@ -122,6 +135,7 @@ class _RamiScreenState extends State<RamiScreen>
       recordGameEnd(ramiRecord(
         matchWinner: _c.game.matchWinner,
         scores: _c.game.scores,
+        me: _me,
         difficulty: widget.difficulty.name,
         at: DateTime.now(),
       ));
@@ -134,6 +148,7 @@ class _RamiScreenState extends State<RamiScreen>
   @override
   void initState() {
     super.initState();
+    setRamiSeatNames(_avatarIds, _me);
     _reactions.watch(_c, () => _c.game, ramiReactions);
     InterstitialService.instance.preload();
     loadRamiTwoRows().then((value) {
@@ -150,8 +165,9 @@ class _RamiScreenState extends State<RamiScreen>
     });
     loadGameAvatars(seats: 4).then((ids) {
       if (mounted) {
-        setRamiSeatNames(ids);
-        setState(() => _avatarIds = ids);
+        final bySeat = _table.bySeat(ids);
+        setRamiSeatNames(bySeat, _me);
+        setState(() => _avatarIds = bySeat);
       }
     });
     loadProfile().then((profile) {
@@ -197,8 +213,8 @@ class _RamiScreenState extends State<RamiScreen>
 
   GlobalKey _key(String name) => _keys.putIfAbsent(name, () => GlobalKey());
 
-  /// Nom affiché d'un siège : mon pseudo pour moi (siège 0), sinon le prénom de l'adversaire (#838).
-  String _nameOf(int seat) => seat == 0 ? _myName : _seatNames[seat];
+  /// Nom affiché d'un siège : mon pseudo pour moi, sinon le prénom du siège (#838).
+  String _nameOf(int seat) => seat == _me ? _myName : _seatNames[seat];
 
   // -------------------------------------------------------------------------
   // Glisser-déposer : positions calculées à partir des clés
@@ -605,6 +621,7 @@ class _RamiScreenState extends State<RamiScreen>
   final Map<int, double> _seatEdge = {...ramiSeatEdgeDefault};
 
   /// Glisse l'avatar d'un adversaire le long de son bord, mesuré sur la taille du tapis.
+  /// [seat] est ici la position à l'écran (1 à 3).
   void _dragSeat(int seat, Offset delta, BuildContext ctx) {
     final stack = ctx.findAncestorRenderObjectOfType<RenderStack>();
     if (stack == null) return;
@@ -620,30 +637,32 @@ class _RamiScreenState extends State<RamiScreen>
       children: [
         Positioned.fill(child: _tableSection(handWidth, g)),
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
-        for (final seat in const [1, 2, 3])
+        for (final (position, seat) in [
+          for (var p = 1; p < 4; p++) (p, _table.seatAt(p)),
+        ])
           Align(
-            alignment: ramiSeatEdgeAlignment(seat, _seatEdge[seat]!),
+            alignment: ramiSeatEdgeAlignment(position, _seatEdge[position]!),
             child: Padding(
               padding: EdgeInsets.only(
-                left: seat == 1 ? 4 : 0,
-                top: seat == 2 ? 4 : 0,
-                right: seat == 3 ? 4 : 0,
+                left: position == 1 ? 4 : 0,
+                top: position == 2 ? 4 : 0,
+                right: position == 3 ? 4 : 0,
               ),
               // Glisser le long du bord : vertical à gauche et à droite, horizontal en haut.
               child: Builder(
                 builder: (ctx) => GestureDetector(
                   behavior: HitTestBehavior.translucent,
-                  onPanUpdate: (d) => _dragSeat(seat, d.delta, ctx),
+                  onPanUpdate: (d) => _dragSeat(position, d.delta, ctx),
                   child: ReactionAnchor(
                     seat: seat,
-                    onLeft: seat == 3,
+                    onLeft: position == 3,
                     child: RamiSeatBadge(
                       key: _key('dest:$seat'),
                       name: _nameOf(seat),
                       cards: g.hands[seat].length,
                       avatarId: _avatarIds[seat],
                       avatarState: _avatarStateOf(seat, g),
-                      quarterTurns: ramiSeatQuarterTurns(seat),
+                      quarterTurns: ramiSeatQuarterTurns(position),
                       active: g.turn == seat && g.phase != rules.RamiPhase.end,
                       onTap: () => _showSeatInfo(seat),
                     ),
@@ -753,7 +772,7 @@ class _RamiScreenState extends State<RamiScreen>
   /// Panneau des scores Rami (#2219) : tableau une colonne par joueur, une ligne par manche.
   Widget _scores(rules.RamiState g) {
     final columns = [
-      for (var seat = 0; seat < 4; seat++)
+      for (final seat in _table.fromLocal)
         RamiScoreColumn(
           label: _nameOf(seat),
           total: g.scores[seat],
@@ -766,7 +785,7 @@ class _RamiScreenState extends State<RamiScreen>
       key: _key('scores-table'),
       child: RamiScoreTable(
         columns: columns,
-        onTapColumn: _showSeatInfo,
+        onTapColumn: (column) => _showSeatInfo(_table.seatAt(column)),
         maxBodyHeight: MediaQuery.sizeOf(context).height * 0.45,
       ),
     );
@@ -781,9 +800,9 @@ class _RamiScreenState extends State<RamiScreen>
 
   /// Plaque RAMI DIRECTE : seulement en posant sous la mise min (#1671).
   bool _directVisible(rules.RamiState g) => RamiDirectPlate.visible(
-        myTurn: g.turn == 0,
+        myTurn: g.turn == _me,
         hasLayOff: g.layOffs.isNotEmpty,
-        opened: g.opened[0],
+        opened: g.opened[_me],
         stagedPoints: _c.stagedPoints,
         openMinimum: _c.openMinimum,
       );
@@ -891,13 +910,13 @@ class _RamiScreenState extends State<RamiScreen>
               child: Transform.translate(
                 offset: ramiMySeatOffset(),
                 child: ReactionAnchor(
-                  seat: 0,
+                  seat: _me,
                   child: RamiSeatBadge(
-                    key: _key('dest:0'),
-                    name: _nameOf(0),
-                    cards: g.hands[0].length,
-                    avatarId: _avatarIds[0],
-                    avatarState: _avatarStateOf(0, g),
+                    key: _key('dest:$_me'),
+                    name: _nameOf(_me),
+                    cards: g.hands[_me].length,
+                    avatarId: _avatarIds[_me],
+                    avatarState: _avatarStateOf(_me, g),
                     active: _c.myTurn,
                     replacement: _avatarCancelOrb() ?? _avatarReturnOrb(),
                     pointsChip: _stagedPointsChip(),
@@ -1024,7 +1043,7 @@ class _RamiScreenState extends State<RamiScreen>
     final pile = _rectOf(_key('discard'));
     if (chip == null || pile == null) return;
     final flights = <CardFlight>[];
-    final moves = ramiAiMoves(prev, next);
+    final moves = ramiAiMoves(prev, next, _me);
     // Recyclage (#646) : la pioche part seulement quand la défausse est revenue en pioche.
     final recycleCount = moves.contains(RamiAiMove.recycle)
         ? ramiRecycleFlightCount(prev.discard.length)
@@ -1078,7 +1097,7 @@ class _RamiScreenState extends State<RamiScreen>
       }
     }
     // Paquets posés par l'adversaire (#878) : un paquet après l'autre (#943), carte par carte.
-    final packs = ramiNewTablePacks(prev, next);
+    final packs = ramiNewTablePacks(prev, next, _me);
     final delays = ramiPackDelays(
       [for (final pack in packs) pack.length],
       flight: ramiAiFlightDuration,
@@ -1187,21 +1206,18 @@ class _RamiScreenState extends State<RamiScreen>
     final g = _c.game;
     // Tour de table : chaque carte part vers sa place, dans l'ordre droite, haut, gauche, moi (#532).
     final mine = _c.hand;
-    var rounds = mine.length;
-    for (var seat = 1; seat < 4; seat++) {
-      rounds = math.max(rounds, g.hands[seat].length);
-    }
+    // Tailles rangées par position à l'écran (la mienne en premier).
     final handSizes = [
-      mine.length,
-      for (var seat = 1; seat < 4; seat++) g.hands[seat].length,
+      for (final seat in _table.fromLocal) g.hands[seat].length,
     ];
+    final rounds = handSizes.fold<int>(mine.length, math.max);
     final flights = <CardFlight>[];
     for (var k = 0; k < rounds; k++) {
       for (var i = 0; i < ramiDealSeatOrder.length; i++) {
-        final seat = ramiDealSeatOrder[i];
+        final seat = _table.seatAt(ramiDealSeatOrder[i]);
         // Un tour par carte, et dans le tour un décalage court : droite, haut, gauche, moi.
         final delay = ramiDealStep * k + ramiDealSeatStagger * i;
-        if (seat == 0) {
+        if (seat == _me) {
           if (k >= mine.length) continue;
           final card = mine[k];
           flights.add(
@@ -1452,6 +1468,7 @@ class _RamiScreenState extends State<RamiScreen>
           cardWidth: meldWidth,
           slotKey: (id) => _key('slot:$id'),
           owner: meld.owner,
+          seats: _table,
           avatarId: _ownerAvatar(meld.owner),
           avatarState: _ownerAvatarState(meld.owner, g),
           hot: _isHotMeld(target, meld.id),
@@ -1551,8 +1568,9 @@ class _RamiScreenState extends State<RamiScreen>
                       _MeldView(
                         cards: c.draftCards,
                         cardWidth: meldWidth,
-                        owner: 0,
-                        avatarId: _ownerAvatar(0),
+                        owner: _me,
+                        seats: _table,
+                        avatarId: _ownerAvatar(_me),
                         onTap: (_) => c.removeFromDraft(c.draftIds.last),
                       ),
                   ],
@@ -1850,16 +1868,16 @@ class _RamiScreenState extends State<RamiScreen>
   String _revealBurst(rules.RamiState g) {
     final winner = g.roundResult?.winner;
     if (winner == null) return 'FIN !';
-    return winner == 0 ? 'GAGNÉ !' : '${_nameOf(winner)} GAGNE !';
+    return winner == _me ? 'GAGNÉ !' : '${_nameOf(winner)} GAGNE !';
   }
 
   /// Fin de partie : même écran que Chkobba et Domino, avec le rang du joueur.
   Widget _matchEndCard(rules.RamiState g) {
-    final rank = ramiRankOf(g.scores, 0);
+    final rank = ramiRankOf(g.scores, _me);
     return GameEndCard(
       won: rank <= 2,
       title: ramiRankTitle(rank),
-      score: '${g.scores[0]}',
+      score: '${g.scores[_me]}',
       standings: [
         for (final seat in ramiSeatOrder(g.scores))
           GameEndStanding(
@@ -1890,7 +1908,7 @@ class _RamiScreenState extends State<RamiScreen>
   Widget _roundPanel(rules.RamiState g) {
     final result = g.roundResult!;
     final winner = result.winner;
-    final title = winner == 0
+    final title = winner == _me
         ? Strings.roundWon
         : winner == null
             ? Strings.drawExhausted
@@ -1899,10 +1917,10 @@ class _RamiScreenState extends State<RamiScreen>
       title: title,
       badge: 'MANCHE ${g.round}',
       rows: [
-        for (var seat = 0; seat < 4; seat++)
+        for (final seat in _table.fromLocal)
           RoundResultRow(
             name: _nameOf(seat),
-            color: RoundResultColors.seat(seat),
+            color: RoundResultColors.seat(_table.positionOf(seat)),
             avatarId: _avatarIds[seat],
             avatarState: _avatarStateOf(seat, g),
             value: signedScore(result.penalties[seat]),

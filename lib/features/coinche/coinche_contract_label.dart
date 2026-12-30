@@ -10,12 +10,13 @@ import '../../core/i18n/app_language.dart';
 /// Libellé de l'annonce en cours, avec le joueur qui l'a faite (#774).
 String coincheBidderContractLabel(
   Contract? contract,
-  Map<Seat, String> seatNames,
-) {
+  Map<Seat, String> seatNames, [
+  Seat local = Seat.south,
+]) {
   if (contract == null) return t('coincheNoBid');
   final bidder = seatNames.containsKey(contract.seat)
-      ? coincheSeatName(seatNames, contract.seat)
-      : (contract.seat == Seat.south ? t('coincheYou') : contract.seat.name);
+      ? coincheSeatName(seatNames, contract.seat, 'Toi', local)
+      : (contract.seat == local ? t('coincheYou') : contract.seat.name);
   final suit = coincheSuitSymbol(contract.mode);
   return tf('coincheCurrent', {
     'v': coincheValueText(contract.value),
@@ -29,20 +30,21 @@ String coincheBidderContractLabel(
 String coincheAnnounceDetail(
   Contract contract,
   Map<Seat, String> seatNames,
-  String me,
-) {
+  String me, [
+  Seat local = Seat.south,
+]) {
   final parts = [
     'Atout ${coincheSuitName(contract.mode)}',
     if (contract.multiplier >= 4) t('coincheSurcontre'),
     if (contract.multiplier == 2) t('coincheContre'),
-    'annoncé par ${coincheSeatName(seatNames, contract.seat, me)}',
+    'annoncé par ${coincheSeatName(seatNames, contract.seat, me, local)}',
   ];
   return parts.join(' · ');
 }
 
 /// Couleur de l'anneau 3D de l'annonceur (#1186) : vert pour un coéquipier, rouge pour un adversaire.
-Color coincheBidderRingColor(Seat bidder) {
-  final sameTeam = teamOf(bidder) == teamOf(Seat.south);
+Color coincheBidderRingColor(Seat bidder, [Seat me = Seat.south]) {
+  final sameTeam = teamOf(bidder) == teamOf(me);
   return sameTeam ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
 }
 

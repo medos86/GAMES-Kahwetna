@@ -28,13 +28,15 @@ Map<Seat, String> pickCoincheOpponentNames(math.Random random) {
   };
 }
 
-/// Nom affiché pour un siège : le pseudo du joueur (« Toi » par défaut) pour le sud, sinon le prénom tiré.
+/// Nom affiché pour un siège : le pseudo du joueur (« Toi » par défaut) pour le
+/// siège local [local] (sud en solo), sinon le prénom du siège.
 String coincheSeatName(
   Map<Seat, String> names,
   Seat seat, [
   String me = 'Toi',
+  Seat local = Seat.south,
 ]) {
-  if (seat == Seat.south) return me;
+  if (seat == local) return me;
   return names[seat]!;
 }
 

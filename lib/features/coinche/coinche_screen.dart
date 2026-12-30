@@ -11,6 +11,8 @@ import '../../core/avatars/avatar_catalog.dart';
 import '../../core/avatars/game_avatars.dart';
 import '../../core/layout/device_metrics.dart';
 import '../../game/coinche.dart';
+import '../../game/table_seats.dart';
+import 'coinche_seats.dart';
 import 'coinche_bidder_badge.dart';
 import 'coinche_call_stamp.dart';
 import 'coinche_contract_label.dart';
@@ -64,7 +66,7 @@ const _creamColor = Color(0xFFFFF8E7);
 const _inkColor = Color(0xFF20284B);
 const _goldColor = Color(0xFFFFE16B);
 
-const _teamLabel = {Team.ns: 'Nous', Team.ew: 'Eux'};
+String _teamLabel(Team team, Team us) => team == us ? 'Nous' : 'Eux';
 
 /// Écran de la Coinche (Belote au menu). Logique dans CoincheController et lib/game/coinche.dart.
 class CoincheScreen extends StatefulWidget {
@@ -72,10 +74,14 @@ class CoincheScreen extends StatefulWidget {
     super.key,
     required this.difficulty,
     required this.targetScore,
+    this.seats = TableSeats.solo,
   });
 
   final Difficulty difficulty;
   final int targetScore;
+
+  /// Qui est à chaque siège (#2360) ; solo par défaut.
+  final TableSeats seats;
 
   @override
   State<CoincheScreen> createState() => _CoincheScreenState();
@@ -83,30 +89,37 @@ class CoincheScreen extends StatefulWidget {
 
 class _CoincheScreenState extends State<CoincheScreen>
     with CardMotionMixin<CoincheScreen> {
-  // Avatars des 4 sièges, indexés par Seat (issue #554) ; 0 = joueur.
+  TableSeats get _table => widget.seats;
+
+  // Avatars des 4 sièges, indexés par Seat (issue #554).
   // Portés par le contrôleur pour être sauvegardés avec la partie (#1027).
   List<String> get _avatarIds =>
-      _controller.avatarIds ?? [defaultAvatar.id, ...tableAiAvatarIds];
+      _controller.avatarIds ??
+      _table.bySeat([defaultAvatar.id, ...tableAiAvatarIds]);
 
   // Prénoms tirés au hasard tant que les avatars ne sont pas connus (#770).
-  final Map<Seat, String> _fallbackNames =
-      pickCoincheOpponentNames(math.Random());
+  late final Map<Seat, String> _fallbackNames = {
+    for (final e in pickCoincheOpponentNames(math.Random()).entries)
+      _table.seatOnScreen(e.key): e.value,
+  };
 
   // Prénoms des adversaires : pseudo fixe de l'avatar de chaque siège (#770).
   Map<Seat, String> get _seatNames {
     final ids = _controller.avatarIds;
     if (ids == null) return _fallbackNames;
     return {
-      for (final seat in const [Seat.north, Seat.west, Seat.east])
-        seat: pseudoForAvatar(ids[seat.index]),
+      for (final seat in Seat.values)
+        if (seat != _table.me) seat: pseudoForAvatar(ids[seat.index]),
     };
   }
 
-  // Pseudo du joueur (sud), tiré du profil local, « Toi » par défaut (#838).
+  // Pseudo du joueur local, tiré du profil local, « Toi » par défaut (#838).
   String _myName = 'Toi';
 
   late final CoincheController _controller = CoincheController(
-    store: const SharedPreferencesSavedGameStore(),
+    // Seule la partie solo est sauvegardée sur l'appareil.
+    store: _table.isSolo ? const SharedPreferencesSavedGameStore() : null,
+    seats: _table,
     target: widget.targetScore,
     difficulty: widget.difficulty,
   );
@@ -120,6 +133,7 @@ class _CoincheScreenState extends State<CoincheScreen>
         coincheRecord(
           winner: _controller.match.winner,
           scores: _controller.match.scores,
+          us: _table.myTeam,
           difficulty: widget.difficulty.name,
           at: DateTime.now(),
         ),
@@ -227,7 +241,7 @@ class _CoincheScreenState extends State<CoincheScreen>
       final id = play.card.id;
       if (known.contains(id)) continue;
       final seatName = 'seat:${play.seat.name}';
-      final originName = play.seat == Seat.south ? 'hand:$id' : seatName;
+      final originName = play.seat == _table.me ? 'hand:$id' : seatName;
       final origin = rectOfKey(_key(originName));
       if (origin == null) continue;
       final trump = coincheIsTrump(play.card, now.contract);
@@ -282,7 +296,10 @@ class _CoincheScreenState extends State<CoincheScreen>
     final handWidth = _handWidth;
     final origin = _cardBox(table, handWidth);
     final mine = _controller.hand;
-    const others = [Seat.north, Seat.west, Seat.east];
+    final others = [
+      for (final screen in const [Seat.north, Seat.west, Seat.east])
+        _table.seatOnScreen(screen),
+    ];
     var rounds = mine.length;
     for (final seat in others) {
       rounds = math.max(rounds, round.hands[seat]!.length);
@@ -329,9 +346,10 @@ class _CoincheScreenState extends State<CoincheScreen>
   /// Annonce de fin de manche (#2249) : victoire ou défaite de l'équipe du joueur.
   String _endBurst(CoincheController c) {
     final winner = c.match.winner;
-    if (winner != null) return winner == Team.ns ? t('endWon') : t('endLost');
+    final us = _table.myTeam;
+    if (winner != null) return winner == us ? t('endWon') : t('endLost');
     final summary = c.summary!;
-    final ours = teamOf(summary.contract.seat) == teamOf(Seat.south);
+    final ours = teamOf(summary.contract.seat) == us;
     return summary.made == ours ? t('endWon') : t('endLost');
   }
 

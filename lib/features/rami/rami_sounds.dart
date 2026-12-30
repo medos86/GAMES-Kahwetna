@@ -6,7 +6,11 @@ import '../../game/rami.dart' as rules;
 /// listée ici : elle est jouée par le contrôleur, carte par carte, via [Sounds.playDeal].
 /// Une pioche (main qui grandit) joue le son de pioche ; une pose ou défausse (main qui rétrécit
 /// ou tapis qui s'allonge) joue le son de pose ; la fin de manche joue victoire ou défaite.
-List<Sfx> ramiTransitionSounds(rules.RamiState before, rules.RamiState after) {
+List<Sfx> ramiTransitionSounds(
+  rules.RamiState before,
+  rules.RamiState after, [
+  int me = 0,
+]) {
   if (identical(before, after)) return const [];
   if (after.round != before.round) return const [];
 
@@ -26,7 +30,7 @@ List<Sfx> ramiTransitionSounds(rules.RamiState before, rules.RamiState after) {
   final result = after.roundResult;
   final ended = before.roundResult == null && result != null;
   if (ended && result.winner != null) {
-    sounds.add(result.winner == 0 ? Sfx.win : Sfx.lose);
+    sounds.add(result.winner == me ? Sfx.win : Sfx.lose);
   }
   return sounds;
 }

@@ -384,12 +384,13 @@ List<List<rules.RamiCard>> ramiPacksAmong(
 }
 
 /// Cartes posées sur le tapis par l'adversaire qui vient de jouer (#878), groupées par
-/// paquet dans l'ordre du tapis (#943). Vide pendant son propre tour.
+/// paquet dans l'ordre du tapis (#943). Vide pendant le tour du joueur local [me].
 List<List<rules.RamiCard>> ramiNewTablePacks(
   rules.RamiState prev,
-  rules.RamiState next,
-) {
-  if (prev.turn == 0) return const [];
+  rules.RamiState next, [
+  int me = 0,
+]) {
+  if (prev.turn == me) return const [];
   final before = {
     for (final meld in prev.table)
       for (final card in meld.cards) card.id,
@@ -406,15 +407,20 @@ List<List<rules.RamiCard>> ramiNewTablePacks(
 /// absentes du tapis précédent, dans l'ordre des paquets. Vide pendant son propre tour.
 List<rules.RamiCard> ramiNewTableCards(
   rules.RamiState prev,
-  rules.RamiState next,
-) {
-  return [for (final pack in ramiNewTablePacks(prev, next)) ...pack];
+  rules.RamiState next, [
+  int me = 0,
+]) {
+  return [for (final pack in ramiNewTablePacks(prev, next, me)) ...pack];
 }
 
 /// Coups joués par l'adversaire qui vient de jouer (`prev.turn`), pour animer sa pioche
 /// et sa défausse. Vide si c'était le tour du joueur ou si rien n'a bougé dans la pioche/défausse.
-List<RamiAiMove> ramiAiMoves(rules.RamiState prev, rules.RamiState next) {
-  if (prev.turn == 0) return const [];
+List<RamiAiMove> ramiAiMoves(
+  rules.RamiState prev,
+  rules.RamiState next, [
+  int me = 0,
+]) {
+  if (prev.turn == me) return const [];
   final moves = <RamiAiMove>[];
   // Recyclage : la défausse redevient pioche avant la pioche de l'adversaire (#646).
   final recycled = next.recycles > prev.recycles;
