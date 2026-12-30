@@ -10,6 +10,6 @@ String generatePseudoTag({Random? random}) {
 }
 
 /// Identifiant de réservation d'une paire pseudo + tag, insensible à la casse
-/// (les pseudos s'affichent en majuscules).
+/// pour A-Z seulement, comme `lower()` dans les règles Firestore.
 String pseudoTagKey(String name, String tag) =>
-    '${name.trim().toLowerCase()}#$tag';
+    '${name.trim().replaceAllMapped(RegExp('[A-Z]'), (m) => m[0]!.toLowerCase())}#$tag';

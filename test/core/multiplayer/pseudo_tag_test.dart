@@ -39,6 +39,7 @@ void main() {
       expect(generatePseudoTag(random: random), matches(r'^\d{4}$'));
     }
     expect(pseudoTagKey(' Sami ', '0042'), 'sami#0042');
+    expect(pseudoTagKey('Émile', '0042'), 'Émile#0042');
   });
 
   test('deux homonymes reçoivent des tags différents', () async {

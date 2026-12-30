@@ -36,6 +36,4 @@ jobs:
         run: npm install --prefix firestore
 
       - name: Tests des règles sur l'émulateur
-        run: |
-          set -o pipefail
-          ./firestore/node_modules/.bin/firebase emulators:exec --only firestore,database --project kahwetne-test "npm test --prefix firestore" 2>&1 | tee out.log || { echo "::error::$(grep -E -A12 '✖|not ok' out.log | tail -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
+        run: ./firestore/node_modules/.bin/firebase emulators:exec --only firestore,database --project kahwetne-test "npm test --prefix firestore"

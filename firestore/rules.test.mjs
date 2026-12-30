@@ -460,7 +460,7 @@ describe('Tag du pseudo', () => {
   });
 
   it('le tag publié doit être réservé par le joueur, accents compris', async () => {
-    await reserve('bob', 'émile#0042');
+    await reserve('bob', 'Émile#0042');
     await assertSucceeds(publish('bob', { name: 'Émile', tag: '0042' }));
     await assertFails(publish('alice', { name: 'Émile', tag: '0042' }));
   });
