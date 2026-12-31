@@ -159,9 +159,9 @@ int chainEdgeAtZoom({
   return math.max(5, odd);
 }
 
-/// Place la chaîne au zoom réel : on part du zoom 1, on recalcule le bord du tapis à ce zoom,
-/// puis on réduit le zoom tant que la chaîne déborde en largeur ou en hauteur. Le virage se fait
-/// donc au bord affiché, et la chaîne tient toujours dans la zone sans défilement (#1043).
+/// Place la chaîne sans défilement (#1043), rangées toujours pleine largeur (#2372).
+/// Courte, elle reste à taille pleine. Sinon on prend le plus petit bord impair dont le serpent,
+/// étiré sur toute la largeur, tient aussi en hauteur : on ne réduit jamais sans élargir les rangées.
 FittedChain layoutChainFitted({
   required int count,
   required int openIndex,
@@ -169,42 +169,38 @@ FittedChain layoutChainFitted({
   required double height,
   required double unit,
 }) {
-  var zoom = 1.0;
-  var slots = <ChainSlot>[];
-  var fit = 1.0;
-  for (var i = 0; i < 40; i++) {
-    final edge = chainEdgeAtZoom(width: width, unit: unit, zoom: zoom);
-    slots = layoutChainAroundCenter(
-      count: count,
-      openIndex: openIndex,
-      halfWidth: edge,
-    );
-    fit = chainScale(slots: slots, unit: unit, width: width, height: height);
-    if (fit >= zoom - 1e-9) break;
-    zoom = fit;
+  List<ChainSlot> layout(int edge) => layoutChainAroundCenter(
+        count: count,
+        openIndex: openIndex,
+        halfWidth: edge,
+      );
+  double fitAt(List<ChainSlot> slots, double scale) => chainScale(
+        slots: slots,
+        unit: unit * scale,
+        width: width,
+        height: height,
+      );
+
+  var edge = chainEdgeAtZoom(width: width, unit: unit, zoom: 1.0);
+  var slots = layout(edge);
+  if (fitAt(slots, 1.0) >= 1.0 - 1e-9) {
+    // Une rangée a atteint le bord : on l'étire jusqu'à l'écran si la hauteur le permet.
+    final full = fullWidthScale(edge: edge, width: width, unit: unit);
+    final reachesEdge =
+        slots.any((s) => s.x + s.width >= edge || s.x <= -edge);
+    final stretch = reachesEdge && fitAt(slots, full) >= 1.0 - 1e-9;
+    return FittedChain(slots: slots, scale: stretch ? full : 1.0);
   }
-  // Remplissage de la largeur (#1064) : l'arrondi pair peut laisser une case vide au bord du tapis.
-  // On agrandit l'échelle pour que le bord calculé tombe exactement sur le bord de l'écran,
-  // tant que la chaîne tient toujours en hauteur. Toujours : une rangée ne tourne qu'au bord.
-  final edge = chainEdgeAtZoom(width: width, unit: unit, zoom: fit);
-  final fill = fullWidthScale(edge: edge, width: width, unit: unit);
-  if (fill > fit) {
-    final filled = layoutChainAroundCenter(
-      count: count,
-      openIndex: openIndex,
-      halfWidth: edge,
-    );
-    final heightFit = chainScale(
-      slots: filled,
-      unit: unit * fill,
-      width: width,
-      height: height,
-    );
-    if (heightFit >= 1.0 - 1e-9) {
-      return FittedChain(slots: filled, scale: fill);
+  var scale = 1.0;
+  for (var i = 0; i < 40; i++, edge += 2) {
+    slots = layout(edge);
+    scale = fullWidthScale(edge: edge, width: width, unit: unit);
+    if (fitAt(slots, scale) >= 1.0 - 1e-9) {
+      return FittedChain(slots: slots, scale: scale);
     }
   }
-  return FittedChain(slots: slots, scale: fit);
+  // Zone minuscule : on réduit simplement pour tenir.
+  return FittedChain(slots: slots, scale: scale * fitAt(slots, scale));
 }
 
 /// Échelle qui fait tenir exactement [edge] demi-pierres dans la moitié de la largeur.
