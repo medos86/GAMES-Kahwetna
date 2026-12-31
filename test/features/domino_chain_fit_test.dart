@@ -95,4 +95,35 @@ void main() {
     );
     expect(fitted.scale < 1.0, isTrue);
   });
+
+  test('#2372 : une chaîne longue remplit toute la largeur', () {
+    for (var h = 320.0; h <= 600; h += 40) {
+      for (var n = 12; n <= 28; n++) {
+        for (var open = 0; open < n; open++) {
+          final fitted = layoutChainFitted(
+            count: n,
+            openIndex: open,
+            width: width,
+            height: h,
+            unit: unit,
+          );
+          var reach = 0;
+          for (final s in fitted.slots) {
+            reach = s.x + s.width > reach ? s.x + s.width : reach;
+            reach = -s.x > reach ? -s.x : reach;
+          }
+          expect(
+            reach * unit * fitted.scale,
+            closeTo(width / 2, 1e-6),
+            reason: 'bords vides (n=$n, open=$open, h=$h)',
+          );
+          final halfH = chainHalfHeight(
+            slots: fitted.slots,
+            unit: unit * fitted.scale,
+          );
+          expect(2 * halfH <= h + 1e-6, isTrue);
+        }
+      }
+    }
+  });
 }
