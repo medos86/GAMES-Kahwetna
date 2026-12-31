@@ -186,8 +186,7 @@ FittedChain layoutChainFitted({
   if (fitAt(slots, 1.0) >= 1.0 - 1e-9) {
     // Une rangée a atteint le bord : on l'étire jusqu'à l'écran si la hauteur le permet.
     final full = fullWidthScale(edge: edge, width: width, unit: unit);
-    final reachesEdge =
-        slots.any((s) => s.x + s.width >= edge || s.x <= -edge);
+    final reachesEdge = slots.any((s) => s.x + s.width >= edge || s.x <= -edge);
     final stretch = reachesEdge && fitAt(slots, full) >= 1.0 - 1e-9;
     return FittedChain(slots: slots, scale: stretch ? full : 1.0);
   }
