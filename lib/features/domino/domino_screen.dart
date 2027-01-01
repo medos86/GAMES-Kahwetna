@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../../widgets/round_end_reveal.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/multiplayer/domino_move_sync.dart';
+import 'domino_info.dart';
 import 'domino_end_gif.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -371,6 +372,7 @@ class _DominoScreenState extends State<DominoScreen>
                       unit: unit,
                       round: game.round,
                       target: game.targetScore,
+                      info: DominoInfoPlates(game: game),
                       onMenu: () => Navigator.of(context).maybePop(),
                       onScores: () => showGameScores(
                         context,
@@ -406,114 +408,132 @@ class _DominoScreenState extends State<DominoScreen>
                       height: sm ? unit * 0.25 : (compact ? unit * 0.5 : unit),
                     ),
                     Expanded(
-                      child: Container(
-                        key: const ValueKey('domino-felt'),
-                        margin: EdgeInsets.fromLTRB(
-                          4,
-                          compact ? 2 : 6,
-                          4,
-                          compact ? 2 : 6,
-                        ),
-                        padding: EdgeInsets.all(compact ? 2 : 6),
-                        decoration: BoxDecoration(
-                          color: ComicPalette.tableWood,
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: Colors.black, width: 3),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: DecoratedBox(
-                            decoration: ScobaPalette.tapisPremiumDecoration,
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: unit * (sm || compact ? 0.2 : 0.6),
-                                ),
-                                DominoPassEffect(
-                                  game: game,
-                                  seat: Player.opponent,
-                                  child: DominoEndNearGlow(
-                                    active:
-                                        dominoNearEnd(game, Player.opponent),
-                                    child: _OpponentHand(
-                                      key: _key('opp'),
-                                      unit: unit,
-                                      // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
-                                      count: dominoOpponentShownCount(
-                                        game.hands[Player.opponent]!.length,
-                                        landing,
-                                      ),
-                                      seat: _ScoreBox(
-                                        label: t('opponentShort'),
-                                        value: game.scores[Player.opponent]!,
-                                        color: const Color(0xFFB91C1C),
-                                        active: opponentTurn,
-                                        unit: unit,
-                                        horizontal: true,
-                                        avatarId:
-                                            _avatarIds[Player.opponent.index],
-                                        avatarState: dominoAvatarState(
-                                          game,
-                                          Player.opponent,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Container(
+                            key: const ValueKey('domino-felt'),
+                            margin: EdgeInsets.fromLTRB(
+                              4,
+                              compact ? 2 : 6,
+                              4,
+                              compact ? 2 : 6,
+                            ),
+                            padding: EdgeInsets.all(compact ? 2 : 6),
+                            decoration: BoxDecoration(
+                              color: ComicPalette.tableWood,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: Colors.black, width: 3),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: DecoratedBox(
+                                decoration: ScobaPalette.tapisPremiumDecoration,
+                                child: Column(
+                                  children: [
+                                    SizedBox(
+                                      height:
+                                          unit * (sm || compact ? 0.2 : 0.6),
+                                    ),
+                                    DominoPassEffect(
+                                      game: game,
+                                      seat: Player.opponent,
+                                      child: DominoEndNearGlow(
+                                        active: dominoNearEnd(
+                                            game, Player.opponent),
+                                        child: _OpponentHand(
+                                          key: _key('opp'),
+                                          unit: unit,
+                                          // Dos adverses encore en vol exclus : pas de pierre en double (#1379).
+                                          count: dominoOpponentShownCount(
+                                            game.hands[Player.opponent]!.length,
+                                            landing,
+                                          ),
+                                          seat: _ScoreBox(
+                                            label: t('opponentShort'),
+                                            value:
+                                                game.scores[Player.opponent]!,
+                                            color: const Color(0xFFB91C1C),
+                                            active: opponentTurn,
+                                            unit: unit,
+                                            horizontal: true,
+                                            avatarId: _avatarIds[
+                                                Player.opponent.index],
+                                            avatarState: dominoAvatarState(
+                                              game,
+                                              Player.opponent,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: unit * (sm || compact ? 0.2 : 0.6),
-                                ),
-                                Expanded(
-                                  child: _Table(
-                                    unit: unit,
-                                    sm: sm,
-                                    controller: _controller,
-                                    landing: landing,
-                                    keyOf: _key,
-                                  ),
-                                ),
-                                SizedBox(
-                                  height: unit * (sm || compact ? 0.2 : 0.6),
-                                ),
-                                DominoPassEffect(
-                                  game: game,
-                                  seat: Player.player,
-                                  child: DominoEndNearGlow(
-                                    active: dominoNearEnd(game, Player.player),
-                                    child: _Footer(
-                                      unit: unit,
-                                      sm: sm,
-                                      controller: _controller,
-                                      landing: landing,
-                                      keyOf: _key,
-                                      pile: DominoPile(
+                                    SizedBox(
+                                      height:
+                                          unit * (sm || compact ? 0.2 : 0.6),
+                                    ),
+                                    Expanded(
+                                      child: _Table(
                                         unit: unit,
-                                        count: game.boneyard.length,
-                                        bounce: _controller.mustDraw &&
-                                            game.boneyard.isNotEmpty,
-                                        tileKey: _key('pile'),
+                                        sm: sm,
+                                        controller: _controller,
+                                        landing: landing,
+                                        keyOf: _key,
                                       ),
-                                      seat: _ScoreBox(
-                                        label: t('you'),
-                                        value: game.scores[Player.player]!,
-                                        color: const Color(0xFF047857),
-                                        active: playerTurn,
-                                        unit: unit,
-                                        horizontal: true,
-                                        avatarId:
-                                            _avatarIds[Player.player.index],
-                                        avatarState: dominoAvatarState(
-                                          game,
-                                          Player.player,
+                                    ),
+                                    SizedBox(
+                                      height:
+                                          unit * (sm || compact ? 0.2 : 0.6),
+                                    ),
+                                    DominoPassEffect(
+                                      game: game,
+                                      seat: Player.player,
+                                      child: DominoEndNearGlow(
+                                        active:
+                                            dominoNearEnd(game, Player.player),
+                                        child: _Footer(
+                                          unit: unit,
+                                          sm: sm,
+                                          controller: _controller,
+                                          landing: landing,
+                                          keyOf: _key,
+                                          pile: DominoPile(
+                                            unit: unit,
+                                            count: game.boneyard.length,
+                                            bounce: _controller.mustDraw &&
+                                                game.boneyard.isNotEmpty,
+                                            tileKey: _key('pile'),
+                                          ),
+                                          seat: _ScoreBox(
+                                            label: t('you'),
+                                            value: game.scores[Player.player]!,
+                                            color: const Color(0xFF047857),
+                                            active: playerTurn,
+                                            unit: unit,
+                                            horizontal: true,
+                                            avatarId:
+                                                _avatarIds[Player.player.index],
+                                            avatarState: dominoAvatarState(
+                                              game,
+                                              Player.player,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
+                          // Jauge posée sur le cadre, mêmes marges que le tapis.
+                          Positioned.fill(
+                            left: 4,
+                            top: compact ? 2 : 6,
+                            right: 4,
+                            bottom: compact ? 2 : 6,
+                            child: DominoFrameGauge(game: game),
+                          ),
+                        ],
                       ),
                     ),
                   ],

@@ -3,6 +3,7 @@ import 'package:kahwetne/features/coinche/coinche_frame_gauge.dart';
 import 'package:kahwetne/features/coinche/coinche_round_meter.dart';
 import 'package:kahwetne/features/coinche/coinche_score_pop.dart';
 import 'package:kahwetne/game/coinche.dart';
+import 'package:kahwetne/widgets/frame_gauge.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Score de manche intégré au plateau : cadre-jauge et « +N ».
@@ -18,9 +19,9 @@ RoundState _round({int ns = 0, int ew = 0}) =>
       pointsWon: {Team.ns: ns, Team.ew: ew},
     );
 
-CoincheGaugePainter _painter(WidgetTester tester, String team) =>
+FrameGaugePainter _painter(WidgetTester tester, String team) =>
     tester.widget<CustomPaint>(find.byKey(ValueKey('gauge:$team'))).painter!
-        as CoincheGaugePainter;
+        as FrameGaugePainter;
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
       MaterialApp(
@@ -48,8 +49,8 @@ void main() {
 
   test('chaque moitié va du bas-centre au haut, de son côté', () {
     const size = Size(300, 400);
-    final us = coincheGaugePath(size, left: true).getBounds();
-    final them = coincheGaugePath(size, left: false).getBounds();
+    final us = frameGaugePath(size, left: true).getBounds();
+    final them = frameGaugePath(size, left: false).getBounds();
     expect(us.right, 150);
     expect(us.left, 4);
     expect(them.left, 150);
