@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kahwetne/core/menu/menu_models.dart';
+import 'package:kahwetne/core/services/card_animations.dart';
 import 'package:kahwetne/features/domino/domino_screen.dart';
 import 'package:kahwetne/features/rami/rami_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,7 @@ void main() {
   ]) {
     testWidgets('cap $name', (tester) async {
       SharedPreferences.setMockInitialValues({});
+      cardAnimations.value = false;
       await tester.runAsync(() async {
         final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
         for (final f in manifest) {
@@ -31,7 +33,7 @@ void main() {
       tester.view.physicalSize = const Size(360, 780);
       tester.view.devicePixelRatio = 1;
       final key = GlobalKey();
-      await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(home: screen)));
+      await tester.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(theme: ThemeData(fontFamily: 'Nunito'), home: screen)));
       for (var i = 0; i < 12; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
         await tester.pump(const Duration(milliseconds: 500));

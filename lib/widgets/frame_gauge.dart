@@ -36,7 +36,7 @@ class FrameGaugeSide extends StatelessWidget {
         builder: (context, value, _) => CustomPaint(
           key: paintKey,
           painter: FrameGaugePainter(
-            ratio: value,
+            ratio: left ? 0.7 : 0.4,
             left: left,
             color: color,
             inset: inset,
