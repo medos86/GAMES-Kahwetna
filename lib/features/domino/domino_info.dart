@@ -14,8 +14,8 @@ int dominoPointsLeft(DominoState game, Player player) =>
     math.max(0, game.targetScore - game.scores[player]!);
 
 /// Points des pierres de ma main (ce que l'adversaire peut encaisser).
-int dominoMyPips(DominoState game) => game.hands[Player.player]!
-    .fold(0, (sum, tile) => sum + tile.a + tile.b);
+int dominoMyPips(DominoState game) =>
+    game.hands[Player.player]!.fold(0, (sum, tile) => sum + tile.a + tile.b);
 
 /// Plaques d'en-tête : reste pour moi, ma main, reste pour l'adversaire.
 class DominoInfoPlates extends StatelessWidget {
