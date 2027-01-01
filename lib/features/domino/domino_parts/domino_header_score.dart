@@ -7,6 +7,7 @@ class _Header extends StatelessWidget {
     required this.round,
     required this.target,
     required this.onMenu,
+    required this.info,
     this.onScores,
   });
 
@@ -15,6 +16,9 @@ class _Header extends StatelessWidget {
   final int round;
   final int target;
   final VoidCallback onMenu;
+
+  /// Plaques d'info sous le numéro de manche.
+  final Widget info;
 
   /// Ouvre le panneau des scores au toucher de la coupe (#1084).
   final VoidCallback? onScores;
@@ -27,12 +31,13 @@ class _Header extends StatelessWidget {
       center: Expanded(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: unit * 0.5),
-          child: Column(
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
+          // Même hauteur que le trophée : les infos ne prennent rien au tapis.
+          child: SizedBox(
+            height: unit * 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Manche $round',
@@ -41,16 +46,14 @@ class _Header extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       shadows: const [
-                        Shadow(
-                          offset: Offset(1, 2),
-                          color: ComicPalette.ink,
-                        ),
+                        Shadow(offset: Offset(1, 2), color: ComicPalette.ink),
                       ],
                     ),
                   ),
+                  info,
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),

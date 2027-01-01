@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../../widgets/round_end_reveal.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/multiplayer/domino_move_sync.dart';
+import 'domino_info.dart';
 import 'domino_end_gif.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -371,6 +372,7 @@ class _DominoScreenState extends State<DominoScreen>
                       unit: unit,
                       round: game.round,
                       target: game.targetScore,
+                      info: DominoInfoPlates(game: game),
                       onMenu: () => Navigator.of(context).maybePop(),
                       onScores: () => showGameScores(
                         context,
@@ -406,7 +408,10 @@ class _DominoScreenState extends State<DominoScreen>
                       height: sm ? unit * 0.25 : (compact ? unit * 0.5 : unit),
                     ),
                     Expanded(
-                      child: Container(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Container(
                         key: const ValueKey('domino-felt'),
                         margin: EdgeInsets.fromLTRB(
                           4,
@@ -514,6 +519,16 @@ class _DominoScreenState extends State<DominoScreen>
                             ),
                           ),
                         ),
+                      ),
+                          // Jauge posée sur le cadre, mêmes marges que le tapis.
+                          Positioned.fill(
+                            left: 4,
+                            top: compact ? 2 : 6,
+                            right: 4,
+                            bottom: compact ? 2 : 6,
+                            child: DominoFrameGauge(game: game),
+                          ),
+                        ],
                       ),
                     ),
                   ],

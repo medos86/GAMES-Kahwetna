@@ -15,6 +15,7 @@ import '../../core/services/toast.dart';
 import '../../game/rami.dart' as rules;
 import '../../game/rami_rank.dart';
 import '../../core/menu/menu_models.dart';
+import 'rami_info.dart';
 import 'rami_cancel_orb.dart';
 import 'rami_card_view.dart';
 import 'rami_card_corner.dart';
@@ -566,20 +567,22 @@ class _RamiScreenState extends State<RamiScreen>
     return GameHeader(
       onMenu: () => Navigator.of(context).maybePop(),
       center: Expanded(
-        child: Column(
-          children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
+        // Même hauteur que la coupe : les infos ne prennent rien au tapis.
+        child: SizedBox(
+          height: 48,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   tf('round', {'n': '${g.round}'}),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
+                RamiInfoPlates(game: g, me: _me, nameOf: _nameOf),
               ],
             ),
-          ],
+          ),
         ),
       ),
       trailing: Row(
@@ -636,6 +639,8 @@ class _RamiScreenState extends State<RamiScreen>
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: _tableSection(handWidth, g)),
+        // Jauge posée sur le cadre du tapis : aucune place prise.
+        Positioned.fill(child: RamiFrameGauge(game: g, me: _me)),
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final (position, seat) in [
           for (var p = 1; p < 4; p++) (p, _table.seatAt(p)),
