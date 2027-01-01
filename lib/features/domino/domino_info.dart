@@ -32,7 +32,7 @@ class DominoInfoPlates extends StatelessWidget {
       plates: [
         (label: t('infoLeft'), value: mine, color: ComicPalette.seatGreen),
         (label: t('infoHand'), value: pips, color: ComicPalette.ink),
-        (label: t('opponentShort'), value: theirs, color: ComicPalette.red),
+        (label: t('infoOppLeft'), value: theirs, color: ComicPalette.red),
       ],
       onTap: () => showGameInfo(context, [
         (t('infoGoal'), '${game.targetScore}'),

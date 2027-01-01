@@ -41,7 +41,7 @@ class GameInfoPlates extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 2),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: ComicPalette.paper,
+        color: ComicPalette.white,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: ComicPalette.ink, width: 2),
       ),
