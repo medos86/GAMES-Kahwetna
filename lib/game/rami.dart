@@ -8,12 +8,14 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+import 'seeded_random.dart';
 export 'common.dart' show AiLevel, Suit;
 
 part 'rami_melds.dart';
 part 'rami_round.dart';
 
 part 'rami_ai.dart';
+part 'rami_actions.dart';
 
 /// Couleurs ; un joker a suit == null.
 
@@ -152,10 +154,12 @@ class RamiState {
     this.hiddenJokers = const {},
     this.layOffs = const {},
     this.roundHistory = const [],
+    this.rounds,
   });
 
   factory RamiState.fromJson(Map<String, dynamic> json) => RamiState(
         targetScore: json['targetScore'] as int,
+        rounds: json['rounds'] as int?,
         round: json['round'] as int,
         dealer: json['dealer'] as int,
         turn: json['turn'] as int,
@@ -179,7 +183,7 @@ class RamiState {
         lastOpening: (json['lastOpening'] as int?) ?? 0,
         firstTour: (json['firstTour'] as bool?) ?? false,
         openings: json['openings'] == null
-            ? const [0, 0, 0, 0]
+            ? List.filled((json['hands'] as List).length, 0)
             : [for (final o in json['openings'] as List) o as int],
         recycles: (json['recycles'] as int?) ?? 0,
         turnMeldIds: json['turnMeldIds'] == null
@@ -208,6 +212,13 @@ class RamiState {
       );
 
   final int targetScore;
+
+  /// Durée en nombre de manches (3 ou 5, parties en ligne) ; null : score cible.
+  final int? rounds;
+
+  /// Nombre de joueurs à la table (2 à 4).
+  int get players => hands.length;
+
   final int round;
   final int dealer;
   final int turn;
@@ -286,6 +297,7 @@ class RamiState {
   }) {
     return RamiState(
       targetScore: targetScore,
+      rounds: rounds,
       round: round,
       dealer: dealer,
       turn: turn ?? this.turn,
@@ -319,6 +331,7 @@ class RamiState {
 
   Map<String, dynamic> toJson() => {
         'targetScore': targetScore,
+        if (rounds != null) 'rounds': rounds,
         'round': round,
         'dealer': dealer,
         'turn': turn,
@@ -366,7 +379,7 @@ List<RamiCard> _cardsFromJson(Object? raw) => [
 
 bool isJoker(RamiCard card) => card.isJoker;
 
-int nextSeat(int seat) => (seat + 1) % 4;
+int nextSeat(int seat, [int players = 4]) => (seat + 1) % players;
 
 List<RamiCard> _naturalsOf(List<RamiCard> cards) =>
     cards.where((c) => !c.isJoker).toList();
@@ -1067,7 +1080,7 @@ RamiState discardCard(RamiState state, String cardId) {
   if (closing != null) next = _closeOpening(next, seat, closing);
   if (next.hands[seat].isEmpty) return _finish(next, seat);
   return next.copyWith(
-    turn: nextSeat(seat),
+    turn: nextSeat(seat, state.players),
     phase: RamiPhase.draw,
     firstTour: state.firstTour && seat != state.dealer,
     staged: const [],

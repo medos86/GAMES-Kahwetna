@@ -643,7 +643,7 @@ class _RamiScreenState extends State<RamiScreen>
         Positioned.fill(child: RamiFrameGauge(game: g, me: _me)),
         // Badges des adversaires sur le bord du tapis, sens horaire (#589).
         for (final (position, seat) in [
-          for (var p = 1; p < 4; p++) (p, _table.seatAt(p)),
+          for (var p = 1; p < _table.count; p++) (p, _table.seatAt(p)),
         ])
           Align(
             alignment: ramiSeatEdgeAlignment(position, _seatEdge[position]!),
@@ -1444,7 +1444,9 @@ class _RamiScreenState extends State<RamiScreen>
       owner >= 0 && owner < _avatarIds.length ? _avatarIds[owner] : null;
 
   AvatarState _ownerAvatarState(int owner, rules.RamiState g) =>
-      owner >= 0 && owner < 4 ? _avatarStateOf(owner, g) : AvatarState.neutral;
+      owner >= 0 && owner < _table.count
+          ? _avatarStateOf(owner, g)
+          : AvatarState.neutral;
 
   /// Combinaison survolée par une carte glissée (surbrillance).
   bool _isHotMeld(Object? target, String id) =>

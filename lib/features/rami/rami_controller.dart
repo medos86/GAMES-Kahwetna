@@ -128,7 +128,11 @@ class RamiController extends PersistentGameController {
     SavedGameStore? store,
     this.seats = TableSeats.solo,
   })  : _random = random,
-        _game = rules.newMatch(targetScore, random),
+        _game = rules.newMatchFor(
+          players: seats.count,
+          targetScore: targetScore,
+          random: random,
+        ),
         super(store: store, gameKey: 'rami') {
     if (store == null) _reschedule();
   }
@@ -344,14 +348,14 @@ class RamiController extends PersistentGameController {
   void drawFromStock() {
     if (!canDraw) return;
     _keepOrder();
-    _apply(rules.drawStock(_game, _random));
+    _apply(_next(const rules.RamiDraw()));
   }
 
   void drawFromDiscard() {
     if (!canDraw) return;
     _keepOrder();
     _apply(
-      rules.drawDiscard(_game),
+      _next(const rules.RamiTakeDiscard()),
       _game.firstTour
           ? Strings.ramiFirstTourNoDiscard
           : Strings.ramiDiscardNeedsLay,
@@ -359,8 +363,10 @@ class RamiController extends PersistentGameController {
   }
 
   /// Remet la carte prise à la défausse, si elle n'a pas encore été posée.
-  void returnTaken() =>
-      _apply(rules.returnTaken(_game), Strings.ramiReturnRefused);
+  void returnTaken() => _apply(
+        _next(const rules.RamiReturnTaken()),
+        Strings.ramiReturnRefused,
+      );
 
   /// Fige l'ordre affiché avant une pioche : la carte piochée arrive alors à la fin de la main.
   void _keepOrder() {
@@ -379,7 +385,7 @@ class RamiController extends PersistentGameController {
       return;
     }
     _apply(
-      rules.poseMeld(_game, [for (final card in selectedCards) card.id]),
+      _next(rules.RamiPose([for (final card in selectedCards) card.id])),
       _poseFailure,
     );
   }
@@ -390,7 +396,7 @@ class RamiController extends PersistentGameController {
       _draft.clear();
       notifyListeners();
     }
-    _apply(rules.cancelStaged(_game));
+    _apply(_next(const rules.RamiCancel()));
   }
 
   /// Cartes du paquet en cours, dans l'ordre de la main affichée.
@@ -412,7 +418,7 @@ class RamiController extends PersistentGameController {
       }
       // Ordre de la main affiché, pas l'ordre de glisser : sinon le joker change de côté selon le geste (#1687).
       _apply(
-        rules.poseMeld(_game, sortIdsByHand(_draft, displayed)),
+        _next(rules.RamiPose(sortIdsByHand(_draft, displayed))),
         _poseFailure,
       );
       return;
@@ -436,13 +442,13 @@ class RamiController extends PersistentGameController {
 
   void takeBackMeld(String meldId) {
     if (!canTakeBack(meldId)) return;
-    _apply(rules.takeBackMeld(_game, meldId), Strings.ramiCannotLayOff);
+    _apply(_next(rules.RamiTakeBack(meldId)), Strings.ramiCannotLayOff);
   }
 
   void takeBackCard(String cardId, String meldId) {
     if (!canTakeBack(meldId)) return;
     _apply(
-      rules.takeBackFromMeld(_game, cardId, meldId),
+      _next(rules.RamiTakeBackCard(cardId, meldId)),
       Strings.ramiCannotLayOff,
     );
   }
@@ -461,7 +467,7 @@ class RamiController extends PersistentGameController {
       return;
     }
     _apply(
-      rules.layOff(_game, cardId, meldId, left: left),
+      _next(rules.RamiLayOff(cardId, meldId, left: left)),
       Strings.ramiCannotLayOff,
     );
   }
@@ -483,7 +489,7 @@ class RamiController extends PersistentGameController {
     final failure = _game.takenId != null
         ? Strings.ramiCannotDiscardTaken
         : Strings.ramiDiscardRefused;
-    _apply(rules.discardCard(_game, cardId), failure);
+    _apply(_next(rules.RamiDiscard(cardId)), failure);
   }
 
   /// Défausse la carte sélectionnée.
@@ -657,21 +663,21 @@ class RamiController extends PersistentGameController {
     final t = target;
     if (t is RamiDropHand) {
       _apply(
-        rules.takeBackFromMeld(_game, cardId, fromMeldId),
+        _next(rules.RamiTakeBackCard(cardId, fromMeldId)),
         Strings.ramiCannotLayOff,
       );
       return;
     }
     if (t is RamiDropMeld) {
       _apply(
-        rules.moveBetweenMelds(_game, cardId, fromMeldId, t.id),
+        _next(rules.RamiMoveCard(cardId, fromMeldId, t.id)),
         Strings.ramiCannotLayOff,
       );
     }
   }
 
   void nextRound() {
-    _game = rules.nextRound(_game, _random);
+    _game = _next(const rules.RamiNextRound());
     _selected.clear();
     _order = [];
     links.clear();
@@ -680,13 +686,21 @@ class RamiController extends PersistentGameController {
   }
 
   void restart() {
-    _game = rules.newMatch(targetScore, _random);
+    _game = rules.newMatchFor(
+      players: seats.count,
+      targetScore: targetScore,
+      random: _random,
+    );
     _selected.clear();
     _order = [];
     links.clear();
     _reschedule();
     notifyListeners();
   }
+
+  /// État après [action] : le seul chemin par lequel le joueur modifie la partie.
+  rules.RamiState _next(rules.RamiAction action) =>
+      rules.applyRamiAction(_game, action, _random);
 
   /// Applique une action du joueur. Une action refusée renvoie le même état (identical) et prévient l'écran.
   void _apply(rules.RamiState next, [String? failure]) {

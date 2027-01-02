@@ -7,7 +7,8 @@ Map<int, ReactionMood> ramiReactions(RamiState before, RamiState now) {
   if (before.takenId == null &&
       now.takenId != null &&
       before.turn == now.turn) {
-    return {(now.turn + 3) % 4: ReactionMood.disgust};
+    final previous = (now.turn + now.players - 1) % now.players;
+    return {previous: ReactionMood.disgust};
   }
   final known = {for (final meld in before.table) meld.id};
   return {

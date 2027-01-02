@@ -8,7 +8,10 @@ import 'dart:math' as math;
 
 import '../core/utils/js_compat.dart';
 import 'common.dart';
+import 'seeded_random.dart';
 export 'common.dart' show AiLevel, Suit;
+
+part 'coinche_actions.dart';
 
 part 'coinche_ai.dart';
 

@@ -356,29 +356,28 @@ String _mcDiscard(RamiState state, int seat) {
 
 /// Défausse de l'IA. Ne doit jamais rester bloquée : si la carte choisie est refusée,
 /// on remet d'abord la carte prise, puis on tente une autre carte légale.
-RamiState _aiDiscard(RamiState state, int seat, AiLevel level) {
+List<RamiAction> _aiDiscard(RamiState state, int seat, AiLevel level) {
   final pick = level == AiLevel.difficile
       ? _mcDiscard(state, seat)
       : _chooseDiscard(state, seat, level);
-  final chosen = discardCard(state, pick);
-  if (!identical(chosen, state)) return chosen;
-  if (state.takenId != null) {
-    final returned = returnTaken(state);
-    if (!identical(returned, state)) return returned;
+  if (!identical(discardCard(state, pick), state)) return [RamiDiscard(pick)];
+  if (state.takenId != null && !identical(returnTaken(state), state)) {
+    return const [RamiReturnTaken()];
   }
   for (final card in state.hands[seat]) {
-    final other = discardCard(state, card.id);
-    if (!identical(other, state)) return other;
+    if (!identical(discardCard(state, card.id), state)) {
+      return [RamiDiscard(card.id)];
+    }
   }
-  return state;
+  return const [];
 }
 
 /// Probabilité, pour le facile, de prendre la défausse quand elle est utile (#439).
 const double ramiEasyDrawAccuracy = 0.8;
 
-RamiState _aiDraw(RamiState state, AiLevel level, RandomDouble random) {
+RamiAction _aiDraw(RamiState state, AiLevel level, RandomDouble random) {
   final seat = state.turn;
-  if (state.discard.isEmpty) return drawStock(state, random);
+  if (state.discard.isEmpty) return const RamiDraw();
   final top = state.discard.last;
   final hand = state.hands[seat];
   final improves = _planValue([...hand, top]) > _planValue(hand);
@@ -390,45 +389,71 @@ RamiState _aiDraw(RamiState state, AiLevel level, RandomDouble random) {
       ? useful && random() < ramiEasyDrawAccuracy
       : useful;
   if (take && canUseDiscardTop(state) && _aiCanUseTop(state, top, level)) {
-    return drawDiscard(state);
+    return const RamiTakeDiscard();
   }
-  return drawStock(state, random);
+  return const RamiDraw();
 }
 
-RamiState _poseAll(RamiState state, List<List<RamiCard>> plan) => plan.fold(
+/// Poses du plan que le moteur accepte, dans l'ordre.
+List<RamiAction> _poseAll(RamiState state, List<List<RamiCard>> plan) =>
+    _accepted(state, [
+      for (final cards in plan) RamiPose([for (final card in cards) card.id]),
+    ]);
+
+/// Les actions de [actions] qui changent l'état quand on les enchaîne.
+List<RamiAction> _accepted(RamiState state, List<RamiAction> actions) {
+  final kept = <RamiAction>[];
+  var current = state;
+  for (final action in actions) {
+    final next = applyRamiAction(current, action);
+    if (identical(next, current)) continue;
+    kept.add(action);
+    current = next;
+  }
+  return kept;
+}
+
+RamiState _applyAll(
+  RamiState state,
+  List<RamiAction> actions, [
+  RandomDouble? random,
+]) =>
+    actions.fold(
       state,
-      (current, cards) =>
-          poseMeld(current, [for (final card in cards) card.id]),
+      (current, action) => applyRamiAction(current, action, random),
     );
 
-/// Premier coup qui modifie l'état. Si aucun ne progresse, renvoie l'état tel quel.
-RamiState _firstChange(RamiState state, List<RamiState Function()> moves) {
+/// Premier coup qui modifie l'état ; liste vide si aucun ne progresse.
+List<RamiAction> _firstChange(
+  RamiState state,
+  List<List<RamiAction> Function()> moves,
+) {
   for (final move in moves) {
-    final next = move();
-    if (!identical(next, state)) return next;
+    final actions = _accepted(state, move());
+    if (actions.isNotEmpty) return actions;
   }
-  return state;
+  return const [];
 }
 
 /// Rami directe (#1555) : un coup vers la victoire, sans seuil de mise min. Pose un paquet du
 /// plan, puis place les cartes restantes sur le tapis, et défausse la dernière carte.
 /// Null si aucun de ces coups ne progresse.
-RamiState? _directNext(RamiState state, int seat) {
+RamiAction? _directNext(RamiState state, int seat) {
   final hand = state.hands[seat];
   if (hand.length == 1) {
     // Sans aucun paquet posé, défausser la dernière carte ne fait pas une rami directe.
     if (!state.opened[seat] && state.staged.isEmpty) return null;
-    final out = discardCard(state, hand.first.id);
-    return identical(out, state) ? null : out;
+    final out = RamiDiscard(hand.first.id);
+    return identical(applyRamiAction(state, out), state) ? null : out;
   }
   for (final cards in _planMelds(hand, state.takenId)) {
-    final posed = poseMeld(state, [for (final card in cards) card.id]);
-    if (!identical(posed, state)) return posed;
+    final pose = RamiPose([for (final card in cards) card.id]);
+    if (!identical(applyRamiAction(state, pose), state)) return pose;
   }
   for (final card in hand) {
     for (final meld in state.table) {
-      final laid = layOff(state, card.id, meld.id);
-      if (!identical(laid, state)) return laid;
+      final lay = RamiLayOff(card.id, meld.id);
+      if (!identical(applyRamiAction(state, lay), state)) return lay;
     }
   }
   return null;
@@ -444,7 +469,7 @@ bool _directWinnable(RamiState state, int seat) {
     }
     final next = _directNext(current, seat);
     if (next == null) return false;
-    current = next;
+    current = applyRamiAction(current, next);
   }
   return false;
 }
@@ -453,46 +478,50 @@ bool _directWinnable(RamiState state, int seat) {
 /// Ne se bloque jamais : si une action est refusée, l'IA tente la suivante, la défausse étant le dernier recours.
 RamiState aiStep(RamiState state, AiLevel level, [RandomDouble? random]) {
   final draw = random ?? defaultRandomDouble;
-  if (state.phase == RamiPhase.draw) return _aiDraw(state, level, draw);
-  if (state.phase != RamiPhase.play) return state;
+  return _applyAll(state, aiActions(state, level, draw), draw);
+}
+
+/// Les mêmes coups sous forme d'actions, pour les publier dans une partie en ligne.
+/// Liste vide quand l'IA ne peut rien faire.
+List<RamiAction> aiActions(
+  RamiState state,
+  AiLevel level, [
+  RandomDouble? random,
+]) {
+  final draw = random ?? defaultRandomDouble;
+  if (state.phase == RamiPhase.draw) return [_aiDraw(state, level, draw)];
+  if (state.phase != RamiPhase.play) return const [];
 
   final seat = state.turn;
   if (state.firstTour) return _aiDiscard(state, seat, level);
   // Rami directe (#1555) : si le jeu peut être entièrement posé, l'IA le pose et gagne, sans mise min.
   if (!state.opened[seat] && _directWinnable(state, seat)) {
     final direct = _directNext(state, seat);
-    if (direct != null) return direct;
+    if (direct != null) return [direct];
   }
   final plan = _aiPlan(state, level, state.hands[seat], state.takenId);
   final planTotal = plan.fold<int>(0, (sum, cards) => sum + pointsOf(cards));
   final openMin = _aiOpenMin(state, level);
   final taken = state.takenId;
 
+  List<RamiAction> layOffOne(String? cardId, {bool saveJokers = false}) {
+    final lay = _findLayOff(state, seat, cardId, saveJokers: saveJokers);
+    return lay == null ? const [] : [RamiLayOff(lay.cardId, lay.meldId)];
+  }
+
   return _firstChange(state, [
     // Ouverture : pose tout le plan puis valide l'ouverture ; sinon on ne garde rien en attente.
     if (!state.opened[seat] && planTotal >= openMin)
       () {
-        final posed = _poseAll(state, plan);
-        return posed.opened[seat] ? posed : state;
+        final poses = _poseAll(state, plan);
+        return _applyAll(state, poses).opened[seat] ? poses : const [];
       },
     if (state.opened[seat] && plan.isNotEmpty) () => _poseAll(state, plan),
     // La carte prise à la défausse doit être posée ce tour.
-    if (state.opened[seat] && taken != null)
-      () {
-        final lay = _findLayOff(state, seat, taken);
-        return lay == null ? state : layOff(state, lay.cardId, lay.meldId);
-      },
+    if (state.opened[seat] && taken != null) () => layOffOne(taken),
     if (state.opened[seat])
-      () {
-        // Le facile pose toujours quand c'est légal : pas d'oubli volontaire (#281).
-        final lay = _findLayOff(
-          state,
-          seat,
-          null,
-          saveJokers: _savesJokers(state, seat, level),
-        );
-        return lay == null ? state : layOff(state, lay.cardId, lay.meldId);
-      },
+      // Le facile pose toujours quand c'est légal : pas d'oubli volontaire (#281).
+      () => layOffOne(null, saveJokers: _savesJokers(state, seat, level)),
     () => _aiDiscard(state, seat, level),
   ]);
 }
