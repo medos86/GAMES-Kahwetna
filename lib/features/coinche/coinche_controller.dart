@@ -32,13 +32,6 @@ class CoincheController extends PersistentGameController {
   /// Inactivité après laquelle la dernière carte du joueur part seule (#1146).
   static const lastCardDelay = Duration(seconds: 2);
 
-  /// Profil de chaque bot (#1459). Sud n'en a pas : un bot qui y joue est équilibré.
-  static const _profiles = {
-    Seat.west: CoincheProfile.prudent,
-    Seat.north: CoincheProfile.risque,
-    Seat.east: CoincheProfile.bluffeur,
-  };
-
   CoincheController({
     required this.target,
     required this.difficulty,
@@ -207,7 +200,7 @@ class CoincheController extends PersistentGameController {
   void callBid(BidAction action) {
     _choiceMode = null;
     _choiceValue = null;
-    _setRound(placeBid(_round, seats.me, action));
+    _act(CoincheCall(action));
   }
 
   /// Valide l'annonce construite dans le panneau (valeur + atout).
@@ -219,7 +212,9 @@ class CoincheController extends PersistentGameController {
   }
 
   void playHuman(String cardId) {
-    final next = playCard(_round, seats.me, cardId);
+    // Le minuteur de la dernière carte peut tomber hors du tour du joueur.
+    if (_round.turn != seats.me) return;
+    final next = applyCoincheAction(_round, CoinchePlayCard(cardId));
     if (!identical(next, _round)) Sounds.play(Sfx.place);
     _setRound(next);
   }
@@ -229,7 +224,7 @@ class CoincheController extends PersistentGameController {
     _summary = null;
     _clearCallFx();
     Sounds.playDeal(32);
-    _setRound(dealRound(nextSeat(_round.dealer), _random));
+    _act(const CoincheDeal());
   }
 
   /// Nouvelle partie complète, même cible.
@@ -241,6 +236,21 @@ class CoincheController extends PersistentGameController {
     _clearCallFx();
     Sounds.playDeal(32);
     _setRound(dealRound(firstDealer, _random));
+  }
+
+  /// Le seul chemin par lequel la manche avance : une action appliquée par le moteur.
+  void _act(CoincheAction action) =>
+      _setRound(applyCoincheAction(_round, action, _random));
+
+  /// Coup du bot dont c'est le tour.
+  void _botMove() {
+    final action = coincheAiAction(
+      _round,
+      level: aiLevel,
+      randomPlay: randomPlay,
+      random: _random,
+    );
+    if (action != null) _act(action);
   }
 
   void _setRound(RoundState next) {
@@ -299,19 +309,12 @@ class CoincheController extends PersistentGameController {
         final turn = round.turn;
         // Seuls les bots sont joués ici : un joueur distant envoie ses coups.
         if (turn == null || !seats.isBot(turn.index)) return;
-        _timer = Timer(const Duration(milliseconds: 900), () {
-          final profile = _profiles[turn] ?? CoincheProfile.equilibre;
-          final counter = chooseCounterBid(_round, turn, aiLevel, profile);
-          final action = counter is PassBid
-              ? chooseBid(_round, turn, aiLevel, profile)
-              : counter;
-          _setRound(placeBid(_round, turn, action));
-        });
+        _timer = Timer(const Duration(milliseconds: 900), _botMove);
         break;
       case CoinchePhase.playing:
         if (round.trick.length == 4) {
           _timer = Timer(collectDelayFor(round), () {
-            _setRound(collectTrick(_round));
+            _act(const CoincheCollect());
           });
           return;
         }
@@ -325,15 +328,7 @@ class CoincheController extends PersistentGameController {
           return;
         }
         if (!seats.isBot(turn.index)) return;
-        _timer = Timer(const Duration(milliseconds: 900), () {
-          _setRound(
-            playCard(
-              _round,
-              turn,
-              chooseCard(_round, turn, randomPlay, _random, aiLevel),
-            ),
-          );
-        });
+        _timer = Timer(const Duration(milliseconds: 900), _botMove);
         break;
       case CoinchePhase.done:
         if (_summary != null) return;
@@ -350,7 +345,7 @@ class CoincheController extends PersistentGameController {
       case CoinchePhase.redeal:
         _timer = Timer(const Duration(milliseconds: 1200), () {
           Sounds.playDeal(32);
-          _setRound(dealRound(nextSeat(_round.dealer), _random));
+          _act(const CoincheDeal());
         });
         break;
     }

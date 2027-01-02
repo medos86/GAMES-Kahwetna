@@ -367,3 +367,39 @@ String _heuristicCard(
       moves.where((c) => beats(c, winner.card, ledSuit, mode)).toList();
   return (winners.isNotEmpty ? cheapest(winners) : cheapest(moves)).id;
 }
+
+/// Profil de chaque bot (#1459). Sud n'en a pas : un bot qui y joue est équilibré.
+const coincheSeatProfiles = {
+  Seat.west: CoincheProfile.prudent,
+  Seat.north: CoincheProfile.risque,
+  Seat.east: CoincheProfile.bluffeur,
+};
+
+/// Coup du bot dont c'est le tour, ou null s'il n'a rien à jouer. [random] sert au
+/// bluff et au bruit du niveau facile.
+CoincheAction? coincheAiAction(
+  RoundState round, {
+  AiLevel level = AiLevel.moyen,
+  bool randomPlay = false,
+  RandomDouble? random,
+}) {
+  final turn = round.turn;
+  if (turn == null) return null;
+  switch (round.phase) {
+    case CoinchePhase.bidding:
+      final profile = coincheSeatProfiles[turn] ?? CoincheProfile.equilibre;
+      final counter = chooseCounterBid(round, turn, level, profile);
+      return CoincheCall(
+        counter is PassBid
+            ? chooseBid(round, turn, level, profile, random)
+            : counter,
+      );
+    case CoinchePhase.playing:
+      if (round.trick.length == 4) return null;
+      return CoinchePlayCard(
+        chooseCard(round, turn, randomPlay, random, level),
+      );
+    case CoinchePhase.done || CoinchePhase.redeal:
+      return null;
+  }
+}

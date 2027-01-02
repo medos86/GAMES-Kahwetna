@@ -18,7 +18,7 @@ List<String> _seatNames =
 /// Pseudos des sièges à partir des identifiants d'avatar (rangés par siège) (#2106).
 List<String> seatNamesFromAvatars(List<String> avatarIds, [int local = 0]) {
   return [
-    for (var seat = 0; seat < 4; seat++)
+    for (var seat = 0; seat < avatarIds.length; seat++)
       seat == local ? 'Toi' : pseudoForAvatar(avatarIds[seat]),
   ];
 }
