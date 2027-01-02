@@ -82,7 +82,7 @@ void main() {
     }
   });
 
-  test('retain retire les absentes et défait les paquets d\'une carte (#2377)', () {
+  test('retain défait les paquets réduits à une carte (#2377)', () {
     final links = RamiHandLinks();
     links.link(['a', 'b', 'c']);
     links.link(['d', 'e']);
