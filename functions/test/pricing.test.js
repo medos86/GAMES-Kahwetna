@@ -37,3 +37,10 @@ test('objectif par défaut : 11 pour Chkobba, 50 pour Domino', () => {
   assert.equal(defaultTargetFor('domino'), 50);
   assert.throws(() => defaultTargetFor('ludo'), PricingError);
 });
+
+test('Coinche 1000/2000 et Rami 3/5 manches : 10 puis 20 pièces', () => {
+  assert.deepEqual(targetsFor('coinche'), [1000, 2000]);
+  assert.equal(entryCostFor('coinche', 2000), 20);
+  assert.equal(entryCostFor('rami', 3), 10);
+  assert.equal(entryCostFor('rami', 5), 20);
+});

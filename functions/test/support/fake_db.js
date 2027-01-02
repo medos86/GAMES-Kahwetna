@@ -34,9 +34,14 @@ function fakeDb() {
       return { ...r, collection: (sub) => ({ doc: docPath(`${r.path}/${sub}`), where: whereOn(`${r.path}/${sub}`) }) };
     };
   };
+  // Lecture hors transaction d'un document.
+  const readable = (base) => (id) => {
+    const ref = docWithWhere(base)(id);
+    return { ...ref, get: async () => ({ exists: data.has(ref.path), data: () => data.get(ref.path) }) };
+  };
   return {
     data,
-    collection: (name) => ({ doc: docWithWhere(name), where: whereOn(name) }),
+    collection: (name) => ({ doc: readable(name), where: whereOn(name) }),
     runTransaction: (fn) => {
       const run = queue.then(() => {
         const writes = [];

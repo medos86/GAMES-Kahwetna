@@ -1,12 +1,17 @@
 // Tarifs des parties en ligne selon l'objectif choisi (issue : tarifs 11/21 et 50/100).
 //
-// Chkobba / Rami : 11 pts = 10 pièces, 21 pts = 20 pièces.
+// Chkobba : 11 pts = 10 pièces, 21 pts = 20 pièces.
+// Coinche : 1000 pts = 10 pièces, 2000 pts = 20 pièces.
+// Rami : 3 manches = 10 pièces, 5 manches = 20 pièces.
 // Domino : 50 pts = 10 pièces, 100 pts = 20 pièces.
 // Un jeu absent de la table, ou un objectif inconnu, est refusé : pas de partie gratuite par erreur.
 
 const PRICE_TABLE = {
   chkobba: { 11: 10, 21: 20 },
   domino: { 50: 10, 100: 20 },
+  coinche: { 1000: 10, 2000: 20 },
+  // Rami : l'objectif est le nombre de manches.
+  rami: { 3: 10, 5: 20 },
 };
 
 class PricingError extends Error {

@@ -13,6 +13,14 @@ void main() {
     expect(entrySeatCost('domino', 100), 20);
   });
 
+  test('Coinche et Rami : 10 pièces la courte, 20 la longue', () {
+    expect(entryTargetsFor('coinche'), [1000, 2000]);
+    expect(entrySeatCost('coinche', 2000), 20);
+    expect(entryTargetsFor('rami'), [3, 5]);
+    expect(entrySeatCost('rami', 3), 10);
+    expect(entrySeatCost('rami', 5), 20);
+  });
+
   test('objectifs proposés triés', () {
     expect(entryTargetsFor('chkobba'), [11, 21]);
     expect(entryTargetsFor('domino'), [50, 100]);

@@ -7,6 +7,9 @@ import 'wallet_state.dart';
 const Map<String, Map<int, int>> kEntryPrices = {
   'chkobba': {11: 10, 21: 20},
   'domino': {50: 10, 100: 20},
+  'coinche': {1000: 10, 2000: 20},
+  // Rami : l'objectif est le nombre de manches.
+  'rami': {3: 10, 5: 20},
 };
 
 /// Objectifs proposés pour un jeu, du plus court au plus long.
