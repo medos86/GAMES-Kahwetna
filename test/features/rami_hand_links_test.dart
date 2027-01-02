@@ -87,9 +87,7 @@ void main() {
     links.link(['a', 'b', 'c']);
     links.link(['d', 'e']);
     links.retain({'a', 'c', 'd'});
-    expect(links.groups, [
-      ['a', 'c'],
-    ]);
+    expect(links.groups, [['a', 'c']]);
     expect(links.membersOf('d'), ['d']);
   });
 }
