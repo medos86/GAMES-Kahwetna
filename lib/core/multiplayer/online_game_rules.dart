@@ -1,3 +1,4 @@
+import '../../game/common.dart';
 import 'move_envelope.dart';
 
 /// Règles d'un jeu en ligne, indépendantes du transport (#2045, #2051).
@@ -36,6 +37,25 @@ abstract class SeatGameRules<S>
   /// de manche) : les coups reçus patientent jusqu'à [GameSync.resume].
   bool isWaiting(S state) => false;
 
+  /// L'étape locale attendue, identique sur tous les appareils.
+  S advance(S state) => state;
+
   @override
   S stateOf(S result) => result;
+}
+
+/// Coup qu'un bot veut jouer, au format de l'enveloppe.
+typedef BotMove = ({String kind, Map<String, Object?> payload});
+
+/// Jeu dont les places libres peuvent être tenues par des bots (#2363).
+abstract class BotGameRules<S> extends SeatGameRules<S> {
+  const BotGameRules();
+
+  /// Coups du bot dont c'est le tour, à jouer dans l'ordre. [random] est le même
+  /// sur tous les appareils pour un même coup.
+  List<BotMove> botMoves(
+    S state, {
+    required AiLevel level,
+    required RandomDouble random,
+  });
 }

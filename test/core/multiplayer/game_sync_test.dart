@@ -167,13 +167,13 @@ void main() {
     expect(sync.applied, 0);
   });
 
-  test('seul l\'hôte joue un bot', () async {
+  test('un bot n\'est joué que par un joueur de la table', () async {
     final room = _Room();
     const players = [null, 'b', null, 'd'];
-    final host = _sync(room, 'b', players: players, hostId: 'b');
+    final stranger = _sync(room, 'z', players: players, hostId: 'b');
     final guest = _sync(room, 'd', players: players, hostId: 'b');
-    expect(await guest.play('add', payload: {'n': 1}, seat: 0), isNotNull);
-    expect(await host.play('add', payload: {'n': 1}, seat: 0), isNull);
+    expect(await stranger.play('add', payload: {'n': 1}, seat: 0), isNotNull);
+    expect(await guest.play('add', payload: {'n': 1}, seat: 0), isNull);
   });
 
   test('envoi échoué : l\'état revient en arrière', () async {
