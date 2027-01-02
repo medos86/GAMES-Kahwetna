@@ -22,6 +22,7 @@ const { deleteExpiredData } = require('./expiry');
 const { verifySsvQuery } = require('./ssv');
 const wallet = require('./wallet');
 const rooms = require('./rooms');
+const lobby = require('./lobby');
 const { notifyInvitee, notifyInviteClosed } = require('./invite_push');
 const { isGone, reconnectWaitMs } = require('./forfeit_rules');
 const { rtdbAccessPlan } = require('./rtdb_access');
@@ -190,9 +191,21 @@ function asHttpsError(err) {
 exports.createRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
   const gameId = request.data?.gameId ?? 'chkobba';
-  if (!rooms.isOnlineGameId(gameId)) throw new HttpsError('invalid-argument', 'Jeu inconnu');
+  if (!rooms.isOnlineGameId(gameId) && !lobby.isLobbyGameId(gameId)) throw new HttpsError('invalid-argument', 'Jeu inconnu');
   const target = request.data?.target ?? require('./pricing').defaultTargetFor(gameId);
   try {
+    if (lobby.isLobbyGameId(gameId)) {
+      return await lobby.createLobby(getFirestore(), {
+        ...args,
+        gameId,
+        target,
+        payAll: request.data?.payAll === true,
+        ...seatingArgs(request.data),
+        ...(request.data?.botLevel !== undefined && { botLevel: request.data.botLevel }),
+        now: Date.now(),
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    }
     return await rooms.createRoomPaid(getFirestore(), {
       ...args,
       gameId,
@@ -233,7 +246,40 @@ exports.declineRoomPaid = onCall({ region: 'europe-west1' }, async (request) => 
 exports.joinRoomPaid = onCall({ region: 'europe-west1' }, async (request) => {
   const args = requireRoomArgs(request);
   try {
-    return await rooms.joinRoomPaid(getFirestore(), { ...args, now: Date.now() });
+    return await rooms.joinRoomPaid(getFirestore(), {
+      ...args,
+      lobby: request.data?.lobby === true,
+      now: Date.now(),
+    });
+  } catch (err) {
+    throw asHttpsError(err);
+  }
+});
+
+// Salon à plusieurs (#2364) : placement des joueurs et lancement par l'hôte.
+function requireCode(request) {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Connexion requise');
+  const code = rooms.normalizeRoomCode(request.data?.code);
+  if (!rooms.isValidRoomCode(code)) throw new HttpsError('invalid-argument', 'Code de salle invalide');
+  return { code, uid: request.auth.uid };
+}
+
+exports.setLobbySeat = onCall({ region: 'europe-west1' }, async (request) => {
+  return lobby.setLobbySeat(getFirestore(), {
+    ...requireCode(request),
+    player: String(request.data?.player ?? ''),
+    seat: request.data?.seat,
+  });
+});
+
+exports.launchLobby = onCall({ region: 'europe-west1' }, async (request) => {
+  const args = requireCode(request);
+  try {
+    return await lobby.launchLobby(getFirestore(), {
+      ...args,
+      bots: request.data?.bots === true,
+      now: Date.now(),
+    });
   } catch (err) {
     throw asHttpsError(err);
   }

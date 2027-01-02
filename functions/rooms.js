@@ -7,6 +7,7 @@
 
 const { debitEntry, reserveEntry, WalletError, ledgerEntry, writeLedger, ENTRY_COST } = require('./wallet');
 const { entryCostFor, defaultTargetFor } = require('./pricing');
+const { joinLobby, leaveLobby } = require('./lobby');
 const { defaultCapacity, isValidSeating, expectedHumans, seatsOf, freeSeat } = require('./seats');
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_MIN = 4;
@@ -76,8 +77,12 @@ async function createRoomPaid(db, { code, uid, playerId, name, now, createdAt, g
 /// transaction et lève la réservation de l'expéditeur (players[0]).
 /// Renvoie { outcome: 'joined' | 'rejoined' | 'full' | 'notFound', seat?, balance? }.
 /// Solde insuffisant de l'un des joueurs : WalletError, et rien n'est écrit.
-async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
+async function joinRoomPaid(db, { code, uid, playerId, name, now, lobby = false }) {
   const roomRef = db.collection('rooms').doc(code);
+  // Salon à plusieurs : les anciennes versions de l'app ne savent pas le jouer.
+  if ((await isLobbyRoom(roomRef))) {
+    return lobby ? joinLobby(db, { code, uid, playerId, name, now }) : { outcome: 'notFound' };
+  }
   return db.runTransaction(async (tx) => {
     const room = await tx.get(roomRef);
     const data = room.exists ? room.data() : null;
@@ -136,6 +141,12 @@ async function joinRoomPaid(db, { code, uid, playerId, name, now }) {
   });
 }
 
+/// Vrai pour un salon à plusieurs. Le type d'une salle ne change jamais.
+async function isLobbyRoom(roomRef) {
+  const room = await roomRef.get();
+  return room.exists && room.data().lobby === true;
+}
+
 /// Annule une salle en attente et libère la réservation de l'expéditeur (#1965).
 /// Autorisé : un joueur de la salle, ou le destinataire d'une invitation vers cette salle.
 /// Sans cela, un refus laissait la réservation active 60 s et l'expéditeur ne savait rien.
@@ -149,6 +160,11 @@ async function cancelRoomPaid(db, { code, uid }) {
     .limit(1)
     .get();
   const isInvitee = !invited.empty;
+  if (await isLobbyRoom(roomRef)) {
+    const room = await roomRef.get();
+    const member = (room.data()?.players ?? []).includes(uid);
+    return member || isInvitee ? leaveLobby(db, { code, uid }) : { outcome: 'forbidden' };
+  }
   return db.runTransaction(async (tx) => {
     const room = await tx.get(roomRef);
     if (!room.exists) return { outcome: 'notFound' };
@@ -182,6 +198,8 @@ async function declineRoomPaid(db, { code, uid }) {
     .limit(1)
     .get();
   if (invited.empty) return { outcome: 'forbidden' };
+  // Un refus ne détruit pas le salon.
+  if (await isLobbyRoom(roomRef)) return leaveLobby(db, { code, uid });
   return db.runTransaction(async (tx) => {
     const room = await tx.get(roomRef);
     if (!room.exists) return { outcome: 'notFound' };

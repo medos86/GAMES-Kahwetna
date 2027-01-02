@@ -14,8 +14,10 @@ const EXPECTED = [
   'deleteAccount',
   'forfeitOnDisconnect',
   'joinRoomPaid',
+  'launchLobby',
   'notifyInviteClosed',
   'notifyInviteCreated',
+  'setLobbySeat',
   'syncRtdbRoomAccess',
 ];
 
