@@ -81,4 +81,15 @@ void main() {
       expect(lefts[i], greaterThan(lefts[i - 1]));
     }
   });
+
+  test('retain retire les absentes et défait les paquets d\'une carte (#2377)', () {
+    final links = RamiHandLinks();
+    links.link(['a', 'b', 'c']);
+    links.link(['d', 'e']);
+    links.retain({'a', 'c', 'd'});
+    expect(links.groups, [
+      ['a', 'c'],
+    ]);
+    expect(links.membersOf('d'), ['d']);
+  });
 }

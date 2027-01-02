@@ -147,4 +147,18 @@ void main() {
       c.dispose();
     });
   });
+
+  test('une carte sortie de la main perd son lien (#2377)', () {
+    fakeAsync((async) {
+      const joker = rules.RamiCard(id: 'joker-0', suit: null, rank: 0);
+      final c = controllerWith([joker, c0('a'), c0('b')]);
+      c.tap('joker-0');
+      c.tap('a');
+      c.linkSelected();
+      c.discardOne('a');
+      expect(c.hand.any((card) => card.id == 'a'), isFalse);
+      expect(c.links.isEmpty, isTrue);
+      c.dispose();
+    });
+  });
 }
