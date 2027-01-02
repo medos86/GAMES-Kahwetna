@@ -28,7 +28,8 @@ class GameSync<S> {
 
   final String myUid;
 
-  /// Joueur qui écrit les coups des bots.
+  /// Joueur qui écrit d'abord les coups des bots. Les autres joueurs de la table
+  /// peuvent le faire à sa place (voir BotDriver).
   String? hostId;
 
   /// Coup reçu refusé : il n'est pas appliqué et la suite attend.
@@ -42,6 +43,19 @@ class GameSync<S> {
 
   /// Appelé quand l'état revient en arrière : un coup local n'est pas parti.
   void Function()? onRolledBack;
+
+  final List<void Function()> _listeners = [];
+
+  /// [listener] est appelé après chaque changement d'état ou de compteur.
+  void addListener(void Function() listener) => _listeners.add(listener);
+
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  void _changed() {
+    for (final listener in List.of(_listeners)) {
+      listener();
+    }
+  }
 
   final MoveLog _log = MoveLog();
   S _state;
@@ -59,7 +73,11 @@ class GameSync<S> {
   /// Vrai si [playerId] a le droit d'écrire les coups du siège [seat].
   bool _owns(String playerId, int seat) {
     if (seat < 0 || seat >= players.length) return false;
-    return playerId == (players[seat] ?? hostId);
+    final owner = players[seat];
+    if (owner != null) return playerId == owner;
+    // Place d'un bot : tout joueur de la table peut écrire son coup. Un index ne
+    // s'écrit qu'une fois, donc tous les appareils appliquent le même.
+    return playerId == hostId || players.contains(playerId);
   }
 
   String? _refusal(MoveEnvelope move) {
@@ -95,10 +113,12 @@ class GameSync<S> {
       undo: () => _state = before,
     );
     onMove?.call(move, before, _state);
+    _changed();
     try {
       await sent;
     } catch (_) {
       onRolledBack?.call();
+      _changed();
       // Le coup qui occupe cet index a pu arriver pendant l'envoi : on relit.
       await _restart();
       rethrow;
@@ -109,6 +129,7 @@ class GameSync<S> {
   /// Applique les coups reçus, dans l'ordre de leur index.
   void receive(List<MoveEnvelope> moves) {
     _inbox = moves;
+    final from = _log.applied;
     _log.replay<MoveEnvelope>(moves, (m) => m.index, (move) {
       if (rules.isWaiting(_state)) return false;
       final reason = _refusal(move);
@@ -121,12 +142,14 @@ class GameSync<S> {
       onMove?.call(move, before, _state);
       return true;
     });
+    if (_log.applied != from) _changed();
   }
 
   /// Passe une étape locale (manche suivante), puis rejoue les coups en attente.
-  void resume(S Function(S state) advance) {
-    _state = advance(_state);
+  void resume([S Function(S state)? advance]) {
+    _state = (advance ?? rules.advance)(_state);
     receive(_inbox);
+    _changed();
   }
 
   /// Écoute la salle à partir du premier coup pas encore appliqué : une
