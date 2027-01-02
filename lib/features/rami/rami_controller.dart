@@ -710,6 +710,8 @@ class RamiController extends PersistentGameController {
     final haptic = ramiHaptic(_game, next, me);
     if (haptic != null) GameHaptics.play(haptic);
     _game = next;
+    // Sans cela, une carte reprise (joker) resterait liée à des cartes absentes (#2377).
+    links.retain({for (final card in hand) card.id});
     for (final sfx in sounds) {
       Sounds.play(sfx);
     }

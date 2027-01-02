@@ -57,6 +57,15 @@ class RamiHandLinks {
     if (g != null) _groups.removeAt(g);
   }
 
+  /// Ne garde que les cartes de [ids] (la main) : une carte sortie de la main perd son lien,
+  /// un paquet de moins de deux cartes est défait (#2377).
+  void retain(Set<String> ids) {
+    for (final group in _groups) {
+      group.removeWhere((id) => !ids.contains(id));
+    }
+    _groups.removeWhere((group) => group.length < 2);
+  }
+
   /// Retire tout lien.
   void clear() => _groups.clear();
 }
